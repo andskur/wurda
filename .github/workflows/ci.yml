@@ -1,3 +1,4 @@
+# Minimal in-repo CI for SF-350; replaced by wurda-ci reusable workflows in SF-351.
 name: CI
 
 on:
