@@ -1,0 +1,157 @@
+//! Dictionary subcommands: `search`, `entry`, `forms`, and `analyse`.
+
+use clap::{Args, ValueEnum};
+use wurda::{
+    AnalyseRequest, Core, EntryRequest, EntryResponse, SearchMode, SearchRequest,
+    limits::is_entry_id,
+};
+
+use super::output::{
+    Styler, print_analyse, print_entry, print_json_ok, print_paradigm, print_search,
+};
+use super::{Cli, CliError};
+
+#[derive(Debug, Clone, Copy, ValueEnum)]
+pub enum CliSearchMode {
+    Auto,
+    Headword,
+    Gloss,
+}
+
+impl From<CliSearchMode> for SearchMode {
+    fn from(mode: CliSearchMode) -> Self {
+        match mode {
+            CliSearchMode::Auto => Self::Auto,
+            CliSearchMode::Headword => Self::Headword,
+            CliSearchMode::Gloss => Self::Gloss,
+        }
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct SearchArgs {
+    /// Search query (headword, form, or English gloss).
+    pub query: String,
+    /// Search routing mode.
+    #[arg(long, value_enum, default_value_t = CliSearchMode::Auto)]
+    pub mode: CliSearchMode,
+    /// Maximum results to return (default 20, max 100).
+    #[arg(long, default_value_t = 0, value_name = "N")]
+    pub limit: u16,
+    /// Disable typo tolerance on headword search.
+    #[arg(long)]
+    pub no_typos: bool,
+}
+
+#[derive(Debug, Args)]
+pub struct EntryArgs {
+    /// Stable entry ID (<lang>/<slug>-<n>) or headword lemma.
+    pub id_or_lemma: String,
+    /// Omit rune rendering from the entry output.
+    #[arg(long)]
+    pub no_runes: bool,
+}
+
+#[derive(Debug, Args)]
+pub struct FormsArgs {
+    /// Stable entry ID (<lang>/<slug>-<n>) or headword lemma.
+    pub id_or_lemma: String,
+}
+
+#[derive(Debug, Args)]
+pub struct AnalyseArgs {
+    /// Inflected surface form to analyse.
+    pub form: String,
+}
+
+pub fn run_search(core: &Core, cli: &Cli, args: &SearchArgs) -> Result<(), CliError> {
+    let req = SearchRequest {
+        query: args.query.clone(),
+        language: Some(cli.lang.as_deref().unwrap_or("gem-pro").to_owned()),
+        mode: args.mode.into(),
+        limit: args.limit,
+        typos: !args.no_typos,
+    };
+    let res = core.search(&req).map_err(CliError::from_sdk)?;
+    if cli.json {
+        print_json_ok("search", &res);
+    } else {
+        let info = core.info();
+        let styler = Styler::new(cli.color);
+        print_search(&res, &info, &styler, cli.quiet);
+    }
+    Ok(())
+}
+
+pub fn run_entry(core: &Core, cli: &Cli, args: &EntryArgs) -> Result<(), CliError> {
+    let trimmed = args.id_or_lemma.trim();
+    let language = if is_entry_id(trimmed) && cli.lang.is_none() {
+        None
+    } else {
+        Some(cli.lang.as_deref().unwrap_or("gem-pro").to_owned())
+    };
+    let req = EntryRequest {
+        id_or_lemma: args.id_or_lemma.clone(),
+        language,
+        with_runes: !args.no_runes,
+    };
+    let res = core.entry(&req).map_err(CliError::from_sdk)?;
+    if cli.json {
+        print_json_ok("entry", &res);
+    } else {
+        let styler = Styler::new(cli.color);
+        print_entry(&res, &styler, cli.quiet);
+    }
+    Ok(())
+}
+
+pub fn run_forms(core: &Core, cli: &Cli, args: &FormsArgs) -> Result<(), CliError> {
+    let trimmed = args.id_or_lemma.trim();
+    let entry_id = if is_entry_id(trimmed) {
+        trimmed.to_owned()
+    } else {
+        let lang = cli.lang.as_deref().unwrap_or("gem-pro").to_owned();
+        let res = core
+            .entry(&EntryRequest {
+                id_or_lemma: args.id_or_lemma.clone(),
+                language: Some(lang),
+                with_runes: false,
+            })
+            .map_err(CliError::from_sdk)?;
+        match res {
+            EntryResponse::Found(detail) => detail.id,
+            EntryResponse::Ambiguous(choices) => {
+                let ids: Vec<&str> = choices.iter().map(|c| c.id.as_str()).collect();
+                return Err(CliError::input(format!(
+                    "ambiguous lemma '{}'; specify an entry ID ({})",
+                    trimmed,
+                    ids.join(", ")
+                )));
+            }
+        }
+    };
+
+    let paradigm = core.paradigm(&entry_id).map_err(CliError::from_sdk)?;
+    if cli.json {
+        print_json_ok("forms", &paradigm);
+    } else {
+        let styler = Styler::new(cli.color);
+        print_paradigm(&paradigm, &styler, cli.quiet);
+    }
+    Ok(())
+}
+
+pub fn run_analyse(core: &Core, cli: &Cli, args: &AnalyseArgs) -> Result<(), CliError> {
+    let req = AnalyseRequest {
+        form: args.form.clone(),
+        language: Some(cli.lang.as_deref().unwrap_or("gem-pro").to_owned()),
+    };
+    let res = core.analyse(&req).map_err(CliError::from_sdk)?;
+    if cli.json {
+        print_json_ok("analyse", &res);
+    } else {
+        let styler = Styler::new(cli.color);
+        print_analyse(&res, &styler, cli.quiet);
+    }
+    Ok(())
+}

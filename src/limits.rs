@@ -38,6 +38,33 @@ pub const MAX_ANALYSE_CHARS: usize = 48;
 /// Maximum input length for `transliterate` in scalar values.
 pub const MAX_TRANSLIT_CHARS: usize = MAX_READ_CHARS;
 
+/// Returns `true` when `s` matches `<lang>/<slug>-<n>`.
+pub fn is_entry_id(s: &str) -> bool {
+    let Some((lang, rest)) = s.split_once('/') else {
+        return false;
+    };
+    if rest.contains('/') || !is_slug_token(lang) {
+        return false;
+    }
+    let Some((slug, num)) = rest.rsplit_once('-') else {
+        return false;
+    };
+    is_slug_token(slug)
+        && !num.is_empty()
+        && !num.starts_with('0')
+        && num.bytes().all(|b| b.is_ascii_digit())
+        && num.parse::<u32>().is_ok()
+}
+
+fn is_slug_token(s: &str) -> bool {
+    !s.is_empty()
+        && !s.starts_with('-')
+        && !s.ends_with('-')
+        && !s.contains("--")
+        && s.bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+}
+
 /// Ensures `value` is non-empty after trimming whitespace, returning the trimmed slice.
 pub(crate) fn require_non_empty<'a>(field: &str, value: &'a str) -> Result<&'a str, WurdaError> {
     let trimmed = value.trim();

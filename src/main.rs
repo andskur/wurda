@@ -2,6 +2,8 @@
 
 //! Command-line entry point for `wurda`.
 
-fn main() {
-    println!("wurda {}", wurda::version());
+mod cli;
+
+fn main() -> std::process::ExitCode {
+    cli::run()
 }
