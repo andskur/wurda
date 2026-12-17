@@ -5,7 +5,7 @@
 
 ---
 
-Wurda SDK layer and the `wurda` CLI. Specification, draft, 17 December 2026. Epic [SF-339](https://linear.app/felag/issue/SF-339), release epic [SF-360](https://linear.app/felag/issue/SF-360), spec task [SF-346](https://linear.app/felag/issue/SF-346). Parent: <mention url="https://app.notion.com/p/439a0a73ae618167bab3c21f86bd39cc">Wurda: high-level architecture, 17 December 2026</mention>.
+Wurda SDK layer and the `wurda` CLI. Specification, draft, 17 December 2026. Epic [SF-339](https://linear.app/felag/issue/SF-339), release epic [SF-360](https://linear.app/felag/issue/SF-360), spec task [SF-346](https://linear.app/felag/issue/SF-346). Parent: [Wurda: high-level architecture, 17 December 2026](architecture.md).
 
 # Summary
 
