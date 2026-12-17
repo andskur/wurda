@@ -26,7 +26,10 @@ After generating the key pair:
 Data releases run in two stages so CI never holds a private key:
 
 1. CI in `wurda-lexicon-data` builds the data packs, exports, and unsigned release manifest from the pinned Wiktionary extract and curated layer, then creates a draft GitHub release.
-2. Andrew downloads the release assets locally, signs each pack and the manifest with the release private key (`minisign -S -s wurda-release.key -m ...`), uploads the `.minisig` signature files and manifest to the draft release, verifies them with `wurda verify`, and publishes the release.
+2. Andrew downloads the release assets locally and verifies their integrity before signing anything:
+   - Run `wurda verify` first to check pack hashes against the downloaded manifest so a corrupted download is never signed.
+   - Sign each pack and the manifest locally with `wurda sign` (which refuses to run when the `CI` environment variable is set; raw `minisign -S -s wurda-release.key -m ...` can serve as a fallback until `SF-388` lands).
+3. Attach the `.minisig` signature files and signed manifest to the draft release, re-verify the complete signed release, and publish it on GitHub.
 
 ## Key Rotation (`next_key`)
 
