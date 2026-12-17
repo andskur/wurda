@@ -30,6 +30,15 @@ fn reviewed() -> ReviewInput {
     }
 }
 
+fn lemma_keys(alphabet: &Alphabet, lemma: &str) -> Vec<String> {
+    alphabet
+        .rune_keys("gem-pro.elder-futhark", lemma)
+        .expect("lemma rune_keys should succeed")
+        .into_iter()
+        .map(String::from)
+        .collect()
+}
+
 fn generate_forms_and_keys(
     alphabet: &Alphabet,
     morphology: &Morphology,
@@ -66,13 +75,7 @@ fn generate_forms_and_keys(
             });
         }
     }
-    let lemma_keys = alphabet
-        .rune_keys("gem-pro.elder-futhark", lemma)
-        .expect("lemma rune_keys should succeed")
-        .into_iter()
-        .map(String::from)
-        .collect();
-    (forms, lemma_keys)
+    (forms, lemma_keys(alphabet, lemma))
 }
 
 fn build_fixture_pack(ortho_major: u16, include_hildiz_runekeys: bool) -> Arc<[u8]> {
@@ -100,6 +103,43 @@ fn build_fixture_pack(ortho_major: u16, include_hildiz_runekeys: bool) -> Arc<[u
         "noun.a.m",
         Some(tags::Gender::Masc),
     );
+
+    let entry_aihtiz = EntryInput {
+        id: "gem-pro/aihtiz-1".to_owned(),
+        lang: "gem-pro".to_owned(),
+        lemma: "aihtiz".to_owned(),
+        pos: wurda_lexicon::Pos::Noun,
+        affix: None,
+        gender: Some(FactInput {
+            value: wurda_lexicon::Gender::Fem,
+            source: wiktionary_source("Reconstruction:Proto-Germanic/aihtiz"),
+            review: reviewed(),
+        }),
+        class: Some(FactInput {
+            value: "noun.i.f".to_owned(),
+            source: wiktionary_source("Reconstruction:Proto-Germanic/aihtiz"),
+            review: reviewed(),
+        }),
+        stems: None,
+        overrides: vec![],
+        senses: vec![SenseInput {
+            id: "s1".to_owned(),
+            glosses: vec![wurda_lexicon_builder::GlossInput {
+                lang: "en".to_owned(),
+                text: "possession".to_owned(),
+                source: wiktionary_source("Reconstruction:Proto-Germanic/aihtiz"),
+                review: reviewed(),
+            }],
+            tags: vec![],
+        }],
+        name: None,
+        wiktionary_forms: vec![],
+        rune_keys: lemma_keys(alphabet, "aihtiz"),
+        sources: vec![wiktionary_source("Reconstruction:Proto-Germanic/aihtiz")],
+        review: reviewed(),
+        forms: vec![],
+        etymology: EtymologyInput::default(),
+    };
 
     let entry_swerda = EntryInput {
         id: "gem-pro/swerda-1".to_owned(),
@@ -271,7 +311,7 @@ fn build_fixture_pack(ortho_major: u16, include_hildiz_runekeys: bool) -> Arc<[u
         }],
         name: None,
         wiktionary_forms: vec![],
-        rune_keys: vec![],
+        rune_keys: lemma_keys(alphabet, "wurdą"),
         sources: vec![wiktionary_source("Reconstruction:Proto-Germanic/wurdą")],
         review: reviewed(),
         forms: vec![],
@@ -279,6 +319,7 @@ fn build_fixture_pack(ortho_major: u16, include_hildiz_runekeys: bool) -> Arc<[u
     };
 
     // Homographs sharing folded/exact lemma "stainaz" to test Ambiguous.
+    let stainaz_keys = lemma_keys(alphabet, "stainaz");
     let entry_stainaz_1 = EntryInput {
         id: "gem-pro/stainaz-1".to_owned(),
         lang: "gem-pro".to_owned(),
@@ -309,7 +350,7 @@ fn build_fixture_pack(ortho_major: u16, include_hildiz_runekeys: bool) -> Arc<[u
         }],
         name: None,
         wiktionary_forms: vec![],
-        rune_keys: vec![],
+        rune_keys: stainaz_keys.clone(),
         sources: vec![wiktionary_source("Reconstruction:Proto-Germanic/stainaz")],
         review: reviewed(),
         forms: vec![],
@@ -338,7 +379,7 @@ fn build_fixture_pack(ortho_major: u16, include_hildiz_runekeys: bool) -> Arc<[u
         }],
         name: None,
         wiktionary_forms: vec![],
-        rune_keys: vec![],
+        rune_keys: stainaz_keys,
         sources: vec![wiktionary_source("Reconstruction:Proto-Germanic/stainaz")],
         review: reviewed(),
         forms: vec![],
@@ -364,6 +405,7 @@ fn build_fixture_pack(ortho_major: u16, include_hildiz_runekeys: bool) -> Arc<[u
             orthography_majors: BTreeMap::from([("gem-pro.elder-futhark".to_owned(), ortho_major)]),
         },
         entries: vec![
+            entry_aihtiz,
             entry_hildiz,
             entry_hundaz,
             entry_stainaz_1,
@@ -579,27 +621,6 @@ fn core_multi_pack_search_entry_etymology_and_paradigm() {
         EntryResponse::Found(_) => panic!("expected Ambiguous"),
     }
 
-    assert_eq!(
-        core.entry(&EntryRequest {
-            id_or_lemma: "gem-pro/retired-1".to_owned(),
-            language: None,
-            with_runes: false,
-        })
-        .expect_err("retired")
-        .code,
-        ErrorCode::Retired
-    );
-    assert_eq!(
-        core.entry(&EntryRequest {
-            id_or_lemma: "gem-pro/missing-1".to_owned(),
-            language: None,
-            with_runes: false,
-        })
-        .expect_err("not found")
-        .code,
-        ErrorCode::NotFound
-    );
-
     // Etymology walk.
     let etym = core
         .etymology("gem-pro/hildiz-1", 2)
@@ -628,10 +649,49 @@ fn core_multi_pack_search_entry_etymology_and_paradigm() {
             .any(|r| r.slot == "Case=Dat|Number=Plur"
                 && r.forms.iter().any(|f| f.form == "swerdamaz"))
     );
+
+    // Retired and not_found across entry, paradigm, etymology, and write.
+    for (id, expected) in [
+        ("gem-pro/retired-1", ErrorCode::Retired),
+        ("gem-pro/missing-1", ErrorCode::NotFound),
+    ] {
+        let e = core
+            .entry(&EntryRequest {
+                id_or_lemma: id.to_owned(),
+                language: None,
+                with_runes: false,
+            })
+            .expect_err("entry retired/not_found");
+        assert_eq!(e.code, expected);
+        assert_eq!(e.details.id.as_deref(), Some(id));
+
+        let p = core.paradigm(id).expect_err("paradigm retired/not_found");
+        assert_eq!(p.code, expected);
+        assert_eq!(p.details.id.as_deref(), Some(id));
+
+        let et = core
+            .etymology(id, 1)
+            .expect_err("etymology retired/not_found");
+        assert_eq!(et.code, expected);
+        assert_eq!(et.details.id.as_deref(), Some(id));
+
+        let w = core
+            .write(&WriteRequest {
+                text_or_id: id.to_owned(),
+                pairing: None,
+                separator: None,
+                direction: None,
+                max_alternatives: 0,
+                trace: false,
+            })
+            .expect_err("write retired/not_found");
+        assert_eq!(w.code, expected);
+        assert_eq!(w.details.id.as_deref(), Some(id));
+    }
 }
 
 #[test]
-fn core_analyse_pack_analyser_and_guess() {
+fn core_analyse_pack_analyser_class_match_and_guess() {
     let pack = build_fixture_pack(1, true);
     let core = Core::open_builtin(vec![pack], true).expect("open");
 
@@ -650,7 +710,7 @@ fn core_analyse_pack_analyser_and_guess() {
     assert_eq!(res.analyses[0].slot, "Case=Dat|Number=Plur");
     assert_eq!(res.analyses[0].label.kind, LabelKind::Reconstructed);
 
-    // 2. Unknown form in pack's FORMS whose lemma IS in pack (wurdą -> wurdamaz).
+    // 2. Unknown form in pack's FORMS whose lemma AND class match in pack (wurdą, noun.a.n).
     let res = core
         .analyse(&AnalyseRequest {
             form: "*wurdamaz".to_owned(),
@@ -663,9 +723,33 @@ fn core_analyse_pack_analyser_and_guess() {
         .find(|a| a.entry_id.as_deref() == Some("gem-pro/wurda-1"))
         .expect("wurdą should be confirmed by lexicon");
     assert_eq!(confirmed.source, AnalysisSource::Analyser);
+    assert_eq!(confirmed.class.as_deref(), Some("noun.a.n"));
     assert_eq!(confirmed.slot, "Case=Dat|Number=Plur");
 
-    // 3. Unknown lemma not in pack -> Guess.
+    // 3. Lemma exists in pack (gem-pro/aihtiz-1, noun.i.f) under a DIFFERENT class than the
+    //    analyser candidate (adj.i): must emit Guess with the analyser's class, never Analyser.
+    let res = core
+        .analyse(&AnalyseRequest {
+            form: "aihtijōz".to_owned(),
+            language: None,
+        })
+        .expect("analyse aihtijōz");
+    assert!(!res.analyses.is_empty());
+    let aihti_guess = res
+        .analyses
+        .iter()
+        .find(|a| a.lemma == "aihtiz" && a.class.as_deref() == Some("adj.i"))
+        .expect("aihtiz adj.i candidate must appear");
+    assert_eq!(aihti_guess.source, AnalysisSource::Guess);
+    assert_eq!(aihti_guess.entry_id, None);
+    assert!(
+        res.analyses
+            .iter()
+            .all(|a| a.entry_id.as_deref() != Some("gem-pro/aihtiz-1")),
+        "must not falsely confirm gem-pro/aihtiz-1 for an adj.i slot"
+    );
+
+    // 4. Unknown lemma not in pack -> Guess.
     let res = core
         .analyse(&AnalyseRequest {
             form: "dagamaz".to_owned(),
@@ -682,7 +766,7 @@ fn core_analyse_pack_analyser_and_guess() {
 }
 
 #[test]
-fn core_write_read_translit_scripts_profiles_and_known_ranking() {
+fn core_write_read_translit_scripts_profiles_and_adapter_round_trip() {
     let pack = build_fixture_pack(1, true);
     let core = Core::open_builtin(vec![pack], true).expect("open");
 
@@ -704,25 +788,77 @@ fn core_write_read_translit_scripts_profiles_and_known_ranking() {
     assert!(!w_text.alternatives.is_empty());
     assert_eq!(w_text.label.kind, LabelKind::Reconstructed);
 
-    // Write by entry ID.
-    let w_id = core
+    // Non-ID slash text ("and/or") goes to Alphabet::write as text, not entry not_found.
+    let slash_err = core
         .write(&WriteRequest {
-            text_or_id: "gem-pro/hundaz-1".to_owned(),
+            text_or_id: "and/or".to_owned(),
             pairing: None,
             separator: None,
             direction: None,
-            max_alternatives: 4,
+            max_alternatives: 0,
             trace: false,
         })
-        .expect("write by id");
-    assert_eq!(w_id.text, "ᚺᚢᛞᚨᛉ");
-    assert_eq!(w_id.entry_id.as_deref(), Some("gem-pro/hundaz-1"));
+        .expect_err("and/or treated as text");
+    assert_eq!(slash_err.code, ErrorCode::UnmappedInput);
 
-    // Read with rune-key match.
-    let r_rk = core
+    // Write -> read rune-key round-trip across EVERY lemma in the fixture pack.
+    let fixture_entries = [
+        ("gem-pro/aihtiz-1", "aihtiz"),
+        ("gem-pro/hildiz-1", "hildiz"),
+        ("gem-pro/hundaz-1", "hundaz"),
+        ("gem-pro/stainaz-1", "stainaz"),
+        ("gem-pro/stainaz-2", "stainaz"),
+        ("gem-pro/swerda-1", "swerdą"),
+        ("gem-pro/wurda-1", "wurdą"),
+    ];
+    for (entry_id, lemma) in fixture_entries {
+        let written = core
+            .write(&WriteRequest {
+                text_or_id: entry_id.to_owned(),
+                pairing: None,
+                separator: None,
+                direction: None,
+                max_alternatives: 0,
+                trace: false,
+            })
+            .expect("write by entry id");
+        assert_eq!(written.entry_id.as_deref(), Some(entry_id));
+
+        let read_back = core
+            .read(&ReadRequest {
+                runes: written.text.clone(),
+                pairing: Some("gem-pro.elder-futhark".to_owned()),
+                max_candidates: 20,
+            })
+            .expect("read rendered lemma runes");
+        assert!(
+            read_back.words[0].candidates.iter().any(|c| {
+                c.source == CandidateSourceKind::RuneKeyLemma
+                    && c.entry_id.as_deref() == Some(entry_id)
+                    && c.text == lemma
+            }),
+            "expected RuneKeyLemma hit for {entry_id} ({lemma}) reading {}",
+            written.text
+        );
+    }
+
+    // Read with pairing: None runs transliteration-only mode (no ranked candidates).
+    let r_tr_only = core
         .read(&ReadRequest {
             runes: "ᚺᛁᛚᛞᛁᛉ".to_owned(),
             pairing: None,
+            max_candidates: 10,
+        })
+        .expect("transliteration-only read");
+    assert_eq!(r_tr_only.transliteration, "hildiz");
+    assert!(r_tr_only.words.is_empty());
+    assert!(r_tr_only.pairing.is_none());
+
+    // Read ᚺᛁᛚᛞᛁᛉ with pairing: hildiz lemma hit + hildīz merging all syncretic slots.
+    let r_rk = core
+        .read(&ReadRequest {
+            runes: "ᚺᛁᛚᛞᛁᛉ".to_owned(),
+            pairing: Some("gem-pro.elder-futhark".to_owned()),
             max_candidates: 10,
         })
         .expect("read hildiz");
@@ -739,8 +875,18 @@ fn core_write_read_translit_scripts_profiles_and_known_ranking() {
         r_rk.words[0].candidates[0].label.kind,
         LabelKind::Reconstructed
     );
+    let hildiz_long = r_rk.words[0]
+        .candidates
+        .iter()
+        .find(|c| c.text == "hildīz" && c.entry_id.as_deref() == Some("gem-pro/hildiz-1"))
+        .expect("hildīz syncretic form hit must appear");
+    assert_eq!(hildiz_long.source, CandidateSourceKind::RuneKeyForm);
+    assert_eq!(
+        hildiz_long.detail.as_deref(),
+        Some("Case=Nom|Number=Plur, Case=Voc|Number=Plur, Case=Gen|Number=Sing")
+    );
 
-    // Verify Known ranking strictly beats Unknown when rune key is unavailable (e.g. ortho major mismatch).
+    // Verify Known ranking strictly beats Unknown when orthography major mismatches.
     let mismatched_pack = build_fixture_pack(2, true);
     let mismatched_core =
         Core::open_builtin(vec![mismatched_pack], true).expect("open mismatched pack");
@@ -751,7 +897,7 @@ fn core_write_read_translit_scripts_profiles_and_known_ranking() {
     let r_known = mismatched_core
         .read(&ReadRequest {
             runes: "ᚺᛁᛚᛞᛁᛉ".to_owned(),
-            pairing: None,
+            pairing: Some("gem-pro.elder-futhark".to_owned()),
             max_candidates: 20,
         })
         .expect("read fallback to expansion + known");
@@ -780,13 +926,13 @@ fn core_write_read_translit_scripts_profiles_and_known_ranking() {
         );
     }
 
-    // Verify Known beats Unknown directly with no rune keys in the pack either.
+    // Verify Known beats Unknown directly when no rune keys are present in the pack.
     let no_rk_pack = build_fixture_pack(1, false);
     let no_rk_core = Core::open_builtin(vec![no_rk_pack], true).expect("open no-rk pack");
     let r_no_rk = no_rk_core
         .read(&ReadRequest {
             runes: "ᚺᛁᛚᛞᛁᛉ".to_owned(),
-            pairing: None,
+            pairing: Some("gem-pro.elder-futhark".to_owned()),
             max_candidates: 20,
         })
         .expect("read with known");
@@ -828,13 +974,17 @@ fn core_write_read_translit_scripts_profiles_and_known_ranking() {
     let direct = Alphabet::builtin()
         .write(&AlphaWriteRequest::new("hundaz", "gem-pro.elder-futhark"))
         .expect("direct write");
-    assert_eq!(direct.text, w_id.text);
+    assert_eq!(direct.text, w_text.text);
 }
 
 #[test]
 fn core_limits_error_codes_ms2_ms3_stubs_and_canonical_json() {
     let pack = build_fixture_pack(1, true);
     let core = Core::open_builtin(vec![pack], true).expect("open");
+
+    // Whitespace-padded input within trimmed limit succeeds.
+    let padded_64 = format!("  {}  ", "a".repeat(64));
+    assert!(core.search(&SearchRequest::new(padded_64)).is_ok());
 
     // Input limits checked before engine work.
     assert_eq!(
@@ -941,6 +1091,9 @@ fn core_limits_error_codes_ms2_ms3_stubs_and_canonical_json() {
     );
 
     // Engine error mappings.
+    // Note: Morphology `lemma_class_mismatch` and `missing_stems` are unreachable via `Core`
+    // in v0.1 because `Core::paradigm` reads stored pack forms rather than calling `Morphology::generate`.
+    // MS3 error codes (`signature`, `manifest`, `incompatible`) arrive with `check_manifest`/`install_pack`.
     assert_eq!(
         core.search(&SearchRequest {
             query: "sword".to_owned(),

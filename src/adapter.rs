@@ -3,7 +3,10 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use wurda_alphabet::{HitKind as AlphaHitKind, Lexicon, LexiconHit, RuneKey};
-use wurda_lexicon::{HitKind as LexHitKind, Pack};
+use wurda_lexicon::{HitKind as LexHitKind, Pack, Pos};
+use wurda_morphology::Morphology;
+
+use crate::ops::order_paradigm_slots;
 
 const WEIGHT_LEMMA: u32 = 300;
 const WEIGHT_FORM: u32 = 200;
@@ -33,20 +36,28 @@ impl LoadedPack {
 pub(crate) struct PackLexiconAdapter<'a> {
     pub(crate) packs: &'a [LoadedPack],
     pub(crate) lang_to_pack: &'a BTreeMap<String, usize>,
+    pub(crate) morphology: &'a Morphology,
+}
+
+struct MergedCandidate<'a> {
+    pack: &'a Pack,
+    pos: Pos,
+    has_lemma: bool,
+    slots: Vec<String>,
 }
 
 impl Lexicon for PackLexiconAdapter<'_> {
     fn by_rune_key(&self, key: &RuneKey) -> Vec<LexiconHit> {
-        let mut hits = Vec::new();
+        let mut grouped: BTreeMap<(String, String), MergedCandidate<'_>> = BTreeMap::new();
         for loaded in self.packs {
             if !loaded.allows_rune_key(key) {
                 continue;
             }
             for hit in loaded.pack.by_rune_key(key.as_str()) {
-                hits.push(map_form_hit(&loaded.pack, hit));
+                record_form_hit(&mut grouped, &loaded.pack, hit);
             }
         }
-        hits
+        finalize_hits(self.morphology, grouped)
     }
 
     fn known(&self, language: &str, candidates: &[&str]) -> Vec<LexiconHit> {
@@ -54,60 +65,83 @@ impl Lexicon for PackLexiconAdapter<'_> {
             return Vec::new();
         };
         let pack = &self.packs[pack_idx].pack;
-        let mut hits = Vec::new();
-        let mut seen = BTreeSet::new();
+        let mut grouped: BTreeMap<(String, String), MergedCandidate<'_>> = BTreeMap::new();
 
         for &cand in candidates {
             for entry_ref in pack.by_lemma(cand) {
-                if seen.insert((0u8, entry_ref.id.clone(), entry_ref.lemma.clone(), None)) {
-                    let detail = first_gloss_preview(pack, &entry_ref.id);
-                    hits.push(LexiconHit {
-                        candidate: strip_leading_asterisk(&entry_ref.lemma).to_owned(),
-                        entry_id: entry_ref.id,
-                        detail,
-                        kind: AlphaHitKind::Lemma,
-                        weight: WEIGHT_LEMMA,
-                    });
-                }
+                let norm = strip_leading_asterisk(&entry_ref.lemma).to_owned();
+                let entry =
+                    grouped
+                        .entry((entry_ref.id, norm))
+                        .or_insert_with(|| MergedCandidate {
+                            pack,
+                            pos: entry_ref.pos,
+                            has_lemma: false,
+                            slots: Vec::new(),
+                        });
+                entry.has_lemma = true;
             }
             for hit in pack.by_form(cand) {
-                let mapped = map_form_hit(pack, hit);
-                let kind_rank = match mapped.kind {
-                    AlphaHitKind::InscriptionReading => 0,
-                    AlphaHitKind::Lemma => 1,
-                    AlphaHitKind::Form => 2,
-                };
-                if seen.insert((
-                    kind_rank,
-                    mapped.entry_id.clone(),
-                    mapped.candidate.clone(),
-                    mapped.detail.clone(),
-                )) {
-                    hits.push(mapped);
-                }
+                record_form_hit(&mut grouped, pack, hit);
             }
         }
-        hits
+        finalize_hits(self.morphology, grouped)
     }
 }
 
-fn map_form_hit(pack: &Pack, hit: wurda_lexicon::FormHit) -> LexiconHit {
+fn record_form_hit<'a>(
+    grouped: &mut BTreeMap<(String, String), MergedCandidate<'a>>,
+    pack: &'a Pack,
+    hit: wurda_lexicon::FormHit,
+) {
+    let candidate = match &hit.kind {
+        LexHitKind::Lemma => strip_leading_asterisk(&hit.entry.lemma).to_owned(),
+        LexHitKind::Form { .. } => strip_leading_asterisk(&hit.form).to_owned(),
+    };
+    let entry = grouped
+        .entry((hit.entry.id, candidate))
+        .or_insert_with(|| MergedCandidate {
+            pack,
+            pos: hit.entry.pos,
+            has_lemma: false,
+            slots: Vec::new(),
+        });
     match hit.kind {
-        LexHitKind::Lemma => LexiconHit {
-            candidate: strip_leading_asterisk(&hit.entry.lemma).to_owned(),
-            detail: first_gloss_preview(pack, &hit.entry.id),
-            entry_id: hit.entry.id,
-            kind: AlphaHitKind::Lemma,
-            weight: WEIGHT_LEMMA,
-        },
-        LexHitKind::Form { slot, .. } => LexiconHit {
-            candidate: strip_leading_asterisk(&hit.form).to_owned(),
-            entry_id: hit.entry.id,
-            detail: Some(slot),
-            kind: AlphaHitKind::Form,
-            weight: WEIGHT_FORM,
-        },
+        LexHitKind::Lemma => entry.has_lemma = true,
+        LexHitKind::Form { slot, .. } => {
+            if !entry.slots.contains(&slot) {
+                entry.slots.push(slot);
+            }
+        }
     }
+}
+
+fn finalize_hits(
+    morphology: &Morphology,
+    grouped: BTreeMap<(String, String), MergedCandidate<'_>>,
+) -> Vec<LexiconHit> {
+    let mut hits = Vec::with_capacity(grouped.len());
+    for ((entry_id, candidate), item) in grouped {
+        if item.has_lemma {
+            hits.push(LexiconHit {
+                candidate,
+                detail: first_gloss_preview(item.pack, &entry_id),
+                entry_id,
+                kind: AlphaHitKind::Lemma,
+                weight: WEIGHT_LEMMA,
+            });
+        } else {
+            let ordered = order_paradigm_slots(morphology, item.pos, &item.slots);
+            hits.push(LexiconHit {
+                candidate,
+                entry_id,
+                detail: (!ordered.is_empty()).then(|| ordered.join(", ")),
+                kind: AlphaHitKind::Form,
+                weight: WEIGHT_FORM,
+            });
+        }
+    }
+    hits
 }
 
 fn first_gloss_preview(pack: &Pack, id: &str) -> Option<String> {

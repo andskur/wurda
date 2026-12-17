@@ -56,9 +56,6 @@ impl Core {
                 Pack::verify_bytes(&bytes)?;
             }
             let pack = Pack::open(bytes)?;
-            if config.verify_packs {
-                pack.verify()?;
-            }
 
             let pack_idx = packs.len();
             let meta = pack.meta();

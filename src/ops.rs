@@ -37,7 +37,7 @@ use crate::types::{
 
 pub(crate) fn search(inner: &CoreInner, req: &SearchRequest) -> Result<SearchResponse, WurdaError> {
     let trimmed = require_non_empty("query", &req.query)?;
-    check_max_chars("query", &req.query, MAX_SEARCH_QUERY_CHARS)?;
+    check_max_chars("query", trimmed, MAX_SEARCH_QUERY_CHARS)?;
     if req.limit > MAX_SEARCH_LIMIT {
         return Err(WurdaError::input_too_long(
             "limit",
@@ -106,7 +106,7 @@ pub(crate) fn search(inner: &CoreInner, req: &SearchRequest) -> Result<SearchRes
 
 pub(crate) fn entry(inner: &CoreInner, req: &EntryRequest) -> Result<EntryResponse, WurdaError> {
     let trimmed = require_non_empty("id_or_lemma", &req.id_or_lemma)?;
-    check_max_chars("id_or_lemma", &req.id_or_lemma, MAX_ID_OR_LEMMA_CHARS)?;
+    check_max_chars("id_or_lemma", trimmed, MAX_ID_OR_LEMMA_CHARS)?;
     let pack_indices = target_pack_indices(inner, req.language.as_deref())?;
 
     if trimmed.contains('/') {
@@ -134,7 +134,9 @@ pub(crate) fn entry(inner: &CoreInner, req: &EntryRequest) -> Result<EntryRespon
         0 => Err(WurdaError::not_found(trimmed)),
         1 => {
             let (pack, entry_ref) = &matches[0];
-            let view = pack.lookup(&entry_ref.id)?;
+            let view = pack
+                .lookup(&entry_ref.id)
+                .map_err(|e| WurdaError::from_pack_error(e, Some(&entry_ref.id)))?;
             let detail = build_entry_detail(inner, pack, &view, req.with_runes)?;
             Ok(EntryResponse::Found(Box::new(detail)))
         }
@@ -153,10 +155,12 @@ pub(crate) fn etymology(
     max_depth: u8,
 ) -> Result<EtymologyResponse, WurdaError> {
     let trimmed = require_non_empty("id", id)?;
-    check_max_chars("id", id, MAX_ID_OR_LEMMA_CHARS)?;
+    check_max_chars("id", trimmed, MAX_ID_OR_LEMMA_CHARS)?;
     let all_indices: Vec<usize> = (0..inner.packs.len()).collect();
     let (pack, view) = lookup_by_id(inner, &all_indices, trimmed)?;
-    let walk = pack.walk_etymology(view.id(), max_depth)?;
+    let walk = pack
+        .walk_etymology(view.id(), max_depth)
+        .map_err(|e| WurdaError::from_pack_error(e, Some(view.id())))?;
     let root = summary_from_ref(pack, walk.root);
     let steps = walk
         .steps
@@ -184,7 +188,7 @@ pub(crate) fn etymology(
 
 pub(crate) fn paradigm(inner: &CoreInner, id: &str) -> Result<ParadigmResponse, WurdaError> {
     let trimmed = require_non_empty("id", id)?;
-    check_max_chars("id", id, MAX_ID_OR_LEMMA_CHARS)?;
+    check_max_chars("id", trimmed, MAX_ID_OR_LEMMA_CHARS)?;
     let all_indices: Vec<usize> = (0..inner.packs.len()).collect();
     let (pack, view) = lookup_by_id(inner, &all_indices, trimmed)?;
     let record = view.to_owned()?;
@@ -241,7 +245,7 @@ pub(crate) fn analyse(
     req: &AnalyseRequest,
 ) -> Result<AnalyseResponse, WurdaError> {
     let trimmed = require_non_empty("form", &req.form)?;
-    check_max_chars("form", &req.form, MAX_ANALYSE_CHARS)?;
+    check_max_chars("form", trimmed, MAX_ANALYSE_CHARS)?;
     let clean_form = trimmed.trim_start_matches('*');
     if clean_form.is_empty() {
         return Err(WurdaError::invalid_input(
@@ -299,21 +303,14 @@ pub(crate) fn analyse(
             let slot_str = hit.slot.to_string();
             let matching_entries: Vec<EntryRef> = pack
                 .map(|p| {
-                    let all = p.by_lemma(&hit.lemma);
-                    let class_matched: Vec<EntryRef> = all
-                        .iter()
+                    p.by_lemma(&hit.lemma)
+                        .into_iter()
                         .filter(|r| {
                             p.entry(&r.id)
                                 .and_then(|v| v.class())
                                 .is_some_and(|c| c == hit.class)
                         })
-                        .cloned()
-                        .collect();
-                    if class_matched.is_empty() {
-                        all
-                    } else {
-                        class_matched
-                    }
+                        .collect()
                 })
                 .unwrap_or_default();
 
@@ -332,10 +329,6 @@ pub(crate) fn analyse(
                 }
             } else {
                 for entry_ref in matching_entries {
-                    let class = pack
-                        .and_then(|p| p.entry(&entry_ref.id))
-                        .and_then(|v| v.class().map(str::to_owned))
-                        .or_else(|| Some(hit.class.clone()));
                     if seen.insert((
                         Some(entry_ref.id.clone()),
                         entry_ref.lemma.clone(),
@@ -344,7 +337,7 @@ pub(crate) fn analyse(
                         analyses.push(AnalysisHit {
                             entry_id: Some(entry_ref.id),
                             lemma: entry_ref.lemma,
-                            class,
+                            class: Some(hit.class.clone()),
                             slot: slot_str.clone(),
                             source: AnalysisSource::Analyser,
                             score: hit.score,
@@ -374,7 +367,7 @@ pub(crate) fn analyse(
 
 pub(crate) fn write(inner: &CoreInner, req: &WriteRequest) -> Result<WriteResponse, WurdaError> {
     let trimmed = require_non_empty("text_or_id", &req.text_or_id)?;
-    check_write_text_limits(&req.text_or_id)?;
+    check_write_text_limits(trimmed)?;
     if req.max_alternatives > MAX_ALTERNATIVES {
         return Err(WurdaError::input_too_long(
             "max_alternatives",
@@ -382,17 +375,16 @@ pub(crate) fn write(inner: &CoreInner, req: &WriteRequest) -> Result<WriteRespon
         ));
     }
 
-    let (text, entry_id, entry_lang) =
-        if !trimmed.contains(char::is_whitespace) && trimmed.contains('/') {
-            let all_indices: Vec<usize> = (0..inner.packs.len()).collect();
-            let (_pack, view) = lookup_by_id(inner, &all_indices, trimmed)?;
-            let lemma = view.lemma().to_owned();
-            check_write_text_limits(&lemma)?;
-            let lang = view.lang().map(str::to_owned);
-            (lemma, Some(view.id().to_owned()), lang)
-        } else {
-            (trimmed.to_owned(), None, None)
-        };
+    let (text, entry_id, entry_lang) = if is_entry_id(trimmed) {
+        let all_indices: Vec<usize> = (0..inner.packs.len()).collect();
+        let (_pack, view) = lookup_by_id(inner, &all_indices, trimmed)?;
+        let lemma = view.lemma().to_owned();
+        check_write_text_limits(&lemma)?;
+        let lang = view.lang().map(str::to_owned);
+        (lemma, Some(view.id().to_owned()), lang)
+    } else {
+        (trimmed.to_owned(), None, None)
+    };
 
     let pairing_id = match req.pairing.as_deref() {
         Some(p) => p,
@@ -416,7 +408,7 @@ pub(crate) fn write(inner: &CoreInner, req: &WriteRequest) -> Result<WriteRespon
 }
 
 pub(crate) fn read(inner: &CoreInner, req: &ReadRequest) -> Result<ReadResponse, WurdaError> {
-    let _ = require_non_empty("runes", &req.runes)?;
+    let trimmed = require_non_empty("runes", &req.runes)?;
     let extra_seps: Vec<char> = inner
         .alphabet
         .scripts()
@@ -427,20 +419,17 @@ pub(crate) fn read(inner: &CoreInner, req: &ReadRequest) -> Result<ReadResponse,
                 .filter_map(|sep| sep.char.chars().next())
         })
         .collect();
-    let max_candidates = check_read_limits(&req.runes, req.max_candidates, &extra_seps)?;
+    let max_candidates = check_read_limits(trimmed, req.max_candidates, &extra_seps)?;
 
-    let pairing_id = match req.pairing.as_deref() {
-        Some(p) => Some(p),
-        None => default_pairing(&inner.alphabet),
-    };
     let adapter = PackLexiconAdapter {
         packs: &inner.packs,
         lang_to_pack: &inner.lang_to_pack,
+        morphology: &inner.morphology,
     };
     let reading = inner.alphabet.read(
         &AlphaReadRequest {
-            runes: req.runes.trim(),
-            pairing: pairing_id,
+            runes: trimmed,
+            pairing: req.pairing.as_deref(),
             max_candidates,
         },
         Some(&adapter),
@@ -497,7 +486,7 @@ pub(crate) fn transliterate(
     req: &TranslitRequest,
 ) -> Result<TranslitResponse, WurdaError> {
     let trimmed = require_non_empty("text", &req.text)?;
-    check_max_chars("text", &req.text, MAX_TRANSLIT_CHARS)?;
+    check_max_chars("text", trimmed, MAX_TRANSLIT_CHARS)?;
     let script_id = match req.script.as_deref() {
         Some(s) => s,
         None => default_script(&inner.alphabet).unwrap_or(DEFAULT_SCRIPT),
@@ -689,7 +678,33 @@ fn view_meta(view: &EntryView<'_>) -> (Option<Gender>, Option<String>) {
     (gender, class)
 }
 
-fn order_paradigm_slots(
+fn is_entry_id(s: &str) -> bool {
+    let Some((lang, rest)) = s.split_once('/') else {
+        return false;
+    };
+    if rest.contains('/') || !is_slug_token(lang) {
+        return false;
+    }
+    let Some((slug, num)) = rest.rsplit_once('-') else {
+        return false;
+    };
+    is_slug_token(slug)
+        && !num.is_empty()
+        && !num.starts_with('0')
+        && num.bytes().all(|b| b.is_ascii_digit())
+        && num.parse::<u32>().is_ok()
+}
+
+fn is_slug_token(s: &str) -> bool {
+    !s.is_empty()
+        && !s.starts_with('-')
+        && !s.ends_with('-')
+        && !s.contains("--")
+        && s.bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+}
+
+pub(crate) fn order_paradigm_slots(
     morphology: &wurda_morphology::Morphology,
     pos: LexPos,
     seen_slots: &[String],

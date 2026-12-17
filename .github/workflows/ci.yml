@@ -11,9 +11,8 @@ permissions:
 
 jobs:
   ci:
-    uses: andskur/wurda-ci/.github/workflows/rust-ci.yml@main
+    uses: andskur/wurda-ci/.github/workflows/rust-ci.yml@a597275872ee16d328671014e26817f1cc8e2e0b
     with:
-      wasm-args: "--no-default-features"
       checkout-siblings: "wurda-alphabet wurda-morphology wurda-lexicon"
       alphabet-ref: "539cc7295d43af4bd7610d5bcca28a0fd496071e"
       morphology-ref: "29e5be5102a86804d335657afd60b340fa93b598"

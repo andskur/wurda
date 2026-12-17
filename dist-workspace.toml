@@ -13,7 +13,7 @@ targets = [
   "x86_64-pc-windows-msvc",
 ]
 features = ["cli", "authoring"]
-pr-run-mode = "plan"
+pr-run-mode = "skip"
 publish-jobs = []
 
 [dist.github-action-commits]

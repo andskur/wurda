@@ -10,6 +10,7 @@ use wurda_morphology::MorphError;
 /// Stable machine-readable SDK error codes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
+#[non_exhaustive]
 pub enum ErrorCode {
     /// A request field is empty or malformed.
     InvalidInput,
@@ -215,6 +216,42 @@ impl WurdaError {
             },
         )
     }
+
+    pub(crate) fn from_pack_error(err: PackError, id: Option<&str>) -> Self {
+        let message = err.to_string();
+        let pack_code = err.code().to_owned();
+        match err {
+            PackError::NotFound => Self::new(
+                ErrorCode::NotFound,
+                message,
+                ErrorDetails {
+                    id: id.map(str::to_owned),
+                    ..ErrorDetails::default()
+                },
+            ),
+            PackError::Retired => Self::new(
+                ErrorCode::Retired,
+                message,
+                ErrorDetails {
+                    id: id.map(str::to_owned),
+                    ..ErrorDetails::default()
+                },
+            ),
+            PackError::QueryTooLong { max, .. } => Self::input_too_long("query", max),
+            PackError::Magic
+            | PackError::UnsupportedMajor { .. }
+            | PackError::Bounds(_)
+            | PackError::HashMismatch { .. }
+            | PackError::Archive(_) => Self::new(
+                ErrorCode::Pack,
+                message,
+                ErrorDetails {
+                    pack_code: Some(pack_code),
+                    ..ErrorDetails::default()
+                },
+            ),
+        }
+    }
 }
 
 impl fmt::Display for WurdaError {
@@ -362,24 +399,6 @@ impl From<MorphError> for WurdaError {
 
 impl From<PackError> for WurdaError {
     fn from(err: PackError) -> Self {
-        let message = err.to_string();
-        let pack_code = err.code().to_owned();
-        match err {
-            PackError::NotFound => Self::new(ErrorCode::NotFound, message, ErrorDetails::default()),
-            PackError::Retired => Self::new(ErrorCode::Retired, message, ErrorDetails::default()),
-            PackError::QueryTooLong { max, .. } => Self::input_too_long("query", max),
-            PackError::Magic
-            | PackError::UnsupportedMajor { .. }
-            | PackError::Bounds(_)
-            | PackError::HashMismatch { .. }
-            | PackError::Archive(_) => Self::new(
-                ErrorCode::Pack,
-                message,
-                ErrorDetails {
-                    pack_code: Some(pack_code),
-                    ..ErrorDetails::default()
-                },
-            ),
-        }
+        Self::from_pack_error(err, None)
     }
 }
