@@ -1,6 +1,32 @@
 #![forbid(unsafe_code)]
+#![warn(missing_docs)]
 
 //! Wurda SDK facade crate.
+
+mod adapter;
+mod core;
+pub mod errors;
+pub mod labels;
+pub mod limits;
+mod ops;
+pub mod types;
+
+pub use crate::core::Core;
+pub use crate::errors::{ErrorCode, ErrorDetails, ErrorSpan, WurdaError};
+pub use crate::labels::{InscriptionRef, Label, LabelKind};
+pub use crate::types::{
+    AlternativeInfo, AnalyseRequest, AnalyseResponse, AnalysisHit, AnalysisSource, Attestation,
+    BasisInfo, BasisKind, CandidateSourceKind, CoreConfig, CoreInfo, DescendantInfo, Direction,
+    EntryDetail, EntryEtymologySummary, EntryGloss, EntryRequest, EntryResponse, EntrySense,
+    EntrySummary, EtymologyLinkInfo, EtymologyRelation, EtymologyResponse, EtymologyStepInfo,
+    FormOrigin, Gender, GlyphInfo, InstalledPack, LetterSummary, NameRequest, NameResponse,
+    PackCountsSummary, PackSourceSummary, PackSummary, PairingRefInfo, PairingSummary,
+    ParadigmForm, ParadigmResponse, ParadigmRow, Pos, ProfileRefInfo, ProfileSummary,
+    ProfilesResponse, ReadCandidate, ReadRequest, ReadResponse, ReadWord, ReviewInfo, ReviewStatus,
+    RuleToggleInfo, ScriptSummary, SearchHit, SearchMatchKind, SearchMode, SearchRequest,
+    SearchResponse, Separator, SourceInfo, TraceStage, TraceStepInfo, TranslitRequest,
+    TranslitResponse, UpdatePlan, WarningInfo, WarningKind, WriteRequest, WriteResponse,
+};
 
 /// Returns the crate version string.
 pub const fn version() -> &'static str {
@@ -9,10 +35,16 @@ pub const fn version() -> &'static str {
 
 #[cfg(test)]
 mod tests {
-    use super::version;
+    use super::{Core, version};
 
     #[test]
     fn version_is_non_empty() {
         assert!(!version().is_empty());
+    }
+
+    #[test]
+    fn core_is_send_and_sync() {
+        fn assert_send_sync<T: Send + Sync>() {}
+        assert_send_sync::<Core>();
     }
 }

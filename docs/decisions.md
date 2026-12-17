@@ -104,3 +104,15 @@ Component-specific implementation and data decisions live in each engine reposit
 - **Reason:** Prevents drift between two logs while preserving one discoverable index from `wurda/docs/decisions.md`.
 - **Spec section:** Lexicon spec (Pack format, Entry model, Reader, Security, Open points), SF-377
 - **PR:** https://github.com/andskur/wurda/pull/6 (and https://github.com/andskur/wurda-lexicon/pull/4)
+
+## 2026-12-17: SDK sibling path dependencies, pinned CI refs, and spec reconciliations (SF-385)
+
+- **Question:** How `wurda` depends on the three engine crates before crates.io publication, and how small spec ambiguities (`pairings` vs `profiles`, `etymology`, `read` default pairing, `analyse` fallback, and canonical `WurdaError` details) are resolved.
+- **Options:** Wait for crates.io publication vs use relative sibling path dependencies with pinned CI commit SHAs; omit `profiles` / `etymology` vs expose both alongside the spec methods.
+- **Choice:**
+  1. `Cargo.toml` uses relative sibling path dependencies for `wurda-alphabet`, `wurda-morphology`, and `wurda-lexicon` (`[dev-dependencies]` only for `wurda-lexicon-builder` and `serde_json` so default and `wasm32` builds stay minimal), `.github/workflows/ci.yml` pins `wurda-ci` to commit SHA `a597275872ee16d328671014e26817f1cc8e2e0b` and `checkout-siblings` to `origin/main` SHAs (`alphabet-ref`, `morphology-ref`, `lexicon-ref`) until crates.io release (`SF-426`), and `dist-workspace.toml` sets `pr-run-mode = "skip"` so `Release / plan` does not run on PRs before engine crates are published (`SF-352` / `SF-426`).
+  2. `Core` exposes both `pairings()` (matching the Rust API table) and `profiles()` (matching `wurda profiles`), adds `open_builtin()` and `etymology(id, max_depth)` for bounded etymology/cognate/descendant walks, passes `ReadRequest.pairing` (`None` included) straight through to `Alphabet::read` so transliteration-only reading remains reachable while `write` defaults `pairing: None`, treats `0` as default (`20`) for `search` and `read` while rejecting values above `100` / `50` with `input_too_long`, and strips optional leading `*` in `analyse` before falling back from `pack` to `analyser` (matching class and lemma in pack) and `guess`.
+  3. Re-export `Separator`, `Direction`, and `BasisKind` from `wurda-alphabet`, box `ErrorDetails` and `EntryDetail` inside `WurdaError` and `EntryResponse::Found` for stack size with fixed explicit `null` JSON fields, and track all remaining SF-385 spec deviations on Linear `SF-426`.
+- **Reason:** Keeps local and CI builds deterministic without unpublished crates, satisfies every operation and error code in `docs/spec.md`, and preserves a clean `wasm32-unknown-unknown` build.
+- **Spec section:** SDK spec (Core, Operations, Labels, Errors, Limits, Interfaces), SF-385, SF-426
+- **PR:** SF-385

@@ -1,0 +1,1098 @@
+//! Plain serde-serializable request and response types for [`crate::Core`].
+
+use std::collections::BTreeMap;
+use std::sync::Arc;
+
+use serde::{Deserialize, Serialize};
+pub use wurda_alphabet::{BasisKind, Direction, Separator};
+use wurda_alphabet::{Stage as AlphaStage, WarningKind as AlphaWarningKind};
+use wurda_lexicon::{
+    EtymologyRelation as LexEtymologyRelation, FormOrigin as LexFormOrigin, Gender as LexGender,
+    Pos as LexPos, ResolvedDescendant, ResolvedEtymologyLink, ResolvedReview, ResolvedSource,
+    ReviewStatus as LexReviewStatus,
+};
+
+use crate::errors::ErrorSpan;
+use crate::labels::Label;
+
+macro_rules! map_enum {
+    ($from:ty => $to:ty { $($v:ident),+ $(,)? }) => {
+        impl From<$from> for $to {
+            fn from(value: $from) -> Self {
+                match value {
+                    $(<$from>::$v => <$to>::$v,)+
+                }
+            }
+        }
+    };
+}
+
+/// Configuration for opening a [`crate::Core`] instance from byte buffers.
+#[derive(Debug, Clone, Default)]
+pub struct CoreConfig {
+    /// Lexicon pack buffers (`WURDAPK\0`).
+    pub packs: Vec<Arc<[u8]>>,
+    /// Optional custom Alphabet rule pack (`WURDARP\0`), replacing the built-in pack.
+    pub alphabet_rules: Option<Arc<[u8]>>,
+    /// Optional custom Morphology table pack (`WURDATP\0`), replacing the built-in pack.
+    pub morphology_tables: Option<Arc<[u8]>>,
+    /// Whether to run section SHA-256 and FST verification when opening packs.
+    pub verify_packs: bool,
+}
+
+impl CoreConfig {
+    /// Creates a configuration using built-in engine packs and verified lexicon packs.
+    pub const fn new(packs: Vec<Arc<[u8]>>) -> Self {
+        Self {
+            packs,
+            alphabet_rules: None,
+            morphology_tables: None,
+            verify_packs: true,
+        }
+    }
+}
+
+/// Summary of an upstream or curated source carried by a pack.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PackSourceSummary {
+    /// Stable source identifier.
+    pub id: String,
+    /// Human-readable source name.
+    pub name: String,
+    /// Licence identifier.
+    pub licence: String,
+    /// Canonical URL.
+    pub url: String,
+    /// Required attribution notice.
+    pub attribution: String,
+}
+
+/// Summary counts for a loaded lexicon pack.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PackCountsSummary {
+    /// Active entries in the pack.
+    pub entries: u32,
+    /// Total senses across active entries.
+    pub senses: u32,
+    /// Total packed form rows.
+    pub forms: u32,
+    /// Entries with name metadata.
+    pub names: u32,
+    /// Redirect and retirement records.
+    pub redirects: u32,
+    /// Total etymology links.
+    pub etymology_links: u32,
+    /// Total descendant tree nodes.
+    pub descendants: u32,
+}
+
+/// Metadata summary for a loaded lexicon pack.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PackSummary {
+    /// Release data version string.
+    pub data_version: String,
+    /// Pack format major version.
+    pub format_major: u16,
+    /// Pack format minor version.
+    pub format_minor: u16,
+    /// Language codes included in this pack.
+    pub languages: Vec<String>,
+    /// Combined data licence string.
+    pub licence: String,
+    /// Combined attribution notice.
+    pub attribution: String,
+    /// Builder version that created the pack.
+    pub builder_version: String,
+    /// Alphabet rule pack version used for rune keys, if recorded.
+    pub alphabet_rule_pack: Option<String>,
+    /// Morphology table pack version used for forms, if recorded.
+    pub morphology_table_pack: Option<String>,
+    /// Orthography major versions used for rune keys, keyed by pairing ID.
+    pub orthography_majors: BTreeMap<String, u16>,
+    /// Record counts inside the pack.
+    pub counts: PackCountsSummary,
+    /// Contributing sources.
+    pub sources: Vec<PackSourceSummary>,
+}
+
+/// Versions, loaded packs, licences, attribution, and compatibility warnings.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CoreInfo {
+    /// SDK crate version.
+    pub sdk_version: String,
+    /// Alphabet engine crate version.
+    pub alphabet_version: String,
+    /// Loaded Alphabet rule pack content version.
+    pub alphabet_rule_pack_version: String,
+    /// Morphology engine crate version.
+    pub morphology_version: String,
+    /// Loaded Morphology table pack content version.
+    pub morphology_table_pack_version: String,
+    /// Lexicon reader crate version.
+    pub lexicon_version: String,
+    /// Summaries of all loaded lexicon packs.
+    pub packs: Vec<PackSummary>,
+    /// Deduplicated licences across loaded packs.
+    pub licences: Vec<String>,
+    /// Deduplicated attribution notices across loaded packs.
+    pub attribution: Vec<String>,
+    /// Compatibility and load warnings (such as orthography major mismatches).
+    pub warnings: Vec<String>,
+}
+
+/// Universal Dependencies part-of-speech tag.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Pos {
+    /// Noun.
+    Noun,
+    /// Proper noun.
+    Propn,
+    /// Verb.
+    Verb,
+    /// Adjective.
+    Adj,
+    /// Adverb.
+    Adv,
+    /// Pronoun.
+    Pron,
+    /// Determiner.
+    Det,
+    /// Numeral.
+    Num,
+    /// Adposition.
+    Adp,
+    /// Coordinating conjunction.
+    Cconj,
+    /// Particle.
+    Part,
+    /// Interjection.
+    Intj,
+    /// Other or affix.
+    X,
+}
+map_enum!(LexPos => Pos { Noun, Propn, Verb, Adj, Adv, Pron, Det, Num, Adp, Cconj, Part, Intj, X });
+
+/// Grammatical gender.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Gender {
+    /// Masculine.
+    Masc,
+    /// Feminine.
+    Fem,
+    /// Neuter.
+    Neut,
+}
+map_enum!(LexGender => Gender { Masc, Fem, Neut });
+
+/// Review status of a dictionary fact.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ReviewStatus {
+    /// Imported from Wiktionary without manual review.
+    Imported,
+    /// Checked by a project reviewer.
+    Reviewed,
+    /// Verified by a domain expert.
+    Verified,
+}
+map_enum!(LexReviewStatus => ReviewStatus { Imported, Reviewed, Verified });
+
+/// Source citation attached to a fact, gloss, or etymology item.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum SourceInfo {
+    /// Imported from English Wiktionary.
+    Wiktionary {
+        /// Page title.
+        page: String,
+        /// Page URL.
+        url: String,
+        /// Dump date.
+        dump_date: String,
+    },
+    /// Cited from a scholarly work.
+    Work {
+        /// Work identifier.
+        work: String,
+        /// Page or section locator.
+        locator: String,
+    },
+    /// Attested in a corpus inscription.
+    Inscription {
+        /// Inscription identifier.
+        inscription: String,
+    },
+}
+
+impl From<ResolvedSource> for SourceInfo {
+    fn from(value: ResolvedSource) -> Self {
+        match value {
+            ResolvedSource::Wiktionary {
+                page,
+                url,
+                dump_date,
+            } => Self::Wiktionary {
+                page,
+                url,
+                dump_date,
+            },
+            ResolvedSource::Work { work, locator } => Self::Work { work, locator },
+            ResolvedSource::Inscription { inscription } => Self::Inscription { inscription },
+        }
+    }
+}
+
+/// Review metadata attached to a fact, gloss, or etymology item.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ReviewInfo {
+    /// Review status.
+    pub status: ReviewStatus,
+    /// Optional reviewer identifier.
+    pub by: Option<String>,
+    /// Optional ISO-8601 review date.
+    pub date: Option<String>,
+}
+
+impl From<ResolvedReview> for ReviewInfo {
+    fn from(value: ResolvedReview) -> Self {
+        Self {
+            status: value.status.into(),
+            by: value.by,
+            date: value.date,
+        }
+    }
+}
+
+/// Search routing strategy.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SearchMode {
+    /// Automatic headword, form, and gloss routing.
+    #[default]
+    Auto,
+    /// Headword exact, prefix, and typo search only.
+    Headword,
+    /// English gloss search only.
+    Gloss,
+}
+
+/// Request for [`crate::Core::search`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SearchRequest {
+    /// Search query string (at most 64 characters).
+    pub query: String,
+    /// Optional language code filter.
+    pub language: Option<String>,
+    /// Search strategy.
+    pub mode: SearchMode,
+    /// Result limit (`0` uses default 20; maximum 100).
+    pub limit: u16,
+    /// Whether bounded typo tolerance is enabled.
+    pub typos: bool,
+}
+
+impl SearchRequest {
+    /// Creates a search request with auto mode, default limit, and typos enabled.
+    pub fn new(query: impl Into<String>) -> Self {
+        Self {
+            query: query.into(),
+            language: None,
+            mode: SearchMode::Auto,
+            limit: 0,
+            typos: true,
+        }
+    }
+}
+
+/// How a search hit matched the query.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum SearchMatchKind {
+    /// Exact folded headword match.
+    Headword,
+    /// Folded headword prefix match.
+    HeadwordPrefix,
+    /// Fuzzy Levenshtein headword match with edit count.
+    HeadwordTypo {
+        /// Edit distance (`1` or `2`).
+        edits: u8,
+    },
+    /// English gloss match inside a sense.
+    Gloss {
+        /// Matched sense identifier.
+        sense: String,
+    },
+    /// Inflected form match.
+    Form {
+        /// Morphological slot of the form.
+        slot: String,
+    },
+}
+
+/// Single ranked search hit.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SearchHit {
+    /// Stable entry identifier.
+    pub entry_id: String,
+    /// Language code.
+    pub language: String,
+    /// Headword lemma.
+    pub lemma: String,
+    /// Part of speech.
+    pub pos: Pos,
+    /// Optional grammatical gender.
+    pub gender: Option<Gender>,
+    /// Optional inflection class identifier.
+    pub class: Option<String>,
+    /// How the query matched.
+    pub matched: SearchMatchKind,
+    /// Deterministic integer ranking score.
+    pub score: u32,
+    /// Short English gloss preview.
+    pub gloss_preview: String,
+    /// Epistemic status label.
+    pub label: Label,
+}
+
+/// Search response returned by [`crate::Core::search`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SearchResponse {
+    /// Ordered matching hits.
+    pub hits: Vec<SearchHit>,
+    /// Whether more hits existed beyond `limit` or scan caps.
+    pub truncated: bool,
+}
+
+/// Request for [`crate::Core::entry`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct EntryRequest {
+    /// Stable entry ID or headword lemma.
+    pub id_or_lemma: String,
+    /// Optional language code filter.
+    pub language: Option<String>,
+    /// Whether to include the main rune rendering for the language's default pairing.
+    pub with_runes: bool,
+}
+
+/// Lightweight entry choice returned when a lemma is ambiguous.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct EntrySummary {
+    /// Stable entry identifier.
+    pub id: String,
+    /// Language code.
+    pub language: String,
+    /// Headword lemma.
+    pub lemma: String,
+    /// Part of speech.
+    pub pos: Pos,
+    /// Optional grammatical gender.
+    pub gender: Option<Gender>,
+    /// Optional inflection class identifier.
+    pub class: Option<String>,
+    /// Short English gloss preview.
+    pub gloss_preview: String,
+    /// Epistemic status label.
+    pub label: Label,
+}
+
+/// Single gloss within an entry sense.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct EntryGloss {
+    /// Gloss language code.
+    pub lang: String,
+    /// Gloss text.
+    pub text: String,
+    /// Source citation.
+    pub source: SourceInfo,
+    /// Review metadata.
+    pub review: ReviewInfo,
+}
+
+/// Ordered sense within an entry.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct EntrySense {
+    /// Sense identifier.
+    pub id: String,
+    /// Glosses in this sense.
+    pub glosses: Vec<EntryGloss>,
+    /// Usage or semantic tags.
+    pub tags: Vec<String>,
+}
+
+/// Etymological relationship kind.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum EtymologyRelation {
+    /// Inherited from an ancestor language.
+    Inherited,
+    /// Derived within the language.
+    Derived,
+    /// Borrowed from a donor language.
+    Borrowed,
+    /// Cognate in a related language.
+    Cognate,
+    /// Uncertain connection.
+    Uncertain,
+}
+map_enum!(LexEtymologyRelation => EtymologyRelation { Inherited, Derived, Borrowed, Cognate, Uncertain });
+
+/// Outgoing etymology or cognate link.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct EtymologyLinkInfo {
+    /// Relationship kind.
+    pub relation: EtymologyRelation,
+    /// Related language code.
+    pub lang: String,
+    /// Related term text, if present.
+    pub term: Option<String>,
+    /// Optional gloss.
+    pub gloss: Option<String>,
+    /// Target Wurda entry ID when present in the pack.
+    pub target_id: Option<String>,
+    /// Source citation.
+    pub source: SourceInfo,
+    /// Review metadata.
+    pub review: ReviewInfo,
+}
+
+impl From<ResolvedEtymologyLink> for EtymologyLinkInfo {
+    fn from(value: ResolvedEtymologyLink) -> Self {
+        Self {
+            relation: value.relation.into(),
+            lang: value.lang,
+            term: value.term,
+            gloss: value.gloss,
+            target_id: value.target_id,
+            source: value.source.into(),
+            review: value.review.into(),
+        }
+    }
+}
+
+/// Nested descendant reflex node.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DescendantInfo {
+    /// Daughter language code.
+    pub lang: String,
+    /// Reflex term.
+    pub term: String,
+    /// Target Wurda entry ID when present in the pack.
+    pub target_id: Option<String>,
+    /// Whether the derivation is uncertain.
+    pub uncertain: bool,
+    /// Source citation.
+    pub source: SourceInfo,
+    /// Review metadata.
+    pub review: ReviewInfo,
+    /// Nested child reflexes.
+    pub children: Vec<DescendantInfo>,
+}
+
+impl From<ResolvedDescendant> for DescendantInfo {
+    fn from(value: ResolvedDescendant) -> Self {
+        Self {
+            lang: value.lang,
+            term: value.term,
+            target_id: value.target_id,
+            uncertain: value.uncertain,
+            source: value.source.into(),
+            review: value.review.into(),
+            children: value.children.into_iter().map(Into::into).collect(),
+        }
+    }
+}
+
+/// Entry-level etymology summary.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct EntryEtymologySummary {
+    /// Optional prose etymology summary.
+    pub text: Option<String>,
+    /// Outgoing ancestor, donor, and cognate links.
+    pub links: Vec<EtymologyLinkInfo>,
+    /// Nested descendant reflexes.
+    pub descendants: Vec<DescendantInfo>,
+}
+
+/// Full entry record returned by [`crate::Core::entry`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct EntryDetail {
+    /// Stable entry identifier.
+    pub id: String,
+    /// Language code.
+    pub language: String,
+    /// Headword lemma without leading asterisk.
+    pub lemma: String,
+    /// Part of speech.
+    pub pos: Pos,
+    /// Optional affix classification.
+    pub affix: Option<String>,
+    /// Optional grammatical gender.
+    pub gender: Option<Gender>,
+    /// Optional inflection class identifier.
+    pub class: Option<String>,
+    /// Ordered senses.
+    pub senses: Vec<EntrySense>,
+    /// Etymology summary.
+    pub etymology: EntryEtymologySummary,
+    /// Optional main rune rendering when `with_runes` is true.
+    pub runes: Option<WriteResponse>,
+    /// Entry-level sources.
+    pub sources: Vec<SourceInfo>,
+    /// Entry-level review metadata.
+    pub review: ReviewInfo,
+    /// Epistemic status label.
+    pub label: Label,
+}
+
+/// Response returned by [`crate::Core::entry`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum EntryResponse {
+    /// Exact entry found.
+    Found(Box<EntryDetail>),
+    /// Multiple entries match the supplied lemma.
+    Ambiguous(Vec<EntrySummary>),
+}
+
+/// Single visited node in an etymology walk.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct EtymologyStepInfo {
+    /// Entry summary at this step.
+    pub entry: EntrySummary,
+    /// Hop depth from root.
+    pub depth: u8,
+    /// Relation that reached this step.
+    pub via_relation: Option<EtymologyRelation>,
+    /// Optional prose etymology summary.
+    pub text: Option<String>,
+    /// Outgoing links from this entry.
+    pub links: Vec<EtymologyLinkInfo>,
+    /// Nested descendants of this entry.
+    pub descendants: Vec<DescendantInfo>,
+}
+
+/// Bounded etymology walk response returned by [`crate::Core::etymology`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct EtymologyResponse {
+    /// Root entry summary.
+    pub root: EntrySummary,
+    /// Visited entries in deterministic BFS order.
+    pub steps: Vec<EtymologyStepInfo>,
+    /// Deduplicated cognate links across walked steps.
+    pub cognates: Vec<EtymologyLinkInfo>,
+    /// Root descendant tree.
+    pub descendants: Vec<DescendantInfo>,
+    /// Whether depth or node bounds stopped traversal early.
+    pub truncated: bool,
+    /// Whether a cycle was encountered.
+    pub cycle_detected: bool,
+    /// Epistemic status label for the root entry.
+    pub label: Label,
+}
+
+/// Provenance of a stored paradigm form.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum FormOrigin {
+    /// Generated by Morphology.
+    Generated,
+    /// Produced by a curated override.
+    Overridden,
+    /// Imported from Wiktionary.
+    Wiktionary,
+    /// Supplied by curated data.
+    Curated,
+}
+map_enum!(LexFormOrigin => FormOrigin { Generated, Overridden, Wiktionary, Curated });
+
+/// Single inflected form inside a paradigm row.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ParadigmForm {
+    /// Inflected form text.
+    pub form: String,
+    /// Origin of this form row.
+    pub origin: FormOrigin,
+    /// Precomputed rune keys for this form.
+    pub rune_keys: Vec<String>,
+    /// Epistemic status label.
+    pub label: Label,
+}
+
+/// One inflectional slot row in a paradigm.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ParadigmRow {
+    /// Canonical slot tag string (for example `Case=Dat|Number=Plur`).
+    pub slot: String,
+    /// Forms for this slot in display order.
+    pub forms: Vec<ParadigmForm>,
+}
+
+/// Full paradigm response returned by [`crate::Core::paradigm`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ParadigmResponse {
+    /// Stable entry identifier.
+    pub entry_id: String,
+    /// Language code.
+    pub language: String,
+    /// Headword lemma.
+    pub lemma: String,
+    /// Part of speech.
+    pub pos: Pos,
+    /// Optional grammatical gender.
+    pub gender: Option<Gender>,
+    /// Optional inflection class identifier.
+    pub class: Option<String>,
+    /// Paradigm rows in canonical slot order.
+    pub rows: Vec<ParadigmRow>,
+    /// Epistemic status label.
+    pub label: Label,
+}
+
+/// Request for [`crate::Core::analyse`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AnalyseRequest {
+    /// Inflected surface form to analyse (at most 48 characters).
+    pub form: String,
+    /// Optional language code (defaults to `gem-pro`).
+    pub language: Option<String>,
+}
+
+/// Where an analysis candidate came from.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum AnalysisSource {
+    /// Exact match from the lexicon pack's form index.
+    Pack,
+    /// Morphology analyser candidate whose lemma exists in the loaded pack.
+    Analyser,
+    /// Morphology analyser candidate with no matching lemma in the loaded pack.
+    Guess,
+}
+
+/// Single morphological analysis candidate.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AnalysisHit {
+    /// Matched entry ID if known in the loaded pack.
+    pub entry_id: Option<String>,
+    /// Headword lemma without leading asterisk.
+    pub lemma: String,
+    /// Optional inflection class identifier.
+    pub class: Option<String>,
+    /// Universal Dependencies morphological slot string.
+    pub slot: String,
+    /// Provenance of this analysis.
+    pub source: AnalysisSource,
+    /// Deterministic integer ranking score.
+    pub score: u32,
+    /// Junction rule IDs undone by the analyser.
+    pub undone_rules: Vec<String>,
+    /// Epistemic status label.
+    pub label: Label,
+}
+
+/// Morphological analysis response returned by [`crate::Core::analyse`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AnalyseResponse {
+    /// Requested surface form.
+    pub form: String,
+    /// Ranked candidate analyses.
+    pub analyses: Vec<AnalysisHit>,
+}
+
+/// Request for [`crate::Core::write`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct WriteRequest {
+    /// Input text or stable entry ID (`lang/slug-n`).
+    pub text_or_id: String,
+    /// Optional pairing identifier.
+    pub pairing: Option<String>,
+    /// Optional word separator override.
+    pub separator: Option<Separator>,
+    /// Optional writing direction override.
+    pub direction: Option<Direction>,
+    /// Maximum alternative renderings (`0..=16`).
+    pub max_alternatives: u8,
+    /// Whether to populate rewrite trace steps.
+    pub trace: bool,
+}
+
+/// Rendered glyph tracing back to a script letter and input byte span.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct GlyphInfo {
+    /// Script letter identifier.
+    pub letter: String,
+    /// Primary Unicode character, if encoded.
+    pub char: Option<char>,
+    /// Optional variant shape identifier.
+    pub variant: Option<String>,
+    /// Input byte span.
+    pub input_span: ErrorSpan,
+}
+
+/// Rule toggle distinguishing an alternative rendering.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RuleToggleInfo {
+    /// Toggled rule identifier.
+    pub rule: String,
+    /// Whether the rule was active.
+    pub active: bool,
+}
+
+/// Alternative spelling produced by toggling optional rules.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AlternativeInfo {
+    /// Rendered Unicode runes.
+    pub text: String,
+    /// Standard Latin transliteration.
+    pub transliteration: String,
+    /// Rule toggles applied.
+    pub toggled: Vec<RuleToggleInfo>,
+}
+
+/// Pipeline stage for a trace step.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TraceStage {
+    /// Normalisation stage.
+    Normalise,
+    /// Segmentation stage.
+    Segment,
+    /// Phonology rule stage.
+    Phonology,
+    /// Orthographic feature stage.
+    Feature,
+    /// Orthographic cluster stage.
+    Cluster,
+    /// Orthographic letter table stage.
+    Letter,
+    /// Orthographic separator stage.
+    Separator,
+}
+map_enum!(AlphaStage => TraceStage { Normalise, Segment, Phonology, Feature, Cluster, Letter, Separator });
+
+/// Single step in a deterministic write trace.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TraceStepInfo {
+    /// Pipeline stage.
+    pub stage: TraceStage,
+    /// Rule identifier.
+    pub rule: String,
+    /// Plain-English explanation.
+    pub note: String,
+    /// Representation before the rule fired.
+    pub before: String,
+    /// Representation after the rule fired.
+    pub after: String,
+    /// Input byte span.
+    pub span: ErrorSpan,
+}
+
+/// Diagnostic warning classification.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum WarningKind {
+    /// Letter first attested later than the start of the profile period.
+    UnattestedInPeriod,
+    /// Letter has a disputed historical sound value.
+    DisputedSoundValue,
+    /// Input triggered a normalisation substitution.
+    InputSubstitution,
+}
+map_enum!(AlphaWarningKind => WarningKind { UnattestedInPeriod, DisputedSoundValue, InputSubstitution });
+
+/// Non-fatal diagnostic warning.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct WarningInfo {
+    /// Warning classification.
+    pub kind: WarningKind,
+    /// Plain-English message.
+    pub message: String,
+    /// Related letter or rule ID, if any.
+    pub subject: Option<String>,
+    /// Related byte span, if any.
+    pub span: Option<ErrorSpan>,
+}
+
+/// Profile ID and semantic version.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ProfileRefInfo {
+    /// Profile identifier.
+    pub id: String,
+    /// Semantic version string.
+    pub version: String,
+}
+
+/// Resolved pairing and profile versions.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PairingRefInfo {
+    /// Pairing identifier.
+    pub id: String,
+    /// Phonology profile reference.
+    pub phonology: ProfileRefInfo,
+    /// Orthography profile reference.
+    pub orthography: ProfileRefInfo,
+    /// Transliteration profile reference.
+    pub transliteration: ProfileRefInfo,
+}
+
+/// Explanatory basis metadata.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct BasisInfo {
+    /// Basis classification.
+    pub kind: BasisKind,
+    /// Basis entry identifier.
+    pub text_id: String,
+    /// Plain-English basis text.
+    pub text: String,
+}
+
+/// Complete rune rendering response returned by [`crate::Core::write`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct WriteResponse {
+    /// Rendered Unicode runes.
+    pub text: String,
+    /// Standard Latin transliteration.
+    pub transliteration: String,
+    /// Resolved entry ID when `text_or_id` named a lexicon entry.
+    pub entry_id: Option<String>,
+    /// Rendered glyphs.
+    pub glyphs: Vec<GlyphInfo>,
+    /// Alternative spellings.
+    pub alternatives: Vec<AlternativeInfo>,
+    /// Trace steps when requested.
+    pub trace: Vec<TraceStepInfo>,
+    /// Non-fatal warnings.
+    pub warnings: Vec<WarningInfo>,
+    /// Resolved pairing metadata.
+    pub pairing: PairingRefInfo,
+    /// Loaded Alphabet rule pack content version.
+    pub rule_pack_version: String,
+    /// Basis explanation.
+    pub basis: BasisInfo,
+    /// Writing direction hint.
+    pub direction: Direction,
+    /// Epistemic status label.
+    pub label: Label,
+}
+
+/// Request for [`crate::Core::read`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ReadRequest {
+    /// Runic input text.
+    pub runes: String,
+    /// Optional pairing identifier (defaults to `gem-pro.elder-futhark`).
+    pub pairing: Option<String>,
+    /// Maximum candidates per word (`0` uses default 20; maximum 50).
+    pub max_candidates: u8,
+}
+
+/// Provenance tier of a candidate reading.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CandidateSourceKind {
+    /// Exact inscription reading hit via rune key.
+    RuneKeyInscription,
+    /// Exact lemma hit via rune key.
+    RuneKeyLemma,
+    /// Exact inflected form hit via rune key.
+    RuneKeyForm,
+    /// Expanded candidate verified in the lexicon.
+    Known,
+    /// Unverified expansion candidate.
+    Unknown,
+}
+
+/// Ranked candidate reading for a runic word.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ReadCandidate {
+    /// Candidate spelling in canonical notation.
+    pub text: String,
+    /// Matched lexicon entry ID, if any.
+    pub entry_id: Option<String>,
+    /// Optional gloss or morphological slot detail.
+    pub detail: Option<String>,
+    /// Provenance tier.
+    pub source: CandidateSourceKind,
+    /// Deterministic integer ranking score.
+    pub score: u32,
+    /// Rule IDs inverted to reach this candidate.
+    pub assumptions: Vec<String>,
+    /// Epistemic status label.
+    pub label: Label,
+}
+
+/// Reading output for one word of runic input.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ReadWord {
+    /// Original runic slice.
+    pub runes: String,
+    /// Standard Latin transliteration.
+    pub transliteration: String,
+    /// Canonical rune key.
+    pub rune_key: String,
+    /// Ranked candidate readings.
+    pub candidates: Vec<ReadCandidate>,
+    /// Whether search budgets or `max_candidates` truncated results.
+    pub truncated: bool,
+}
+
+/// Runic reading response returned by [`crate::Core::read`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ReadResponse {
+    /// Full Latin transliteration.
+    pub transliteration: String,
+    /// Per-word ranked readings.
+    pub words: Vec<ReadWord>,
+    /// Non-fatal warnings.
+    pub warnings: Vec<WarningInfo>,
+    /// Resolved pairing metadata, if any.
+    pub pairing: Option<PairingRefInfo>,
+    /// Loaded Alphabet rule pack content version.
+    pub rule_pack_version: String,
+    /// Epistemic status label.
+    pub label: Label,
+}
+
+/// Request for [`crate::Core::transliterate`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TranslitRequest {
+    /// Input runes or Latin transliteration text.
+    pub text: String,
+    /// Optional script identifier (defaults to `elder-futhark`).
+    pub script: Option<String>,
+    /// `false` maps runes to Latin; `true` maps Latin to runes.
+    pub reverse: bool,
+}
+
+/// Transliteration response returned by [`crate::Core::transliterate`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TranslitResponse {
+    /// Target script identifier.
+    pub script: String,
+    /// Transliterated output text.
+    pub output: String,
+    /// Whether reverse transliteration was performed.
+    pub reverse: bool,
+    /// Loaded Alphabet rule pack content version.
+    pub rule_pack_version: String,
+}
+
+/// Summary of a script letter.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LetterSummary {
+    /// Stable letter identifier.
+    pub id: String,
+    /// Primary Unicode character, if encoded.
+    pub char: Option<String>,
+    /// Standard Latin transliteration.
+    pub translit: String,
+    /// Sound IDs represented by this letter.
+    pub sounds: Vec<String>,
+    /// Optional aett group index.
+    pub aett: Option<u8>,
+    /// Whether the historical sound value is disputed.
+    pub disputed: bool,
+}
+
+/// Summary of an available historical script.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ScriptSummary {
+    /// Script identifier.
+    pub id: String,
+    /// Display name.
+    pub name: String,
+    /// Letters defined for the script.
+    pub letters: Vec<LetterSummary>,
+    /// Named historical row orders.
+    pub row_orders: BTreeMap<String, Vec<String>>,
+    /// Rule pack content version.
+    pub rule_pack_version: String,
+}
+
+/// Summary of a language-to-script pairing.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PairingSummary {
+    /// Pairing identifier.
+    pub id: String,
+    /// Phonology profile reference.
+    pub phonology: ProfileRefInfo,
+    /// Orthography profile reference.
+    pub orthography: ProfileRefInfo,
+    /// Transliteration profile reference.
+    pub transliteration: ProfileRefInfo,
+    /// Explanatory basis metadata.
+    pub basis: BasisInfo,
+    /// Default separator.
+    pub default_separator: Separator,
+    /// Default writing direction.
+    pub default_direction: Direction,
+    /// Default maximum alternatives.
+    pub default_max_alternatives: u8,
+}
+
+/// Summary of an individual phonology, orthography, or transliteration profile.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ProfileSummary {
+    /// Profile identifier.
+    pub id: String,
+    /// Semantic version string.
+    pub version: String,
+    /// Target language or script identifier.
+    pub target: String,
+    /// Cited source keys.
+    pub sources: Vec<String>,
+}
+
+/// Combined pairings and profile summaries returned by [`crate::Core::profiles`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ProfilesResponse {
+    /// Loaded Alphabet rule pack content version.
+    pub rule_pack_version: String,
+    /// Language-to-script pairings.
+    pub pairings: Vec<PairingSummary>,
+    /// Phonology profiles.
+    pub phonology: Vec<ProfileSummary>,
+    /// Orthography profiles.
+    pub orthography: Vec<ProfileSummary>,
+    /// Transliteration profiles.
+    pub transliteration: Vec<ProfileSummary>,
+}
+
+/// Inscription attestation placeholder (arrives in MS2).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Attestation {
+    /// Inscription identifier.
+    pub inscription_id: String,
+}
+
+/// Compound name builder request placeholder (arrives in MS2).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct NameRequest {
+    /// First element entry ID.
+    pub first: String,
+    /// Second element entry ID.
+    pub second: String,
+}
+
+/// Compound name builder response placeholder (arrives in MS2).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct NameResponse {
+    /// Compounded name lemma.
+    pub name: String,
+}
+
+/// Pack update plan placeholder (arrives in MS3).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct UpdatePlan {
+    /// Release data version.
+    pub data_version: String,
+}
+
+/// Installed pack confirmation placeholder (arrives in MS3).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct InstalledPack {
+    /// Installed pack data version.
+    pub data_version: String,
+}
