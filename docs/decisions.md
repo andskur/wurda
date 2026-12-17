@@ -104,3 +104,15 @@ Component-specific implementation and data decisions live in each engine reposit
 - **Reason:** Prevents drift between two logs while preserving one discoverable index from `wurda/docs/decisions.md`.
 - **Spec section:** Lexicon spec (Pack format, Entry model, Reader, Security, Open points), SF-377
 - **PR:** https://github.com/andskur/wurda/pull/6 (and https://github.com/andskur/wurda-lexicon/pull/4)
+
+## 2026-12-17: SDK sibling path dependencies, pinned CI refs, and spec reconciliations (SF-385)
+
+- **Question:** How `wurda` depends on the three engine crates before crates.io publication, and how small spec ambiguities (`pairings` vs `profiles`, `etymology`, `read` default pairing, `analyse` fallback, and canonical `WurdaError` details) are resolved.
+- **Options:** Wait for crates.io publication vs use relative sibling path dependencies with pinned CI commit SHAs; omit `profiles` / `etymology` vs expose both alongside the spec methods.
+- **Choice:**
+  1. `Cargo.toml` uses relative sibling path dependencies for `wurda-alphabet`, `wurda-morphology`, and `wurda-lexicon` (`[dev-dependencies]` only for `wurda-lexicon-builder` and `serde_json` so default and `wasm32` builds stay minimal), and `.github/workflows/ci.yml` passes `wasm-args: "--no-default-features"` and pins `checkout-siblings` to `origin/main` SHAs (`alphabet-ref`, `morphology-ref`, `lexicon-ref`) until crates.io release (`SF-426`).
+  2. `Core` exposes both `pairings()` (matching the Rust API table) and `profiles()` (matching `wurda profiles`), adds `open_builtin()` and `etymology(id, max_depth)` for bounded etymology/cognate/descendant walks, defaults `ReadRequest.pairing = None` to `gem-pro.elder-futhark` (or first pairing) so ranked reading runs by default, treats `0` as default (`20`) for `search` and `read` while rejecting values above `100` / `50` with `input_too_long`, and strips optional leading `*` in `analyse` before falling back from `pack` to `analyser` (lemma in pack) and `guess`.
+  3. Re-export `Separator`, `Direction`, and `BasisKind` from `wurda-alphabet`, and define `ErrorDetails` with fixed optional fields serialized with explicit `null` values for canonical JSON output.
+- **Reason:** Keeps local and CI builds deterministic without unpublished crates, satisfies every operation and error code in `docs/spec.md`, and preserves a clean `wasm32-unknown-unknown` build.
+- **Spec section:** SDK spec (Core, Operations, Labels, Errors, Limits, Interfaces), SF-385, SF-426
+- **PR:** SF-385

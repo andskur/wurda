@@ -1,0 +1,427 @@
+//! Core immutable SDK facade and pack/engine lifecycle.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
+
+use wurda_alphabet::{Alphabet, PairingInfo, ScriptInfo};
+use wurda_lexicon::Pack;
+use wurda_morphology::Morphology;
+
+use crate::adapter::LoadedPack;
+use crate::errors::WurdaError;
+use crate::limits::{DEFAULT_PAIRING, DEFAULT_SCRIPT};
+use crate::ops;
+use crate::types::{
+    AnalyseRequest, AnalyseResponse, Attestation, BasisInfo, CoreConfig, CoreInfo, EntryRequest,
+    EntryResponse, EtymologyResponse, InstalledPack, LetterSummary, NameRequest, NameResponse,
+    PackCountsSummary, PackSourceSummary, PackSummary, PairingRefInfo, PairingSummary,
+    ParadigmResponse, ProfileRefInfo, ProfileSummary, ProfilesResponse, ReadRequest, ReadResponse,
+    ScriptSummary, SearchRequest, SearchResponse, TranslitRequest, TranslitResponse, UpdatePlan,
+    WriteRequest, WriteResponse,
+};
+
+#[derive(Debug)]
+pub(crate) struct CoreInner {
+    pub(crate) alphabet: Alphabet,
+    pub(crate) morphology: Morphology,
+    pub(crate) packs: Vec<LoadedPack>,
+    pub(crate) lang_to_pack: BTreeMap<String, usize>,
+    pub(crate) warnings: Vec<String>,
+}
+
+/// Immutable, cheap-to-clone, thread-safe SDK entry point.
+#[derive(Debug, Clone)]
+pub struct Core {
+    inner: Arc<CoreInner>,
+}
+
+impl Core {
+    /// Opens a `Core` from lexicon packs and optional custom rule/table packs.
+    pub fn open(config: CoreConfig) -> Result<Self, WurdaError> {
+        let alphabet = match config.alphabet_rules {
+            Some(bytes) => Alphabet::from_rule_pack(&bytes)?,
+            None => Alphabet::builtin().clone(),
+        };
+        let morphology = match config.morphology_tables {
+            Some(bytes) => Morphology::from_table_pack(&bytes)?,
+            None => Morphology::builtin().clone(),
+        };
+
+        let mut packs = Vec::with_capacity(config.packs.len());
+        let mut lang_to_pack = BTreeMap::new();
+        let mut warnings = Vec::new();
+
+        for bytes in config.packs {
+            if config.verify_packs {
+                Pack::verify_bytes(&bytes)?;
+            }
+            let pack = Pack::open(bytes)?;
+            if config.verify_packs {
+                pack.verify()?;
+            }
+
+            let pack_idx = packs.len();
+            let meta = pack.meta();
+            for lang in &meta.languages {
+                if lang_to_pack.insert(lang.clone(), pack_idx).is_some() {
+                    return Err(WurdaError::duplicate_language(lang));
+                }
+            }
+
+            let mut disabled_runekeys = BTreeSet::new();
+            for (pairing_id, &pack_major) in &meta.orthography_majors {
+                let Some(pairing) = alphabet.pairings().iter().find(|p| &p.id == pairing_id) else {
+                    warnings.push(format!(
+                        "pack '{}' rune keys reference unknown pairing '{}' (orthography major {}); reading will fall back to expansion",
+                        meta.data_version, pairing_id, pack_major
+                    ));
+                    continue;
+                };
+                let loaded_major = pairing
+                    .orthography
+                    .version
+                    .split('.')
+                    .next()
+                    .and_then(|s| s.parse::<u16>().ok());
+                if loaded_major != Some(pack_major) {
+                    let loaded_str = loaded_major
+                        .map(|m| m.to_string())
+                        .unwrap_or_else(|| pairing.orthography.version.clone());
+                    warnings.push(format!(
+                        "pack '{}' rune keys for '{}' used orthography major {}, but loaded rule pack has {}; reading will fall back to expansion",
+                        meta.data_version, pairing_id, pack_major, loaded_str
+                    ));
+                    disabled_runekeys.insert((pairing.orthography.id.clone(), loaded_str));
+                }
+            }
+
+            packs.push(LoadedPack {
+                pack,
+                disabled_runekeys,
+            });
+        }
+
+        Ok(Self {
+            inner: Arc::new(CoreInner {
+                alphabet,
+                morphology,
+                packs,
+                lang_to_pack,
+                warnings,
+            }),
+        })
+    }
+
+    /// Opens a `Core` using the built-in Alphabet and Morphology packs.
+    pub fn open_builtin(packs: Vec<Arc<[u8]>>, verify_packs: bool) -> Result<Self, WurdaError> {
+        Self::open(CoreConfig {
+            packs,
+            alphabet_rules: None,
+            morphology_tables: None,
+            verify_packs,
+        })
+    }
+
+    /// Reports engine versions, loaded packs, licences, attribution, and warnings.
+    pub fn info(&self) -> CoreInfo {
+        let mut pack_summaries = Vec::with_capacity(self.inner.packs.len());
+        let mut licence_set = BTreeSet::new();
+        let mut attribution_set = BTreeSet::new();
+        let mut attribution = Vec::new();
+
+        for loaded in &self.inner.packs {
+            let meta = loaded.pack.meta();
+            let header = loaded.pack.header();
+            if !meta.licence.is_empty() {
+                licence_set.insert(meta.licence.clone());
+            }
+            if !meta.attribution.is_empty() && attribution_set.insert(meta.attribution.clone()) {
+                attribution.push(meta.attribution.clone());
+            }
+            let sources = meta
+                .sources
+                .iter()
+                .map(|s| {
+                    if !s.licence.is_empty() {
+                        licence_set.insert(s.licence.clone());
+                    }
+                    PackSourceSummary {
+                        id: s.id.clone(),
+                        name: s.name.clone(),
+                        licence: s.licence.clone(),
+                        url: s.url.clone(),
+                        attribution: s.attribution.clone(),
+                    }
+                })
+                .collect();
+
+            pack_summaries.push(PackSummary {
+                data_version: meta.data_version.clone(),
+                format_major: header.major,
+                format_minor: header.minor,
+                languages: meta.languages.clone(),
+                licence: meta.licence.clone(),
+                attribution: meta.attribution.clone(),
+                builder_version: meta.builder_version.clone(),
+                alphabet_rule_pack: meta.alphabet_rule_pack.clone(),
+                morphology_table_pack: meta.morphology_table_pack.clone(),
+                orthography_majors: meta.orthography_majors.clone(),
+                counts: PackCountsSummary {
+                    entries: meta.counts.entries,
+                    senses: meta.counts.senses,
+                    forms: meta.counts.forms,
+                    names: meta.counts.names,
+                    redirects: meta.counts.redirects,
+                    etymology_links: meta.counts.etymology_links,
+                    descendants: meta.counts.descendants,
+                },
+                sources,
+            });
+        }
+
+        CoreInfo {
+            sdk_version: crate::version().to_owned(),
+            alphabet_version: wurda_alphabet::version().to_owned(),
+            alphabet_rule_pack_version: self.inner.alphabet.rule_pack_version().to_owned(),
+            morphology_version: wurda_morphology::version().to_owned(),
+            morphology_table_pack_version: self.inner.morphology.table_pack_version().to_owned(),
+            lexicon_version: wurda_lexicon::version().to_owned(),
+            packs: pack_summaries,
+            licences: licence_set.into_iter().collect(),
+            attribution,
+            warnings: self.inner.warnings.clone(),
+        }
+    }
+
+    /// Searches headwords, inflected forms, and English glosses.
+    pub fn search(&self, req: &SearchRequest) -> Result<SearchResponse, WurdaError> {
+        ops::search(&self.inner, req)
+    }
+
+    /// Looks up an entry by stable ID (following redirects) or headword lemma.
+    pub fn entry(&self, req: &EntryRequest) -> Result<EntryResponse, WurdaError> {
+        ops::entry(&self.inner, req)
+    }
+
+    /// Walks bounded etymology, cognate, and descendant links from an entry ID.
+    pub fn etymology(&self, id: &str, max_depth: u8) -> Result<EtymologyResponse, WurdaError> {
+        ops::etymology(&self.inner, id, max_depth)
+    }
+
+    /// Returns stored paradigm forms in slot order for an entry ID.
+    pub fn paradigm(&self, id: &str) -> Result<ParadigmResponse, WurdaError> {
+        ops::paradigm(&self.inner, id)
+    }
+
+    /// Analyses an inflected form using the pack form index first, then Morphology.
+    pub fn analyse(&self, req: &AnalyseRequest) -> Result<AnalyseResponse, WurdaError> {
+        ops::analyse(&self.inner, req)
+    }
+
+    /// Renders text or a lexicon entry ID into runes with alternatives and trace.
+    pub fn write(&self, req: &WriteRequest) -> Result<WriteResponse, WurdaError> {
+        ops::write(&self.inner, req)
+    }
+
+    /// Reads runes into transliteration and ranked candidate readings.
+    pub fn read(&self, req: &ReadRequest) -> Result<ReadResponse, WurdaError> {
+        ops::read(&self.inner, req)
+    }
+
+    /// Transliterates between runes and Latin script notation.
+    pub fn transliterate(&self, req: &TranslitRequest) -> Result<TranslitResponse, WurdaError> {
+        ops::transliterate(&self.inner, req)
+    }
+
+    /// Lists all scripts in the loaded Alphabet rule pack.
+    pub fn scripts(&self) -> Vec<ScriptSummary> {
+        let ver = self.inner.alphabet.rule_pack_version().to_owned();
+        self.inner
+            .alphabet
+            .scripts()
+            .iter()
+            .map(|s| map_script_summary(s, &ver))
+            .collect()
+    }
+
+    /// Lists all language-to-script pairings in the loaded Alphabet rule pack.
+    pub fn pairings(&self) -> Vec<PairingSummary> {
+        self.inner
+            .alphabet
+            .pairings()
+            .iter()
+            .map(map_pairing_summary)
+            .collect()
+    }
+
+    /// Lists pairings alongside phonology, orthography, and transliteration profiles.
+    pub fn profiles(&self) -> ProfilesResponse {
+        let alpha = &self.inner.alphabet;
+        ProfilesResponse {
+            rule_pack_version: alpha.rule_pack_version().to_owned(),
+            pairings: self.pairings(),
+            phonology: alpha
+                .phonology_profiles()
+                .iter()
+                .map(|p| ProfileSummary {
+                    id: p.id.clone(),
+                    version: p.version.clone(),
+                    target: p.language.clone(),
+                    sources: p.sources.clone(),
+                })
+                .collect(),
+            orthography: alpha
+                .orthography_profiles()
+                .iter()
+                .map(|o| ProfileSummary {
+                    id: o.id.clone(),
+                    version: o.version.clone(),
+                    target: o.script.clone(),
+                    sources: o.sources.clone(),
+                })
+                .collect(),
+            transliteration: alpha
+                .transliteration_profiles()
+                .iter()
+                .map(|t| ProfileSummary {
+                    id: t.id.clone(),
+                    version: t.version.clone(),
+                    target: t.script.clone(),
+                    sources: Vec::new(),
+                })
+                .collect(),
+        }
+    }
+
+    /// Returns attesting inscriptions for an entry (arrives in MS2).
+    pub fn attestations(&self, _id: &str) -> Result<Vec<Attestation>, WurdaError> {
+        Err(WurdaError::not_available("attestations", "MS2"))
+    }
+
+    /// Builds a dithematic personal name (arrives in MS2).
+    pub fn build_name(&self, _req: &NameRequest) -> Result<NameResponse, WurdaError> {
+        Err(WurdaError::not_available("build_name", "MS2"))
+    }
+
+    /// Verifies a release manifest and returns an update plan (arrives in MS3).
+    pub fn check_manifest(
+        &self,
+        _manifest: &[u8],
+        _signature: &[u8],
+    ) -> Result<UpdatePlan, WurdaError> {
+        Err(WurdaError::not_available("check_manifest", "MS3"))
+    }
+
+    /// Verifies and prepares a downloaded pack for installation (arrives in MS3).
+    pub fn install_pack(
+        &self,
+        _plan: &UpdatePlan,
+        _pack: &[u8],
+    ) -> Result<InstalledPack, WurdaError> {
+        Err(WurdaError::not_available("install_pack", "MS3"))
+    }
+}
+
+pub(crate) fn default_pairing_for_language<'a>(
+    alphabet: &'a Alphabet,
+    language: &str,
+) -> Option<&'a str> {
+    let phon_ids: BTreeSet<&str> = alphabet
+        .phonology_profiles()
+        .iter()
+        .filter(|p| p.language == language)
+        .map(|p| p.id.as_str())
+        .collect();
+    alphabet
+        .pairings()
+        .iter()
+        .find(|p| phon_ids.contains(p.phonology.id.as_str()))
+        .map(|p| p.id.as_str())
+}
+
+pub(crate) fn default_pairing(alphabet: &Alphabet) -> Option<&str> {
+    alphabet
+        .pairings()
+        .iter()
+        .find(|p| p.id == DEFAULT_PAIRING)
+        .or_else(|| alphabet.pairings().first())
+        .map(|p| p.id.as_str())
+}
+
+pub(crate) fn default_script(alphabet: &Alphabet) -> Option<&str> {
+    alphabet
+        .scripts()
+        .iter()
+        .find(|s| s.id == DEFAULT_SCRIPT)
+        .or_else(|| alphabet.scripts().first())
+        .map(|s| s.id.as_str())
+}
+
+pub(crate) fn map_pairing_ref(r: &wurda_alphabet::PairingRef) -> PairingRefInfo {
+    PairingRefInfo {
+        id: r.id.clone(),
+        phonology: ProfileRefInfo {
+            id: r.phonology.id.clone(),
+            version: r.phonology.version.clone(),
+        },
+        orthography: ProfileRefInfo {
+            id: r.orthography.id.clone(),
+            version: r.orthography.version.clone(),
+        },
+        transliteration: ProfileRefInfo {
+            id: r.transliteration.id.clone(),
+            version: r.transliteration.version.clone(),
+        },
+    }
+}
+
+pub(crate) fn map_basis(b: &wurda_alphabet::Basis) -> BasisInfo {
+    BasisInfo {
+        kind: b.kind,
+        text_id: b.text_id.clone(),
+        text: b.text.clone(),
+    }
+}
+
+fn map_script_summary(s: &ScriptInfo, rule_pack_version: &str) -> ScriptSummary {
+    ScriptSummary {
+        id: s.id.clone(),
+        name: s.name.clone(),
+        letters: s
+            .letters
+            .iter()
+            .map(|l| LetterSummary {
+                id: l.id.clone(),
+                char: l.char.clone(),
+                translit: l.translit.clone(),
+                sounds: l.sounds.clone(),
+                aett: l.aett,
+                disputed: l.disputed,
+            })
+            .collect(),
+        row_orders: s.row_orders.clone(),
+        rule_pack_version: rule_pack_version.to_owned(),
+    }
+}
+
+fn map_pairing_summary(p: &PairingInfo) -> PairingSummary {
+    PairingSummary {
+        id: p.id.clone(),
+        phonology: ProfileRefInfo {
+            id: p.phonology.id.clone(),
+            version: p.phonology.version.clone(),
+        },
+        orthography: ProfileRefInfo {
+            id: p.orthography.id.clone(),
+            version: p.orthography.version.clone(),
+        },
+        transliteration: ProfileRefInfo {
+            id: p.transliteration.id.clone(),
+            version: p.transliteration.version.clone(),
+        },
+        basis: map_basis(&p.basis),
+        default_separator: p.defaults.separator,
+        default_direction: p.defaults.direction,
+        default_max_alternatives: p.defaults.max_alternatives,
+    }
+}

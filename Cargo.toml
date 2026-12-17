@@ -11,6 +11,17 @@ default = []
 cli = []
 authoring = []
 
+[dependencies]
+serde = { version = "1.0", features = ["derive"] }
+thiserror = "2.0"
+wurda-alphabet = { version = "0.1.0", path = "../wurda-alphabet" }
+wurda-lexicon = { version = "0.1.0", path = "../wurda-lexicon/crates/wurda-lexicon" }
+wurda-morphology = { version = "0.1.0", path = "../wurda-morphology" }
+
+[dev-dependencies]
+serde_json = "1.0"
+wurda-lexicon-builder = { version = "0.1.0", path = "../wurda-lexicon/crates/wurda-lexicon-builder" }
+
 [[bin]]
 name = "wurda"
 path = "src/main.rs"
