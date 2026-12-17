@@ -45,7 +45,7 @@ This log records engineering and linguistic choices made while building Wurda wh
 
 - **Question:** Byte order, exact header fields, content version storage, and payload size caps for `WURDARP\0` (`wurda-alphabet`) and `WURDATP\0` (`wurda-morphology`).
 - **Options:** Big-endian vs little-endian integers; inferring content version from `Cargo.toml` package version vs an explicit data file (`YYYY.MM.COUNTER`); unbounded vs capped `postcard` payloads.
-- **Choice:** Both engines use identical little-endian header layouts: 8-byte magic (`WURDARP\0` / `WURDATP\0`), `format_major: u16` LE (`1`), `format_minor: u16` LE (`0`), `content_version_len: u16` LE (`1..=64`), `content_version` (UTF-8 `YYYY.MM.COUNTER` stored in `data/pack.toml` / `data/manifest.toml`), `payload_sha256: [u8; 32]`, `payload_len: u32` LE, and `postcard`-encoded payload. Uncompressed payload size is capped before decoding (8 MiB for Alphabet, 16 MiB for Morphology), and `SegmentPattern.any_of` uses flat `FlatSegmentPattern` values so crafted deeply nested packs cannot stack-overflow during decode or validation.
+- **Choice:** Both engines use identical little-endian header layouts: 8-byte magic (`WURDARP\0` / `WURDATP\0`), `format_major: u16` LE (`1`), `format_minor: u16` LE (`0`), `content_version_len: u16` LE (`1..=64`), `content_version` (UTF-8 `YYYY.MM.COUNTER` stored in `data/pack.toml` / `data/manifest.toml`), `payload_sha256: [u8; 32]`, `payload_len: u32` LE, and `postcard`-encoded payload. Uncompressed payload size is capped before decoding (`1 MiB` / `1_048_576` bytes for Alphabet rule packs, matching wasm memory budgets, and `16 MiB` for Morphology), Alphabet `SegmentPattern.any_of` uses flat `FlatSegmentPattern` values capped at `16` items in both schema and runtime integrity checks, and `SegmentPattern.any_of` recursion is removed so crafted packs cannot stack-overflow or exhaust wasm memory during decode or validation.
 - **Reason:** Matches `WURDAPK\0` little-endian encoding, decouples data content versions from crate semver bumps, prevents untrusted OOM/stack-overflow crashes on small wasm stacks, and guarantees `Morphology` shares one pack layout with `Alphabet`.
 - **Spec section:** Alphabet spec (Rule packs, Limits, Security), Morphology spec (File formats, Security), SF-361, SF-369
 - **PR:** https://github.com/andskur/wurda/pull/6 (and https://github.com/andskur/wurda-alphabet/pull/4, https://github.com/andskur/wurda-morphology/pull/4)
@@ -68,13 +68,15 @@ This log records engineering and linguistic choices made while building Wurda wh
 - **Spec section:** Alphabet spec (File formats), Morphology spec (File formats), SF-361, SF-369
 - **PR:** https://github.com/andskur/wurda/pull/6
 
-## 2026-12-17: Alphabet Elder Futhark separator IDs
+## 2026-12-17: Alphabet Elder Futhark separator IDs and spelling rule status/check schema
 
-- **Question:** Canonical IDs for the Elder Futhark word separators (`᛫`, `᛬`, `᛭`).
-- **Options:** Generic numeric IDs vs descriptive kebab-case IDs.
-- **Choice:** Name the Elder Futhark separators `single-dot` (`᛫`), `double-dot` (`᛬`), and `cross` (`᛭`) in `data/scripts/elder-futhark.toml`.
-- **Reason:** Descriptive kebab-case IDs match the rest of the Alphabet profile/rule naming scheme and are easy to reference in rules and CLI traces.
-- **Spec section:** Alphabet spec (Scripts, Elder Futhark), SF-361
+- **Question:** Canonical IDs for Elder Futhark word separators (`᛫`, `᛬`, `᛭`), and how phonology/orthography rule schemas encode the Spelling rules table `Status`, `Check`, and `*proposed*` markers.
+- **Options:** Keep spec's `attested`/`convention` status enum only (dropping `"attested from about 400"`, `"to confirm"`, and pending check state) vs extend rule models/schemas cleanly and update the Alphabet spec.
+- **Choice:**
+  1. Name Elder Futhark separators `single-dot` (`᛫`), `double-dot` (`᛬`), and `cross` (`᛭`) in `data/scripts/elder-futhark.toml`.
+  2. Extend both phonology and orthography rule schemas and models with required `check` (`"pending"` or `"confirmed"`), `status` (`"attested"`, `"convention"`, or `"to_confirm"`), optional `status_note` (preserving notes such as `"attested from about 400"`), and `proposed` booleans on period ranges and substitution rules. Enforce `status = "to_confirm" => check = "pending"` in schema and runtime validation. Request a matching Alphabet spec Rule engine section update.
+- **Reason:** Descriptive kebab-case IDs fit the profile naming scheme, and extending rule metadata ensures zero spelling-rule check or status markers are lost before expert review (`SF-349`).
+- **Spec section:** Alphabet spec (Scripts, Rule engine, Spelling rules), SF-349, SF-361
 - **PR:** https://github.com/andskur/wurda/pull/6 (and https://github.com/andskur/wurda-alphabet/pull/4)
 
 ## 2026-12-17: Morphology junction-rule context grammar, provisional class census mappings, and stem/tag notes
