@@ -31,3 +31,12 @@ This log records engineering and linguistic choices made while building Wurda wh
 - **Reason:** Keeps `rust-toolchain.toml` as the single source of truth across local development and CI.
 - **Spec section:** High-level architecture (Security), SF-351
 - **PR:** https://github.com/andskur/wurda/pull/3
+
+## 2026-12-17: Run release-pr only in CI and trigger checks via workflow_dispatch
+
+- **Question:** How `release-plz` operates in CI without holding a crates.io publish token, and how `release-plz` pull requests opened with `github.token` run CI checks before review.
+- **Options:** Store `CARGO_REGISTRY_TOKEN` / a personal access token in GitHub secrets to publish and auto-trigger PR workflows vs run `release-pr` only with `github.token` and trigger CI on release branches via `workflow_dispatch` (or an empty commit pushed by the maintainer).
+- **Choice:** Reusable `wurda-ci` `rust-release.yml` runs `release-plz release-pr` only using `github.token`, holding no crates.io publish token and pushing no tags; callers enable `workflow_dispatch` on `ci.yml` so release PRs receive CI checks before review, while Andrew pushes tags and runs `cargo publish` locally.
+- **Reason:** Keeps CI free of publish tokens and prevents automated tagging or crate publication per the Lexicon and SDK delivery specs, while keeping release-pr changelogs and green PR checks reproducible.
+- **Spec section:** High-level architecture (Delivery, Security), SDK spec (Delivery), Lexicon spec (Delivery), SF-352
+- **PR:** https://github.com/andskur/wurda/pull/5
