@@ -40,3 +40,65 @@ This log records engineering and linguistic choices made while building Wurda wh
 - **Reason:** Keeps CI free of publish tokens, avoids red runs on `main` pushes while preserving repo security defaults (`can_approve_pull_request_reviews: false`), and keeps release PRs verifiable before review.
 - **Spec section:** High-level architecture (Delivery, Security), SDK spec (Delivery), Lexicon spec (Delivery), SF-352
 - **PR:** https://github.com/andskur/wurda/pull/5
+
+## 2026-12-17: Shared little-endian binary header for Alphabet rule packs and Morphology table packs
+
+- **Question:** Byte order, exact header fields, content version storage, and payload size caps for `WURDARP\0` (`wurda-alphabet`) and `WURDATP\0` (`wurda-morphology`).
+- **Options:** Big-endian vs little-endian integers; inferring content version from `Cargo.toml` package version vs an explicit data file (`YYYY.MM.COUNTER`); unbounded vs capped `postcard` payloads.
+- **Choice:** Both engines use identical little-endian header layouts: 8-byte magic (`WURDARP\0` / `WURDATP\0`), `format_major: u16` LE (`1`), `format_minor: u16` LE (`0`), `content_version_len: u16` LE (`1..=64`), `content_version` (UTF-8 `YYYY.MM.COUNTER` stored in `data/pack.toml` / `data/manifest.toml`), `payload_sha256: [u8; 32]`, `payload_len: u32` LE, and `postcard`-encoded payload. Uncompressed payload size is capped before decoding (`1 MiB` / `1_048_576` bytes for Alphabet rule packs, matching wasm memory budgets, and `16 MiB` for Morphology), Alphabet `SegmentPattern.any_of` uses flat `FlatSegmentPattern` values capped at `16` items in both schema and runtime integrity checks, and `SegmentPattern.any_of` recursion is removed so crafted packs cannot stack-overflow or exhaust wasm memory during decode or validation.
+- **Reason:** Matches `WURDAPK\0` little-endian encoding, decouples data content versions from crate semver bumps, prevents untrusted OOM/stack-overflow crashes on small wasm stacks, and guarantees `Morphology` shares one pack layout with `Alphabet`.
+- **Spec section:** Alphabet spec (Rule packs, Limits, Security), Morphology spec (File formats, Security), SF-361, SF-369
+- **PR:** https://github.com/andskur/wurda/pull/6 (and https://github.com/andskur/wurda-alphabet/pull/4, https://github.com/andskur/wurda-morphology/pull/4)
+
+## 2026-12-17: Align sha2 on 0.11 across all three engines and record build-dependencies
+
+- **Question:** Which `sha2` major version all three engine crates use, and whether `sha2` (runtime) plus build/authoring crates (`toml`, `postcard`, `sha2`, `unicode-normalization`) are permitted despite not all appearing in each spec's Delivery crate list.
+- **Options:** Leave Alphabet on `sha2 = "0.11"` while Morphology/Lexicon use `0.10` (causing duplicate crypto stacks in the SDK) vs standardize all three engines on `sha2 = "0.11"`.
+- **Choice:** All three engines (`wurda-alphabet`, `wurda-morphology`, `wurda-lexicon`) standardize on `sha2 = "0.11"` for runtime SHA-256 verification of packs. Build-time TOML/JSON Schema compilation dependencies (`toml`, `serde_json`, `jsonschema`) remain restricted to `[build-dependencies]` and optional `authoring` features so they never enter runtime app binaries.
+- **Reason:** Avoids building two incompatible `sha2`/`digest` versions in `wurda`, keeps runtime verification I/O-free and deterministic, and keeps runtime binaries minimal.
+- **Spec section:** High-level architecture (Security), Alphabet spec, Morphology spec (Delivery, Security), Lexicon spec (Security), SF-361, SF-369, SF-377
+- **PR:** https://github.com/andskur/wurda/pull/6
+
+## 2026-12-17: Pin jsonschema to 0.18 with all-features checked in cargo-deny
+
+- **Question:** How Alphabet and Morphology validate TOML inputs against Draft 2020-12 JSON Schemas while passing `cargo-deny` license policy.
+- **Options:** Allow `MIT-0` (`borrow-or-share` pulled in by `jsonschema >= 0.20`) in `deny.toml` vs pin `jsonschema = { version = "0.18", default-features = false, features = ["draft202012"] }` across both engines and set `all-features = true` in `deny.toml` (scheduled for security review on `2027-06-01`).
+- **Choice:** Pin `jsonschema = "0.18"` (`default-features = false`, `draft202012`) in both `wurda-alphabet` and `wurda-morphology` for build-time and `authoring` validation (~120 extra compile-time crates, zero impact on default runtime binaries), and set `all-features = true` in `deny.toml` so CI audits `authoring` dependencies too. Review before `2027-06-01` whether to add `MIT-0` to `deny.toml` and upgrade `jsonschema`.
+- **Reason:** Preserves the strict license allowlist cleanly without exceptions in v0.1 while ensuring CI never skips `authoring` dependency checks.
+- **Spec section:** Alphabet spec (File formats), Morphology spec (File formats), SF-361, SF-369
+- **PR:** https://github.com/andskur/wurda/pull/6
+
+## 2026-12-17: Alphabet Elder Futhark separator IDs and spelling rule status/check schema
+
+- **Question:** Canonical IDs for Elder Futhark word separators (`᛫`, `᛬`, `᛭`), and how phonology/orthography rule schemas encode the Spelling rules table `Status`, `Check`, and `*proposed*` markers.
+- **Options:** Keep spec's `attested`/`convention` status enum only (dropping `"attested from about 400"`, `"to confirm"`, and pending check state) vs extend rule models/schemas cleanly and update the Alphabet spec.
+- **Choice:**
+  1. Name Elder Futhark separators `single-dot` (`᛫`), `double-dot` (`᛬`), and `cross` (`᛭`) in `data/scripts/elder-futhark.toml`.
+  2. Extend both phonology and orthography rule schemas and models with required `check` (`"pending"` or `"confirmed"`), `status` (`"attested"`, `"convention"`, or `"to_confirm"`), optional `status_note` (preserving notes such as `"attested from about 400"`), and `proposed` booleans on period ranges and substitution rules. Enforce `status = "to_confirm" => check = "pending"` in schema and runtime validation. Request a matching Alphabet spec Rule engine section update.
+- **Reason:** Descriptive kebab-case IDs fit the profile naming scheme, and extending rule metadata ensures zero spelling-rule check or status markers are lost before expert review (`SF-349`).
+- **Spec section:** Alphabet spec (Scripts, Rule engine, Spelling rules), SF-349, SF-361
+- **PR:** https://github.com/andskur/wurda/pull/6 (and https://github.com/andskur/wurda-alphabet/pull/4)
+
+## 2026-12-17: Morphology junction-rule context grammar, provisional class census mappings, and stem/tag notes
+
+- **Question:** How Morphology encodes junction-rule contexts, Wiktionary extra classes/tags observed in the 2026-10-01 Kaikki extract, and stem differences (`noun.an.n`).
+- **Options:** Arbitrary regex strings in `rules.toml` vs a declarative token grammar; adding unspec'd weak verb classes immediately vs keeping only spec classes while logging extra census templates; adding `noun.an.n` `-ō` vs Wiktionary `-ô`.
+- **Choice:**
+  1. `rules.toml` contexts use a structured token grammar (`#` word boundary, `+` morpheme boundary, `@Class` / `@Class*` / `@Class?` referencing `[classes]`, `[...]` single-scalar character groups excluding combining marks so multi-code-point letters like `į̄` must go through `[classes]`, and string literals) instead of regexes, validated statically in `JunctionRule::validate`. Named classes cite Wiktionary `Appendix:Proto-Germanic` notation and exclude unused classes/letters (`ð`, `ŋ`).
+  2. `verb.st.7` models `7a`..`7e` as subclass data inside `verb.st.7`. Extra weak templates found in the 2026-10-01 extract (`gem-conj-wk1-j`: 28 verbs, `gem-conj-wk3-j`: 7 verbs, `gem-conj-wk-nosuff`: 3 verbs) remain documented in `docs/class-census.md` and omitted from `verbs.toml` pending a Morphology spec class-table update.
+  3. `noun.an.n` strips `-ô` (backed by Wiktionary `*hertô`, `*augô`), flagged for Morphology spec alignment from `-ō`.
+  4. Adjective census mismatch: the 2026-10-01 extract uses `gem-decl-adj` with class tags (plus 27 `an`/`īn`-stem and 3 `n`-stem without template) rather than the Morphology spec table's `gem-decl-adj-a`, `-i`, `-u`, `-n`, and `-in`; logged to request a Morphology spec Classes table update.
+  5. `ignored_wiktionary_tags` includes `alternative`, `canonical`, and `error-unrecognized-form` alongside `table-tags`, `inflection-template`, and `class`, backed by the 2026-10-01 census counts.
+  6. `ADJ` and `PRON` `slot_order` arrays in `tags.toml` are marked provisional until `SF-371` and `SF-373` settle full comparison/gender/vocative grids against Wiktionary.
+- **Reason:** Keeps Morphology deterministic and regex-free ("cannot run code"), avoids inventing unsourced class IDs before spec review, and preserves complete census traceability against `gem-pro-2026-10-01.jsonl`.
+- **Spec section:** Morphology spec (Tag set, Classes, Paradigm tables, Junction rules, Timeline), SF-369
+- **PR:** https://github.com/andskur/wurda/pull/6 (and https://github.com/andskur/wurda-morphology/pull/4)
+
+## 2026-12-17: Lexicon v1 binary pack layout and safety decisions live in wurda-lexicon/docs/decisions.md
+
+- **Question:** Where Lexicon-specific `WURDAPK\0` format, entry model provenance, and FST safety boundary decisions are recorded without duplicating across repositories.
+- **Options:** Maintain two copies in both `wurda/docs/decisions.md` and `wurda-lexicon/docs/decisions.md` vs keep the single authoritative record in `wurda-lexicon/docs/decisions.md` and cross-reference it here.
+- **Choice:** `wurda-lexicon/docs/decisions.md` is the canonical record for Lexicon pack format decisions (section kind IDs `1..=13`, indexed-blob sections, posting encodings, `rkyv` `little_endian`/`unaligned`/`pointer_width_32`, `postcard` `META`, zero `unsafe` reader, `FormHit`/`HitKind`, required descendant/etymology provenance, unknown minor section flag tolerance, and `verify_bytes` + signature trust gate before `Pack::open`). Cross-engine choices (`sha2 = "0.11"`, header endianness alignment, and `jsonschema = "0.18"`) stay here.
+- **Reason:** Prevents drift between two logs while preserving one discoverable index from `wurda/docs/decisions.md`.
+- **Spec section:** Lexicon spec (Pack format, Entry model, Reader, Security, Open points), SF-377
+- **PR:** https://github.com/andskur/wurda/pull/6 (and https://github.com/andskur/wurda-lexicon/pull/4)
