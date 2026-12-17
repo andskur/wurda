@@ -22,3 +22,12 @@ This log records engineering and linguistic choices made while building Wurda wh
 - **Reason:** Matches the active toolchain in the build environment, enforces modern Rust safety defaults, and keeps CI and local builds identical across all platforms.
 - **Spec section:** High-level architecture (Technical stack, Security)
 - **PR:** https://github.com/andskur/wurda/pull/1
+
+## 2026-12-17: Read Rust toolchain pin from rust-toolchain.toml in shared CI
+
+- **Question:** Whether `wurda-ci` reusable workflows should accept a `rust-toolchain` input or read the pin from each repository's `rust-toolchain.toml`.
+- **Options:** Pass a `rust-toolchain` workflow input (risking drift with `rust-toolchain.toml`) vs read `channel` from `rust-toolchain.toml` directly.
+- **Choice:** `wurda-ci`'s `rust-ci.yml` reads `channel` from `rust-toolchain.toml` and passes it to `dtolnay/rust-toolchain`, with no separate `rust-toolchain` workflow input.
+- **Reason:** Keeps `rust-toolchain.toml` as the single source of truth across local development and CI.
+- **Spec section:** High-level architecture (Security), SF-351
+- **PR:** https://github.com/andskur/wurda/pull/3
