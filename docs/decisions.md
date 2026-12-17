@@ -32,11 +32,11 @@ This log records engineering and linguistic choices made while building Wurda wh
 - **Spec section:** High-level architecture (Security), SF-351
 - **PR:** https://github.com/andskur/wurda/pull/3
 
-## 2026-12-17: Run release-pr only in CI and trigger checks via workflow_dispatch
+## 2026-12-17: Run release-pr only via workflow_dispatch and trigger release PR checks manually
 
-- **Question:** How `release-plz` operates in CI without holding a crates.io publish token, and how `release-plz` pull requests opened with `github.token` run CI checks before review.
-- **Options:** Store `CARGO_REGISTRY_TOKEN` / a personal access token in GitHub secrets to publish and auto-trigger PR workflows vs run `release-pr` only with `github.token` and trigger CI on release branches via `workflow_dispatch` (or an empty commit pushed by the maintainer).
-- **Choice:** Reusable `wurda-ci` `rust-release.yml` runs `release-plz release-pr` only using `github.token`, holding no crates.io publish token and pushing no tags; callers enable `workflow_dispatch` on `ci.yml` so release PRs receive CI checks before review, while Andrew pushes tags and runs `cargo publish` locally.
-- **Reason:** Keeps CI free of publish tokens and prevents automated tagging or crate publication per the Lexicon and SDK delivery specs, while keeping release-pr changelogs and green PR checks reproducible.
+- **Question:** How `release-plz` is triggered and how its PRs run CI checks without storing `CARGO_REGISTRY_TOKEN`, adding a personal access token, or enabling `can_approve_pull_request_reviews` in repository settings.
+- **Options:** Trigger `release-pr` on every push to `main` (which fails while `can_approve_pull_request_reviews: false`, and enabling it lets GitHub Actions approve PRs) and store tokens in secrets vs run `release-pr` on `workflow_dispatch` only with `github.token` and run `ci.yml` via `workflow_dispatch` (or an empty commit) on the release branch.
+- **Choice:** Reusable `wurda-ci` `rust-release.yml` runs `release-plz release-pr` only using `github.token` (no crates.io token, no tag/publish jobs); callers trigger `release.yml` / `release-pr.yml` on `workflow_dispatch` only and enable `workflow_dispatch` on `ci.yml`, while Andrew pushes tags and runs `cargo publish` locally and decides later on `SF-426` whether to enable Actions PR creation.
+- **Reason:** Keeps CI free of publish tokens, avoids red runs on `main` pushes while preserving repo security defaults (`can_approve_pull_request_reviews: false`), and keeps release PRs verifiable before review.
 - **Spec section:** High-level architecture (Delivery, Security), SDK spec (Delivery), Lexicon spec (Delivery), SF-352
 - **PR:** https://github.com/andskur/wurda/pull/5
