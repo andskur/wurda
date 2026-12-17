@@ -2,6 +2,8 @@
 
 This log records engineering and linguistic choices made while building Wurda where a specification was silent, marked proposed, or needed a temporary stand-in. Every change to this file goes through a pull request.
 
+Component-specific implementation and data decisions live in each engine repository's own `docs/decisions.md` (`wurda-alphabet/docs/decisions.md`, `wurda-morphology/docs/decisions.md`, and `wurda-lexicon/docs/decisions.md`), using this same entry format. Cross-engine and repository-wide decisions live below.
+
 ## Entry format
 
 - **Date:** YYYY-MM-DD
