@@ -1,3 +1,4 @@
 /target
+/benches/wasm-probe/target
 **/*.rs.bk
 .DS_Store

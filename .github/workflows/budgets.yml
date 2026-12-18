@@ -1,0 +1,71 @@
+name: Budgets
+
+on:
+  pull_request:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  budgets:
+    name: Size and Speed Budgets
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: wurda
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          path: wurda
+          persist-credentials: false
+
+      - name: Checkout pinned sibling repositories
+        uses: andskur/wurda-ci/.github/actions/checkout-siblings@a597275872ee16d328671014e26817f1cc8e2e0b
+        with:
+          checkout-siblings: "wurda-alphabet wurda-morphology wurda-lexicon"
+          alphabet-ref: "539cc7295d43af4bd7610d5bcca28a0fd496071e"
+          morphology-ref: "29e5be5102a86804d335657afd60b340fa93b598"
+          lexicon-ref: "d7705b1bdb0864a44a8cdd2f7d6dd04321ae7a63"
+          alphabet-key: ${{ secrets.WURDA_ALPHABET_READ_KEY }}
+          morphology-key: ${{ secrets.WURDA_MORPHOLOGY_READ_KEY }}
+          lexicon-key: ${{ secrets.WURDA_LEXICON_READ_KEY }}
+
+      - name: Read toolchain pin
+        id: pin
+        run: |
+          channel=$(sed -nE 's/^[[:space:]]*channel[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' rust-toolchain.toml | head -n 1)
+          test -n "$channel"
+          echo "channel=$channel" >> "$GITHUB_OUTPUT"
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: ${{ steps.pin.outputs.channel }}
+          components: rustfmt,clippy
+          targets: wasm32-unknown-unknown
+
+      - name: Install cargo-deny and cargo-audit
+        uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2
+        with:
+          tool: cargo-deny,cargo-audit
+
+      - name: Check wasm-probe formatting, clippy, deny, and audit
+        run: |
+          cargo fmt --manifest-path benches/wasm-probe/Cargo.toml -- --check
+          cargo clippy --manifest-path benches/wasm-probe/Cargo.toml --target-dir target --locked --target wasm32-unknown-unknown -- -D warnings
+          cargo deny --manifest-path benches/wasm-probe/Cargo.toml --config deny.toml --all-features --locked check licenses bans sources
+          cargo audit -f benches/wasm-probe/Cargo.lock
+
+      - name: Build linked wasm32 probe and release CLI
+        run: |
+          cargo build --manifest-path benches/wasm-probe/Cargo.toml --target-dir target --locked --release --target wasm32-unknown-unknown
+          cargo build --locked --release --features cli --bin wurda
+
+      - name: Verify wasm32, pack size, CLI startup, and release lookup budgets
+        run: |
+          cargo run --locked --release --all-features --example budget_bench -- --require-wasm --require-cli

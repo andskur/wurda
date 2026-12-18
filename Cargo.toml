@@ -58,6 +58,15 @@ required-features = ["authoring"]
 name = "docs_examples"
 required-features = ["authoring"]
 
+[[test]]
+name = "budgets"
+required-features = ["authoring"]
+
+[[example]]
+name = "budget_bench"
+path = "examples/budget_bench.rs"
+required-features = ["authoring"]
+
 [lints.rust]
 unsafe_code = "forbid"
 
