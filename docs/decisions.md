@@ -215,3 +215,11 @@ Component-specific implementation and data decisions live in each engine reposit
   - **`wurda-lexicon/docs/decisions.md`:** `13` v1 section IDs, offset-indexed `rkyv` blobs (`little_endian`, `unaligned`, `pointer_width_32`) & `postcard` `META`, LEB128 varint postings, zero-`unsafe` reader split (`Pack::open` vs `verify_bytes` / `verify`), `sha2 = "0.11"`, `Fact<T>` & pre-order `descendants`, `zstd` extract verification, `import_jsonl` rules & TSV ID map schema, curated YAML rules, `Ed25519` `minisign-verify` manifests, builder integration, reader search FST API, and conformance vectors.
   - **`wurda-lexicon-data/docs/decisions.md`:** `193` flat curated YAML files with `imported` review status, `sources/works.yaml` & `ProtoGermanicDictionary` `MIT` notes, and `v2026.10.01-1-draft` bundle config & checksums.
 - **Spec section:** Release flow, Delivery, Supply chain
+
+---
+
+### Dependabot configuration for private `wurda-ci` workflows and sibling path dependencies
+
+- **Ignore `andskur/wurda-ci*` under `github-actions`:** `andskur/wurda-ci` is a private personal-account repository, so Dependabot fails with `git_dependencies_not_reachable` when scanning reusable workflows and composite actions (`rust-ci.yml`, `rust-release.yml`, `checkout-siblings`). Ignoring `andskur/wurda-ci*` keeps Dependabot `github-actions` updates green without storing a broad-scope PAT in Dependabot secrets; `wurda-ci` SHAs are bumped explicitly when shared workflows change.
+- **Defer root `cargo` Dependabot updates while sibling `path` overrides exist:** Dependabot's Cargo file fetcher aborts with `path_dependencies_not_reachable` on `../wurda-alphabet`, `../wurda-morphology`, and `../wurda-lexicon` before `ignore` rules apply. Root `cargo` updates (`directory: "/"`) are removed from `.github/dependabot.yml` until Step 4 of [docs/release-checklist.md](release-checklist.md) switches `Cargo.toml` to `crates.io` dependencies, while `/benches/wasm-probe` remains enabled.
+- **Spec section:** CI, Release flow
