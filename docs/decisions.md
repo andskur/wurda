@@ -115,4 +115,17 @@ Component-specific implementation and data decisions live in each engine reposit
   3. Re-export `Separator`, `Direction`, and `BasisKind` from `wurda-alphabet`, box `ErrorDetails` and `EntryDetail` inside `WurdaError` and `EntryResponse::Found` for stack size with fixed explicit `null` JSON fields, and track all remaining SF-385 spec deviations on Linear `SF-426`.
 - **Reason:** Keeps local and CI builds deterministic without unpublished crates, satisfies every operation and error code in `docs/spec.md`, and preserves a clean `wasm32-unknown-unknown` build.
 - **Spec section:** SDK spec (Core, Operations, Labels, Errors, Limits, Interfaces), SF-385, SF-426
-- **PR:** SF-385
+- **PR:** https://github.com/andskur/wurda/pull/8
+
+## 2026-12-18: CLI exit-code mapping, JSON error details, and real-pack startup budget (SF-386)
+
+- **Question:** How `wurda` CLI maps every `ErrorCode` variant to exit codes, reports structured candidate IDs on ambiguous `forms`, handles unverified `.minisig` signatures before `SF-353`, and performs against the proposed 100 ms startup budget on the full Proto-Germanic pack.
+- **Options:** Wildcard catch-all exit mapping vs exhaustive `ErrorCode` mapping; ignoring `.minisig` when no key is built in vs refusing with exit code `6`; hiding candidate IDs in message prose vs adding `ErrorDetails.candidates`.
+- **Choice:**
+  1. Map `ErrorCode` exhaustively in the CLI: `3` (input errors: `invalid_input`, `input_too_long`, `not_found`, `retired`, `unknown_language`, `unknown_pairing`, `unknown_script`, `unmapped_input`, `unmapped_sound`, `unknown_character`, `lemma_class_mismatch`, `missing_stems`), `6` (trust/hash errors: `signature`, `manifest`, `incompatible`, and `pack` when `pack_code == "pack_hash"`), and `4` (data/pack errors: `pack` non-hash, `rule_pack`, `table_pack`, `duplicate_language`, `not_available`, plus missing/unreadable `--pack` or `--data`).
+  2. Add `ErrorDetails.candidates: Option<Vec<String>>` (serialized as `null` when absent) so `wurda forms` on an ambiguous lemma returns structured candidate IDs in `--json` error envelopes.
+  3. Until `SF-353` commits the built-in release public key, unsigned data-directory packs (no `.minisig`) load with a stderr warning (even with `--json`; suppressed only by `-q`), while any `.minisig` present without a built-in key refuses with exit code `6`.
+  4. On the uncompacted `115.9 MB` preview pack (`SF-381`), measured CLI startup latency is `0.17` to `0.57 s` with `237 MB` peak RSS (exceeding the proposed `100 ms` budget because `fs::read` + `Arc::from` copies under `#![forbid(unsafe_code)]` and `Pack::verify_bytes` hashes the `115.9 MB` pack); tracked on `SF-426` and `SF-381`.
+- **Reason:** Guarantees deterministic exit codes, safe signature failure semantics, pure JSON stdout alongside stderr warnings, and explicit tracking of pack-size startup impact.
+- **Spec section:** SDK spec (CLI, Human output, JSON output, Exit codes, Security), SF-386, SF-426, SF-381
+- **PR:** https://github.com/andskur/wurda/pull/9

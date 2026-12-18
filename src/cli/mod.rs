@@ -4,11 +4,12 @@ mod dict;
 mod loader;
 mod output;
 
+use std::io::Write;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
 use clap::{Parser, Subcommand, ValueEnum};
-use wurda::{Core, ErrorCode, WurdaError};
+use wurda::{Core, ErrorCode, ErrorDetails, WurdaError};
 
 use self::dict::{AnalyseArgs, EntryArgs, FormsArgs, SearchArgs};
 use self::output::print_json_error;
@@ -44,7 +45,7 @@ pub struct Cli {
     #[arg(long, global = true, value_name = "CODE")]
     pub lang: Option<String>,
 
-    /// Language-to-script pairing ID (defaults to language pairing).
+    /// Orthography pairing ID (for write/read/translit in SF-387; entry uses language default).
     #[arg(long, global = true, value_name = "ID")]
     pub pairing: Option<String>,
 
@@ -83,8 +84,10 @@ impl Commands {
     }
 }
 
+#[derive(Debug)]
 pub enum CliError {
     Sdk { exit: u8, err: WurdaError },
+    BrokenPipe,
 }
 
 impl CliError {
@@ -102,13 +105,6 @@ impl CliError {
         }
     }
 
-    pub fn input(message: impl Into<String>) -> Self {
-        Self::Sdk {
-            exit: 3,
-            err: sdk_error(ErrorCode::InvalidInput, message),
-        }
-    }
-
     pub fn signature(message: impl Into<String>) -> Self {
         Self::Sdk {
             exit: 6,
@@ -123,6 +119,17 @@ pub fn sdk_error(code: ErrorCode, message: impl Into<String>) -> WurdaError {
         message: message.into(),
         details: Box::default(),
     }
+}
+
+pub fn write_stdout_line(line: &str) -> Result<(), CliError> {
+    let mut out = std::io::stdout().lock();
+    writeln!(out, "{line}").map_err(|err| {
+        if err.kind() == std::io::ErrorKind::BrokenPipe {
+            CliError::BrokenPipe
+        } else {
+            CliError::data(format!("failed writing to stdout: {err}"))
+        }
+    })
 }
 
 pub fn exit_code_for_error(err: &WurdaError) -> u8 {
@@ -146,6 +153,7 @@ pub fn exit_code_for_error(err: &WurdaError) -> u8 {
         | ErrorCode::TablePack
         | ErrorCode::DuplicateLanguage
         | ErrorCode::NotAvailable => 4,
+        // `ErrorCode` is `#[non_exhaustive]` across crate boundaries.
         _ => 4,
     }
 }
@@ -154,22 +162,32 @@ pub fn run() -> ExitCode {
     let cli = match Cli::try_parse() {
         Ok(cli) => cli,
         Err(err) => {
-            let is_usage = err.use_stderr();
-            let _ = err.print();
-            return if is_usage {
-                ExitCode::from(2)
+            if !err.use_stderr() {
+                let _ = err.print();
+                return ExitCode::SUCCESS;
+            }
+            let wants_json = std::env::args_os().any(|a| a == "--json");
+            if wants_json {
+                let cmd = infer_command_from_args().unwrap_or("wurda");
+                let _ = print_json_error(
+                    cmd,
+                    &sdk_error(ErrorCode::InvalidInput, err.to_string().trim()),
+                );
             } else {
-                ExitCode::SUCCESS
-            };
+                let _ = err.print();
+            }
+            return ExitCode::from(2);
         }
     };
 
     let cmd_name = cli.command.name();
     match dispatch(&cli) {
-        Ok(()) => ExitCode::SUCCESS,
+        Ok(()) | Err(CliError::BrokenPipe) => ExitCode::SUCCESS,
         Err(CliError::Sdk { exit, err }) => {
             if cli.json {
-                print_json_error(cmd_name, &err);
+                if matches!(print_json_error(cmd_name, &err), Err(CliError::BrokenPipe)) {
+                    return ExitCode::SUCCESS;
+                }
             } else {
                 eprintln!("error: {}", err.message);
             }
@@ -178,8 +196,36 @@ pub fn run() -> ExitCode {
     }
 }
 
+fn infer_command_from_args() -> Option<&'static str> {
+    for arg in std::env::args().skip(1) {
+        match arg.as_str() {
+            "search" => return Some("search"),
+            "entry" => return Some("entry"),
+            "forms" => return Some("forms"),
+            "analyse" => return Some("analyse"),
+            _ => {}
+        }
+    }
+    None
+}
+
 fn dispatch(cli: &Cli) -> Result<(), CliError> {
     let core: Core = loader::load_core(cli)?;
+    if let Some(pairing_id) = &cli.pairing
+        && !core.pairings().iter().any(|p| p.id == *pairing_id)
+    {
+        return Err(CliError::Sdk {
+            exit: 3,
+            err: WurdaError {
+                code: ErrorCode::UnknownPairing,
+                message: format!("unknown pairing '{pairing_id}'"),
+                details: Box::new(ErrorDetails {
+                    id: Some(pairing_id.clone()),
+                    ..ErrorDetails::default()
+                }),
+            },
+        });
+    }
     match &cli.command {
         Commands::Search(args) => dict::run_search(&core, cli, args),
         Commands::Entry(args) => dict::run_entry(&core, cli, args),

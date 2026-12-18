@@ -2,8 +2,8 @@
 
 use clap::{Args, ValueEnum};
 use wurda::{
-    AnalyseRequest, Core, EntryRequest, EntryResponse, SearchMode, SearchRequest,
-    limits::is_entry_id,
+    AnalyseRequest, Core, EntryRequest, EntryResponse, ErrorCode, ErrorDetails, SearchMode,
+    SearchRequest, WurdaError, limits::is_entry_id,
 };
 
 use super::output::{
@@ -74,13 +74,12 @@ pub fn run_search(core: &Core, cli: &Cli, args: &SearchArgs) -> Result<(), CliEr
     };
     let res = core.search(&req).map_err(CliError::from_sdk)?;
     if cli.json {
-        print_json_ok("search", &res);
+        print_json_ok("search", &res)
     } else {
         let info = core.info();
         let styler = Styler::new(cli.color);
-        print_search(&res, &info, &styler, cli.quiet);
+        print_search(&res, &info, &styler, cli.quiet)
     }
-    Ok(())
 }
 
 pub fn run_entry(core: &Core, cli: &Cli, args: &EntryArgs) -> Result<(), CliError> {
@@ -97,12 +96,11 @@ pub fn run_entry(core: &Core, cli: &Cli, args: &EntryArgs) -> Result<(), CliErro
     };
     let res = core.entry(&req).map_err(CliError::from_sdk)?;
     if cli.json {
-        print_json_ok("entry", &res);
+        print_json_ok("entry", &res)
     } else {
         let styler = Styler::new(cli.color);
-        print_entry(&res, &styler, cli.quiet);
+        print_entry(&res, &styler, cli.quiet)
     }
-    Ok(())
 }
 
 pub fn run_forms(core: &Core, cli: &Cli, args: &FormsArgs) -> Result<(), CliError> {
@@ -121,24 +119,34 @@ pub fn run_forms(core: &Core, cli: &Cli, args: &FormsArgs) -> Result<(), CliErro
         match res {
             EntryResponse::Found(detail) => detail.id,
             EntryResponse::Ambiguous(choices) => {
-                let ids: Vec<&str> = choices.iter().map(|c| c.id.as_str()).collect();
-                return Err(CliError::input(format!(
-                    "ambiguous lemma '{}'; specify an entry ID ({})",
-                    trimmed,
-                    ids.join(", ")
-                )));
+                let ids: Vec<String> = choices.into_iter().map(|c| c.id).collect();
+                return Err(CliError::Sdk {
+                    exit: 3,
+                    err: WurdaError {
+                        code: ErrorCode::InvalidInput,
+                        message: format!(
+                            "ambiguous lemma '{}'; specify an entry ID ({})",
+                            trimmed,
+                            ids.join(", ")
+                        ),
+                        details: Box::new(ErrorDetails {
+                            field: Some("id_or_lemma".to_owned()),
+                            candidates: Some(ids),
+                            ..ErrorDetails::default()
+                        }),
+                    },
+                });
             }
         }
     };
 
     let paradigm = core.paradigm(&entry_id).map_err(CliError::from_sdk)?;
     if cli.json {
-        print_json_ok("forms", &paradigm);
+        print_json_ok("forms", &paradigm)
     } else {
         let styler = Styler::new(cli.color);
-        print_paradigm(&paradigm, &styler, cli.quiet);
+        print_paradigm(&paradigm, &styler, cli.quiet)
     }
-    Ok(())
 }
 
 pub fn run_analyse(core: &Core, cli: &Cli, args: &AnalyseArgs) -> Result<(), CliError> {
@@ -148,10 +156,9 @@ pub fn run_analyse(core: &Core, cli: &Cli, args: &AnalyseArgs) -> Result<(), Cli
     };
     let res = core.analyse(&req).map_err(CliError::from_sdk)?;
     if cli.json {
-        print_json_ok("analyse", &res);
+        print_json_ok("analyse", &res)
     } else {
         let styler = Styler::new(cli.color);
-        print_analyse(&res, &styler, cli.quiet);
+        print_analyse(&res, &styler, cli.quiet)
     }
-    Ok(())
 }

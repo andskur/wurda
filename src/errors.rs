@@ -110,6 +110,8 @@ pub struct ErrorDetails {
     pub profile: Option<String>,
     /// Byte span in caller input.
     pub span: Option<ErrorSpan>,
+    /// Candidate entry IDs when a lookup is ambiguous.
+    pub candidates: Option<Vec<String>>,
     /// Additional plain-English detail.
     pub detail: Option<String>,
 }

@@ -39,6 +39,7 @@ pub const MAX_ANALYSE_CHARS: usize = 48;
 pub const MAX_TRANSLIT_CHARS: usize = MAX_READ_CHARS;
 
 /// Returns `true` when `s` matches `<lang>/<slug>-<n>`.
+#[doc(hidden)]
 pub fn is_entry_id(s: &str) -> bool {
     let Some((lang, rest)) = s.split_once('/') else {
         return false;

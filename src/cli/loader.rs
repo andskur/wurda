@@ -18,17 +18,19 @@ pub fn load_core(cli: &Cli) -> Result<Core, CliError> {
     let mut buffers = Vec::with_capacity(paths.len());
 
     for path in &paths {
+        // `#![forbid(unsafe_code)]` precludes uninit `Arc` or `mmap` without `unsafe`;
+        // drop each temporary `Vec<u8>` immediately via `Arc::from` before reading the next pack.
         let bytes = fs::read(path).map_err(|err| {
             CliError::data(format!("failed to read pack '{}': {err}", path.display()))
         })?;
         if from_data_dir {
-            verify_pack_signature(path, &bytes, BUILTIN_RELEASE_PUBKEY, cli.quiet || cli.json)?;
+            verify_pack_signature(path, &bytes, BUILTIN_RELEASE_PUBKEY, cli.quiet)?;
         }
         buffers.push(Arc::from(bytes));
     }
 
     let core = Core::open(CoreConfig::new(buffers)).map_err(CliError::from_sdk)?;
-    if !(cli.quiet || cli.json) {
+    if !cli.quiet {
         for warning in &core.info().warnings {
             eprintln!("warning: {warning}");
         }
@@ -103,14 +105,14 @@ fn verify_pack_signature(
     pack_path: &Path,
     pack_bytes: &[u8],
     pubkey_raw: Option<&str>,
-    suppress_warnings: bool,
+    quiet: bool,
 ) -> Result<(), CliError> {
     let mut sig_os = pack_path.as_os_str().to_os_string();
     sig_os.push(".minisig");
     let sig_path = PathBuf::from(sig_os);
 
     if !sig_path.is_file() {
-        if !suppress_warnings {
+        if !quiet {
             eprintln!(
                 "warning: unsigned pack '{}' loaded without .minisig signature",
                 pack_path.display()
@@ -120,13 +122,10 @@ fn verify_pack_signature(
     }
 
     let Some(raw_key) = pubkey_raw else {
-        if !suppress_warnings {
-            eprintln!(
-                "warning: signature '{}' present, but no release public key is built into this CLI",
-                sig_path.display()
-            );
-        }
-        return Ok(());
+        return Err(CliError::signature(format!(
+            "signature '{}' found, but no release public key is built into this CLI",
+            sig_path.display()
+        )));
     };
 
     let pubkey = ReleasePublicKey::parse(raw_key)
@@ -144,4 +143,52 @@ fn verify_pack_signature(
         ))
     })?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use std::fs;
+    use std::sync::atomic::{AtomicU64, Ordering};
+
+    use wurda_lexicon_builder::MinisignKeyPair;
+
+    use super::{CliError, verify_pack_signature};
+
+    static COUNTER: AtomicU64 = AtomicU64::new(0);
+
+    #[test]
+    fn keyed_minisig_verification_accepts_valid_and_rejects_tampered() {
+        let id = COUNTER.fetch_add(1, Ordering::Relaxed);
+        let dir =
+            std::env::temp_dir().join(format!("wurda-loader-sig-test-{}-{id}", std::process::id()));
+        fs::create_dir_all(&dir).expect("create temp dir");
+        let pack_path = dir.join("test.wpk");
+        let sig_path = dir.join("test.wpk.minisig");
+
+        let payload = b"WURDAPK\0synthetic-payload";
+        fs::write(&pack_path, payload).expect("write pack");
+
+        let keypair = MinisignKeyPair::from_seed([0x11; 32], *b"TESTKEY1");
+        let pubkey_b64 = keypair.public_key_base64();
+        let sig = keypair
+            .sign_bytes(payload, "wurda-test-key-do-not-trust", "trusted-test")
+            .expect("sign bytes");
+        fs::write(&sig_path, &sig).expect("write sig");
+
+        // Valid signature succeeds.
+        verify_pack_signature(&pack_path, payload, Some(&pubkey_b64), true)
+            .expect("valid signature must pass");
+
+        // Tampered payload fails with exit 6.
+        let err = verify_pack_signature(&pack_path, b"WURDAPK\0tampered!", Some(&pubkey_b64), true)
+            .expect_err("tampered pack must fail");
+        assert!(matches!(err, CliError::Sdk { exit: 6, .. }));
+
+        // Present .minisig with no built-in key refuses with exit 6.
+        let err = verify_pack_signature(&pack_path, payload, None, true)
+            .expect_err("unverifiable signature must fail");
+        assert!(matches!(err, CliError::Sdk { exit: 6, .. }));
+
+        let _ = fs::remove_dir_all(&dir);
+    }
 }

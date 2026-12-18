@@ -6,11 +6,12 @@ use std::io::IsTerminal;
 
 use serde::Serialize;
 use wurda::{
-    AnalyseResponse, AnalysisSource, CoreInfo, EntryDetail, EntryResponse, Gender, Label,
-    LabelKind, ParadigmResponse, Pos, SearchResponse, WurdaError,
+    AnalyseResponse, AnalysisSource, CoreInfo, EntryDetail, EntryResponse, EtymologyLinkInfo,
+    EtymologyRelation, Gender, Label, LabelKind, ParadigmResponse, Pos, ReviewStatus,
+    SearchResponse, SourceInfo, WurdaError,
 };
 
-use super::ColorMode;
+use super::{CliError, ColorMode, write_stdout_line};
 
 #[derive(Serialize)]
 struct JsonEnvelope<'a, T: Serialize> {
@@ -22,7 +23,7 @@ struct JsonEnvelope<'a, T: Serialize> {
     error: Option<&'a WurdaError>,
 }
 
-pub fn print_json_ok<T: Serialize>(command: &str, result: &T) {
+pub fn print_json_ok<T: Serialize>(command: &str, result: &T) -> Result<(), CliError> {
     let env = JsonEnvelope {
         format: 1,
         wurda: wurda::version(),
@@ -31,12 +32,12 @@ pub fn print_json_ok<T: Serialize>(command: &str, result: &T) {
         result: Some(result),
         error: None,
     };
-    if let Ok(json) = serde_json::to_string_pretty(&env) {
-        println!("{json}");
-    }
+    let json = serde_json::to_string_pretty(&env)
+        .map_err(|err| CliError::data(format!("JSON serialization failed: {err}")))?;
+    write_stdout_line(&json)
 }
 
-pub fn print_json_error(command: &str, err: &WurdaError) {
+pub fn print_json_error(command: &str, err: &WurdaError) -> Result<(), CliError> {
     let env: JsonEnvelope<'_, ()> = JsonEnvelope {
         format: 1,
         wurda: wurda::version(),
@@ -45,9 +46,9 @@ pub fn print_json_error(command: &str, err: &WurdaError) {
         result: None,
         error: Some(err),
     };
-    if let Ok(json) = serde_json::to_string_pretty(&env) {
-        println!("{json}");
-    }
+    let json = serde_json::to_string_pretty(&env)
+        .map_err(|e| CliError::data(format!("JSON serialization failed: {e}")))?;
+    write_stdout_line(&json)
 }
 
 pub struct Styler {
@@ -73,7 +74,12 @@ impl Styler {
     }
 }
 
-pub fn print_search(res: &SearchResponse, info: &CoreInfo, styler: &Styler, quiet: bool) {
+pub fn print_search(
+    res: &SearchResponse,
+    info: &CoreInfo,
+    styler: &Styler,
+    quiet: bool,
+) -> Result<(), CliError> {
     let rows: Vec<[String; 5]> = res
         .hits
         .iter()
@@ -87,35 +93,41 @@ pub fn print_search(res: &SearchResponse, info: &CoreInfo, styler: &Styler, quie
             ]
         })
         .collect();
-    print_aligned_rows_styled(&rows, styler);
-    if !quiet {
+    print_aligned_rows_styled(&rows, styler)?;
+
+    let attr = if info.attribution.is_empty() {
+        String::new()
+    } else {
+        format!("Data: {}", info.attribution.join("; "))
+    };
+    if quiet {
+        if !res.hits.is_empty() && !attr.is_empty() {
+            write_stdout_line(&attr)?;
+        }
+    } else {
         let noun = if res.hits.len() == 1 {
             "result"
         } else {
             "results"
         };
         let trunc = if res.truncated { " (truncated)" } else { "" };
-        if info.attribution.is_empty() {
-            println!("{} {noun}{trunc}.", res.hits.len());
+        if attr.is_empty() {
+            write_stdout_line(&format!("{} {noun}{trunc}.", res.hits.len()))?;
         } else {
-            println!(
-                "{} {noun}{trunc}. Data: {}",
-                res.hits.len(),
-                info.attribution.join("; ")
-            );
+            write_stdout_line(&format!("{} {noun}{trunc}. {attr}", res.hits.len()))?;
         }
     }
+    Ok(())
 }
 
-pub fn print_entry(res: &EntryResponse, styler: &Styler, quiet: bool) {
+pub fn print_entry(res: &EntryResponse, styler: &Styler, quiet: bool) -> Result<(), CliError> {
     match res {
-        EntryResponse::Found(d) => print_entry_detail(d, styler, quiet),
+        EntryResponse::Found(d) => print_entry_detail(d, styler),
         EntryResponse::Ambiguous(choices) => {
             if !quiet {
-                println!(
-                    "{}",
-                    styler.wrap("1", &format!("Multiple entries match ({}):", choices.len()))
-                );
+                write_stdout_line(
+                    &styler.wrap("1", &format!("Multiple entries match ({}):", choices.len())),
+                )?;
             }
             let rows: Vec<[String; 5]> = choices
                 .iter()
@@ -129,40 +141,38 @@ pub fn print_entry(res: &EntryResponse, styler: &Styler, quiet: bool) {
                     ]
                 })
                 .collect();
-            print_aligned_rows(&rows);
+            print_aligned_rows(&rows)
         }
     }
 }
 
-fn print_entry_detail(d: &EntryDetail, styler: &Styler, quiet: bool) {
+fn print_entry_detail(d: &EntryDetail, styler: &Styler) -> Result<(), CliError> {
     let head = display_lemma(&d.lemma, &d.label);
     let desc = human_pos_gender_class(d.pos, d.gender, d.class.as_deref());
-    println!(
+    write_stdout_line(&format!(
         "{} ({})  {desc}  {}",
         styler.wrap("1", &head),
         d.id,
         label_note(&d.label)
-    );
+    ))?;
     if let Some(runes) = &d.runes {
-        println!("Runes: {} ({})", runes.text, runes.transliteration);
+        write_stdout_line(&format!(
+            "Runes: {} ({})",
+            runes.text, runes.transliteration
+        ))?;
     }
     for (idx, sense) in d.senses.iter().enumerate() {
         let glosses: Vec<&str> = sense.glosses.iter().map(|g| g.text.as_str()).collect();
         if !glosses.is_empty() {
-            println!("{}. {}", idx + 1, glosses.join("; "));
+            write_stdout_line(&format!("{}. {}", idx + 1, glosses.join("; ")))?;
         }
     }
     if let Some(text) = &d.etymology.text {
-        println!("Etymology: {text}");
+        write_stdout_line(&format!("Etymology: {text}"))?;
     }
     if !d.etymology.links.is_empty() {
-        let links: Vec<String> = d
-            .etymology
-            .links
-            .iter()
-            .map(|l| format!("{}: {}", l.lang, l.term.as_deref().unwrap_or("?")))
-            .collect();
-        println!("Links: {}", links.join(", "));
+        let links: Vec<String> = d.etymology.links.iter().map(format_etym_link).collect();
+        write_stdout_line(&format!("Links: {}", links.join(", ")))?;
     }
     if !d.etymology.descendants.is_empty() {
         let desc_list: Vec<String> = d
@@ -171,31 +181,35 @@ fn print_entry_detail(d: &EntryDetail, styler: &Styler, quiet: bool) {
             .iter()
             .map(|x| format!("{}: {}", x.lang, x.term))
             .collect();
-        println!("Descendants: {}", desc_list.join(", "));
+        write_stdout_line(&format!("Descendants: {}", desc_list.join(", ")))?;
     }
-    if !quiet {
-        println!(
-            "{}",
-            styler.wrap("2", &format!("Status: {}", label_note(&d.label)))
-        );
+    if !d.sources.is_empty() {
+        let sources: Vec<String> = d.sources.iter().map(format_source).collect();
+        let rev = match d.review.status {
+            ReviewStatus::Imported => "imported",
+            ReviewStatus::Reviewed => "reviewed",
+            ReviewStatus::Verified => "verified",
+        };
+        write_stdout_line(&format!("Sources: {} ({rev})", sources.join("; ")))?;
     }
+    Ok(())
 }
 
-pub fn print_paradigm(p: &ParadigmResponse, styler: &Styler, quiet: bool) {
+pub fn print_paradigm(p: &ParadigmResponse, styler: &Styler, quiet: bool) -> Result<(), CliError> {
     let head = display_lemma(&p.lemma, &p.label);
     let desc = human_pos_gender_class(p.pos, p.gender, p.class.as_deref());
-    println!(
+    write_stdout_line(&format!(
         "{} ({})",
         styler.wrap("1", &format!("{head}, {desc}")),
         p.entry_id
-    );
+    ))?;
     if p.rows.is_empty() {
         if !quiet {
-            println!("(no stored forms)");
+            write_stdout_line("(no stored forms)")?;
         }
-        return;
+        return Ok(());
     }
-    println!();
+    write_stdout_line("")?;
     if let Some((cases, has_dual)) = extract_nominal_grid(p) {
         let mut rows: Vec<Vec<String>> = Vec::with_capacity(cases.len() + 1);
         if has_dual {
@@ -214,7 +228,7 @@ pub fn print_paradigm(p: &ParadigmResponse, styler: &Styler, quiet: bool) {
                 rows.push(vec![c, s, pl]);
             }
         }
-        print_dynamic_rows(&rows, None);
+        print_dynamic_rows(&rows, None)
     } else {
         let rows: Vec<[String; 2]> = p
             .rows
@@ -224,22 +238,16 @@ pub fn print_paradigm(p: &ParadigmResponse, styler: &Styler, quiet: bool) {
                 [human_slot(&r.slot), forms.join(", ")]
             })
             .collect();
-        print_aligned_rows(&rows);
-    }
-    if !quiet {
-        println!(
-            "\n{}",
-            styler.wrap("2", &format!("Label: {}", label_note(&p.label)))
-        );
+        print_aligned_rows(&rows)
     }
 }
 
-pub fn print_analyse(res: &AnalyseResponse, styler: &Styler, quiet: bool) {
+pub fn print_analyse(res: &AnalyseResponse, styler: &Styler, quiet: bool) -> Result<(), CliError> {
     if res.analyses.is_empty() {
         if !quiet {
-            println!("No analyses found for '{}'.", res.form);
+            write_stdout_line(&format!("No analyses found for '{}'.", res.form))?;
         }
-        return;
+        return Ok(());
     }
     let rows: Vec<[String; 4]> = res
         .analyses
@@ -258,7 +266,7 @@ pub fn print_analyse(res: &AnalyseResponse, styler: &Styler, quiet: bool) {
             ]
         })
         .collect();
-    print_aligned_rows_styled(&rows, styler);
+    print_aligned_rows_styled(&rows, styler)
 }
 
 type NominalRow = [String; 4];
@@ -310,19 +318,22 @@ fn dash(s: String) -> String {
     if s.is_empty() { "-".to_owned() } else { s }
 }
 
-fn print_aligned_rows<const N: usize>(rows: &[[String; N]]) {
+fn print_aligned_rows<const N: usize>(rows: &[[String; N]]) -> Result<(), CliError> {
     let dyn_rows: Vec<Vec<String>> = rows.iter().map(|r| r.to_vec()).collect();
-    print_dynamic_rows(&dyn_rows, None);
+    print_dynamic_rows(&dyn_rows, None)
 }
 
-fn print_aligned_rows_styled<const N: usize>(rows: &[[String; N]], styler: &Styler) {
+fn print_aligned_rows_styled<const N: usize>(
+    rows: &[[String; N]],
+    styler: &Styler,
+) -> Result<(), CliError> {
     let dyn_rows: Vec<Vec<String>> = rows.iter().map(|r| r.to_vec()).collect();
-    print_dynamic_rows(&dyn_rows, Some(styler));
+    print_dynamic_rows(&dyn_rows, Some(styler))
 }
 
-fn print_dynamic_rows(rows: &[Vec<String>], bold_col0: Option<&Styler>) {
+fn print_dynamic_rows(rows: &[Vec<String>], bold_col0: Option<&Styler>) -> Result<(), CliError> {
     let Some(cols) = rows.first().map(Vec::len) else {
-        return;
+        return Ok(());
     };
     let mut widths = vec![0usize; cols];
     for row in rows {
@@ -349,8 +360,9 @@ fn print_dynamic_rows(rows: &[Vec<String>], bold_col0: Option<&Styler>) {
                 }
             })
             .collect();
-        println!("{}", line.join("   "));
+        write_stdout_line(&line.join("   "))?;
     }
+    Ok(())
 }
 
 fn pad_display(s: &str, width: usize) -> String {
@@ -385,6 +397,33 @@ fn label_note(label: &Label) -> String {
     }
 }
 
+fn format_source(src: &SourceInfo) -> String {
+    match src {
+        SourceInfo::Wiktionary {
+            page,
+            url,
+            dump_date,
+        } => format!("Wiktionary: {page} ({url}, dump {dump_date})"),
+        SourceInfo::Work { work, locator } => format!("{work}, {locator}"),
+        SourceInfo::Inscription { inscription } => format!("Inscription: {inscription}"),
+    }
+}
+
+fn format_etym_link(link: &EtymologyLinkInfo) -> String {
+    let rel = match link.relation {
+        EtymologyRelation::Inherited => "inherited",
+        EtymologyRelation::Derived => "derived",
+        EtymologyRelation::Borrowed => "borrowed",
+        EtymologyRelation::Cognate => "cognate",
+        EtymologyRelation::Uncertain => "uncertain",
+    };
+    match (&link.term, &link.gloss) {
+        (Some(term), _) => format!("{}: {term}", link.lang),
+        (None, Some(gloss)) => format!("{} ({rel}, \"{gloss}\")", link.lang),
+        (None, None) => format!("{} ({rel})", link.lang),
+    }
+}
+
 fn human_pos_gender_class(pos: Pos, gender: Option<Gender>, class: Option<&str>) -> String {
     let pos_str = match pos {
         Pos::Noun => "noun",
@@ -409,19 +448,49 @@ fn human_pos_gender_class(pos: Pos, gender: Option<Gender>, class: Option<&str>)
             Gender::Neut => "neuter".to_owned(),
         });
     }
-    if let Some(cls) = class {
-        if let Some(rest) = cls.strip_prefix("noun.") {
-            let stem = rest
-                .strip_suffix(".m")
-                .or_else(|| rest.strip_suffix(".f"))
-                .or_else(|| rest.strip_suffix(".n"))
-                .unwrap_or(rest);
-            parts.push(format!("{stem}-stem"));
-        } else {
-            parts.push(cls.to_owned());
-        }
+    if let Some(cls) = class
+        && let Some(readable) = human_class(cls)
+    {
+        parts.push(readable);
     }
     parts.join(", ")
+}
+
+fn human_class(cls: &str) -> Option<String> {
+    if let Some(rest) = cls.strip_prefix("noun.") {
+        if let Some(sub) = rest.strip_prefix("root.") {
+            return Some(format!("root-{sub} stem"));
+        }
+        if rest == "root" {
+            return Some("root stem".to_owned());
+        }
+        let stem = rest
+            .strip_suffix(".m")
+            .or_else(|| rest.strip_suffix(".f"))
+            .or_else(|| rest.strip_suffix(".n"))
+            .unwrap_or(rest);
+        return Some(format!("{stem}-stem"));
+    }
+    if let Some(rest) = cls.strip_prefix("adj.") {
+        return Some(format!("{rest}-stem"));
+    }
+    if let Some(rest) = cls.strip_prefix("verb.") {
+        if let Some(num) = rest.strip_prefix("st.") {
+            return Some(format!("strong class {num}"));
+        }
+        if let Some(num) = rest.strip_prefix("wk.") {
+            return Some(format!("weak class {num}"));
+        }
+        return Some(match rest {
+            "pp" => "preterite-present".to_owned(),
+            "irreg" => "irregular".to_owned(),
+            other => other.to_owned(),
+        });
+    }
+    if cls == "pron" {
+        return None;
+    }
+    Some(cls.strip_prefix("pron.").unwrap_or(cls).to_owned())
 }
 
 fn human_case(val: &str) -> String {
