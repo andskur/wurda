@@ -22,7 +22,7 @@ use crate::labels::Label;
 use crate::limits::{
     DEFAULT_LANGUAGE, DEFAULT_PAIRING, DEFAULT_SCRIPT, DEFAULT_SEARCH_LIMIT, MAX_ALTERNATIVES,
     MAX_ANALYSE_CHARS, MAX_ID_OR_LEMMA_CHARS, MAX_SEARCH_LIMIT, MAX_SEARCH_QUERY_CHARS,
-    MAX_TRANSLIT_CHARS, check_max_chars, check_read_limits, check_write_text_limits,
+    MAX_TRANSLIT_CHARS, check_max_chars, check_read_limits, check_write_text_limits, is_entry_id,
     require_non_empty,
 };
 use crate::types::{
@@ -676,32 +676,6 @@ fn view_meta(view: &EntryView<'_>) -> (Option<Gender>, Option<String>) {
         .and_then(|rec| rec.gender.map(|g| Gender::from(g.value)));
     let class = view.class().map(str::to_owned);
     (gender, class)
-}
-
-fn is_entry_id(s: &str) -> bool {
-    let Some((lang, rest)) = s.split_once('/') else {
-        return false;
-    };
-    if rest.contains('/') || !is_slug_token(lang) {
-        return false;
-    }
-    let Some((slug, num)) = rest.rsplit_once('-') else {
-        return false;
-    };
-    is_slug_token(slug)
-        && !num.is_empty()
-        && !num.starts_with('0')
-        && num.bytes().all(|b| b.is_ascii_digit())
-        && num.parse::<u32>().is_ok()
-}
-
-fn is_slug_token(s: &str) -> bool {
-    !s.is_empty()
-        && !s.starts_with('-')
-        && !s.ends_with('-')
-        && !s.contains("--")
-        && s.bytes()
-            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
 }
 
 pub(crate) fn order_paradigm_slots(

@@ -1,0 +1,235 @@
+//! Command-line interface and exit code mapping for `wurda`.
+
+mod dict;
+mod loader;
+mod output;
+
+use std::io::Write;
+use std::path::PathBuf;
+use std::process::ExitCode;
+
+use clap::{Parser, Subcommand, ValueEnum};
+use wurda::{Core, ErrorCode, ErrorDetails, WurdaError};
+
+use self::dict::{AnalyseArgs, EntryArgs, FormsArgs, SearchArgs};
+use self::output::print_json_error;
+
+/// Terminal color preference.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
+pub enum ColorMode {
+    Auto,
+    Always,
+    Never,
+}
+
+#[derive(Debug, Parser)]
+#[command(
+    name = "wurda",
+    version,
+    about = "Wurda dictionary and runic script CLI"
+)]
+pub struct Cli {
+    /// Print JSON envelope output instead of human-readable text.
+    #[arg(long, global = true)]
+    pub json: bool,
+
+    /// Data directory containing .wpk packs (defaults to WURDA_DATA or platform data folder).
+    #[arg(long, global = true, value_name = "DIR")]
+    pub data: Option<PathBuf>,
+
+    /// Load an explicit .wpk pack file (repeatable; replaces --data discovery).
+    #[arg(long, global = true, value_name = "FILE")]
+    pub pack: Vec<PathBuf>,
+
+    /// Target language code (defaults to gem-pro).
+    #[arg(long, global = true, value_name = "CODE")]
+    pub lang: Option<String>,
+
+    /// Orthography pairing ID (for write/read/translit in SF-387; entry uses language default).
+    #[arg(long, global = true, value_name = "ID")]
+    pub pairing: Option<String>,
+
+    /// Control terminal ANSI colors.
+    #[arg(long, global = true, value_enum, default_value_t = ColorMode::Auto, value_name = "WHEN")]
+    pub color: ColorMode,
+
+    /// Suppress informational summaries and warnings.
+    #[arg(short = 'q', long, global = true)]
+    pub quiet: bool,
+
+    #[command(subcommand)]
+    pub command: Commands,
+}
+
+#[derive(Debug, Subcommand)]
+pub enum Commands {
+    /// Search headwords, inflected forms, and English glosses.
+    Search(SearchArgs),
+    /// Show a dictionary entry by ID or lemma.
+    Entry(EntryArgs),
+    /// Show stored paradigm forms for an entry ID or lemma.
+    Forms(FormsArgs),
+    /// Analyse an inflected surface form into lemmas and slots.
+    Analyse(AnalyseArgs),
+}
+
+impl Commands {
+    const fn name(&self) -> &'static str {
+        match self {
+            Self::Search(_) => "search",
+            Self::Entry(_) => "entry",
+            Self::Forms(_) => "forms",
+            Self::Analyse(_) => "analyse",
+        }
+    }
+}
+
+#[derive(Debug)]
+pub enum CliError {
+    Sdk { exit: u8, err: WurdaError },
+    BrokenPipe,
+}
+
+impl CliError {
+    pub fn from_sdk(err: WurdaError) -> Self {
+        Self::Sdk {
+            exit: exit_code_for_error(&err),
+            err,
+        }
+    }
+
+    pub fn data(message: impl Into<String>) -> Self {
+        Self::Sdk {
+            exit: 4,
+            err: sdk_error(ErrorCode::Pack, message),
+        }
+    }
+
+    pub fn signature(message: impl Into<String>) -> Self {
+        Self::Sdk {
+            exit: 6,
+            err: sdk_error(ErrorCode::Signature, message),
+        }
+    }
+}
+
+pub fn sdk_error(code: ErrorCode, message: impl Into<String>) -> WurdaError {
+    WurdaError {
+        code,
+        message: message.into(),
+        details: Box::default(),
+    }
+}
+
+pub fn write_stdout_line(line: &str) -> Result<(), CliError> {
+    let mut out = std::io::stdout().lock();
+    writeln!(out, "{line}").map_err(|err| {
+        if err.kind() == std::io::ErrorKind::BrokenPipe {
+            CliError::BrokenPipe
+        } else {
+            CliError::data(format!("failed writing to stdout: {err}"))
+        }
+    })
+}
+
+pub fn exit_code_for_error(err: &WurdaError) -> u8 {
+    match err.code {
+        ErrorCode::InvalidInput
+        | ErrorCode::InputTooLong
+        | ErrorCode::NotFound
+        | ErrorCode::Retired
+        | ErrorCode::UnknownLanguage
+        | ErrorCode::UnknownPairing
+        | ErrorCode::UnknownScript
+        | ErrorCode::UnmappedInput
+        | ErrorCode::UnmappedSound
+        | ErrorCode::UnknownCharacter
+        | ErrorCode::LemmaClassMismatch
+        | ErrorCode::MissingStems => 3,
+        ErrorCode::Signature | ErrorCode::Manifest | ErrorCode::Incompatible => 6,
+        ErrorCode::Pack if err.details.pack_code.as_deref() == Some("pack_hash") => 6,
+        ErrorCode::Pack
+        | ErrorCode::RulePack
+        | ErrorCode::TablePack
+        | ErrorCode::DuplicateLanguage
+        | ErrorCode::NotAvailable => 4,
+        // `ErrorCode` is `#[non_exhaustive]` across crate boundaries.
+        _ => 4,
+    }
+}
+
+pub fn run() -> ExitCode {
+    let cli = match Cli::try_parse() {
+        Ok(cli) => cli,
+        Err(err) => {
+            if !err.use_stderr() {
+                let _ = err.print();
+                return ExitCode::SUCCESS;
+            }
+            let wants_json = std::env::args_os().any(|a| a == "--json");
+            if wants_json {
+                let cmd = infer_command_from_args().unwrap_or("wurda");
+                let _ = print_json_error(
+                    cmd,
+                    &sdk_error(ErrorCode::InvalidInput, err.to_string().trim()),
+                );
+            } else {
+                let _ = err.print();
+            }
+            return ExitCode::from(2);
+        }
+    };
+
+    let cmd_name = cli.command.name();
+    match dispatch(&cli) {
+        Ok(()) | Err(CliError::BrokenPipe) => ExitCode::SUCCESS,
+        Err(CliError::Sdk { exit, err }) => {
+            if cli.json {
+                if matches!(print_json_error(cmd_name, &err), Err(CliError::BrokenPipe)) {
+                    return ExitCode::SUCCESS;
+                }
+            } else {
+                eprintln!("error: {}", err.message);
+            }
+            ExitCode::from(exit)
+        }
+    }
+}
+
+fn infer_command_from_args() -> Option<&'static str> {
+    for arg in std::env::args().skip(1) {
+        match arg.as_str() {
+            "search" => return Some("search"),
+            "entry" => return Some("entry"),
+            "forms" => return Some("forms"),
+            "analyse" => return Some("analyse"),
+            _ => {}
+        }
+    }
+    None
+}
+
+fn dispatch(cli: &Cli) -> Result<(), CliError> {
+    let core: Core = loader::load_core(cli)?;
+    if let Some(pairing_id) = &cli.pairing
+        && !core.pairings().iter().any(|p| p.id == *pairing_id)
+    {
+        return Err(CliError::Sdk {
+            exit: 3,
+            err: WurdaError {
+                code: ErrorCode::UnknownPairing,
+                message: format!("unknown pairing '{pairing_id}'"),
+                details: Box::new(ErrorDetails {
+                    id: Some(pairing_id.clone()),
+                    ..ErrorDetails::default()
+                }),
+            },
+        });
+    }
+    match &cli.command {
+        Commands::Search(args) => dict::run_search(&core, cli, args),
+        Commands::Entry(args) => dict::run_entry(&core, cli, args),
+        Commands::Forms(args) => dict::run_forms(&core, cli, args),
+        Commands::Analyse(args) => dict::run_analyse(&core, cli, args),
+    }
+}

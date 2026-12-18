@@ -8,22 +8,29 @@ repository = "https://github.com/andskur/wurda"
 
 [features]
 default = []
-cli = []
+cli = ["dep:clap", "dep:directories", "dep:serde_json"]
 authoring = []
 
 [dependencies]
+clap = { version = "4.5", features = ["derive"], optional = true }
+directories = { version = "6.0", optional = true }
 serde = { version = "1.0", features = ["derive"] }
+serde_json = { version = "1.0", optional = true }
 wurda-alphabet = { version = "0.1.0", path = "../wurda-alphabet" }
 wurda-lexicon = { version = "0.1.0", path = "../wurda-lexicon/crates/wurda-lexicon" }
 wurda-morphology = { version = "0.1.0", path = "../wurda-morphology" }
 
 [dev-dependencies]
 serde_json = "1.0"
-wurda-lexicon-builder = { version = "0.1.0", path = "../wurda-lexicon/crates/wurda-lexicon-builder" }
+wurda-lexicon-builder = { version = "0.1.0", path = "../wurda-lexicon/crates/wurda-lexicon-builder", features = ["test-signing"] }
 
 [[bin]]
 name = "wurda"
 path = "src/main.rs"
+required-features = ["cli"]
+
+[[test]]
+name = "cli_dict"
 required-features = ["cli"]
 
 [lints.rust]
