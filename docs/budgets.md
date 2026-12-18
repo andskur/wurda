@@ -93,4 +93,4 @@ Measured against the local uncompacted full `2026-10-01` PGmc pack (`115.4 MB` /
 - `Core::alliterate("harjaz")` (605 matches): `15.61 ms` mean, `16.63 ms` p95 (under the `< 50 ms` budget)
 - `Core::rhyme("harjaz")` (full, 27 matches): `16.41 ms` mean, `18.50 ms` p95
 - `Core::rhyme("harjaz", half: true)` (6 matches): `16.29 ms` mean, `18.27 ms` p95
-- `Core::rhyme("harjaz", loose: true)` (251 matches): `18.69 ms` mean, `20.39 ms` p95
+- `Core::rhyme("harjaz", loose: true)` (252 matches with exact normalised `is_lemma`; prior 251-match run measured `18.69 ms` mean, `20.39 ms` p95 on idle Apple Silicon)

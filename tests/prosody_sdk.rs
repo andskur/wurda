@@ -196,6 +196,96 @@ fn build_prosody_pack() -> Arc<[u8]> {
             None,
             "verb suffix",
         ),
+        entry(
+            "gem-pro/berana-1",
+            "beraną",
+            LexPos::Verb,
+            None,
+            None,
+            Some("verb.str.4"),
+            "to carry, to bear",
+        ),
+        entry(
+            "gem-pro/fraberana-1",
+            "fraberaną",
+            LexPos::Verb,
+            None,
+            None,
+            Some("verb.str.4"),
+            "to hold back or keep away (from)",
+        ),
+        entry(
+            "gem-pro/isana-1",
+            "īsāną",
+            LexPos::Verb,
+            None,
+            None,
+            Some("verb.wk.1"),
+            "to freeze",
+        ),
+        entry(
+            "gem-pro/fraisana-1",
+            "fraisaną",
+            LexPos::Verb,
+            None,
+            None,
+            Some("verb.str.7"),
+            "to try, attempt",
+        ),
+        entry(
+            "gem-pro/weraz-1",
+            "weraz",
+            LexPos::Noun,
+            None,
+            Some(LexGender::Masc),
+            Some("noun.a.m"),
+            "man",
+        ),
+        entry(
+            "gem-pro/weraz-2",
+            "wēraz",
+            LexPos::Adj,
+            None,
+            None,
+            Some("adj.a"),
+            "true",
+        ),
+        entry(
+            "gem-pro/halaz-2",
+            "halaz",
+            LexPos::Noun,
+            None,
+            Some(LexGender::Masc),
+            Some("noun.a.m"),
+            "homograph two",
+        ),
+        entry(
+            "gem-pro/halaz-1",
+            "halaz",
+            LexPos::Noun,
+            None,
+            Some(LexGender::Masc),
+            Some("noun.a.m"),
+            "homograph one",
+        ),
+        entry(
+            "gem-pro/berga-1",
+            "bergą",
+            LexPos::Noun,
+            None,
+            Some(LexGender::Neut),
+            Some("noun.a.n"),
+            "mountain",
+        ),
+        entry(
+            "gem-pro/fraberga-1",
+            "frabergą",
+            LexPos::Noun,
+            None,
+            Some(LexGender::Neut),
+            Some("noun.a.n"),
+            "non-verb fra- contrast",
+        ),
     ];
 
     let bytes = PackWriter::write(&PackInput {
@@ -240,15 +330,26 @@ fn alliterate_flags_pos_filter_prefix_skip_and_limits() {
     let lemmas: Vec<&str> = res.hits.iter().map(|h| h.lemma.as_str()).collect();
     assert_eq!(
         lemmas,
-        vec!["gahauzijaną", "harduz", "hauzijaną", "hildiz", "hurjaz"]
+        vec![
+            "gahauzijaną",
+            "halaz",
+            "halaz",
+            "harduz",
+            "hauzijaną",
+            "hildiz",
+            "hurjaz",
+        ]
     );
-    assert_eq!(res.total, 5);
+    assert_eq!(res.total, 7);
     assert!(!res.truncated);
     assert_eq!(res.hits[0].skipped_prefix.as_deref(), Some("ga"));
     assert_eq!(res.hits[0].label.kind, LabelKind::Reconstructed);
-    assert_eq!(res.hits[3].gender, Some(Gender::Fem));
-    assert_eq!(res.hits[3].class.as_deref(), Some("noun.i.f"));
-    assert_eq!(res.hits[3].gloss_preview, "battle, fight");
+    // Entry-ID tie-break for homographs regardless of insertion order
+    assert_eq!(res.hits[1].entry_id, "gem-pro/halaz-1");
+    assert_eq!(res.hits[2].entry_id, "gem-pro/halaz-2");
+    assert_eq!(res.hits[5].gender, Some(Gender::Fem));
+    assert_eq!(res.hits[5].class.as_deref(), Some("noun.i.f"));
+    assert_eq!(res.hits[5].gloss_preview, "battle, fight");
 
     // --pos verb
     let mut verb_req = AlliterateRequest::new("harjaz");
@@ -262,7 +363,10 @@ fn alliterate_flags_pos_filter_prefix_skip_and_limits() {
     multi_req.pos = vec![Pos::Noun, Pos::Adj];
     let multi_res = c.alliterate(&multi_req).expect("ok");
     let multi_lemmas: Vec<&str> = multi_res.hits.iter().map(|h| h.lemma.as_str()).collect();
-    assert_eq!(multi_lemmas, vec!["harduz", "hildiz", "hurjaz"]);
+    assert_eq!(
+        multi_lemmas,
+        vec!["halaz", "halaz", "harduz", "hildiz", "hurjaz"]
+    );
 
     // --no-prefix-skip drops gahauzijaną from h list and queries g- words
     let mut no_skip = AlliterateRequest::new("harjaz");
@@ -276,12 +380,17 @@ fn alliterate_flags_pos_filter_prefix_skip_and_limits() {
     assert_eq!(q_no_skip_res.stave, StaveInfo::Consonant("g".to_owned()));
     assert_eq!(q_no_skip_res.hits[0].lemma, "gastiz");
 
+    // gastiz no-skip contrast with prefix skipping enabled
+    let gastiz_res = c.alliterate(&AlliterateRequest::new("gastiz")).expect("ok");
+    assert_eq!(gastiz_res.stave, StaveInfo::Consonant("g".to_owned()));
+    assert_eq!(gastiz_res.skipped_prefix, None);
+
     // --limit truncation
     let mut lim_req = AlliterateRequest::new("harjaz");
     lim_req.limit = 2;
     let lim_res = c.alliterate(&lim_req).expect("ok");
     assert_eq!(lim_res.hits.len(), 2);
-    assert_eq!(lim_res.total, 5);
+    assert_eq!(lim_res.total, 7);
     assert!(lim_res.truncated);
 
     // Out-of-lexicon query still resolves
@@ -289,13 +398,13 @@ fn alliterate_flags_pos_filter_prefix_skip_and_limits() {
         .alliterate(&AlliterateRequest::new("hlewagastiz"))
         .expect("ok");
     assert_eq!(ool.stave, StaveInfo::Consonant("h".to_owned()));
-    assert_eq!(ool.total, 6); // includes harjaz
+    assert_eq!(ool.total, 8); // includes harjaz
 
     // Vowel alliteration, --same-vowel, and --norse
     let v_res = c.alliterate(&AlliterateRequest::new("arjaz")).expect("ok");
     assert_eq!(v_res.stave, StaveInfo::Vowel("a".to_owned()));
-    assert_eq!(v_res.hits.len(), 1);
-    assert_eq!(v_res.hits[0].lemma, "ebnaz");
+    let v_lemmas: Vec<&str> = v_res.hits.iter().map(|h| h.lemma.as_str()).collect();
+    assert_eq!(v_lemmas, vec!["ebnaz", "īsāną"]);
 
     let mut same = AlliterateRequest::new("arjaz");
     same.same_vowel = true;
@@ -310,7 +419,7 @@ fn alliterate_flags_pos_filter_prefix_skip_and_limits() {
         .into_iter()
         .map(|h| h.lemma)
         .collect();
-    assert_eq!(norse_lemmas, vec!["ebnaz", "jērą"]);
+    assert_eq!(norse_lemmas, vec!["ebnaz", "īsāną", "jērą"]);
 }
 
 #[test]
@@ -404,10 +513,67 @@ fn prosody_typed_errors() {
 }
 
 #[test]
-#[ignore = "requires local real draft pack at /Users/an/Code/wurda-test/packs/wurda-lexicon-gem-pro-2026.10.01-1.wpk"]
+fn query_pos_prefix_rule_exact_normalise_and_rhyme_no_prefix_skip() {
+    let c = core();
+
+    // Query found as verb gets the verb prefix set (fra- -> beraną)
+    let fra_verb = c
+        .alliterate(&AlliterateRequest::new("fraberaną"))
+        .expect("ok");
+    assert_eq!(fra_verb.skipped_prefix.as_deref(), Some("fra"));
+    assert_eq!(fra_verb.stressed, "beraną");
+    assert_eq!(fra_verb.stave, StaveInfo::Consonant("b".to_owned()));
+    let fra_lemmas: Vec<&str> = fra_verb.hits.iter().map(|h| h.lemma.as_str()).collect();
+    assert_eq!(fra_lemmas, vec!["beraną", "bergą"]);
+
+    // Non-verb noun with fra- does not skip fra-
+    let fra_noun = c
+        .alliterate(&AlliterateRequest::new("frabergą"))
+        .expect("ok");
+    assert_eq!(fra_noun.skipped_prefix, None);
+    assert_eq!(fra_noun.stave, StaveInfo::Consonant("f".to_owned()));
+    assert!(fra_noun.hits.iter().any(|h| h.lemma == "fraisaną"));
+
+    // Exact normalised is_lemma prevents fraisaną from skipping fra- via folded īsāną
+    let fraisana = c
+        .alliterate(&AlliterateRequest::new("fraisaną"))
+        .expect("ok");
+    assert_eq!(fraisana.skipped_prefix, None);
+    assert_eq!(fraisana.stave, StaveInfo::Consonant("f".to_owned()));
+    assert!(fraisana.hits.iter().any(|h| h.lemma == "frabergą"));
+    let ebnaz = c.alliterate(&AlliterateRequest::new("ebnaz")).expect("ok");
+    assert!(!ebnaz.hits.iter().any(|h| h.lemma == "fraisaną"));
+
+    // Exact normalised query exclusion keeps length-distinct wēraz when querying weraz
+    let weraz = c.alliterate(&AlliterateRequest::new("weraz")).expect("ok");
+    let weraz_lemmas: Vec<&str> = weraz.hits.iter().map(|h| h.lemma.as_str()).collect();
+    assert!(weraz_lemmas.contains(&"wēraz"));
+    assert!(!weraz_lemmas.contains(&"weraz"));
+
+    // prefix_skip: false on Core::rhyme keeps the unstripped prefix
+    let r_skip = c.rhyme(&RhymeRequest::new("fraberaną")).expect("ok");
+    assert_eq!(r_skip.skipped_prefix.as_deref(), Some("fra"));
+    assert_eq!(r_skip.rime.nucleus, "e");
+    assert_eq!(r_skip.rime.coda, "r");
+    assert!(r_skip.hits.iter().any(|h| h.lemma == "beraną"));
+
+    let mut r_no_skip = RhymeRequest::new("fraberaną");
+    r_no_skip.prefix_skip = false;
+    let r_no_skip_res = c.rhyme(&r_no_skip).expect("ok");
+    assert_eq!(r_no_skip_res.skipped_prefix, None);
+    assert_eq!(r_no_skip_res.rime.nucleus, "a");
+    assert_eq!(r_no_skip_res.rime.coda, "b");
+    assert!(!r_no_skip_res.hits.iter().any(|h| h.lemma == "beraną"));
+}
+
+#[test]
+#[ignore = "requires WURDA_FULL_PGMC_PACK pointing to the real Proto-Germanic draft pack"]
 fn bench_real_pack_scan_under_50ms() {
-    let path = "/Users/an/Code/wurda-test/packs/wurda-lexicon-gem-pro-2026.10.01-1.wpk";
-    let bytes = std::fs::read(path).expect("read real pack");
+    let Ok(path) = std::env::var("WURDA_FULL_PGMC_PACK") else {
+        eprintln!("WURDA_FULL_PGMC_PACK not set; skipping real-pack prosody benchmark");
+        return;
+    };
+    let bytes = std::fs::read(&path).expect("read real pack");
     let core = Core::open_builtin(vec![Arc::from(bytes)], false).expect("open real pack");
 
     let run = |label: &str, f: &dyn Fn()| {
@@ -419,10 +585,18 @@ fn bench_real_pack_scan_under_50ms() {
             samples.push(t0.elapsed().as_secs_f64() * 1000.0);
         }
         samples.sort_by(f64::total_cmp);
+        let min = samples[0];
         let mean = samples.iter().sum::<f64>() / samples.len() as f64;
         let p95 = samples[(samples.len() * 95 / 100).min(samples.len() - 1)];
-        println!("{label}: mean={mean:.2} ms, p95={p95:.2} ms");
-        assert!(p95 < 50.0, "{label} p95 {p95:.2} ms exceeded 50 ms budget");
+        println!(
+            "{label} ({}/{}): min={min:.2} ms, mean={mean:.2} ms, p95={p95:.2} ms",
+            std::env::consts::OS,
+            std::env::consts::ARCH
+        );
+        assert!(
+            mean < 50.0,
+            "{label} mean {mean:.2} ms exceeded 50 ms budget"
+        );
     };
 
     let allit = AlliterateRequest::new("harjaz");

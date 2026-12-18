@@ -40,11 +40,12 @@ pub(crate) fn alliterate(
         norse: req.norse,
         loose: false,
     };
-    let query_is_verb = query_has_verb(pack, trimmed);
+    let query_norm = inner.prosody.normalise(language, trimmed)?;
+    let query_is_verb = query_has_verb(&inner.prosody, language, pack, &query_norm);
     let query_stressed = inner
         .prosody
         .stressed_part(language, trimmed, query_is_verb, opts, |cand| {
-            is_non_affix_lemma(pack, cand)
+            is_non_affix_lemma(&inner.prosody, language, pack, cand)
         })?
         .ok_or_else(|| {
             WurdaError::invalid_input(Some("word"), format!("invalid prosody query '{trimmed}'"))
@@ -55,7 +56,6 @@ pub(crate) fn alliterate(
             format!("query '{trimmed}' has no extractable stave"),
         )
     })?;
-    let query_folded = fold_term(trimmed);
 
     let mut matches = Vec::new();
     for idx in 0..pack.entry_count() {
@@ -73,25 +73,24 @@ pub(crate) fn alliterate(
         if !req.pos.is_empty() && !req.pos.contains(&pos) {
             continue;
         }
-        let folded = fold_term(lemma);
-        if folded == query_folded {
-            continue;
-        }
         let Some(cand_stressed) =
             inner
                 .prosody
                 .stressed_part(language, lemma, pos == Pos::Verb, opts, |cand| {
-                    is_non_affix_lemma(pack, cand)
+                    is_non_affix_lemma(&inner.prosody, language, pack, cand)
                 })?
         else {
             continue;
         };
+        if is_same_normalised(&cand_stressed, &query_norm) {
+            continue;
+        }
         let Some(cand_stave) = inner.prosody.stave(&cand_stressed, opts)? else {
             continue;
         };
         if inner.prosody.alliterates(&query_stave, &cand_stave, opts) {
             matches.push(RawMatch {
-                folded,
+                folded: fold_term(lemma),
                 entry_id: view.id(),
                 entry_idx: idx,
                 pos,
@@ -133,11 +132,12 @@ pub(crate) fn rhyme(inner: &CoreInner, req: &RhymeRequest) -> Result<RhymeRespon
     } else {
         RhymeKind::Full
     };
-    let query_is_verb = query_has_verb(pack, trimmed);
+    let query_norm = inner.prosody.normalise(language, trimmed)?;
+    let query_is_verb = query_has_verb(&inner.prosody, language, pack, &query_norm);
     let query_stressed = inner
         .prosody
         .stressed_part(language, trimmed, query_is_verb, opts, |cand| {
-            is_non_affix_lemma(pack, cand)
+            is_non_affix_lemma(&inner.prosody, language, pack, cand)
         })?
         .ok_or_else(|| {
             WurdaError::invalid_input(Some("word"), format!("invalid prosody query '{trimmed}'"))
@@ -148,7 +148,6 @@ pub(crate) fn rhyme(inner: &CoreInner, req: &RhymeRequest) -> Result<RhymeRespon
             format!("query '{trimmed}' has no vowel nucleus for rhyme"),
         )
     })?;
-    let query_folded = fold_term(trimmed);
 
     let mut matches = Vec::new();
     for idx in 0..pack.entry_count() {
@@ -166,19 +165,18 @@ pub(crate) fn rhyme(inner: &CoreInner, req: &RhymeRequest) -> Result<RhymeRespon
         if !req.pos.is_empty() && !req.pos.contains(&pos) {
             continue;
         }
-        let folded = fold_term(lemma);
-        if folded == query_folded {
-            continue;
-        }
         let Some(cand_stressed) =
             inner
                 .prosody
                 .stressed_part(language, lemma, pos == Pos::Verb, opts, |cand| {
-                    is_non_affix_lemma(pack, cand)
+                    is_non_affix_lemma(&inner.prosody, language, pack, cand)
                 })?
         else {
             continue;
         };
+        if is_same_normalised(&cand_stressed, &query_norm) {
+            continue;
+        }
         let Some(cand_rime) = inner.prosody.rime(&cand_stressed, opts)? else {
             continue;
         };
@@ -187,7 +185,7 @@ pub(crate) fn rhyme(inner: &CoreInner, req: &RhymeRequest) -> Result<RhymeRespon
             .rhymes(language, &query_rime, &cand_rime, kind, opts)?
         {
             matches.push(RawMatch {
-                folded,
+                folded: fold_term(lemma),
                 entry_id: view.id(),
                 entry_idx: idx,
                 pos,
@@ -242,24 +240,47 @@ fn resolve_pack<'a>(
     Ok((language, &inner.packs[pack_idx].pack))
 }
 
+fn is_same_normalised(stressed: &wurda_prosody::Stressed, query_norm: &str) -> bool {
+    match stressed.skipped_prefix.as_deref() {
+        None => stressed.remainder == query_norm,
+        Some(prefix) => {
+            query_norm.len() == prefix.len() + stressed.remainder.len()
+                && query_norm.starts_with(prefix)
+                && query_norm[prefix.len()..] == stressed.remainder
+        }
+    }
+}
+
 fn is_affix_lemma(lemma: &str) -> bool {
     let body = lemma.trim().strip_prefix('*').unwrap_or(lemma.trim());
     body.starts_with('-') || body.ends_with('-')
 }
 
-fn is_non_affix_lemma(pack: &Pack, cand: &str) -> bool {
+fn is_non_affix_lemma(
+    prosody: &wurda_prosody::Prosody,
+    language: &str,
+    pack: &Pack,
+    cand: &str,
+) -> bool {
     pack.by_lemma(cand).iter().any(|r| {
         !is_affix_lemma(&r.lemma)
+            && prosody.normalise(language, &r.lemma).ok().as_deref() == Some(cand)
             && pack
                 .entry(&r.id)
                 .is_some_and(|v| v.archived().affix.is_none())
     })
 }
 
-fn query_has_verb(pack: &Pack, query: &str) -> bool {
-    pack.by_lemma(query).iter().any(|r| {
+fn query_has_verb(
+    prosody: &wurda_prosody::Prosody,
+    language: &str,
+    pack: &Pack,
+    query_norm: &str,
+) -> bool {
+    pack.by_lemma(query_norm).iter().any(|r| {
         r.pos == LexPos::Verb
             && !is_affix_lemma(&r.lemma)
+            && prosody.normalise(language, &r.lemma).ok().as_deref() == Some(query_norm)
             && pack
                 .entry(&r.id)
                 .is_some_and(|v| v.archived().affix.is_none())
