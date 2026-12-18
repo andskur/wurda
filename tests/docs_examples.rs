@@ -17,7 +17,15 @@ fn repo_root() -> PathBuf {
 
 fn collect_doc_files() -> Vec<PathBuf> {
     let root = repo_root();
-    let mut files = vec![root.join("README.md"), root.join("docs/book/book.toml")];
+    let mut files = vec![
+        root.join("README.md"),
+        root.join("CHANGELOG.md"),
+        root.join("docs/budgets.md"),
+        root.join("docs/release-notes-v0.1.md"),
+        root.join("docs/release-checklist.md"),
+        root.join("docs/decisions.md"),
+        root.join("docs/book/book.toml"),
+    ];
     let book_src = root.join("docs/book/src");
     let mut book_pages = Vec::new();
     for entry in fs::read_dir(&book_src).expect("read docs/book/src") {

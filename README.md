@@ -70,6 +70,7 @@ cargo test --all-features
 - Installation and Data Packs: [docs/book/src/install.md](docs/book/src/install.md)
 - Attribution and Licences: [docs/book/src/attribution-and-licenses.md](docs/book/src/attribution-and-licenses.md)
 - Technical Spec and Architecture: [docs/spec.md](docs/spec.md), [docs/architecture.md](docs/architecture.md), [docs/decisions.md](docs/decisions.md), [docs/budgets.md](docs/budgets.md)
+- Release Preparation: [CHANGELOG.md](CHANGELOG.md), [docs/release-checklist.md](docs/release-checklist.md), [docs/release-notes-v0.1.md](docs/release-notes-v0.1.md)
 - CLI JSON Envelope Schema: [schemas/cli/envelope.schema.json](schemas/cli/envelope.schema.json)
 
 ## Licensing
