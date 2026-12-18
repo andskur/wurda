@@ -2,7 +2,7 @@
 
 This log records engineering and linguistic choices made while building Wurda where a specification was silent, marked proposed, or needed a temporary stand-in. Every change to this file goes through a pull request.
 
-Component-specific implementation and data decisions live in each engine repository's own `docs/decisions.md` (`wurda-alphabet/docs/decisions.md`, `wurda-morphology/docs/decisions.md`, and `wurda-lexicon/docs/decisions.md`), using this same entry format. Cross-engine and repository-wide decisions live below.
+Component-specific implementation and data decisions live in each engine repository's own `docs/decisions.md` (`wurda-alphabet/docs/decisions.md`, `wurda-morphology/docs/decisions.md`, `wurda-lexicon/docs/decisions.md`, and `wurda-prosody/docs/decisions.md`), using this same entry format. Cross-engine and repository-wide decisions live below.
 
 ## Entry format
 
@@ -223,3 +223,34 @@ Component-specific implementation and data decisions live in each engine reposit
 - **Ignore `andskur/wurda-ci*` under `github-actions`:** `andskur/wurda-ci` is a private personal-account repository, so Dependabot fails with `git_dependencies_not_reachable` when scanning reusable workflows and composite actions (`rust-ci.yml`, `rust-release.yml`, `checkout-siblings`). Ignoring `andskur/wurda-ci*` keeps Dependabot `github-actions` updates green without storing a broad-scope PAT in Dependabot secrets; `wurda-ci` SHAs are bumped explicitly when shared workflows change.
 - **Defer root `cargo` Dependabot updates while sibling `path` overrides exist:** Dependabot's Cargo file fetcher aborts with `path_dependencies_not_reachable` on `../wurda-alphabet`, `../wurda-morphology`, and `../wurda-lexicon` before `ignore` rules apply. Root `cargo` updates (`directory: "/"`) are removed from `.github/dependabot.yml` until Step 4 of [docs/release-checklist.md](release-checklist.md) switches `Cargo.toml` to `crates.io` dependencies, while `/benches/wasm-probe` remains enabled.
 - **Spec section:** CI, Release flow
+
+---
+
+## 2026-12-18: Prosody as a fourth pure engine (`wurda-prosody`) with rule data and linear lexicon scan
+
+- **Question:** How to structure the alliteration and rhyme finder (Epic 13, SF-455), store language rules, resolve unstressed prefixes without boundary markers, and scan the lexicon without altering `.wpk` v1.
+- **Options:**
+  1. Place prosody inside `wurda-morphology` vs create a separate fourth engine repository `wurda-prosody`.
+  2. Hardcode Proto-Germanic rules in Rust vs store rules as per-language TOML data compiled into a built-in rule pack (`WURDAPP\0`).
+  3. Guess prefix boundaries syntactically vs require an `is_lemma` check against the same pack with a 3-letter minimum remainder.
+  4. Add a new stave/rime FST section to the `.wpk` pack format vs scan `entry_count`/`entry_by_index` linearly in the SDK.
+- **Choice:**
+  1. **Separate engine repository (`wurda-prosody`):** Keeps prosody independent of inflection tables and rules so future verse features (line checking, Sievers metre, Old Norse *dróttkvætt*) can evolve without touching `wurda-morphology` or `wurda-lexicon`.
+  2. **Per-language TOML rule data (`data/<lang>.toml` -> `WURDAPP\0`):** Follows `wurda-alphabet`'s little-endian `WURDARP\0` header layout and Draft 2020-12 schema validation (`build.rs`), so adding Old Norse in MS4 requires only a new data file.
+  3. **Lexicon-backed prefix skipping (`is_lemma` callback, `min_remainder_len = 3`):** Prefixes (`ga-, bi-, fra-, uz-, and-, anda-, ana-, at-` for verbs; `ga-` for other POS) are tried longest-first and skipped at most once when the remainder is at least 3 base letters and exists as a non-affix lemma in the pack (`gastiz` stays on `g`; `gahauzijaną` skips `ga-` to `h`).
+  4. **Linear scan with no pack format change:** `Core::alliterate` and `Core::rhyme` scan `pack.entry_count()` entries via `entry_by_index`, skipping affixes and POS mismatches before resolving gender/class/gloss only for returned hits.
+- **Reason:** Keeps `wurda-prosody` pure, deterministic, I/O-free, dependency-free of other engines, and wasm32-ready, while leaving the frozen `.wpk` v1 format intact.
+- **Spec section:** [docs/prosody.md](prosody.md), [docs/architecture.md](architecture.md) (Prosody engine)
+- **PR:** SF-456 (wurda)
+
+## 2026-12-18: Prosody edge cases (empty codas in skothending, subscript `₂`, and verified Wiktionary headwords)
+
+- **Question:** How to handle open syllables under `--half` (skothending), subscript `₂` in `*hē₂r`, and five prose example forms from SF-455 that differ from headwords in the `2026-10-01` Wiktionary extract.
+- **Options:** Allow empty codas to match under `--half` vs require a non-empty matching coda; leave `₂` unnormalised vs strip `₂` during prosody normalisation; invent missing headwords vs substitute verified `2026-10-01` pack headwords in lexicon documentation and golden fixtures.
+- **Choice:**
+  1. **Require non-empty coda in `skothending` (`--half`):** Under `--half`, two rimes match only when `a.coda == b.coda && !a.coda.is_empty() && a.nucleus != b.nucleus`, because skaldic skothending requires matching post-vocalic consonants.
+  2. **Strip subscript `₂` (`\u{2082}`) in prosody normalisation:** Both `*hē₂r` and `*Wē₂landuz` in the `2026-10-01` extract use `ē₂`, so stripping `₂` normalises it cleanly to `ē` (and `e` for stave).
+  3. **Use verified `2026-10-01` Wiktionary headwords in docs and golden fixtures:** Five shorthand forms cited in SF-455/SF-457 prose correspond to these actual headwords in the `2026-10-01` extract and draft pack: `*stīganą` (`gem-pro/stigana-1`, for `stīgijaną`), `*hataz` (`gem-pro/hataz-1`, for `hatizą`), `*harduz` (`gem-pro/harduz-1`, for `hardaz`), `*gardaz` (`gem-pro/gardaz-1`, for `garþaz`), and `*barną` (`gem-pro/barna-1`, for `barnaz`). Lexicon docs and golden fixtures use only the verified pack forms, while `wurda-prosody` string unit tests cover both sets.
+- **Reason:** Avoids inventing unattested forms, prevents empty-coda noise in `--half` rhyme results, and handles all 5,760 real Proto-Germanic headwords deterministically.
+- **Spec section:** [docs/prosody.md](prosody.md) (Normalisation Table, Rhyme Rules)
+- **PR:** SF-456 (wurda)
