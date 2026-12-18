@@ -131,6 +131,15 @@ fn fixture_pack_size_and_core_ops_smoke() {
         })
         .is_ok()
     );
+    assert!(matches!(
+        core.entry(&EntryRequest {
+            id_or_lemma: "hildiz".into(),
+            language: Some("gem-pro".into()),
+            with_runes: true,
+        })
+        .expect("entry hildiz"),
+        wurda::EntryResponse::Found(d) if d.lemma == "hildiz"
+    ));
     assert!(core.paradigm("gem-pro/swerda-1").is_ok());
     assert!(
         !core
@@ -144,27 +153,37 @@ fn fixture_pack_size_and_core_ops_smoke() {
     );
     assert!(
         !core
-            .write(&WriteRequest {
-                text_or_id: "hundaz".into(),
-                pairing: Some("gem-pro.elder-futhark".into()),
-                separator: None,
-                direction: None,
-                max_alternatives: 4,
-                trace: true,
+            .analyse(&AnalyseRequest {
+                form: "wulfōz".into(),
+                language: Some("gem-pro".into()),
             })
-            .expect("write")
-            .text
+            .expect("analyse morphology")
+            .analyses
             .is_empty()
     );
+    assert_eq!(
+        core.write(&WriteRequest {
+            text_or_id: "hundaz".into(),
+            pairing: Some("gem-pro.elder-futhark".into()),
+            separator: None,
+            direction: None,
+            max_alternatives: 0,
+            trace: false,
+        })
+        .expect("untraced write")
+        .text,
+        "ᚺᚢᛞᚨᛉ"
+    );
     assert!(
-        !core
-            .read(&ReadRequest {
-                runes: "ᚺᛁᛚᛞᛁᛉ".into(),
-                pairing: Some("gem-pro.elder-futhark".into()),
-                max_candidates: 20,
-            })
-            .expect("read")
-            .words
-            .is_empty()
+        core.read(&ReadRequest {
+            runes: "ᚠᛟᚱᛁᛃᚨᚾᚨ".into(),
+            pairing: Some("gem-pro.elder-futhark".into()),
+            max_candidates: 20,
+        })
+        .expect("read 8 runes")
+        .words[0]
+            .candidates
+            .iter()
+            .any(|c| c.text == "fōrijaną")
     );
 }

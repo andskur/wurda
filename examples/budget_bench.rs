@@ -1,5 +1,6 @@
 //! Measures and enforces Wurda size and latency budgets in release mode.
 
+use std::collections::BTreeMap;
 use std::env;
 use std::fs;
 use std::hint::black_box;
@@ -10,24 +11,46 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use wurda::{
-    AnalyseRequest, Core, CoreConfig, EntryRequest, ReadRequest, SearchMode, SearchRequest,
-    WriteRequest,
+    AnalyseRequest, Core, CoreConfig, EntryRequest, EntryResponse, ReadRequest, SearchMode,
+    SearchRequest, WriteRequest,
 };
 use wurda_alphabet::{
     Alphabet, ReadRequest as AlphaReadRequest, WriteRequest as AlphaWriteRequest,
 };
 use wurda_lexicon::{Pack, SearchMode as LexSearchMode, SearchQuery};
 use wurda_lexicon_builder::{
-    BuildMode, BuildRequest, DataRepoLayout, extract_gz_to_zst, run_build,
+    BuildMode, BuildRequest, DataRepoLayout, EntryInput, EtymologyInput, FactInput, FormInput,
+    GlossInput, PackInput, PackMetaInput, PackWriter, ReviewInput, SenseInput, SourceInput,
+    extract_gz_to_zst, run_build,
 };
 use wurda_morphology::{AnalyseRequest as MorphAnalyseRequest, MAX_ANALYSES, Morphology};
 
-const MAX_WASM_GZIP_BYTES: usize = 512_000;
+// Spec and architecture budgets (decimal units: 500 KB = 500,000 B, 5 MB = 5,000,000 B).
+const MAX_WASM_GZIP_BYTES: usize = 500_000;
+const FULL_PACK_TARGET_BYTES: u64 = 5_000_000;
+// Regression cap for the 29-entry / 644-form fixture pack (binary 8 MiB = 8,388,608 B).
 const MAX_FIXTURE_PACK_BYTES: usize = 8_388_608;
+
 const WARMUP_ITERS: usize = 20;
 const TIMED_ITERS: usize = 200;
-const MAX_MEAN_NS: u128 = 5_000_000;
-const MAX_P95_NS: u128 = 10_000_000;
+const SCALE_ENTRIES: usize = 4_000;
+const CLI_WARMUP_ITERS: usize = 3;
+const CLI_TIMED_ITERS: usize = 20;
+
+#[derive(Clone, Copy)]
+struct OpBudget {
+    max_mean_us: f64,
+    max_p95_us: f64,
+}
+
+impl OpBudget {
+    const fn new(max_mean_us: f64, max_p95_us: f64) -> Self {
+        Self {
+            max_mean_us,
+            max_p95_us,
+        }
+    }
+}
 
 struct TempDir(PathBuf);
 
@@ -93,7 +116,7 @@ fn gzip9_file_size(path: &Path) -> Result<usize, String> {
     Ok(out.stdout.len())
 }
 
-fn build_fixture_pack_bytes(tmp_root: &Path) -> Result<Vec<u8>, String> {
+fn build_fixture_pack_file(tmp_root: &Path) -> Result<PathBuf, String> {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
     let fix = root.join("tests/fixture");
     let raw_jsonl =
@@ -141,14 +164,135 @@ fn build_fixture_pack_bytes(tmp_root: &Path) -> Result<Vec<u8>, String> {
     })
     .map_err(|e| format!("build fixture pack: {e}"))?;
 
-    fs::read(&built.pack_path).map_err(|e| format!("read built wpk: {e}"))
+    Ok(built.pack_path)
+}
+
+fn alpha_tag(mut n: usize) -> String {
+    let mut chars = ['a'; 4];
+    for i in (0..4).rev() {
+        chars[i] = char::from(b'a' + (n % 26) as u8);
+        n /= 26;
+    }
+    chars.into_iter().collect()
+}
+
+fn build_synthetic_scale_pack(count: usize) -> Result<Vec<u8>, String> {
+    let src = SourceInput::Wiktionary {
+        page: "Synthetic".to_owned(),
+        url: "https://example.org/synthetic".to_owned(),
+        dump_date: "2026-10-01".to_owned(),
+    };
+    let rev = ReviewInput {
+        status: wurda_lexicon::ReviewStatus::Reviewed,
+        by: Some("bench".to_owned()),
+        date: Some("2026-12-18".to_owned()),
+    };
+
+    let mut entries = Vec::with_capacity(count);
+    for i in 0..count {
+        let tag = alpha_tag(i);
+        let (id, lemma, gloss) = if i == 0 {
+            (
+                "gem-pro/swerda-1".to_owned(),
+                "swerdą".to_owned(),
+                "sword".to_owned(),
+            )
+        } else {
+            let g = if i % 400 == 0 {
+                format!("sword variant {tag}")
+            } else {
+                format!("blade item {tag}")
+            };
+            (format!("gem-pro/kalb{tag}-1"), format!("kalb{tag}ą"), g)
+        };
+        let stem = lemma.trim_end_matches('ą');
+        let forms = vec![
+            FormInput {
+                slot: "Case=Nom|Number=Sing".to_owned(),
+                form: lemma.clone(),
+                origin: wurda_lexicon::FormOrigin::Generated,
+                rune_keys: vec![],
+            },
+            FormInput {
+                slot: "Case=Gen|Number=Sing".to_owned(),
+                form: format!("{stem}as"),
+                origin: wurda_lexicon::FormOrigin::Generated,
+                rune_keys: vec![],
+            },
+            FormInput {
+                slot: "Case=Dat|Number=Plur".to_owned(),
+                form: format!("{stem}amaz"),
+                origin: wurda_lexicon::FormOrigin::Generated,
+                rune_keys: vec![],
+            },
+            FormInput {
+                slot: "Case=Ins|Number=Plur".to_owned(),
+                form: format!("{stem}amiz"),
+                origin: wurda_lexicon::FormOrigin::Generated,
+                rune_keys: vec![],
+            },
+        ];
+        entries.push(EntryInput {
+            id,
+            lang: "gem-pro".to_owned(),
+            lemma,
+            pos: wurda_lexicon::Pos::Noun,
+            affix: None,
+            gender: Some(FactInput {
+                value: wurda_lexicon::Gender::Neut,
+                source: src.clone(),
+                review: rev.clone(),
+            }),
+            class: Some(FactInput {
+                value: "noun.a.n".to_owned(),
+                source: src.clone(),
+                review: rev.clone(),
+            }),
+            stems: None,
+            overrides: vec![],
+            senses: vec![SenseInput {
+                id: "s1".to_owned(),
+                glosses: vec![GlossInput {
+                    lang: "en".to_owned(),
+                    text: gloss,
+                    source: src.clone(),
+                    review: rev.clone(),
+                }],
+                tags: vec![],
+            }],
+            name: None,
+            wiktionary_forms: vec![],
+            rune_keys: vec![],
+            sources: vec![src.clone()],
+            review: rev.clone(),
+            forms,
+            etymology: EtymologyInput::default(),
+        });
+    }
+
+    PackWriter::write(&PackInput {
+        meta: PackMetaInput {
+            data_version: "2026.10.01-1".to_owned(),
+            languages: vec!["gem-pro".to_owned()],
+            sources: vec![],
+            licence: "CC BY-SA 4.0".to_owned(),
+            attribution: "Synthetic scale pack".to_owned(),
+            builder_version: "0.1.0".to_owned(),
+            alphabet_rule_pack: Some(Alphabet::builtin().rule_pack_version().to_owned()),
+            morphology_table_pack: Some(Morphology::builtin().table_pack_version().to_owned()),
+            orthography_majors: BTreeMap::from([("gem-pro.elder-futhark".to_owned(), 1)]),
+        },
+        entries,
+        redirects: vec![],
+    })
+    .map_err(|e| format!("write synthetic scale pack: {e}"))
 }
 
 #[derive(Clone, Copy)]
 struct Stats {
-    mean_ns: u128,
-    p95_ns: u128,
-    max_ns: u128,
+    mean_us: f64,
+    p95_us: f64,
+    max_us: f64,
 }
 
 fn measure<T, F>(mut op: F, warmup: usize, iters: usize) -> Stats
@@ -168,51 +312,69 @@ where
         samples.push(elapsed.as_nanos());
     }
     samples.sort_unstable();
-    let mean_ns = total.as_nanos() / (iters as u128);
+    let mean_us = (total.as_nanos() as f64) / ((iters as f64) * 1_000.0);
     let p95_idx = ((iters * 95) / 100).min(iters - 1);
     Stats {
-        mean_ns,
-        p95_ns: samples[p95_idx],
-        max_ns: samples[iters - 1],
+        mean_us,
+        p95_us: (samples[p95_idx] as f64) / 1_000.0,
+        max_us: (samples[iters - 1] as f64) / 1_000.0,
     }
 }
 
-fn check_op<T, F>(name: &str, op: F, engine_mean_ns: Option<u128>) -> Result<(), String>
+fn check_op<T, F, V>(
+    name: &str,
+    warmup: usize,
+    iters: usize,
+    budget: OpBudget,
+    engine_mean_us: Option<f64>,
+    mut op: F,
+    mut verify: V,
+) -> Result<Stats, String>
 where
     F: FnMut() -> T,
+    V: FnMut(T) -> Result<(), String>,
 {
-    let stats = measure(op, WARMUP_ITERS, TIMED_ITERS);
-    let mean_us = (stats.mean_ns as f64) / 1_000.0;
-    let p95_us = (stats.p95_ns as f64) / 1_000.0;
-    let max_us = (stats.max_ns as f64) / 1_000.0;
-    match engine_mean_ns {
-        Some(eng_ns) => {
-            let eng_us = (eng_ns as f64) / 1_000.0;
-            let delta_us = ((stats.mean_ns as f64) - (eng_ns as f64)) / 1_000.0;
+    verify(op()).map_err(|e| format!("pre-check failed for '{name}': {e}"))?;
+    let stats = measure(op, warmup, iters);
+    match engine_mean_us {
+        Some(eng_us) => {
+            let delta_us = stats.mean_us - eng_us;
             println!(
-                "  {name:<30} mean={mean_us:>7.2} us  p95={p95_us:>7.2} us  max={max_us:>7.2} us  (engine={eng_us:>6.2} us, delta={delta_us:>+6.2} us)"
+                "  {name:<36} mean={:>8.2} us  p95={:>8.2} us  max={:>8.2} us  (gate <={:.0}/{:.0} us; engine={eng_us:>6.2} us, delta={delta_us:>+7.2} us)",
+                stats.mean_us, stats.p95_us, stats.max_us, budget.max_mean_us, budget.max_p95_us
             );
         }
         None => {
             println!(
-                "  {name:<30} mean={mean_us:>7.2} us  p95={p95_us:>7.2} us  max={max_us:>7.2} us"
+                "  {name:<36} mean={:>8.2} us  p95={:>8.2} us  max={:>8.2} us  (gate <={:.0}/{:.0} us)",
+                stats.mean_us, stats.p95_us, stats.max_us, budget.max_mean_us, budget.max_p95_us
             );
         }
     }
-    if cfg!(not(debug_assertions)) && (stats.mean_ns > MAX_MEAN_NS || stats.p95_ns > MAX_P95_NS) {
+    let _ = std::io::stdout().flush();
+    if cfg!(not(debug_assertions))
+        && (stats.mean_us > budget.max_mean_us || stats.p95_us > budget.max_p95_us)
+    {
         return Err(format!(
-            "latency budget exceeded for '{name}': mean={mean_us:.2} us (max {:.2}), p95={p95_us:.2} us (max {:.2})",
-            (MAX_MEAN_NS as f64) / 1_000.0,
-            (MAX_P95_NS as f64) / 1_000.0,
+            "latency budget exceeded for '{name}': mean={:.2} us (max {:.2}), p95={:.2} us (max {:.2})",
+            stats.mean_us, budget.max_mean_us, stats.p95_us, budget.max_p95_us
         ));
     }
-    let _ = std::io::stdout().flush();
-    Ok(())
+    Ok(stats)
 }
 
-fn parse_args() -> Result<(Option<PathBuf>, bool), String> {
+struct CliArgs {
+    wasm_path: Option<PathBuf>,
+    require_wasm: bool,
+    cli_path: Option<PathBuf>,
+    require_cli: bool,
+}
+
+fn parse_args() -> Result<CliArgs, String> {
     let mut wasm_path = None;
     let mut require_wasm = false;
+    let mut cli_path = None;
+    let mut require_cli = false;
     let mut args = env::args().skip(1);
     while let Some(arg) = args.next() {
         match arg.as_str() {
@@ -223,26 +385,51 @@ fn parse_args() -> Result<(Option<PathBuf>, bool), String> {
                 wasm_path = Some(PathBuf::from(p));
             }
             "--require-wasm" => require_wasm = true,
+            "--cli" => {
+                let p = args
+                    .next()
+                    .ok_or_else(|| "--cli requires a file path".to_owned())?;
+                cli_path = Some(PathBuf::from(p));
+            }
+            "--require-cli" => require_cli = true,
             other => return Err(format!("unknown argument '{other}'")),
         }
     }
+    let manifest_dir = Path::new(env!("CARGO_MANIFEST_DIR"));
     if wasm_path.is_none() {
-        let default = Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("target/wasm32-unknown-unknown/release/wurda-wasm-probe.wasm");
+        let default =
+            manifest_dir.join("target/wasm32-unknown-unknown/release/wurda-wasm-probe.wasm");
         if default.is_file() {
             wasm_path = Some(default);
         } else if require_wasm {
             return Err(format!(
-                "missing wasm artifact '{}'; run cargo build --manifest-path benches/wasm-probe/Cargo.toml --target-dir target --release --target wasm32-unknown-unknown",
+                "missing wasm artifact '{}'; run cargo build --manifest-path benches/wasm-probe/Cargo.toml --target-dir target --locked --release --target wasm32-unknown-unknown",
                 default.display()
             ));
         }
     }
-    Ok((wasm_path, require_wasm))
+    if cli_path.is_none() {
+        let bin_name = format!("wurda{}", env::consts::EXE_SUFFIX);
+        let default = manifest_dir.join("target/release").join(bin_name);
+        if default.is_file() {
+            cli_path = Some(default);
+        } else if require_cli {
+            return Err(format!(
+                "missing release CLI binary '{}'; run cargo build --locked --release --features cli --bin wurda",
+                default.display()
+            ));
+        }
+    }
+    Ok(CliArgs {
+        wasm_path,
+        require_wasm,
+        cli_path,
+        require_cli,
+    })
 }
 
 fn run() -> Result<(), String> {
-    let (wasm_path, require_wasm) = parse_args()?;
+    let args = parse_args()?;
     println!("Wurda budget verification");
     println!(
         "Build mode: {}",
@@ -253,37 +440,35 @@ fn run() -> Result<(), String> {
         }
     );
 
-    if let Some(wasm) = wasm_path {
-        let raw_len = fs::metadata(&wasm)
+    if let Some(wasm) = &args.wasm_path {
+        let raw_len = fs::metadata(wasm)
             .map_err(|e| format!("stat wasm '{}': {e}", wasm.display()))?
             .len() as usize;
-        let gz_len = gzip9_file_size(&wasm)?;
+        let gz_len = gzip9_file_size(wasm)?;
         println!(
-            "[1/3] Wasm32 linked size ({}): raw={} B, gzip -9={} B (budget < {} B)",
+            "[1/4] Wasm32 linked size ({}): raw={} B, gzip -9={} B (budget < {} B / 500 KB)",
             wasm.display(),
             raw_len,
             gz_len,
             MAX_WASM_GZIP_BYTES
         );
-        let _ = std::io::stdout().flush();
         if gz_len >= MAX_WASM_GZIP_BYTES {
             return Err(format!(
-                "wasm32 gzipped size {gz_len} B exceeds budget {MAX_WASM_GZIP_BYTES} B"
+                "wasm32 gzipped size {gz_len} B exceeds budget {MAX_WASM_GZIP_BYTES} B (500 KB)"
             ));
         }
-    } else if require_wasm {
+    } else if args.require_wasm {
         return Err("wasm artifact required".to_owned());
     } else {
-        println!(
-            "[1/3] Wasm32 linked size: skipped (pass --wasm <PATH> after building wasm-size profile)"
-        );
+        println!("[1/4] Wasm32 linked size: skipped (pass --wasm <PATH>)");
     }
 
     let tmp = TempDir::new("budget-bench")?;
-    let wpk_bytes = build_fixture_pack_bytes(tmp.path())?;
+    let wpk_path = build_fixture_pack_file(tmp.path())?;
+    let wpk_bytes = fs::read(&wpk_path).map_err(|e| format!("read fixture wpk: {e}"))?;
     let wpk_len = wpk_bytes.len();
     println!(
-        "[2/3] Fixture pack size (29 entries, 644 forms): {} B (CI regression cap <= {} B)",
+        "[2/4] Fixture pack size (29 entries, 644 forms): {} B (CI regression cap <= {} B / 8 MiB)",
         wpk_len, MAX_FIXTURE_PACK_BYTES
     );
     if wpk_len > MAX_FIXTURE_PACK_BYTES {
@@ -295,85 +480,109 @@ fn run() -> Result<(), String> {
     if let Ok(full_path) = env::var("WURDA_FULL_PGMC_PACK") {
         let meta = fs::metadata(&full_path)
             .map_err(|e| format!("stat WURDA_FULL_PGMC_PACK '{full_path}': {e}"))?;
+        let size = meta.len();
         println!(
-            "      Full PGmc pack ({full_path}): {} B ({:.2} MB) vs 5.00 MB proposed target (format v2 gap)",
-            meta.len(),
-            (meta.len() as f64) / 1_000_000.0
+            "      Full PGmc pack ({full_path}): {} B ({:.2} MB) vs {} B (5 MB) target",
+            size,
+            (size as f64) / 1_000_000.0,
+            FULL_PACK_TARGET_BYTES
         );
+        if size > FULL_PACK_TARGET_BYTES {
+            return Err(format!(
+                "full PGmc pack '{full_path}' is {size} B ({:.2} MB), exceeding the {FULL_PACK_TARGET_BYTES} B (5 MB) target",
+                (size as f64) / 1_000_000.0
+            ));
+        }
     }
 
     let wpk_arc: Arc<[u8]> = Arc::from(wpk_bytes);
-    let open_verified = measure(
-        || Core::open_builtin(vec![Arc::clone(&wpk_arc)], true),
-        5,
-        30,
-    );
-    let open_unverified = measure(
-        || Core::open_builtin(vec![Arc::clone(&wpk_arc)], false),
-        5,
-        30,
-    );
-    println!(
-        "[3/3] Core open & warm lookup latencies ({TIMED_ITERS} iters after {WARMUP_ITERS} warmup)"
-    );
-    println!(
-        "  Core::open_builtin(verify=true)   mean={:.2} us  p95={:.2} us  (fixture pack)",
-        (open_verified.mean_ns as f64) / 1_000.0,
-        (open_verified.p95_ns as f64) / 1_000.0
-    );
-    println!(
-        "  Core::open_builtin(verify=false)  mean={:.2} us  p95={:.2} us  (fixture pack)",
-        (open_unverified.mean_ns as f64) / 1_000.0,
-        (open_unverified.p95_ns as f64) / 1_000.0
-    );
-
+    let alpha = Alphabet::builtin();
+    let morph = Morphology::builtin();
     let core = Core::open_builtin(vec![Arc::clone(&wpk_arc)], true)
         .map_err(|e| format!("Core::open_builtin failed: {e}"))?;
     let pack = Pack::open(Arc::clone(&wpk_arc)).map_err(|e| format!("Pack::open failed: {e}"))?;
-    let alpha = Alphabet::builtin();
-    let morph = Morphology::builtin();
 
-    let eng_search_gloss = measure(
-        || {
-            pack.search(&SearchQuery {
-                text: "sword",
-                language: Some("gem-pro"),
-                mode: LexSearchMode::Auto,
-                limit: 20,
-                typos: true,
-            })
-        },
-        WARMUP_ITERS,
-        TIMED_ITERS,
-    );
-    let eng_search_headword = measure(
-        || {
-            pack.search(&SearchQuery {
-                text: "swerda",
-                language: Some("gem-pro"),
-                mode: LexSearchMode::Auto,
-                limit: 20,
-                typos: false,
-            })
-        },
-        WARMUP_ITERS,
-        TIMED_ITERS,
-    );
-    let eng_search_typo = measure(
-        || {
-            pack.search(&SearchQuery {
-                text: "swerdx",
-                language: Some("gem-pro"),
-                mode: LexSearchMode::Auto,
-                limit: 20,
-                typos: true,
-            })
-        },
-        WARMUP_ITERS,
-        TIMED_ITERS,
-    );
-    let eng_entry_id = measure(|| pack.entry("gem-pro/swerda-1"), WARMUP_ITERS, TIMED_ITERS);
-    let eng_forms = measure(|| pack.forms("gem-pro/swerda-1"), WARMUP_ITERS, TIMED_ITERS);
+    println!("[3/4] Startup, pack open, and fixture-pack per-operation latencies");
+    check_op(
+        "Pack::open (fixture)",
+        5,
+        30,
+        OpBudget::new(5_000.0, 10_000.0),
+        None,
+        || Pack::open(Arc::clone(&wpk_arc)),
+        |res| res.map(|_| ()).map_err(|e| e.to_string()),
+    )?;
+    check_op(
+        "Core::open_builtin(verify=true)",
+        5,
+        30,
+        OpBudget::new(15_000.0, 25_000.0),
+        None,
+        || Core::open_builtin(vec![Arc::clone(&wpk_arc)], true),
+        |res| res.map(|_| ()).map_err(|e| e.to_string()),
+    )?;
+    check_op(
+        "Core::open_builtin(verify=false)",
+        5,
+        30,
+        OpBudget::new(6_000.0, 10_000.0),
+        None,
+        || Core::open_builtin(vec![Arc::clone(&wpk_arc)], false),
+        |res| res.map(|_| ()).map_err(|e| e.to_string()),
+    )?;
+
+    if let Some(cli) = &args.cli_path {
+        check_op(
+            "CLI wurda --version",
+            CLI_WARMUP_ITERS,
+            CLI_TIMED_ITERS,
+            OpBudget::new(100_000.0, 100_000.0),
+            None,
+            || Command::new(cli).arg("--version").output(),
+            |res| {
+                let out = res.map_err(|e| e.to_string())?;
+                if !out.status.success() {
+                    return Err(format!("exit {:?}", out.status.code()));
+                }
+                let s = String::from_utf8_lossy(&out.stdout);
+                if !s.contains("wurda") {
+                    return Err(format!("unexpected stdout '{s}'"));
+                }
+                Ok(())
+            },
+        )?;
+        check_op(
+            "CLI wurda --pack fixture info",
+            CLI_WARMUP_ITERS,
+            CLI_TIMED_ITERS,
+            OpBudget::new(100_000.0, 100_000.0),
+            None,
+            || {
+                Command::new(cli)
+                    .arg("--pack")
+                    .arg(&wpk_path)
+                    .arg("info")
+                    .output()
+            },
+            |res| {
+                let out = res.map_err(|e| e.to_string())?;
+                if !out.status.success() {
+                    return Err(format!("exit {:?}", out.status.code()));
+                }
+                let s = String::from_utf8_lossy(&out.stdout);
+                if !s.contains("2026.10.01-1") {
+                    return Err(format!("unexpected stdout '{s}'"));
+                }
+                Ok(())
+            },
+        )?;
+    } else if args.require_cli {
+        return Err("release CLI binary required".to_owned());
+    } else {
+        println!("  CLI startup benchmark skipped (pass --cli <PATH>)");
+    }
+
+    let eng_paradigm = measure(|| pack.forms("gem-pro/swerda-1"), WARMUP_ITERS, TIMED_ITERS);
     let eng_by_form = measure(|| pack.by_form("swerdamaz"), WARMUP_ITERS, TIMED_ITERS);
     let eng_morph_analyse = measure(
         || {
@@ -386,7 +595,21 @@ fn run() -> Result<(), String> {
         WARMUP_ITERS,
         TIMED_ITERS,
     );
-    let eng_alpha_write = measure(
+    let eng_write_untraced = measure(
+        || {
+            alpha.write(&AlphaWriteRequest {
+                text: "hundaz",
+                pairing: "gem-pro.elder-futhark",
+                separator: None,
+                direction: None,
+                max_alternatives: 0,
+                trace: false,
+            })
+        },
+        WARMUP_ITERS,
+        TIMED_ITERS,
+    );
+    let eng_write_traced = measure(
         || {
             alpha.write(&AlphaWriteRequest {
                 text: "hundaz",
@@ -400,11 +623,11 @@ fn run() -> Result<(), String> {
         WARMUP_ITERS,
         TIMED_ITERS,
     );
-    let eng_alpha_read = measure(
+    let eng_read_8 = measure(
         || {
             alpha.read(
                 &AlphaReadRequest {
-                    runes: "ᚺᛁᛚᛞᛁᛉ",
+                    runes: "ᚠᛟᚱᛁᛃᚨᚾᚨ",
                     pairing: Some("gem-pro.elder-futhark"),
                     max_candidates: 20,
                 },
@@ -454,7 +677,15 @@ fn run() -> Result<(), String> {
         form: "wulfōz".into(),
         language: Some("gem-pro".into()),
     };
-    let req_write = WriteRequest {
+    let req_write_untraced = WriteRequest {
+        text_or_id: "hundaz".into(),
+        pairing: Some("gem-pro.elder-futhark".into()),
+        separator: None,
+        direction: None,
+        max_alternatives: 0,
+        trace: false,
+    };
+    let req_write_traced = WriteRequest {
         text_or_id: "hundaz".into(),
         pairing: Some("gem-pro.elder-futhark".into()),
         separator: None,
@@ -462,60 +693,311 @@ fn run() -> Result<(), String> {
         max_alternatives: 4,
         trace: true,
     };
-    let req_read = ReadRequest {
-        runes: "ᚺᛁᛚᛞᛁᛉ".into(),
+    let req_read_8 = ReadRequest {
+        runes: "ᚠᛟᚱᛁᛃᚨᚾᚨ".into(),
         pairing: Some("gem-pro.elder-futhark".into()),
         max_candidates: 20,
     };
 
     check_op(
-        "Core::search (gloss)",
-        || core.search(&req_search_gloss),
-        Some(eng_search_gloss.mean_ns),
-    )?;
-    check_op(
-        "Core::search (headword)",
-        || core.search(&req_search_head),
-        Some(eng_search_headword.mean_ns),
-    )?;
-    check_op(
-        "Core::search (typo)",
-        || core.search(&req_search_typo),
-        Some(eng_search_typo.mean_ns),
-    )?;
-    check_op(
-        "Core::entry (id)",
-        || core.entry(&req_entry_id),
-        Some(eng_entry_id.mean_ns),
-    )?;
-    check_op("Core::entry (lemma)", || core.entry(&req_entry_lemma), None)?;
-    check_op(
-        "Core::paradigm",
+        "Core::paradigm (fixture)",
+        WARMUP_ITERS,
+        TIMED_ITERS,
+        OpBudget::new(200.0, 300.0),
+        Some(eng_paradigm.mean_us),
         || core.paradigm("gem-pro/swerda-1"),
-        Some(eng_forms.mean_ns),
+        |res| {
+            let p = res.map_err(|e| e.to_string())?;
+            if p.rows.is_empty() {
+                return Err("empty paradigm rows".into());
+            }
+            Ok(())
+        },
     )?;
     check_op(
         "Core::analyse (pack)",
+        WARMUP_ITERS,
+        TIMED_ITERS,
+        OpBudget::new(1_000.0, 1_500.0),
+        Some(eng_by_form.mean_us),
         || core.analyse(&req_analyse_pack),
-        Some(eng_by_form.mean_ns),
+        |res| {
+            let a = res.map_err(|e| e.to_string())?;
+            if !a.analyses.iter().any(|h| h.lemma == "swerdą") {
+                return Err("expected swerdą analysis".into());
+            }
+            Ok(())
+        },
     )?;
     check_op(
         "Core::analyse (morphology)",
+        WARMUP_ITERS,
+        TIMED_ITERS,
+        OpBudget::new(1_000.0, 1_500.0),
+        Some(eng_morph_analyse.mean_us),
         || core.analyse(&req_analyse_morph),
-        Some(eng_morph_analyse.mean_ns),
+        |res| {
+            let a = res.map_err(|e| e.to_string())?;
+            if a.analyses.is_empty() {
+                return Err("expected non-empty morphology analyses for wulfōz".into());
+            }
+            Ok(())
+        },
     )?;
     check_op(
-        "Core::write",
-        || core.write(&req_write),
-        Some(eng_alpha_write.mean_ns),
+        "Core::write (untraced, 50us spec)",
+        WARMUP_ITERS,
+        TIMED_ITERS,
+        OpBudget::new(150.0, 250.0),
+        Some(eng_write_untraced.mean_us),
+        || core.write(&req_write_untraced),
+        |res| {
+            let w = res.map_err(|e| e.to_string())?;
+            if w.text != "ᚺᚢᛞᚨᛉ" {
+                return Err(format!("unexpected runes '{}'", w.text));
+            }
+            Ok(())
+        },
     )?;
     check_op(
-        "Core::read (with lexicon)",
-        || core.read(&req_read),
-        Some(eng_alpha_read.mean_ns),
+        "Core::write (traced, 4 alts)",
+        WARMUP_ITERS,
+        TIMED_ITERS,
+        OpBudget::new(300.0, 500.0),
+        Some(eng_write_traced.mean_us),
+        || core.write(&req_write_traced),
+        |res| {
+            let w = res.map_err(|e| e.to_string())?;
+            if w.text != "ᚺᚢᛞᚨᛉ" || w.trace.is_empty() {
+                return Err("expected traced write output".into());
+            }
+            Ok(())
+        },
+    )?;
+    check_op(
+        "Core::read (8 runes + lexicon)",
+        WARMUP_ITERS,
+        TIMED_ITERS,
+        OpBudget::new(4_000.0, 6_000.0),
+        Some(eng_read_8.mean_us),
+        || core.read(&req_read_8),
+        |res| {
+            let r = res.map_err(|e| e.to_string())?;
+            let found = r
+                .words
+                .first()
+                .is_some_and(|w| w.candidates.iter().any(|c| c.text == "fōrijaną"));
+            if !found {
+                return Err("expected fōrijaną candidate for ᚠᛟᚱᛁᛃᚨᚾᚨ".into());
+            }
+            Ok(())
+        },
+    )?;
+    check_op(
+        "Core::search (fixture gloss)",
+        WARMUP_ITERS,
+        TIMED_ITERS,
+        OpBudget::new(500.0, 1_000.0),
+        None,
+        || core.search(&req_search_gloss),
+        |res| {
+            let s = res.map_err(|e| e.to_string())?;
+            if s.hits.is_empty() {
+                return Err("empty search hits".into());
+            }
+            Ok(())
+        },
+    )?;
+    check_op(
+        "Core::search (fixture headword)",
+        WARMUP_ITERS,
+        TIMED_ITERS,
+        OpBudget::new(500.0, 1_000.0),
+        None,
+        || core.search(&req_search_head),
+        |res| {
+            let s = res.map_err(|e| e.to_string())?;
+            if s.hits.is_empty() {
+                return Err("empty headword search hits".into());
+            }
+            Ok(())
+        },
+    )?;
+    check_op(
+        "Core::search (fixture typo)",
+        WARMUP_ITERS,
+        TIMED_ITERS,
+        OpBudget::new(500.0, 1_000.0),
+        None,
+        || core.search(&req_search_typo),
+        |res| {
+            let s = res.map_err(|e| e.to_string())?;
+            if s.hits.is_empty() {
+                return Err("empty typo search hits".into());
+            }
+            Ok(())
+        },
+    )?;
+    check_op(
+        "Core::entry (fixture id)",
+        WARMUP_ITERS,
+        TIMED_ITERS,
+        OpBudget::new(500.0, 1_000.0),
+        None,
+        || core.entry(&req_entry_id),
+        |res| match res.map_err(|e| e.to_string())? {
+            EntryResponse::Found(d) if d.id == "gem-pro/swerda-1" => Ok(()),
+            _ => Err("expected Found(gem-pro/swerda-1)".into()),
+        },
+    )?;
+    check_op(
+        "Core::entry (fixture lemma)",
+        WARMUP_ITERS,
+        TIMED_ITERS,
+        OpBudget::new(500.0, 1_000.0),
+        None,
+        || core.entry(&req_entry_lemma),
+        |res| match res.map_err(|e| e.to_string())? {
+            EntryResponse::Found(d) if d.lemma == "hildiz" => Ok(()),
+            _ => Err("expected Found(hildiz)".into()),
+        },
     )?;
 
-    // Confirm Core::open with explicit runtime config works too.
+    let scale_bytes = build_synthetic_scale_pack(SCALE_ENTRIES)?;
+    let scale_len = scale_bytes.len();
+    let scale_arc: Arc<[u8]> = Arc::from(scale_bytes);
+    let scale_core = Core::open_builtin(vec![Arc::clone(&scale_arc)], true)
+        .map_err(|e| format!("open synthetic scale pack: {e}"))?;
+    let scale_pack = Pack::open(scale_arc).map_err(|e| format!("open scale Pack: {e}"))?;
+
+    println!(
+        "[4/4] Synthetic scale pack ({SCALE_ENTRIES} entries, {} forms, {scale_len} B) search/entry (< 10 ms gate)",
+        SCALE_ENTRIES * 4
+    );
+
+    let eng_scale_gloss = measure(
+        || {
+            scale_pack.search(&SearchQuery {
+                text: "sword",
+                language: Some("gem-pro"),
+                mode: LexSearchMode::Auto,
+                limit: 20,
+                typos: true,
+            })
+        },
+        WARMUP_ITERS,
+        TIMED_ITERS,
+    );
+    let eng_scale_head = measure(
+        || {
+            scale_pack.search(&SearchQuery {
+                text: "kalbaaab",
+                language: Some("gem-pro"),
+                mode: LexSearchMode::Auto,
+                limit: 20,
+                typos: false,
+            })
+        },
+        WARMUP_ITERS,
+        TIMED_ITERS,
+    );
+    let eng_scale_typo = measure(
+        || {
+            scale_pack.search(&SearchQuery {
+                text: "swerdx",
+                language: Some("gem-pro"),
+                mode: LexSearchMode::Auto,
+                limit: 20,
+                typos: true,
+            })
+        },
+        WARMUP_ITERS,
+        TIMED_ITERS,
+    );
+
+    let req_scale_head = SearchRequest {
+        query: "kalbaaab".into(),
+        language: Some("gem-pro".into()),
+        mode: SearchMode::Auto,
+        limit: 20,
+        typos: false,
+    };
+    let req_scale_entry_lemma = EntryRequest {
+        id_or_lemma: "kalbaaabą".into(),
+        language: Some("gem-pro".into()),
+        with_runes: true,
+    };
+
+    check_op(
+        "Core::search (scale gloss)",
+        WARMUP_ITERS,
+        TIMED_ITERS,
+        OpBudget::new(10_000.0, 10_000.0),
+        Some(eng_scale_gloss.mean_us),
+        || scale_core.search(&req_search_gloss),
+        |res| {
+            let s = res.map_err(|e| e.to_string())?;
+            if s.hits.is_empty() {
+                return Err("empty scale gloss hits".into());
+            }
+            Ok(())
+        },
+    )?;
+    check_op(
+        "Core::search (scale headword)",
+        WARMUP_ITERS,
+        TIMED_ITERS,
+        OpBudget::new(10_000.0, 10_000.0),
+        Some(eng_scale_head.mean_us),
+        || scale_core.search(&req_scale_head),
+        |res| {
+            let s = res.map_err(|e| e.to_string())?;
+            if s.hits.is_empty() {
+                return Err("empty scale headword hits".into());
+            }
+            Ok(())
+        },
+    )?;
+    check_op(
+        "Core::search (scale typo)",
+        WARMUP_ITERS,
+        TIMED_ITERS,
+        OpBudget::new(10_000.0, 10_000.0),
+        Some(eng_scale_typo.mean_us),
+        || scale_core.search(&req_search_typo),
+        |res| {
+            let s = res.map_err(|e| e.to_string())?;
+            if s.hits.is_empty() {
+                return Err("empty scale typo hits".into());
+            }
+            Ok(())
+        },
+    )?;
+    check_op(
+        "Core::entry (scale id)",
+        WARMUP_ITERS,
+        TIMED_ITERS,
+        OpBudget::new(10_000.0, 10_000.0),
+        None,
+        || scale_core.entry(&req_entry_id),
+        |res| match res.map_err(|e| e.to_string())? {
+            EntryResponse::Found(d) if d.id == "gem-pro/swerda-1" => Ok(()),
+            _ => Err("expected Found(gem-pro/swerda-1)".into()),
+        },
+    )?;
+    check_op(
+        "Core::entry (scale lemma)",
+        WARMUP_ITERS,
+        TIMED_ITERS,
+        OpBudget::new(10_000.0, 10_000.0),
+        None,
+        || scale_core.entry(&req_scale_entry_lemma),
+        |res| match res.map_err(|e| e.to_string())? {
+            EntryResponse::Found(d) if d.id == "gem-pro/kalbaaab-1" => Ok(()),
+            _ => Err("expected Found(gem-pro/kalbaaab-1)".into()),
+        },
+    )?;
+
     let _ = Core::open(CoreConfig::new(vec![wpk_arc])).map_err(|e| e.to_string())?;
     Ok(())
 }
