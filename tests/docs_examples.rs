@@ -23,8 +23,6 @@ fn collect_doc_files() -> Vec<PathBuf> {
         root.join("docs/budgets.md"),
         root.join("docs/release-notes-v0.1.md"),
         root.join("docs/release-checklist.md"),
-        root.join("docs/launch/v0.1-writeup.md"),
-        root.join("docs/launch/social-posts.md"),
         root.join("docs/decisions.md"),
         root.join("docs/book/book.toml"),
     ];

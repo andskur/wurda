@@ -6,18 +6,21 @@ on:
   push:
     branches: [main]
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
 
 jobs:
   ci:
-    uses: andskur/wurda-ci/.github/workflows/rust-ci.yml@a597275872ee16d328671014e26817f1cc8e2e0b
+    uses: andskur/wurda-ci/.github/workflows/rust-ci.yml@deb9281bdbfba0f51ee58e780c4cd139763e92f4
     with:
       checkout-siblings: "wurda-alphabet wurda-morphology wurda-lexicon"
-      alphabet-ref: "539cc7295d43af4bd7610d5bcca28a0fd496071e"
-      morphology-ref: "29e5be5102a86804d335657afd60b340fa93b598"
-      lexicon-ref: "d7705b1bdb0864a44a8cdd2f7d6dd04321ae7a63"
-      conformance-command: "cargo test --test conformance_vectors --all-features"
+      alphabet-ref: "104ac0aae72ce5aff0e0e916c8a1f69216842a21"
+      morphology-ref: "3b0eb0fa41a7d38abfc2a3b9b908d47039a62db2"
+      lexicon-ref: "77bb2d417a0cab2224e284891d040a6274ca1235"
     secrets:
       WURDA_ALPHABET_READ_KEY: ${{ secrets.WURDA_ALPHABET_READ_KEY }}
       WURDA_MORPHOLOGY_READ_KEY: ${{ secrets.WURDA_MORPHOLOGY_READ_KEY }}

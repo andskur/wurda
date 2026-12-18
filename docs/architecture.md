@@ -1,15 +1,31 @@
-# Wurda: high-level architecture, 17 December 2026
+# Wurda: high-level architecture
 
-- Source: https://app.notion.com/p/439a0a73ae618167bab3c21f86bd39cc
-- Last edited in Notion: `2026-12-17T01:19:19.940Z`
-
----
-
-Wurda, the open core for old Germanic languages and their scripts. High-level architecture, draft, 17 December 2026.
+Wurda, the open core for old Germanic languages and their scripts. High-level architecture and v0.1 as-built status.
 
 # Summary
 
-Wurda is the open core: three Rust engines, two open datasets and one SDK that together power dictionaries, runic writing and reading, and inscription browsing for old Germanic languages. Proto-Germanic comes first, written in Elder Futhark; Old Norse and Younger Futhark follow. The Alphabet engine writes, transliterates and reads historical scripts from rule files, the Morphology engine inflects and analyses words and builds names, and the Lexicon reader searches a signed data pack built from Wiktionary and a reviewed curated layer. The Inscriptions corpus links real objects to dictionary entries, so every word and name is labelled attested or reconstructed. The engines are pure Rust with no network or file access, so one SDK runs the same code on the server, in the browser and on iOS and Android. The first build is the three engines and the CLI; the Swift, Kotlin and wasm packages follow on the same code. There is no HTTP API for now; one can sit on top of the SDK later if a server-side consumer appears. The apps stay closed. Code is MPL-2.0, lexicon data CC BY-SA, and data from Rundata ODbL in its own package. The name comes from Proto-Germanic \*wurdą, "word". Items marked *proposed* are not yet agreed.
+Wurda is the open core: three Rust engines, two open datasets and one SDK that together power dictionaries, runic writing and reading, and inscription browsing for old Germanic languages. Proto-Germanic comes first, written in Elder Futhark; Old Norse and Younger Futhark follow. The Alphabet engine writes, transliterates and reads historical scripts from rule files, the Morphology engine inflects and analyses words and builds names, and the Lexicon reader searches a signed data pack built from Wiktionary and a reviewed curated layer. The Inscriptions corpus links real objects to dictionary entries, so every word and name is labelled attested or reconstructed. The engines are pure Rust with no network or file access, so one SDK runs the same code on the server, in the browser and on iOS and Android. The first build is the three engines and the CLI; the Swift, Kotlin and wasm packages follow on the same code. There is no HTTP API for now; one can sit on top of the SDK later if a server-side consumer appears. The apps stay closed. Code is MPL-2.0, lexicon data CC BY-SA, and data from Rundata ODbL in its own package. The name comes from Proto-Germanic \*wurdą, "word". Decisions made during v0.1 implementation are recorded in [the decision log](decisions.md), and items still undecided are listed in [Open points](#open-points).
+
+## Status (v0.1, as built)
+
+Milestone 0 and Milestone 1 are complete and under pre-release verification across six repositories:
+
+- **Shipped per repository:**
+  - `wurda-alphabet`: Elder Futhark script and sound rules, the `gem-pro.elder-futhark` profile, writing/reading/transliteration, compiled `WURDARP\0` rule pack, and golden/conformance tests.
+  - `wurda-morphology`: Proto-Germanic paradigm tables (nouns, adjectives, verbs, pronouns), junction rules, generator and analyser, compiled `WURDATP\0` table pack, Wiktionary comparison checks, and conformance tests.
+  - `wurda-lexicon`: `WURDAPK\0` format v1 builder and zero-`unsafe` reader, `rkyv` records, FST search/form/gloss indexes, and Ed25519 minisign manifest verification (`BUILTIN_RELEASE_PUBKEY` awaits final offline key rotation).
+  - `wurda-lexicon-data`: Pinned `2026-10-01` Wiktextract build config, `ids/gem-pro.tsv`, and 193 curated YAML files (`v2026.10.01-1-draft` preview built; awaiting final expert review and signature).
+  - `wurda`: Pure-Rust `Core` SDK (`default = []`, `#![forbid(unsafe_code)]`, `wasm32` probe `374,388 B` gzip `-9` on CI), 19-command `wurda` CLI (`cli` and `authoring` features), Draft 2020-12 JSON envelope schema, 56 conformance vector cases, `mdBook` documentation, and CI size/speed budget gates.
+  - `wurda-ci`: Shared GitHub Actions workflows for Rust CI, `wasm32`, `cargo-deny`, lexicon data validation, and `release-plz` PR automation.
+- **Deferred beyond v0.1:**
+  - Inscriptions corpus and attestation lookup (`Core::attestations` returns `NotAvailable`; all v0.1 outputs carry the `reconstructed` label with `checked_against: null`).
+  - Name builder (`Core::build_name` returns `NotAvailable`).
+  - Language bindings (wasm/npm, Swift XCFramework, Kotlin/Android) and in-app pack updates (`Core::check_manifest`, `Core::install_pack`).
+  - Old Norse (`non`) and Younger Futhark, plus later historical languages and scripts.
+- **Known v0.1 budget gaps ([docs/budgets.md](budgets.md)):**
+  - Full `2026-10-01` Proto-Germanic `.wpk` size measures `115,443,224 B` (`115.4 MB` for 5,764 entries) against the `5 MB` (`5,000,000 B`) target because pack format v1 repeats inline etymology and descendant trees per descendant node.
+  - CLI startup on the full pack measures `0.17` to `0.57 s` (`237 MB` RSS) against the `100 ms` target (`Pack::open` `51` to `57 ms`, `Core::open_builtin` `106 ms` verified / `44 ms` unverified).
+  - Planned fix: pack format v2 deduplication and compression for shared etymology and descendant subtrees.
 
 # Requirements
 
@@ -25,18 +41,18 @@ Wurda is the open core: three Rust engines, two open datasets and one SDK that t
 - Inscriptions: objects, runes as carved, transliteration, readings, dating and find place, with language labels as each source gives them.
 - Attested and reconstructed: every word, name and rendering carries one of the two labels.
 - Every fact carries its source and a review status. Nothing unsourced is released.
-- Releases reviewed by you and a few experts before publication; community review later.
+- Releases reviewed by the maintainer and expert reviewers before publication; community review later.
 - Licences and attribution travel with the data, in packs and exports.
-- Apps can take a new data release without an app store update (*proposed*).
+- Apps can take a new data release without an app store update (CLI offline installs via `wurda data install` shipped in v0.1; in-app updates deferred to MS3, design open in [Open points](#open-points)).
 
 ## Non-functional
 
 - First build: the three engines and the CLI. The engines stay ready for wasm, Swift and Kotlin from day one, with a wasm compile check in CI.
 - Identical output for identical input on every platform, checked in CI.
 - Works offline on devices.
-- Engines without data under 500 KB gzipped as wasm (*proposed*).
-- Proto-Germanic pack under 5 MB with all forms (*proposed*).
-- Search and lookup under 10 ms on a mid-range phone (*proposed*).
+- Engines without data under 500 KB gzipped as wasm (decided and enforced in CI; `374,388 B` measured, see [budgets.md](budgets.md)).
+- Proto-Germanic pack under 5 MB with all forms (decided target with a known v0.1 gap at `115.4 MB`; enforced locally via `WURDA_FULL_PGMC_PACK`, pack format v2 planned in [budgets.md](budgets.md) and [decisions.md](decisions.md)).
+- Search and lookup under 10 ms on a mid-range phone (decided and enforced in CI; see [budgets.md](budgets.md)).
 - Every component usable on its own, with its own tests and releases.
 
 # Technical stack
@@ -46,16 +62,16 @@ Wurda is the open core: three Rust engines, two open datasets and one SDK that t
 | Engines | Alphabet, Morphology, Lexicon reader | Rust stable, no I/O in the engines | MPL-2.0 |
 | Data format | Packs | Own binary format: header, zero-copy records (rkyv), FST indexes (fst crate); SQLite only as an export | MPL-2.0 |
 | Builders | Lexicon and inscriptions builders | Rust CLI, serde over kaikki JSONL | MPL-2.0 |
-| Rules | Scripts, profiles, paradigm tables | TOML files checked against JSON Schema (*proposed*) | MPL-2.0 |
+| Rules | Scripts, profiles, paradigm tables | TOML files compiled into packs and checked against JSON Schema ([decisions.md](decisions.md)) | MPL-2.0 |
 | Lexicon data | Curated layer | YAML files in git, one file per entry, reviewed through pull requests | CC BY-SA 4.0 |
-| Inscriptions data | Corpus | YAML files in git (*proposed*) | ODbL (*proposed* for the whole corpus) |
+| Inscriptions data | Corpus | YAML files in git (deferred to MS2; see [Open points](#open-points)) | ODbL (open for MS2 corpus) |
 | Upstream | Wiktionary | Pinned [kaikki.org](http://kaikki.org) dump | CC BY-SA 4.0 |
 | Bindings, later | Swift, Kotlin | UniFFI | MPL-2.0 |
 | Bindings, later | Web, Node, edge | wasm-bindgen, wasm-pack, TypeScript types | MPL-2.0 |
 | CLI | Command-line tool | clap, human and JSON output | MPL-2.0 |
-| Release | Signing | minisign (Ed25519) for packs and manifests (*proposed*) | Open source |
+| Release | Signing | minisign (Ed25519) for packs and manifests ([signing.md](signing.md), [decisions.md](decisions.md)) | Open source |
 | Delivery | CI and publishing | GitHub Actions, release-plz, cargo-dist for CLI binaries, [crates.io](http://crates.io); npm and Swift Package Manager with the bindings |  |
-| Docs | Docs site | mdBook (*proposed*) | MPL-2.0 |
+| Docs | Docs site | mdBook ([book/src/SUMMARY.md](book/src/SUMMARY.md), [decisions.md](decisions.md)) | MPL-2.0 |
 | Rendering | Rune fonts | Noto Sans Runic, in the apps | OFL |
 
 # Architecture
@@ -147,7 +163,7 @@ Inflects and analyses words and builds compound names. Depends on nothing; the i
 
 - One set of files per language: stem classes, endings per slot (case, number and gender; person, number, tense, mood and voice) and sound rules applied where stem meets ending.
 - Irregular lemmas carry overrides in the lexicon data, not in the tables.
-- Tags follow Universal Dependencies features (*proposed*), so forms can be exchanged with other tools.
+- Tags follow Universal Dependencies features (decided; mapped in `wurda-morphology/data/tags.toml`), so forms can be exchanged with other tools.
 - v1: Proto-Germanic nouns, adjectives, verbs and pronouns, ported from the ProtoGermanicDictionary app into tables.
 
 ### Generator and analyser
@@ -176,7 +192,7 @@ Four parts joined by the pack format: format, reader, builder and data.
 
 ### Stable IDs
 
-- Format `<language>/<slug>-<n>`, for example `gem-pro/hildiz-1` (*proposed*).
+- Format `<language>/<slug>-<n>`, for example `gem-pro/hildiz-1` (decided in `wurda-lexicon/docs/decisions.md`).
 - Assigned on first import and stored in the ID map in the data repo. Never reused. A merged or renamed entry keeps a redirect.
 - Inscriptions, apps and web links refer to entries only by ID.
 
@@ -208,7 +224,7 @@ Real inscriptions as data, as test material for Alphabet and as app content.
 - Tokens: spans of a reading linked to lexicon IDs, with their analysis. This is what makes a word attested.
 - Stable IDs, with the Rundata signum or the edition number as an alias.
 - The builder validates every transliteration against Alphabet, checks every lexicon ID, and writes the inscriptions pack.
-- v1 sources: Rundata (*proposed*), whose terms require naming and linking it and forbid calling a modified version by its name.
+- v1 corpus sources: Rundata (open for MS2, see [Open points](#open-points)), whose terms require naming and linking it and forbid calling a modified version by its name. (Rundata is already cited in `wurda-alphabet` for Elder Futhark rule provenance.)
 
 ## SDK
 
@@ -216,7 +232,7 @@ The single entry point for apps and websites.
 
 - A `Core` object opened from the packs and rule data, with search, entry, paradigm, analyse, write, read, inscriptions for an entry, and the name builder.
 - Joins the parts: connects Alphabet's `Lexicon` interface to the reader, and sets the attested or reconstructed label from the inscription tokens.
-- Pack updates without network code: the app fetches the manifest and pack bytes with its own networking; the SDK checks the signature, schema compatibility and hash, and installs the pack for the next start (*proposed*).
+- Pack updates without network code: the app fetches the manifest and pack bytes with its own networking; the SDK checks the signature, schema compatibility and hash, and installs the pack for the next start (stubbed with `NotAvailable` in v0.1 per [docs/spec.md](spec.md); deferred to MS3).
 - Immutable after opening and safe to share across threads.
 - Bindings: the native Rust crate in the first build. After it: npm package from wasm with TypeScript types, Swift package with an XCFramework for iOS, macOS and watchOS, Kotlin library for Android.
 - One typed error set, mapped to each language's error style.
@@ -285,7 +301,7 @@ sequenceDiagram
   B-->>CI: Pack, exports, diff report
   CI-->>M: Diff report for review
   CI->>R: Draft release with pack, exports and manifest
-  M->>R: Sign on Andrew's machine and publish
+  M->>R: Sign offline and publish
 ```
 
 1. You pin a kaikki dump in the data repo and merge curated changes that have passed review.
@@ -485,7 +501,7 @@ sequenceDiagram
 
 ## Repositories
 
-Multi-repo (*proposed*) on the personal GitHub account `andskur`, because every component except the SDK lives on its own. Each Rust repo publishes a crate of the same name; the SDK and the CLI are the `wurda` crate:
+Multi-repo (decided) on the personal GitHub account `andskur`, because every component except the SDK lives on its own. Each Rust repo publishes a crate of the same name; the SDK and the CLI are the `wurda` crate:
 
 | Repo | Contains | Licence | Lives on its own |
 | --- | --- | --- | --- |
@@ -493,11 +509,11 @@ Multi-repo (*proposed*) on the personal GitHub account `andskur`, because every 
 | `wurda-morphology` | Engine, paradigm tables | MPL-2.0 | Yes |
 | `wurda-lexicon` | Pack format, reader, builder | MPL-2.0 | Yes |
 | `wurda-lexicon-data` | Curated layer, ID map, builder config, release notes | CC BY-SA 4.0 | Yes |
-| `wurda-inscriptions` | Corpus, inscriptions builder | ODbL (*proposed*) | Yes |
+| `wurda-inscriptions` | Corpus, inscriptions builder (deferred to MS2) | ODbL (open for MS2 corpus) | Yes |
 | `wurda` | Facade and CLI now; bindings and the Swift package manifest later | MPL-2.0 | No, integration |
 | `wurda-ci` | Shared CI workflows and templates | MPL-2.0 | Yes |
 
-The cost for a solo hobby is seven CI setups and coordinated releases when an interface changes; the shared workflows and release automation keep it to one place.
+The cost for a solo project is maintaining six active CI setups (seven once `wurda-inscriptions` starts) and coordinated releases when an interface changes; the shared workflows and release automation keep it to one place.
 
 ## Delivery
 
@@ -514,7 +530,7 @@ The CDN that mirrors data releases is run privately, defined in Terraform, outsi
 
 - Packs and manifests are signed; the SDK installs nothing that fails the signature, the hash or the schema.
 - Rule files and packs are data only; nothing loaded at run time can execute code.
-- Supply chain: pinned toolchain, cargo-deny and cargo-audit in CI, reproducible wasm builds (*proposed*).
+- Supply chain: pinned toolchain (`rust-toolchain.toml`), `cargo-deny` (covering advisories, licenses, bans, and sources) in CI, and reproducible `wasm32` builds (decided in `wurda-ci/docs/decisions.md` and [docs/budgets.md](budgets.md)).
 - No personal data anywhere in the core.
 - Input limits on text length for write and read in the SDK.
 
@@ -530,9 +546,9 @@ The CDN that mirrors data releases is run privately, defined in Terraform, outsi
 
 # Timeline
 
-Milestones in order, no dates (*proposed*).
+Milestones in order, with no fixed calendar dates (decided). MS0 and MS1 are complete for v0.1 pre-release; MS2 onward remain queued:
 
-- Specifications: one per component in this template. Drafts for Alphabet, Morphology, Lexicon, and the SDK and CLI are under Wurda HQ.
+- Specifications: one per component ([docs/spec.md](spec.md) and each sibling repo's `docs/spec.md`).
 - Alphabet v0.1: Elder Futhark, the Proto-Germanic profile, the CLI.
 - Lexicon v0.1: Proto-Germanic import, pack, reader and search.
 - Morphology v0.1: Proto-Germanic tables ported from the Swift app, checked against Wiktionary.
@@ -544,10 +560,13 @@ Milestones in order, no dates (*proposed*).
 
 # Open points
 
-Decided on 17 December 2026 and recorded on Wurda HQ: own pack format, forms in the pack and the engine, Wiktionary's notation, the shared sound layer, curated data as YAML in git, Unicode output with variant shapes as data, the name builder in Morphology.
+Decided on 17 December 2026 and implemented for v0.1 (see [docs/decisions.md](decisions.md) and sibling `docs/decisions.md` files): own pack format (`WURDAPK\0`), forms in the pack and the engine, Wiktionary's notation, the shared sound layer, curated data as YAML in git, Unicode output with variant shapes as data, the name builder living in Morphology, multi-repo layout under `andskur`, Universal Dependencies feature tags, `<language>/<slug>-<n>` stable IDs, `minisign` Ed25519 signing, `mdBook` docs, JSON Schema validation for TOML rules, and milestone ordering without calendar dates.
 
-- Repo layout: multi-repo as above, or fewer repos.
-- Inscription sources beyond Rundata, and the corpus licence.
-- Rune meanings: names and rune poem sources only, or more.
-- Who the experts are, and when outside pull requests open.
-- The content of the Proto-Germanic spelling rules, set with the experts in the Alphabet specification.
+Still open for MS2+ and v0.1 release wrap-up:
+
+- Pack format v2 deduplication and compression to bring the full Proto-Germanic pack (`115.4 MB` in v1) and full-pack CLI startup (`0.17` to `0.57 s`) within the `< 5 MB` and `< 100 ms` targets.
+- MS2 inscription sources beyond Rundata, `wurda-inscriptions` repository details, and corpus licensing (ODbL).
+- Rune meanings scope: names and rune poem sources only, or broader annotations.
+- MS3 in-app pack update flow (`check_manifest` and `install_pack`) and cross-platform binding ergonomics.
+- Expert reviewer onboarding and opening outside pull requests for curated lexicon data.
+- Finalizing Elder Futhark spelling rule sign-off and embedding `BUILTIN_RELEASE_PUBKEY` ahead of the signed `2026.10.01-1` data release.

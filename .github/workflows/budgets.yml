@@ -6,6 +6,10 @@ on:
   push:
     branches: [main]
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
 
@@ -25,12 +29,12 @@ jobs:
           persist-credentials: false
 
       - name: Checkout pinned sibling repositories
-        uses: andskur/wurda-ci/.github/actions/checkout-siblings@a597275872ee16d328671014e26817f1cc8e2e0b
+        uses: andskur/wurda-ci/.github/actions/checkout-siblings@deb9281bdbfba0f51ee58e780c4cd139763e92f4 # checkout-siblings
         with:
           checkout-siblings: "wurda-alphabet wurda-morphology wurda-lexicon"
-          alphabet-ref: "539cc7295d43af4bd7610d5bcca28a0fd496071e"
-          morphology-ref: "29e5be5102a86804d335657afd60b340fa93b598"
-          lexicon-ref: "d7705b1bdb0864a44a8cdd2f7d6dd04321ae7a63"
+          alphabet-ref: "104ac0aae72ce5aff0e0e916c8a1f69216842a21"
+          morphology-ref: "3b0eb0fa41a7d38abfc2a3b9b908d47039a62db2"
+          lexicon-ref: "77bb2d417a0cab2224e284891d040a6274ca1235"
           alphabet-key: ${{ secrets.WURDA_ALPHABET_READ_KEY }}
           morphology-key: ${{ secrets.WURDA_MORPHOLOGY_READ_KEY }}
           lexicon-key: ${{ secrets.WURDA_LEXICON_READ_KEY }}
@@ -49,17 +53,24 @@ jobs:
           components: rustfmt,clippy
           targets: wasm32-unknown-unknown
 
-      - name: Install cargo-deny and cargo-audit
+      - name: Cache Rust build artifacts
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: |
+            wurda -> target
+            wurda/benches/wasm-probe -> ../../target
+          shared-key: "budgets"
+
+      - name: Install cargo-deny
         uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2
         with:
-          tool: cargo-deny,cargo-audit
+          tool: cargo-deny
 
-      - name: Check wasm-probe formatting, clippy, deny, and audit
+      - name: Check wasm-probe formatting, clippy, and deny
         run: |
           cargo fmt --manifest-path benches/wasm-probe/Cargo.toml -- --check
           cargo clippy --manifest-path benches/wasm-probe/Cargo.toml --target-dir target --locked --target wasm32-unknown-unknown -- -D warnings
-          cargo deny --manifest-path benches/wasm-probe/Cargo.toml --config deny.toml --all-features --locked check licenses bans sources
-          cargo audit -f benches/wasm-probe/Cargo.lock
+          cargo deny --manifest-path benches/wasm-probe/Cargo.toml --config deny.toml --all-features --locked check advisories licenses bans sources
 
       - name: Build linked wasm32 probe and release CLI
         run: |

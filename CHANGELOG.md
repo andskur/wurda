@@ -4,9 +4,9 @@ All notable changes to `wurda` are documented in this file.
 
 The format follows Keep a Changelog (`https://keepachangelog.com/en/1.1.0/`), and this project adheres to Semantic Versioning (`https://semver.org/spec/v2.0.0.html`).
 
-## [Unreleased] - Pre-Release (`v0.1.0` Awaiting Andrew Tag and Signed Data Release)
+## [Unreleased] - Pre-Release (`v0.1.0` Awaiting Release Tag and Signed Data Release)
 
-Status: Core implementation, documentation, conformance vectors, and CI size/speed budget gates for Milestone 0 and Milestone 1 are complete and under final pre-release sign-off before Andrew embeds `BUILTIN_RELEASE_PUBKEY` (`SF-353`), signs/publishes data release `2026.10.01-1` (`SF-384`), publishes engine crates to `crates.io` (`SF-352`), and pushes the `v0.1.0` tag (`SF-392`).
+Status: Core implementation, documentation, conformance vectors, and CI size/speed budget gates for Milestone 0 and Milestone 1 are complete and under final pre-release sign-off before the maintainer embeds `BUILTIN_RELEASE_PUBKEY`, signs and publishes data release `2026.10.01-1`, publishes engine crates to `crates.io`, and pushes the `v0.1.0` tag.
 
 ### Added
 
