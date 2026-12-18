@@ -64,4 +64,4 @@ Follow `wurda-lexicon-data/docs/release-checklist.md`:
    - Linux (`x86_64-unknown-linux-gnu`): same verification via `wurda-installer.sh`.
    - Windows (`x86_64-pc-windows-msvc`): run `wurda-installer.ps1` and verify basic `wurda --version` and pack commands.
 4. Publish `wurda` `0.1.0` to `crates.io` (`cargo publish --locked`).
-5. Confirm/publish `docs/book/` (`SF-390`), flip public repository visibility where ready, and proceed with launch posts (`SF-393`).
+5. Confirm/publish `docs/book/` (`SF-390`), flip public repository visibility where ready, and publish the launch announcement and community posts from [docs/launch/v0.1-writeup.md](launch/v0.1-writeup.md) and [docs/launch/social-posts.md](launch/social-posts.md) (`SF-393`).
