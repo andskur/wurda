@@ -278,11 +278,11 @@ Component-specific implementation and data decisions live in each engine reposit
 - **Question:** How `Core::alliterate` and `Core::rhyme` back `wurda_prosody::Prosody::stressed_part`'s `is_lemma` callback without changing the `.wpk` v1 pack format, and whether `Core::info()` adds prosody version fields to JSON output.
 - **Options:** Build a fresh normalised `HashSet` per call vs pass `Pack::by_lemma` (folded FST lookup); keep `CoreInfo` unchanged vs add `prosody_version` and `prosody_rule_pack_version`.
 - **Choice:**
-  1. Back `is_lemma` with `Pack::by_lemma(cand)` filtering out affix entries (`affix.is_none()` and lemma neither starting nor ending with `-`). Note that `by_lemma` uses `fold_term` (stripping diacritics), which agrees with exact normalised matching across the `2026-10-01` pack except for 5 entries (`fraisaną`, `gabį̄`, `galaubô`, `garūnô`, `gauraz`); this keeps zero-allocation linear scans fast (`15.6` to `18.7 ms` mean on 5,764 entries) and is flagged for expert review in SF-460 if any of those 5 look surprising.
+  1. Back `is_lemma` with `Pack::by_lemma(cand)` filtering out affix entries (`affix.is_none()` and lemma neither starting nor ending with `-`). Note that `by_lemma` uses `fold_term` (stripping diacritics), which agrees with exact normalised matching across the `2026-10-01` pack except for 5 entries (`fraisaną`, `gabį̄`, `galaubô`, `garūnô`, `gauraz`); this keeps zero-allocation linear scans fast (`15.6` to `18.7 ms` mean on 5,764 entries) and is flagged for expert review during golden testing if any of those 5 look surprising.
   2. Add `prosody_version` and `prosody_rule_pack_version` to `CoreInfo`, `schemas/cli/envelope.schema.json` (`InfoResult`), and regenerate `tests/vectors/{sdk,cli}.json`, while keeping `wurda info` human stdout unchanged.
 - **Reason:** Avoids per-call set allocation, respects the frozen `.wpk` v1 format, keeps existing CLI human output stable, and exposes prosody rule-pack versioning to SDK and JSON consumers.
 - **Spec section:** [docs/prosody.md](prosody.md), [docs/budgets.md](budgets.md)
-- **PR:** SF-458 (wurda)
+- **PR:** https://github.com/andskur/wurda/pull/25
 
 ---
 
