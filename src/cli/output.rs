@@ -6,9 +6,11 @@ use std::io::IsTerminal;
 
 use serde::Serialize;
 use wurda::{
-    AnalyseResponse, AnalysisSource, CoreInfo, EntryDetail, EntryResponse, EtymologyLinkInfo,
-    EtymologyRelation, Gender, Label, LabelKind, ParadigmResponse, Pos, ReviewStatus,
-    SearchResponse, SourceInfo, WurdaError,
+    AnalyseResponse, AnalysisSource, BasisKind, CandidateSourceKind, Core, CoreInfo, Direction,
+    EntryDetail, EntryResponse, EtymologyLinkInfo, EtymologyRelation, Gender, Label, LabelKind,
+    ParadigmResponse, Pos, ProfileSummary, ProfilesResponse, ReadCandidate, ReadResponse,
+    ReviewStatus, RuleToggleInfo, ScriptSummary, SearchResponse, Separator, SourceInfo, TraceStage,
+    TraceStepInfo, TranslitResponse, WriteResponse, WurdaError,
 };
 
 use super::{CliError, ColorMode, write_stdout_line};
@@ -267,6 +269,437 @@ pub fn print_analyse(res: &AnalyseResponse, styler: &Styler, quiet: bool) -> Res
         })
         .collect();
     print_aligned_rows_styled(&rows, styler)
+}
+
+pub fn print_write(
+    res: &WriteResponse,
+    core: &Core,
+    styler: &Styler,
+    quiet: bool,
+) -> Result<(), CliError> {
+    let head = if let Some(id) = &res.entry_id {
+        format!("{} ({id})", styler.wrap("1", &res.text))
+    } else {
+        styler.wrap("1", &res.text)
+    };
+    write_stdout_line(&format!(
+        "{head}   {}   {}",
+        res.transliteration,
+        label_note(&res.label)
+    ))?;
+    if !quiet {
+        for w in &res.warnings {
+            write_stdout_line(&format!("Warning: {}", w.message))?;
+        }
+    }
+    if !res.trace.is_empty() {
+        write_stdout_line("")?;
+        write_stdout_line(&styler.wrap("1", "Trace"))?;
+        let orig_text = res
+            .trace
+            .iter()
+            .find(|t| t.stage == TraceStage::Segment)
+            .map(|t| t.before.as_str());
+        let mut trace_rows: Vec<[String; 2]> = Vec::new();
+        for t in &res.trace {
+            if t.rule.ends_with(".letters") {
+                continue;
+            }
+            if t.stage == TraceStage::Segment {
+                trace_rows.push([format!("  {}", t.after), t.note.clone()]);
+            } else {
+                trace_rows.push([format!("  {}", t.rule), format_trace_note(t, orig_text)]);
+            }
+        }
+        let letters: Vec<String> = res
+            .glyphs
+            .iter()
+            .filter_map(|g| g.char.map(|c| c.to_string()))
+            .collect();
+        if !letters.is_empty() {
+            trace_rows.push([format!("  {}", letters.join(" ")), "letters".to_owned()]);
+        }
+        print_aligned_rows(&trace_rows)?;
+    }
+    if !res.alternatives.is_empty() {
+        write_stdout_line("")?;
+        let heading = if res.alternatives.len() == 1 {
+            "Alternative"
+        } else {
+            "Alternatives"
+        };
+        write_stdout_line(&styler.wrap("1", heading))?;
+        let alt_rows: Vec<[String; 3]> = res
+            .alternatives
+            .iter()
+            .map(|a| {
+                let toggled: Vec<String> = a.toggled.iter().map(format_toggle).collect();
+                [
+                    format!("  {}", a.text),
+                    a.transliteration.clone(),
+                    toggled.join(", "),
+                ]
+            })
+            .collect();
+        print_aligned_rows(&alt_rows)?;
+    }
+    if !quiet {
+        write_stdout_line("")?;
+        let pver = &res.pairing.phonology.version;
+        let over = &res.pairing.orthography.version;
+        let tver = &res.pairing.transliteration.version;
+        let versions = if pver == over && over == tver {
+            format!("profiles {pver}")
+        } else {
+            format!("profiles {pver}/{over}/{tver}")
+        };
+        write_stdout_line(&format!(
+            "Basis: {}. Pairing {}, {versions}.",
+            format_basis_summary(res, core),
+            res.pairing.id
+        ))?;
+    }
+    Ok(())
+}
+
+pub fn print_read(
+    res: &ReadResponse,
+    core: &Core,
+    show_all: bool,
+    styler: &Styler,
+    quiet: bool,
+) -> Result<(), CliError> {
+    write_stdout_line(&styler.wrap("1", &res.transliteration))?;
+    if !quiet {
+        for w in &res.warnings {
+            write_stdout_line(&format!("Warning: {}", w.message))?;
+        }
+    }
+    let multi = res.words.len() > 1;
+    for word in &res.words {
+        if multi {
+            write_stdout_line(&format!("{} ({}):", word.runes, word.transliteration))?;
+        }
+        let has_known = word
+            .candidates
+            .iter()
+            .any(|c| c.source != CandidateSourceKind::Unknown);
+        let visible: Vec<&ReadCandidate> = if show_all || !has_known {
+            word.candidates.iter().collect()
+        } else {
+            word.candidates
+                .iter()
+                .filter(|c| c.source != CandidateSourceKind::Unknown)
+                .collect()
+        };
+        let hidden = word.candidates.len().saturating_sub(visible.len());
+        let rows: Vec<[String; 4]> = visible
+            .into_iter()
+            .map(|c| {
+                let src = match c.source {
+                    CandidateSourceKind::RuneKeyInscription => "inscription",
+                    CandidateSourceKind::RuneKeyLemma | CandidateSourceKind::RuneKeyForm => {
+                        "rune key"
+                    }
+                    CandidateSourceKind::Known => "known form",
+                    CandidateSourceKind::Unknown => "unknown",
+                };
+                [
+                    format!("  {}", display_lemma(&c.text, &c.label)),
+                    c.entry_id.as_deref().unwrap_or("-").to_owned(),
+                    format_read_detail(core, c),
+                    src.to_owned(),
+                ]
+            })
+            .collect();
+        print_aligned_rows(&rows)?;
+        if !quiet {
+            if hidden > 0 {
+                write_stdout_line(&format!(
+                    "  ({hidden} unverified expansions hidden; pass --all to show)"
+                ))?;
+            } else if word.truncated {
+                write_stdout_line("  (candidates truncated)")?;
+            }
+        }
+    }
+    Ok(())
+}
+
+pub fn print_translit(res: &TranslitResponse) -> Result<(), CliError> {
+    write_stdout_line(&res.output)
+}
+
+pub fn print_scripts(scripts: &[ScriptSummary], styler: &Styler) -> Result<(), CliError> {
+    let rows: Vec<[String; 4]> = scripts
+        .iter()
+        .map(|s| {
+            let mut chars = s
+                .letters
+                .iter()
+                .filter_map(|l| l.char.as_deref().and_then(|c| c.chars().next()));
+            let range = if let Some(first) = chars.next() {
+                let (mut lo, mut hi) = (first as u32, first as u32);
+                for ch in chars {
+                    lo = lo.min(ch as u32);
+                    hi = hi.max(ch as u32);
+                }
+                format!("U+{lo:04X}..U+{hi:04X}")
+            } else {
+                "-".to_owned()
+            };
+            let orders: String = s.row_orders.keys().cloned().collect::<Vec<_>>().join(", ");
+            [
+                s.id.clone(),
+                s.name.clone(),
+                format!("{} letters ({range})", s.letters.len()),
+                format!(
+                    "rule pack {}{}",
+                    s.rule_pack_version,
+                    if orders.is_empty() {
+                        String::new()
+                    } else {
+                        format!("; rows: {orders}")
+                    }
+                ),
+            ]
+        })
+        .collect();
+    print_aligned_rows_styled(&rows, styler)
+}
+
+pub fn print_profiles(res: &ProfilesResponse, styler: &Styler) -> Result<(), CliError> {
+    write_stdout_line(&format!("Rule pack: {}", res.rule_pack_version))?;
+    if !res.pairings.is_empty() {
+        write_stdout_line("")?;
+        write_stdout_line(&styler.wrap("1", "Pairings"))?;
+        let rows: Vec<[String; 4]> = res
+            .pairings
+            .iter()
+            .map(|p| {
+                let dir = match p.default_direction {
+                    Direction::Ltr => "ltr",
+                    Direction::Rtl => "rtl",
+                    Direction::Boustrophedon => "boustrophedon",
+                };
+                let sep = match p.default_separator {
+                    Separator::None => "none",
+                    Separator::Space => "space",
+                    Separator::SingleDot => "dot",
+                    Separator::DoubleDot => "double",
+                    Separator::Cross => "cross",
+                };
+                let basis = match p.basis.kind {
+                    BasisKind::Convention => "convention",
+                    BasisKind::Inscriptions => "inscriptions",
+                };
+                [
+                    format!("  {}", p.id),
+                    format!(
+                        "phon={}, orth={}, translit={}",
+                        p.phonology.id, p.orthography.id, p.transliteration.id
+                    ),
+                    format!("dir={dir}, sep={sep}"),
+                    format!("basis={basis} ({})", p.basis.text_id),
+                ]
+            })
+            .collect();
+        print_aligned_rows(&rows)?;
+    }
+    print_profile_group("Phonology profiles", &res.phonology, styler)?;
+    print_profile_group("Orthography profiles", &res.orthography, styler)?;
+    print_profile_group("Transliteration profiles", &res.transliteration, styler)?;
+    Ok(())
+}
+
+fn print_profile_group(
+    title: &str,
+    items: &[ProfileSummary],
+    styler: &Styler,
+) -> Result<(), CliError> {
+    if items.is_empty() {
+        return Ok(());
+    }
+    write_stdout_line("")?;
+    write_stdout_line(&styler.wrap("1", title))?;
+    let rows: Vec<[String; 4]> = items
+        .iter()
+        .map(|p| {
+            [
+                format!("  {}", p.id),
+                p.version.clone(),
+                p.target.clone(),
+                if p.sources.is_empty() {
+                    "-".to_owned()
+                } else {
+                    p.sources.join(", ")
+                },
+            ]
+        })
+        .collect();
+    print_aligned_rows(&rows)
+}
+
+pub fn print_info(info: &CoreInfo, styler: &Styler) -> Result<(), CliError> {
+    write_stdout_line(&format!(
+        "{} {} (alphabet {}, morphology {}, lexicon {})",
+        styler.wrap("1", "wurda"),
+        info.sdk_version,
+        info.alphabet_version,
+        info.morphology_version,
+        info.lexicon_version
+    ))?;
+    write_stdout_line(&format!(
+        "Rule/table packs: alphabet rules {}, morphology tables {}",
+        info.alphabet_rule_pack_version, info.morphology_table_pack_version
+    ))?;
+    if info.packs.is_empty() {
+        write_stdout_line("Packs: (none loaded)")?;
+    } else {
+        write_stdout_line(&styler.wrap("1", "Packs"))?;
+        let rows: Vec<[String; 4]> = info
+            .packs
+            .iter()
+            .map(|p| {
+                [
+                    format!("  {}", p.data_version),
+                    p.languages.join(","),
+                    format!(
+                        "{} entries, {} senses, {} forms",
+                        p.counts.entries, p.counts.senses, p.counts.forms
+                    ),
+                    p.licence.clone(),
+                ]
+            })
+            .collect();
+        print_aligned_rows(&rows)?;
+    }
+    if !info.licences.is_empty() {
+        write_stdout_line(&format!("Licences: {}", info.licences.join("; ")))?;
+    }
+    if !info.attribution.is_empty() {
+        write_stdout_line(&format!("Attribution: {}", info.attribution.join("; ")))?;
+    }
+    Ok(())
+}
+
+fn format_trace_note(t: &TraceStepInfo, orig_text: Option<&str>) -> String {
+    let note = t.note.trim_end_matches('.');
+    if t.after.is_empty() {
+        let next_ch = orig_text
+            .and_then(|s| s.get(t.span.end..))
+            .and_then(|rest| rest.chars().next());
+        if note.to_ascii_lowercase().contains("not written")
+            && let Some(next) = next_ch
+        {
+            return format!("{} before {next} is not written", t.before);
+        }
+        return format!("{} omitted ({note})", t.before);
+    }
+    if note.contains(&t.before) {
+        note.to_owned()
+    } else {
+        format!("{} -> {} ({note})", t.before, t.after)
+    }
+}
+
+fn format_toggle(t: &RuleToggleInfo) -> String {
+    if t.rule == "eld.nasal-stop-written" && t.active {
+        return format!("with the nasal written ({})", t.rule);
+    }
+    let base = t
+        .rule
+        .split('.')
+        .next_back()
+        .unwrap_or(&t.rule)
+        .replace('-', " ");
+    let prefix = if t.active { "with" } else { "without" };
+    format!("{prefix} {base} ({})", t.rule)
+}
+
+fn format_basis_summary(res: &WriteResponse, core: &Core) -> String {
+    let (lang_code, script_code) = res
+        .pairing
+        .id
+        .split_once('.')
+        .unwrap_or((&res.pairing.id, ""));
+    let lang_name = match lang_code {
+        "gem-pro" => "Proto-Germanic",
+        other => other,
+    };
+    let scripts = core.scripts();
+    let script_name = scripts
+        .iter()
+        .find(|s| s.id == script_code)
+        .map(|s| s.name.as_str())
+        .unwrap_or(script_code);
+    let kind_phrase = match res.basis.kind {
+        BasisKind::Convention => "a convention",
+        BasisKind::Inscriptions => "inscriptions",
+    };
+    if let Some(after_from) = res.basis.text.find("from the ")
+        && let Some(rel_end) = res.basis.text[after_from..].find("century")
+    {
+        let raw_period =
+            &res.basis.text[after_from + "from the ".len()..after_from + rel_end + "century".len()];
+        let period = raw_period.replace("to the ", "to ");
+        return format!(
+            "{lang_name} in {script_name}, {kind_phrase} based on inscriptions of the {period}"
+        );
+    }
+    let first_sentence = res
+        .basis
+        .text
+        .split('.')
+        .next()
+        .unwrap_or(&res.basis.text)
+        .trim();
+    format!("{lang_name} in {script_name} ({kind_phrase}): {first_sentence}")
+}
+
+fn format_read_detail(core: &Core, candidate: &ReadCandidate) -> String {
+    if let Some(raw) = candidate.detail.as_deref().filter(|s| !s.is_empty())
+        && raw.contains('=')
+    {
+        return format_ud_slots(raw);
+    }
+    if let Some(entry_id) = candidate.entry_id.as_deref()
+        && let Ok(paradigm) = core.paradigm(entry_id)
+    {
+        let target = candidate.text.trim_start_matches('*');
+        let matched: Vec<String> = paradigm
+            .rows
+            .iter()
+            .filter(|row| {
+                row.forms
+                    .iter()
+                    .any(|f| f.form.trim_start_matches('*') == target)
+            })
+            .map(|row| human_slot(&row.slot))
+            .collect();
+        if !matched.is_empty() {
+            return matched.join(", ");
+        }
+    }
+    candidate
+        .detail
+        .as_deref()
+        .filter(|s| !s.is_empty())
+        .unwrap_or("-")
+        .to_owned()
+}
+
+fn format_ud_slots(raw: &str) -> String {
+    raw.split(", ")
+        .map(|part| {
+            if part.contains('=') {
+                human_slot(part)
+            } else {
+                part.to_owned()
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(", ")
 }
 
 type NominalRow = [String; 4];

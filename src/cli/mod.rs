@@ -3,6 +3,7 @@
 mod dict;
 mod loader;
 mod output;
+mod runes;
 
 use std::io::Write;
 use std::path::PathBuf;
@@ -13,6 +14,7 @@ use wurda::{Core, ErrorCode, ErrorDetails, WurdaError};
 
 use self::dict::{AnalyseArgs, EntryArgs, FormsArgs, SearchArgs};
 use self::output::print_json_error;
+use self::runes::{ReadArgs, TranslitArgs, WriteArgs};
 
 /// Terminal color preference.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
@@ -45,7 +47,7 @@ pub struct Cli {
     #[arg(long, global = true, value_name = "CODE")]
     pub lang: Option<String>,
 
-    /// Orthography pairing ID (for write/read/translit in SF-387; entry uses language default).
+    /// Orthography pairing ID (for write, read, and translit; 'none' for translit-only read).
     #[arg(long, global = true, value_name = "ID")]
     pub pairing: Option<String>,
 
@@ -71,6 +73,18 @@ pub enum Commands {
     Forms(FormsArgs),
     /// Analyse an inflected surface form into lemmas and slots.
     Analyse(AnalyseArgs),
+    /// Write text or an entry ID into runes with trace and alternatives.
+    Write(WriteArgs),
+    /// Read runes into transliteration and ranked candidate readings.
+    Read(ReadArgs),
+    /// Transliterate runes to Latin or Latin to runes.
+    Translit(TranslitArgs),
+    /// List available historical scripts (versions, letter counts, and code-point ranges).
+    Scripts,
+    /// List language-to-script pairings and rule profiles.
+    Profiles,
+    /// Show crate versions, rule/table packs, loaded packs, and attribution.
+    Info,
 }
 
 impl Commands {
@@ -80,6 +94,12 @@ impl Commands {
             Self::Entry(_) => "entry",
             Self::Forms(_) => "forms",
             Self::Analyse(_) => "analyse",
+            Self::Write(_) => "write",
+            Self::Read(_) => "read",
+            Self::Translit(_) => "translit",
+            Self::Scripts => "scripts",
+            Self::Profiles => "profiles",
+            Self::Info => "info",
         }
     }
 }
@@ -109,6 +129,25 @@ impl CliError {
         Self::Sdk {
             exit: 6,
             err: sdk_error(ErrorCode::Signature, message),
+        }
+    }
+
+    pub fn with_id(
+        exit: u8,
+        code: ErrorCode,
+        message: impl Into<String>,
+        id: impl Into<String>,
+    ) -> Self {
+        Self::Sdk {
+            exit,
+            err: WurdaError {
+                code,
+                message: message.into(),
+                details: Box::new(ErrorDetails {
+                    id: Some(id.into()),
+                    ..ErrorDetails::default()
+                }),
+            },
         }
     }
 }
@@ -203,6 +242,12 @@ fn infer_command_from_args() -> Option<&'static str> {
             "entry" => return Some("entry"),
             "forms" => return Some("forms"),
             "analyse" => return Some("analyse"),
+            "write" => return Some("write"),
+            "read" => return Some("read"),
+            "translit" => return Some("translit"),
+            "scripts" => return Some("scripts"),
+            "profiles" => return Some("profiles"),
+            "info" => return Some("info"),
             _ => {}
         }
     }
@@ -211,25 +256,27 @@ fn infer_command_from_args() -> Option<&'static str> {
 
 fn dispatch(cli: &Cli) -> Result<(), CliError> {
     let core: Core = loader::load_core(cli)?;
-    if let Some(pairing_id) = &cli.pairing
-        && !core.pairings().iter().any(|p| p.id == *pairing_id)
-    {
-        return Err(CliError::Sdk {
-            exit: 3,
-            err: WurdaError {
-                code: ErrorCode::UnknownPairing,
-                message: format!("unknown pairing '{pairing_id}'"),
-                details: Box::new(ErrorDetails {
-                    id: Some(pairing_id.clone()),
-                    ..ErrorDetails::default()
-                }),
-            },
-        });
+    if let Some(pairing_id) = &cli.pairing {
+        let is_read_none = matches!(cli.command, Commands::Read(_)) && pairing_id == "none";
+        if !is_read_none && !core.pairings().iter().any(|p| p.id == *pairing_id) {
+            return Err(CliError::with_id(
+                3,
+                ErrorCode::UnknownPairing,
+                format!("unknown pairing '{pairing_id}'"),
+                pairing_id,
+            ));
+        }
     }
     match &cli.command {
         Commands::Search(args) => dict::run_search(&core, cli, args),
         Commands::Entry(args) => dict::run_entry(&core, cli, args),
         Commands::Forms(args) => dict::run_forms(&core, cli, args),
         Commands::Analyse(args) => dict::run_analyse(&core, cli, args),
+        Commands::Write(args) => runes::run_write(&core, cli, args),
+        Commands::Read(args) => runes::run_read(&core, cli, args),
+        Commands::Translit(args) => runes::run_translit(&core, cli, args),
+        Commands::Scripts => runes::run_scripts(&core, cli),
+        Commands::Profiles => runes::run_profiles(&core, cli),
+        Commands::Info => runes::run_info(&core, cli),
     }
 }
