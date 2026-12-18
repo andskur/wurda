@@ -6,10 +6,10 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use directories::BaseDirs;
-use wurda::{Core, CoreConfig};
+use wurda::{Core, CoreConfig, limits::is_entry_id};
 use wurda_lexicon::ReleasePublicKey;
 
-use super::{Cli, CliError};
+use super::{Cli, CliError, Commands};
 
 const BUILTIN_RELEASE_PUBKEY: Option<&str> = None;
 
@@ -51,13 +51,19 @@ fn resolve_pack_paths(cli: &Cli) -> Result<(Vec<PathBuf>, bool), CliError> {
         return Ok((cli.pack.clone(), false));
     }
 
-    let dir = resolve_data_dir(cli)?;
-    let entries = fs::read_dir(&dir).map_err(|err| {
-        CliError::data(format!(
-            "data directory '{}' unavailable ({err}); pass --pack FILE or set WURDA_DATA",
-            dir.display()
-        ))
-    })?;
+    let (dir, explicit_dir) = resolve_data_dir(cli)?;
+    let entries = match fs::read_dir(&dir) {
+        Ok(entries) => entries,
+        Err(err) => {
+            if !explicit_dir && allows_packless(cli) {
+                return Ok((Vec::new(), false));
+            }
+            return Err(CliError::data(format!(
+                "data directory '{}' unavailable ({err}); pass --pack FILE or set WURDA_DATA",
+                dir.display()
+            )));
+        }
+    };
 
     let mut packs = Vec::new();
     for entry in entries {
@@ -75,6 +81,9 @@ fn resolve_pack_paths(cli: &Cli) -> Result<(Vec<PathBuf>, bool), CliError> {
     packs.sort();
 
     if packs.is_empty() {
+        if !explicit_dir && allows_packless(cli) {
+            return Ok((Vec::new(), false));
+        }
         return Err(CliError::data(format!(
             "no .wpk pack files found in '{}'; pass --pack FILE or install a pack",
             dir.display()
@@ -83,17 +92,28 @@ fn resolve_pack_paths(cli: &Cli) -> Result<(Vec<PathBuf>, bool), CliError> {
     Ok((packs, true))
 }
 
-fn resolve_data_dir(cli: &Cli) -> Result<PathBuf, CliError> {
+fn allows_packless(cli: &Cli) -> bool {
+    match &cli.command {
+        Commands::Scripts | Commands::Profiles | Commands::Translit(_) | Commands::Info => true,
+        Commands::Write(args) => !is_entry_id(args.text_or_id.trim()),
+        Commands::Read(_) => cli.pairing.as_deref() == Some("none"),
+        Commands::Search(_) | Commands::Entry(_) | Commands::Forms(_) | Commands::Analyse(_) => {
+            false
+        }
+    }
+}
+
+fn resolve_data_dir(cli: &Cli) -> Result<(PathBuf, bool), CliError> {
     if let Some(dir) = &cli.data {
-        return Ok(dir.clone());
+        return Ok((dir.clone(), true));
     }
     if let Some(env_dir) = env::var_os("WURDA_DATA")
         && !env_dir.is_empty()
     {
-        return Ok(PathBuf::from(env_dir));
+        return Ok((PathBuf::from(env_dir), true));
     }
     BaseDirs::new()
-        .map(|base| base.data_dir().join("wurda"))
+        .map(|base| (base.data_dir().join("wurda"), false))
         .ok_or_else(|| {
             CliError::data(
                 "cannot determine platform data directory; pass --data DIR or --pack FILE",

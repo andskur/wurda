@@ -33,6 +33,10 @@ required-features = ["cli"]
 name = "cli_dict"
 required-features = ["cli"]
 
+[[test]]
+name = "cli_runes"
+required-features = ["cli"]
+
 [lints.rust]
 unsafe_code = "forbid"
 

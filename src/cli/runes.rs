@@ -1,0 +1,228 @@
+//! Runic and metadata subcommands: `write`, `read`, `translit`, `scripts`, `profiles`, `info`.
+
+use clap::{Args, ValueEnum};
+use wurda::{
+    Core, Direction, ErrorCode, ReadRequest, Separator, TranslitRequest, WriteRequest,
+    limits::is_entry_id,
+};
+
+use super::output::{
+    Styler, print_info, print_json_ok, print_profiles, print_read, print_scripts, print_translit,
+    print_write,
+};
+use super::{Cli, CliError};
+
+#[derive(Debug, Clone, Copy, ValueEnum)]
+pub enum CliSeparator {
+    None,
+    Space,
+    Dot,
+    Double,
+    Cross,
+}
+
+impl From<CliSeparator> for Separator {
+    fn from(sep: CliSeparator) -> Self {
+        match sep {
+            CliSeparator::None => Self::None,
+            CliSeparator::Space => Self::Space,
+            CliSeparator::Dot => Self::SingleDot,
+            CliSeparator::Double => Self::DoubleDot,
+            CliSeparator::Cross => Self::Cross,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, ValueEnum)]
+pub enum CliDirection {
+    Ltr,
+    Rtl,
+    Boustrophedon,
+}
+
+impl From<CliDirection> for Direction {
+    fn from(dir: CliDirection) -> Self {
+        match dir {
+            CliDirection::Ltr => Self::Ltr,
+            CliDirection::Rtl => Self::Rtl,
+            CliDirection::Boustrophedon => Self::Boustrophedon,
+        }
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct WriteArgs {
+    /// Text in phonological notation or a stable entry ID (<lang>/<slug>-<n>).
+    pub text_or_id: String,
+    /// Word separator override.
+    #[arg(long, value_enum)]
+    pub separator: Option<CliSeparator>,
+    /// Writing direction override.
+    #[arg(long, value_enum)]
+    pub direction: Option<CliDirection>,
+    /// Maximum alternative spellings to render (0..=16).
+    #[arg(long, default_value_t = 4, value_name = "N")]
+    pub alternatives: u8,
+    /// Omit the rewrite step trace.
+    #[arg(long)]
+    pub no_trace: bool,
+}
+
+#[derive(Debug, Args)]
+pub struct ReadArgs {
+    /// Runic text to transliterate and read.
+    pub runes: String,
+    /// Maximum ranked candidates per word (0 uses default 20, max 50).
+    #[arg(long, default_value_t = 0, value_name = "N")]
+    pub max: u8,
+}
+
+#[derive(Debug, Args)]
+pub struct TranslitArgs {
+    /// Runic text to transliterate to Latin, or Latin text with --reverse.
+    pub text: String,
+    /// Convert standard Latin transliteration into runes.
+    #[arg(long)]
+    pub reverse: bool,
+}
+
+pub fn run_write(core: &Core, cli: &Cli, args: &WriteArgs) -> Result<(), CliError> {
+    let trimmed = args.text_or_id.trim();
+    let pairing = match (&cli.pairing, &cli.lang) {
+        (Some(p), _) => Some(p.clone()),
+        (None, Some(lang)) if !is_entry_id(trimmed) => Some(resolve_pairing_for_lang(core, lang)?),
+        (None, _) => None,
+    };
+    let req = WriteRequest {
+        text_or_id: args.text_or_id.clone(),
+        pairing,
+        separator: args.separator.map(Into::into),
+        direction: args.direction.map(Into::into),
+        max_alternatives: args.alternatives,
+        trace: !args.no_trace,
+    };
+    let res = core.write(&req).map_err(CliError::from_sdk)?;
+    if cli.json {
+        print_json_ok("write", &res)
+    } else {
+        print_write(&res, &Styler::new(cli.color), cli.quiet)
+    }
+}
+
+pub fn run_read(core: &Core, cli: &Cli, args: &ReadArgs) -> Result<(), CliError> {
+    let pairing = match &cli.pairing {
+        Some(p) if p == "none" => None,
+        Some(p) => Some(p.clone()),
+        None => Some(resolve_pairing_for_lang(
+            core,
+            cli.lang.as_deref().unwrap_or("gem-pro"),
+        )?),
+    };
+    let req = ReadRequest {
+        runes: args.runes.clone(),
+        pairing,
+        max_candidates: args.max,
+    };
+    let res = core.read(&req).map_err(CliError::from_sdk)?;
+    if cli.json {
+        print_json_ok("read", &res)
+    } else {
+        print_read(&res, &Styler::new(cli.color), cli.quiet)
+    }
+}
+
+pub fn run_translit(core: &Core, cli: &Cli, args: &TranslitArgs) -> Result<(), CliError> {
+    let script = if let Some(pairing_id) = &cli.pairing {
+        Some(script_for_pairing(core, pairing_id)?)
+    } else {
+        None
+    };
+    let req = TranslitRequest {
+        text: args.text.clone(),
+        script,
+        reverse: args.reverse,
+    };
+    let res = core.transliterate(&req).map_err(CliError::from_sdk)?;
+    if cli.json {
+        print_json_ok("translit", &res)
+    } else {
+        print_translit(&res)
+    }
+}
+
+pub fn run_scripts(core: &Core, cli: &Cli) -> Result<(), CliError> {
+    let res = core.scripts();
+    if cli.json {
+        print_json_ok("scripts", &res)
+    } else {
+        print_scripts(&res, &Styler::new(cli.color))
+    }
+}
+
+pub fn run_profiles(core: &Core, cli: &Cli) -> Result<(), CliError> {
+    let res = core.profiles();
+    if cli.json {
+        print_json_ok("profiles", &res)
+    } else {
+        print_profiles(&res, &Styler::new(cli.color))
+    }
+}
+
+pub fn run_info(core: &Core, cli: &Cli) -> Result<(), CliError> {
+    let res = core.info();
+    if cli.json {
+        print_json_ok("info", &res)
+    } else {
+        print_info(&res, &Styler::new(cli.color))
+    }
+}
+
+fn resolve_pairing_for_lang(core: &Core, lang: &str) -> Result<String, CliError> {
+    let pairings = core.pairings();
+    let preferred = format!("{lang}.elder-futhark");
+    if pairings.iter().any(|p| p.id == preferred) {
+        return Ok(preferred);
+    }
+    let prefix = format!("{lang}.");
+    pairings
+        .iter()
+        .find(|p| p.id.starts_with(&prefix))
+        .map(|p| p.id.clone())
+        .ok_or_else(|| {
+            CliError::with_id(
+                3,
+                ErrorCode::UnknownLanguage,
+                format!("unknown language '{lang}'"),
+                lang,
+            )
+        })
+}
+
+fn script_for_pairing(core: &Core, pairing_id: &str) -> Result<String, CliError> {
+    let profiles = core.profiles();
+    let pairing = profiles
+        .pairings
+        .iter()
+        .find(|p| p.id == pairing_id)
+        .ok_or_else(|| {
+            CliError::with_id(
+                3,
+                ErrorCode::UnknownPairing,
+                format!("unknown pairing '{pairing_id}'"),
+                pairing_id,
+            )
+        })?;
+    profiles
+        .orthography
+        .iter()
+        .find(|o| o.id == pairing.orthography.id)
+        .map(|o| o.target.clone())
+        .ok_or_else(|| {
+            CliError::with_id(
+                3,
+                ErrorCode::UnknownPairing,
+                format!("orthography profile missing for pairing '{pairing_id}'"),
+                pairing_id,
+            )
+        })
+}

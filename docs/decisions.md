@@ -129,3 +129,13 @@ Component-specific implementation and data decisions live in each engine reposit
 - **Reason:** Guarantees deterministic exit codes, safe signature failure semantics, pure JSON stdout alongside stderr warnings, and explicit tracking of pack-size startup impact.
 - **Spec section:** SDK spec (CLI, Human output, JSON output, Exit codes, Security), SF-386, SF-426, SF-381
 - **PR:** https://github.com/andskur/wurda/pull/9
+
+## 2026-12-18: Packless runic/metadata commands and `--pairing none` on `read` (SF-387)
+
+- **Question:** Whether `scripts`, `profiles`, `info`, `translit`, and non-ID `write` should work without a downloaded lexicon pack, and how transliteration-only `read` is invoked from the CLI.
+- **Options:** Require a pack for every subcommand vs allow built-in-only opening when the default platform directory has no `.wpk` files; add a separate `--translit-only` flag vs accept `--pairing none` on `read`.
+- **Choice:**
+  1. When `--pack`, `--data`, and `WURDA_DATA` are all unset and the default platform data directory is absent or holds no `.wpk` files, `scripts`, `profiles`, `info`, `translit`, `write` (for non-ID text), and `read --pairing none` open built-in engine rules cleanly with zero packs; explicit `--pack`, `--data`, or `WURDA_DATA` paths still fail with exit code `4` if missing or empty.
+  2. `wurda read` defaults `--pairing` to `<lang>.elder-futhark` (returning ranked readings) and supports `--pairing none` to request transliteration-only reading without introducing an extra CLI flag.
+- **Reason:** Matches `docs/spec.md` out-of-the-box expectations for `write`, `translit`, `scripts`, and `profiles` while preserving strict exit-4 errors for explicit data paths and keeping `Core::read` transliteration-only mode reachable.
+- **Spec section:** SDK spec (CLI, Human output, Write/Read flows), SF-387
