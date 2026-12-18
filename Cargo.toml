@@ -54,6 +54,10 @@ required-features = ["authoring"]
 name = "conformance_vectors"
 required-features = ["authoring"]
 
+[[test]]
+name = "docs_examples"
+required-features = ["authoring"]
+
 [lints.rust]
 unsafe_code = "forbid"
 

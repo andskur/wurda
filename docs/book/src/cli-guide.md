@@ -1,0 +1,330 @@
+# CLI Guide
+
+The `wurda` binary provides dictionary lookup, morphology, runic rendering/reading, and (when built with `--features authoring`) data-pipeline, signing, and conformance vector tools.
+
+## Global Options
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `--json` | off | Print the canonical JSON envelope (`format: 1`) instead of human output |
+| `--data <DIR>` | `WURDA_DATA`, else platform data dir | Directory scanned for `.wpk` pack files |
+| `--pack <FILE>` | none | Load explicit `.wpk` pack file(s); repeatable; overrides `--data` |
+| `--lang <CODE>` | `gem-pro` | Target language code |
+| `--pairing <ID>` | language default (`gem-pro.elder-futhark`) | Orthography pairing for `write`, `read`, `translit` (`none` for translit-only `read`) |
+| `--color <WHEN>` | `auto` | Control ANSI terminal color (`auto`, `always`, `never`) |
+| `-q`, `--quiet` | off | Suppress informational summaries and stderr warnings |
+
+## JSON Output Envelope
+
+With `--json`, every command emits one JSON object matching [envelope.schema.json](../../../schemas/cli/envelope.schema.json):
+
+```json
+{
+  "format": 1,
+  "wurda": "0.1.0",
+  "command": "analyse",
+  "ok": true,
+  "result": {
+    "form": "swerdamaz",
+    "analyses": [
+      {
+        "entry_id": "gem-pro/swerda-1",
+        "lemma": "swerdą",
+        "class": "noun.a.n",
+        "slot": "Case=Dat|Number=Plur",
+        "source": "pack",
+        "score": 1000,
+        "undone_rules": [],
+        "label": {
+          "kind": "reconstructed",
+          "inscriptions": [],
+          "checked_against": null
+        }
+      }
+    ]
+  },
+  "error": null
+}
+```
+
+On failure, `ok` is `false`, `result` is `null`, and `error` holds `{ "code", "message", "details" }`. Even `clap` usage errors emit a valid JSON envelope when `--json` is passed.
+
+## Exit Codes
+
+| Code | Meaning |
+| --- | --- |
+| `0` | Success (including empty `search` or `analyse` results, or `BrokenPipe`) |
+| `2` | CLI usage error or out-of-range flag value |
+| `3` | Input or lookup error (`invalid_input`, `input_too_long`, `not_found`, `retired`, unknown language/pairing/script/character, unmapped input/sound) |
+| `4` | Data or missing-file error (`pack`, `rule_pack`, `table_pack`, `duplicate_language`, `not_available`, missing pack dir or input file) |
+| `5` | Build or validation failure (`build_failed`, `validation_failed`, including conformance vector drift) |
+| `6` | Cryptographic signature, manifest, or hash verification failure (`signature`, `manifest`, `incompatible`, `pack_hash`) |
+
+---
+
+## User Commands (`--features cli`)
+
+### `wurda search`
+
+Search headwords, inflected forms, and English glosses.
+
+```sh
+wurda --pack fixture.wpk search sword --limit 3
+wurda --pack fixture.wpk search sword --mode gloss --no-typos
+```
+
+Example output:
+
+```txt
+*swerdą    gem-pro/swerda-1    noun, neuter, a-stem       sword   reconstructed
+*mēkijaz   gem-pro/mekijaz-1   noun, masculine, ja-stem   sword   reconstructed
+*wibraz    gem-pro/wibraz-1    noun, masculine, a-stem    sword   reconstructed
+3 results (truncated). Data: English Wiktionary contributors via kaikki.org (wiktextract; Tatu Ylonen, LREC 2022) and Wurda contributors, CC BY-SA 4.0
+```
+
+Options: `--mode auto|headword|gloss`, `--limit <N>`, `--no-typos`.
+
+### `wurda entry`
+
+Show full details for an entry by stable ID (`gem-pro/swerda-1`) or headword lemma (`hildiz`). Ambiguous lemmas list candidate IDs cleanly.
+
+```sh
+wurda --pack fixture.wpk entry gem-pro/hildiz-1
+wurda --pack fixture.wpk entry ab --no-runes
+```
+
+Options: `--no-runes`. Exits `3` (`not_found`) when no matching entry exists.
+
+### `wurda forms`
+
+Print the full inflectional paradigm table for an entry ID or unambiguous lemma.
+
+```sh
+wurda --pack fixture.wpk forms swerdą
+wurda --pack fixture.wpk forms gem-pro/swerda-1
+```
+
+Example output:
+
+```txt
+*swerdą, noun, neuter, a-stem (gem-pro/swerda-1)
+
+               Singular           Plural
+Nominative     swerdą             swerdō
+Vocative       swerdą             swerdō
+Accusative     swerdą             swerdō
+Genitive       swerdas, swirdis   swerdǫ̂
+Dative         swerdai            swerdamaz
+Instrumental   swerdō             swerdamiz
+```
+
+If given an ambiguous lemma (such as `ab`), `wurda forms` exits `3` and populates structured candidate IDs in `error.details.candidates`.
+
+### `wurda analyse`
+
+Analyse an inflected surface form into ranked entry/slot analyses (`from the pack`, `from the analyser`, or `guess`).
+
+```sh
+wurda --pack fixture.wpk analyse swerdamaz
+```
+
+Example output:
+
+```txt
+*swerdą   gem-pro/swerda-1   dative plural (Case=Dat|Number=Plur)   from the pack
+```
+
+### `wurda write`
+
+Render phonological text or an entry ID in runes, showing rewrite `Trace` steps, `Alternative` toggled rules, `Basis:`, and epistemic `Label`. Works packless on plain text.
+
+```sh
+wurda write hundaz
+wurda --pack fixture.wpk write gem-pro/mekijas-agjo-1 --separator dot --alternatives 2 --no-trace
+```
+
+Example output:
+
+```txt
+ᚺᚢᛞᚨᛉ   hudaz   reconstructed, no inscriptions checked yet
+
+Trace
+  x u n d a z      sounds from hundaz
+  eld.nasal-stop   n before d is not written
+  eld.z            z is written ᛉ; it never starts a word
+  ᚺ ᚢ ᛞ ᚨ ᛉ        letters
+
+Alternative
+  ᚺᚢᚾᛞᚨᛉ   hundaz   with the nasal written (eld.nasal-stop-written)
+
+Basis: Proto-Germanic in Elder Futhark, a convention based on inscriptions of the 2nd to 5th century. Pairing gem-pro.elder-futhark, profiles 1.0.0.
+```
+
+Options: `--separator none|space|dot|double|cross`, `--direction ltr|rtl|boustrophedon`, `--alternatives <N>` (`0..=16`), `--no-trace`.
+
+### `wurda read`
+
+Transliterate runes and rank candidate readings using the loaded lexicon's rune-key index. Pass `--pairing none` for packless transliteration-only mode.
+
+```sh
+wurda --pack fixture.wpk read ᚺᛁᛚᛞᛁᛉ
+wurda --pairing none read ᚺᛁᛚᛞᛁᛉ
+```
+
+Example output:
+
+```txt
+hildiz
+  *hildiz   gem-pro/hildiz-1   nominative singular                                     rune key
+  *hildīz   gem-pro/hildiz-1   nominative plural, vocative plural, genitive singular   rune key
+  (18 unverified expansions hidden; pass --all to show)
+```
+
+Options: `--max <N>` (`0..=50`), `--all`.
+
+### `wurda translit`
+
+Perform direct script-level transliteration (runes to Latin by default, or Latin to runes with `--reverse`). Works packless.
+
+```sh
+wurda translit ᚺᛁᛚᛞᛁᛉ
+wurda translit hildiz --reverse
+```
+
+Example output for `wurda translit ᚺᛁᛚᛞᛁᛉ`:
+
+```txt
+hildiz
+```
+
+### `wurda scripts`
+
+List available historical scripts with letter counts, Unicode ranges, rule-pack version, and row orders. Works packless.
+
+```sh
+wurda scripts
+```
+
+Example output:
+
+```txt
+elder-futhark   Elder Futhark   24 letters (U+16A0..U+16DF)   rule pack 2026.12.6; rows: kylver, standard
+```
+
+### `wurda profiles`
+
+List available phonology, orthography, transliteration profiles, pairings, and rule toggles. Works packless.
+
+```sh
+wurda profiles
+```
+
+### `wurda info`
+
+Display SDK/engine crate versions, rule/table pack versions, loaded `.wpk` pack summaries, licences, and attribution. Works packless or with packs loaded.
+
+```sh
+wurda --pack fixture.wpk info
+```
+
+Example output:
+
+```txt
+wurda 0.1.0 (alphabet 0.1.0, morphology 0.1.0, lexicon 0.1.0)
+Rule/table packs: alphabet rules 2026.12.6, morphology tables 2026.12.7
+Packs
+  2026.10.01-1   gem-pro   29 entries, 40 senses, 644 forms   CC BY-SA 4.0
+Licences: CC BY-SA 4.0
+Attribution: English Wiktionary contributors via kaikki.org (wiktextract; Tatu Ylonen, LREC 2022) and Wurda contributors, CC BY-SA 4.0
+```
+
+---
+
+## Authoring and Release Commands (`--features authoring`)
+
+### `wurda data extract`
+
+Filter a raw wiktextract `.jsonl.gz` dump into a deterministic `.jsonl.zst` language extract and print both `extract_sha256` and `extract_content_sha256` for `config/build.toml`.
+
+```sh
+wurda data extract --dump raw-wiktextract.jsonl.gz --lang gem-pro --out gem-pro-2026-10-01.jsonl.zst
+```
+
+### `wurda data install`
+
+Verify a `.wpk` pack's bytes and section hashes (and `.minisig` if present) and atomically install it into `--data` / `WURDA_DATA` / platform data directory, removing older same-language `.wpk` packs.
+
+```sh
+wurda --data /tmp/wurda-data data install dist/wurda-lexicon-gem-pro-2026.10.01-1.wpk
+```
+
+Until `BUILTIN_RELEASE_PUBKEY` is embedded (`SF-353`), packs with an adjacent `.minisig` refuse with exit `6` and unsigned packs install with a stderr warning.
+
+### `wurda build lexicon`
+
+Build `.wpk`, `.sqlite.zst`, `.jsonl.zst`, `manifest.json`, `report.json`, `report.md`, `SHA256SUMS`, and (on `--release`) `<out>/ids/<lang>.tsv` from a data repository without mutating the input repository.
+
+```sh
+wurda build lexicon --config repo/config/build.toml --preview --data-version 2026.10.01-1 --build-date 2026-10-30 --out dist
+wurda build lexicon --config repo/config/build.toml --release --prev-pack prev/gem-pro.wpk --out dist
+```
+
+Fails with exit `5` (`build_failed`) if `--release` encounters unreviewed curated changes or unexplained blocking errors, and exits `6` (`pack_hash`) if the extract SHA-256 disagrees with `build.toml`.
+
+### `wurda validate`
+
+Validate Alphabet rule files (`rules`), Morphology paradigm tables (`tables`), curated YAML and cross-references (`curated`), build configuration and ID maps (`config`), or `all` in a single run.
+
+```sh
+wurda validate config repo
+wurda validate all repo
+```
+
+Exits `5` (`validation_failed`) on schema or cross-reference errors.
+
+### `wurda diff`
+
+Compare two `.wpk` packs across full unbounded entry and descendant trees and print a Markdown or JSON diff report.
+
+```sh
+wurda diff old/gem-pro.wpk new/gem-pro.wpk --format md
+wurda diff old/gem-pro.wpk new/gem-pro.wpk --format json
+```
+
+### `wurda sign`
+
+Sign artifacts (`<FILE>.minisig`) using an encrypted Ed25519 minisign secret key.
+
+```sh
+wurda sign dist/wurda-lexicon-gem-pro-2026.10.01-1.wpk dist/manifest.json --key /path/to/release.key
+```
+
+Guards: refuses before opening `--key` when `CI` is set, when `--key` lies inside any git repository (including worktrees, bare repos, `../` escapes, and symlinks), or when `--key` matches any target `<FILE>` or `<FILE>.minisig` destination (`exit 6`). Prompts for the key passphrase interactively without echoing.
+
+### `wurda verify`
+
+Verify `<FILE>.minisig`, `.wpk` section SHA-256 hashes, and `manifest.json` payloads (plus present sibling packs).
+
+```sh
+wurda verify dist/manifest.json --pubkey /path/to/release.pub --require-packs
+wurda verify --unsigned dist/wurda-lexicon-gem-pro-2026.10.01-1.wpk
+```
+
+Options: `--pubkey <FILE>`, `--unsigned` (pre-sign hash and schema check without `.minisig`), `--require-packs` (exit `6` if any manifest pack is absent on disk). Without `--pubkey` and `--unsigned`, verification exits `6` while `BUILTIN_RELEASE_PUBKEY` is unset (`SF-353`).
+
+### `wurda vectors generate`
+
+Execute conformance vector cases files (`alphabet`, `morphology`, `sdk`, `cli`) deterministically and write complete pretty-printed JSON suites (`vector_format: 1`).
+
+```sh
+wurda --pack fixture.wpk vectors generate tests/vectors/cases --out tests/vectors
+```
+
+### `wurda vectors check`
+
+Re-run stored vector suites and compare serialized output byte-for-byte against disk, verifying case alignment against `--cases` (defaulting to `<DIR>/cases`). Exits `5` (`validation_failed`) on any drift or missing/mismatched cases.
+
+```sh
+wurda --pack fixture.wpk vectors check tests/vectors
+wurda --pack fixture.wpk vectors check tests/vectors --cases tests/vectors/cases
+```
