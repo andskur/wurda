@@ -23,13 +23,13 @@ jobs:
         working-directory: wurda
     steps:
       - name: Checkout repository
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: wurda
           persist-credentials: false
 
       - name: Checkout wurda-alphabet main
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: andskur/wurda-alphabet
           ref: main
@@ -38,7 +38,7 @@ jobs:
           persist-credentials: false
 
       - name: Checkout wurda-morphology main
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: andskur/wurda-morphology
           ref: main
@@ -47,7 +47,7 @@ jobs:
           persist-credentials: false
 
       - name: Checkout wurda-lexicon main
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: andskur/wurda-lexicon
           ref: main
