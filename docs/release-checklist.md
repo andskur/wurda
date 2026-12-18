@@ -10,10 +10,13 @@ Verified on `main`:
 - `.github/workflows/release-pr.yml`: `workflow_dispatch` only, invokes `andskur/wurda-ci/.github/workflows/rust-release.yml@main` running `release-plz release-pr` with `GITHUB_TOKEN` only (zero `crates.io` publish secrets).
 - `dist-workspace.toml` and `.github/workflows/release.yml`: `cargo-dist-version = "0.34.0"`, `pr-run-mode = "skip"`, `publish-jobs = []`, `features = ["cli", "authoring"]`, and all 5 targets (`aarch64-apple-darwin`, `x86_64-apple-darwin`, `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu`, `x86_64-pc-windows-msvc`) plus `shell` and `powershell` installers. `dist plan --output-format=json` passes cleanly locally.
 
-## Step 1: Rotate Initial Deploy Keys or Retire Sibling Checkout (`SF-381`)
+## Step 1: Rotate Exposed Deploy Keys Now and Retire Sibling Checkout Later (`SF-381`)
 
-- Temporary read-only SSH deploy keys (`WURDA_ALPHABET_READ_KEY`, `WURDA_MORPHOLOGY_READ_KEY`, `WURDA_LEXICON_READ_KEY`) were created for private sibling CI checkouts (`SF-381`).
-- Once `wurda-alphabet`, `wurda-morphology`, and `wurda-lexicon` are public or published to `crates.io`, remove `checkout-siblings` / `*-ref` / `WURDA_*_READ_KEY` from `.github/workflows/ci.yml` and `.github/workflows/budgets.yml`, and revoke the temporary deploy keys on GitHub.
+1. **Immediate action (now, before any release work):** The initial `wurda-ci-readonly` read-only Ed25519 SSH deploy keys (`WURDA_ALPHABET_READ_KEY`, `WURDA_MORPHOLOGY_READ_KEY`, `WURDA_LEXICON_READ_KEY`) were generated during an agent session (`SF-381`), so they must be treated as exposed:
+   - Generate three fresh Ed25519 SSH key pairs locally on Andrew's machine (`ssh-keygen -t ed25519`).
+   - Replace the `wurda-ci-readonly` deploy keys on `andskur/wurda-alphabet`, `andskur/wurda-morphology`, and `andskur/wurda-lexicon`.
+   - Replace the `WURDA_ALPHABET_READ_KEY`, `WURDA_MORPHOLOGY_READ_KEY`, and `WURDA_LEXICON_READ_KEY` Actions secrets on both `andskur/wurda-lexicon` and `andskur/wurda`.
+2. **Later cleanup (once crates are published or repos are made public):** Remove `checkout-siblings`, `*-ref`, and `WURDA_*_READ_KEY` from `.github/workflows/ci.yml` and `.github/workflows/budgets.yml`, and revoke the temporary deploy keys and secrets on GitHub.
 
 ## Step 2: Generate Production Signing Key Pair and Embed Public Key (`SF-353`)
 
@@ -32,7 +35,7 @@ Follow `wurda-lexicon-data/docs/release-checklist.md`:
 
 1. Ensure `gem-pro-2026-10-01.jsonl.zst` (matching `config/build.toml` SHA-256 `d97df370...`) is uploaded as an asset so clean CI/release builds can fetch it.
 2. Complete Andrew + expert (`SF-348`) sign-off on draft release `487160464` (`report.md`, `254` curated operations across `193` YAML files, `66` preview blocking errors, `3,455` form diffs, `SF-356` licensing item on `SF-426`).
-3. Run `wurda build lexicon --config config/build.toml --release --out dist` with `--mode release` achieving zero blocking errors and `ids/gem-pro.tsv` updates committed cleanly.
+3. Run `wurda build lexicon --config config/build.toml --release --out dist` and confirm zero blocking errors. The CLI writes the updated ID map to `dist/ids/gem-pro.tsv` without mutating the input repository; copy `dist/ids/gem-pro.tsv` into `wurda-lexicon-data/ids/gem-pro.tsv` and commit it after review.
 4. Sign `wurda-lexicon-gem-pro-2026.10.01-1.wpk` and `manifest.json` offline using `wurda sign ... --key /path/to/wurda-release.key`, then verify with `wurda verify dist/manifest.json --require-packs` (using embedded `BUILTIN_RELEASE_PUBKEY` or `--pubkey wurda-release.pub`).
 5. Delete the unsigned `v2026.10.01-1-draft` draft release (`487160464`) first so no draft tag is created, then publish the signed `2026.10.01-1` release in `wurda-lexicon-data`.
 
