@@ -25,9 +25,17 @@ Wurda is organized across six repositories:
 
 ## Quickstart
 
-Build the CLI with user commands only:
+`Cargo.toml` references the sibling engine crates via relative path dependencies (`../wurda-alphabet`, `../wurda-morphology`, `../wurda-lexicon`), so clone all four repositories into the same parent directory and check out the sibling commits pinned in [ci.yml](.github/workflows/ci.yml) before running Cargo:
 
 ```sh
+git clone https://github.com/andskur/wurda.git
+git clone https://github.com/andskur/wurda-alphabet.git
+git clone https://github.com/andskur/wurda-morphology.git
+git clone https://github.com/andskur/wurda-lexicon.git
+git -C wurda-alphabet checkout 539cc7295d43af4bd7610d5bcca28a0fd496071e
+git -C wurda-morphology checkout 29e5be5102a86804d335657afd60b340fa93b598
+git -C wurda-lexicon checkout d7705b1bdb0864a44a8cdd2f7d6dd04321ae7a63
+cd wurda
 cargo build --features cli
 ```
 

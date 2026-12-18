@@ -4,27 +4,56 @@ Wurda keeps source code licensing separate from linguistic dataset licensing and
 
 ## Software Code (`MPL-2.0`)
 
-All Rust source code, schemas, and tooling in `wurda`, `wurda-alphabet`, `wurda-morphology`, `wurda-lexicon`, and `wurda-ci` are licensed under the **Mozilla Public License, version 2.0** ([LICENSE](../../../LICENSE)).
+All Rust source code, schemas, and tooling in `wurda`, `wurda-alphabet`, `wurda-morphology`, `wurda-lexicon`, and `wurda-ci` are licensed under the **Mozilla Public License, version 2.0** ([LICENSE](https://github.com/andskur/wurda/blob/main/LICENSE)).
 
 ## Lexicon Data and Fixture Subset (`CC BY-SA 4.0`)
 
 Lexicon packs built from `wurda-lexicon-data` and the verification fixture in `tests/fixture/` are derived from:
 
 - **English Wiktionary** (`https://en.wiktionary.org/`) by Wiktionary contributors, extracted via pinned **[kaikki.org](https://kaikki.org/dictionary/)** JSONL dumps using **`wiktextract`** (Tatu Ylonen, LREC 2022).
-- The committed test fixture (`tests/fixture/gem-pro-subset.jsonl` and `tests/fixture/ids/gem-pro.tsv`) is a small 29-entry verbatim subset from the pinned `2026-10-01` extract, licensed under **CC BY-SA 4.0** (see [tests/fixture/LICENSE](../../../tests/fixture/LICENSE) and [tests/fixture/ATTRIBUTION.md](../../../tests/fixture/ATTRIBUTION.md)).
+- The committed test fixture (`tests/fixture/gem-pro-subset.jsonl` and `tests/fixture/ids/gem-pro.tsv`) is a small 29-entry verbatim subset from the pinned `2026-10-01` extract, licensed under **CC BY-SA 4.0** (see [tests/fixture/LICENSE](https://github.com/andskur/wurda/blob/main/tests/fixture/LICENSE) and [tests/fixture/ATTRIBUTION.md](https://github.com/andskur/wurda/blob/main/tests/fixture/ATTRIBUTION.md)).
 - Full `wurda-lexicon-data` releases combine the pinned Wiktionary extract with a reviewed YAML curated layer under CC BY-SA 4.0.
 
 Because Wiktionary material is licensed under **CC BY-SA 4.0**, modified or redistributed lexicon packs and derived dataset files must retain attribution and ShareAlike terms under CC BY-SA 4.0, while the surrounding `wurda` code remains `MPL-2.0`.
 
 ## Morphological Reference Material (`MIT`)
 
-Curated `wurda-lexicon-data` paradigm entries citing `pgd` incorporate forms from **ProtoGermanicDictionary** by Andrey Skurlatov (`MIT` License).
+Morphological tables and curated lexicon entries incorporate forms and paradigm logic from **ProtoGermanicDictionary** by Andrey Skurlatov ([commit `6879580`](https://github.com/andskur/ProtoGermanicDictionary/tree/6879580a97fd882f0593ff50e8986458472231ce), `MIT` License, [LICENSE](https://github.com/andskur/ProtoGermanicDictionary/blob/6879580a97fd882f0593ff50e8986458472231ce/LICENSE)):
+
+- **Compiled into the `wurda` library and CLI binary:** `wurda-morphology` tables embedded in `builtin.wurdatp` cite `ProtoGermanicDictionary@6879580` in `data/gem-pro/adjectives.toml` (8 citations), `data/gem-pro/pronouns.toml` (1 citation), and `data/gem-pro/verbs.toml` (1 citation).
+- **Curated lexicon data:** `wurda-lexicon-data` entries citing source key `pgd` incorporate paradigm overrides from the same commit.
+
+Downstream redistributors of the compiled `wurda` binary or tables must preserve the following MIT License notice:
+
+```txt
+MIT License
+
+Copyright (c) 2024 Andrey Skurlatov
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
 
 ## Runic Rule and Corpus Editions (`wurda-alphabet`)
 
 Alphabet script, phonology, and orthography definitions in `wurda-alphabet` cite standard runological editions (`wurda-alphabet/data/sources.toml`), including:
 
-- **Scandinavian Runic-text Database (Rundata)**, Uppsala University.
+- **[Scandinavian Runic-text Database (Rundata)](https://www.runforum.nordiska.uu.se/srd/)**, Uppsala University.
 - **Wolfgang Krause and Herbert Jankuhn**, *Die Runeninschriften im älteren Futhark*, Vandenhoeck & Ruprecht, Göttingen, 1966.
 
-Future Milestone 2 inscription corpus packages from Rundata carry their own `ODbL` package licensing separately from code and Wiktionary lexicon data.
+Planned Milestone 2 inscription corpus packages from Rundata (`wurda-inscriptions`, marked *proposed* in the high-level architecture) are intended to carry separate `ODbL` (*proposed*) corpus licensing, independent from Rust code and Wiktionary lexicon data.

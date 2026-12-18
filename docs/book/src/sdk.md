@@ -65,4 +65,4 @@ Errors carry a snake_case `ErrorCode`, a plain-English `message`, and structured
 - Authoring (`exit 5` in CLI): `build_failed`, `validation_failed`.
 - Signatures and hashes (`exit 6` in CLI): `signature`, `manifest`, `incompatible`, `pack_hash` (and `pack` when `details.pack_code == "pack_hash"`).
 
-See [CLI Guide](cli-guide.md) and [envelope.schema.json](../../../schemas/cli/envelope.schema.json) for JSON serialization details.
+See [CLI Guide](cli-guide.md) and [envelope.schema.json](https://github.com/andskur/wurda/blob/main/schemas/cli/envelope.schema.json) for JSON serialization details.

@@ -7,6 +7,7 @@ use std::path::{Component, Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
 use minisign::KeyPair;
+use serde_json::Value;
 
 use self::common::{TempDir, parse_json, run_cli};
 
@@ -164,6 +165,7 @@ fn normalize_path(path: &Path) -> PathBuf {
 #[test]
 fn docs_have_no_em_or_en_dashes() {
     let mut files = collect_doc_files();
+    files.push(repo_root().join("docs/decisions.md"));
     files.push(repo_root().join("tests/docs_examples.rs"));
     for path in files {
         let content = fs::read_to_string(&path).expect("read doc file");
@@ -178,6 +180,7 @@ fn docs_have_no_em_or_en_dashes() {
 #[test]
 fn docs_relative_markdown_links_and_summary_are_valid() {
     let root = repo_root();
+    let book_src = root.join("docs/book/src");
     let md_files: Vec<PathBuf> = collect_doc_files()
         .into_iter()
         .filter(|p| p.extension().and_then(|s| s.to_str()) == Some("md"))
@@ -187,6 +190,7 @@ fn docs_relative_markdown_links_and_summary_are_valid() {
     for file in &md_files {
         let content = fs::read_to_string(file).expect("read markdown");
         let parent = file.parent().expect("parent dir");
+        let in_book = file.starts_with(&book_src);
         for target in extract_markdown_links(&content) {
             if target.starts_with("http://")
                 || target.starts_with("https://")
@@ -198,6 +202,14 @@ fn docs_relative_markdown_links_and_summary_are_valid() {
                 Some((p, f)) => (p, Some(f)),
                 None => (target.as_str(), None),
             };
+            if in_book {
+                assert!(
+                    !rel_part.contains(".."),
+                    "book page {} must not use '..' relative link '{}'; mdBook only copies docs/book/src/",
+                    file.display(),
+                    target
+                );
+            }
             let resolved = if rel_part.is_empty() {
                 file.clone()
             } else {
@@ -210,11 +222,13 @@ fn docs_relative_markdown_links_and_summary_are_valid() {
                 file.display(),
                 resolved.display()
             );
+            let allowed_root = if in_book { &book_src } else { &root };
             assert!(
-                resolved.starts_with(&root),
-                "link '{}' in {} escapes repository root",
+                resolved.starts_with(allowed_root),
+                "link '{}' in {} escapes allowed root {}",
                 target,
-                file.display()
+                file.display(),
+                allowed_root.display()
             );
             if let Some(frag) = frag_part
                 && resolved.extension().and_then(|s| s.to_str()) == Some("md")
@@ -235,9 +249,8 @@ fn docs_relative_markdown_links_and_summary_are_valid() {
         }
     }
 
-    let summary = fs::read_to_string(root.join("docs/book/src/SUMMARY.md")).expect("SUMMARY.md");
-    let book_dir = root.join("docs/book/src");
-    for entry in fs::read_dir(&book_dir).expect("read book src") {
+    let summary = fs::read_to_string(book_src.join("SUMMARY.md")).expect("SUMMARY.md");
+    for entry in fs::read_dir(&book_src).expect("read book src") {
         let path = entry.expect("entry").path();
         if path.extension().and_then(|s| s.to_str()) != Some("md") {
             continue;
@@ -253,37 +266,155 @@ fn docs_relative_markdown_links_and_summary_are_valid() {
     }
 }
 
-#[test]
-fn cli_guide_documents_all_nineteen_commands() {
-    let guide = fs::read_to_string(repo_root().join("docs/book/src/cli-guide.md"))
-        .expect("read cli-guide.md");
-    let expected = [
-        "wurda search",
-        "wurda entry",
-        "wurda forms",
-        "wurda analyse",
-        "wurda write",
-        "wurda read",
-        "wurda translit",
-        "wurda scripts",
-        "wurda profiles",
-        "wurda info",
-        "wurda data extract",
-        "wurda data install",
-        "wurda build lexicon",
-        "wurda validate",
-        "wurda diff",
-        "wurda sign",
-        "wurda verify",
-        "wurda vectors generate",
-        "wurda vectors check",
-    ];
-    for cmd in expected {
-        assert!(
-            guide.contains(cmd),
-            "docs/book/src/cli-guide.md must document `{cmd}`"
-        );
+fn parse_help_commands(help_stdout: &str) -> Vec<String> {
+    let mut cmds = Vec::new();
+    let mut in_commands = false;
+    for line in help_stdout.lines() {
+        let trimmed = line.trim();
+        if trimmed == "Commands:" {
+            in_commands = true;
+            continue;
+        }
+        if !in_commands {
+            continue;
+        }
+        if trimmed.is_empty() || trimmed == "Options:" || trimmed == "Arguments:" {
+            break;
+        }
+        if line.starts_with("  ")
+            && !line.starts_with("   ")
+            && let Some(name) = trimmed.split_whitespace().next()
+            && name != "help"
+        {
+            cmds.push(name.to_owned());
+        }
     }
+    cmds
+}
+
+fn discover_cli_commands() -> BTreeSet<String> {
+    let top_help = stdout_str(&run_cli(&["--help"], &[]));
+    let top_cmds = parse_help_commands(&top_help);
+    assert!(
+        !top_cmds.is_empty(),
+        "failed parsing top-level commands from --help:\n{top_help}"
+    );
+    let mut discovered = BTreeSet::new();
+    for cmd in top_cmds {
+        let sub_help = stdout_str(&run_cli(&[&cmd, "--help"], &[]));
+        let sub_cmds = parse_help_commands(&sub_help);
+        if sub_cmds.is_empty() {
+            discovered.insert(cmd);
+        } else {
+            for sub in sub_cmds {
+                discovered.insert(format!("{cmd} {sub}"));
+            }
+        }
+    }
+    discovered
+}
+
+#[derive(Debug, Clone)]
+enum ExpectedOutput {
+    Txt(String),
+    Json(String),
+}
+
+#[derive(Debug, Clone)]
+struct GuideExample {
+    commands: Vec<String>,
+    paired_idx: usize,
+    expected: Option<ExpectedOutput>,
+}
+
+fn parse_cli_guide_examples(markdown: &str) -> Vec<GuideExample> {
+    let lines: Vec<&str> = markdown.lines().collect();
+    let mut out = Vec::new();
+    let mut i = 0;
+    while i < lines.len() {
+        if lines[i].trim() == "```sh" {
+            i += 1;
+            let mut commands = Vec::new();
+            while i < lines.len() && lines[i].trim() != "```" {
+                let line = lines[i].trim();
+                if !line.is_empty() && !line.starts_with('#') {
+                    commands.push(line.to_owned());
+                }
+                i += 1;
+            }
+            if i < lines.len() {
+                i += 1;
+            }
+            if commands.is_empty() {
+                continue;
+            }
+            let mut paired_idx = 0usize;
+            let mut expected = None;
+            let mut j = i;
+            while j < lines.len() {
+                let t = lines[j].trim();
+                if t.starts_with('#') || t == "```sh" {
+                    break;
+                }
+                if let Some((idx, _)) = commands.iter().enumerate().find(|(_, cmd)| {
+                    let needle = format!("`{cmd}`");
+                    t.contains(&needle)
+                }) {
+                    paired_idx = idx;
+                }
+                if t == "```txt" || t == "```json" {
+                    let is_json = t == "```json";
+                    j += 1;
+                    let mut body = Vec::new();
+                    while j < lines.len() && lines[j].trim() != "```" {
+                        body.push(lines[j]);
+                        j += 1;
+                    }
+                    let text = body.join("\n");
+                    expected = Some(if is_json {
+                        ExpectedOutput::Json(text)
+                    } else {
+                        ExpectedOutput::Txt(text)
+                    });
+                    i = j + 1;
+                    break;
+                }
+                j += 1;
+            }
+            out.push(GuideExample {
+                commands,
+                paired_idx,
+                expected,
+            });
+        } else {
+            i += 1;
+        }
+    }
+    out
+}
+
+fn cli_command_key(tokens: &[String]) -> String {
+    let mut i = if tokens.first().map(String::as_str) == Some("wurda") {
+        1
+    } else {
+        0
+    };
+    while i < tokens.len() {
+        match tokens[i].as_str() {
+            "--json" | "-q" | "--quiet" => i += 1,
+            "--data" | "--pack" | "--lang" | "--pairing" | "--color" => i += 2,
+            s if s.starts_with('-') => i += 1,
+            cmd => {
+                if matches!(cmd, "data" | "build" | "vectors")
+                    && let Some(sub) = tokens.get(i + 1)
+                {
+                    return format!("{cmd} {sub}");
+                }
+                return cmd.to_owned();
+            }
+        }
+    }
+    panic!("could not extract CLI subcommand from {tokens:?}");
 }
 
 fn write_gzip(path: &Path, data: &[u8]) {
@@ -341,42 +472,86 @@ fn stdout_str(out: &Output) -> String {
     String::from_utf8(out.stdout.clone()).expect("utf8 stdout")
 }
 
-#[test]
-fn cli_guide_examples_execute_cleanly_against_fixture() {
-    let root = repo_root();
-    let fix = root.join("tests/fixture");
-    let tmp = TempDir::new("docs-examples");
-    let root_tmp = tmp.path();
-
-    let raw_jsonl = fs::read(fix.join("gem-pro-subset.jsonl")).expect("read fixture jsonl");
-    let raw_gz = root_tmp.join("gem-pro-subset.jsonl.gz");
-    write_gzip(&raw_gz, &raw_jsonl);
-
-    let repo_dir = root_tmp.join("repo");
+fn write_clean_release_repo(repo_dir: &Path, zst_sha: &str, content_sha: &str) {
     fs::create_dir_all(repo_dir.join("config")).expect("mkdir config");
     fs::create_dir_all(repo_dir.join("ids")).expect("mkdir ids");
+    fs::create_dir_all(repo_dir.join("sources")).expect("mkdir sources");
+    fs::create_dir_all(repo_dir.join("curated/gem-pro")).expect("mkdir curated");
+
+    let build_toml = format!(
+        r#"[source]
+name = "Test Wiktionary Extract"
+dump_date = "2026-10-01"
+extracted = "2026-10-30"
+wiktextract_commit = "19f9a30"
+extract = "gem-pro-2026-10-01.jsonl.zst"
+extract_sha256 = "{zst_sha}"
+extract_content_sha256 = "{content_sha}"
+
+[language.gem-pro]
+pairings = ["gem-pro.elder-futhark"]
+
+[release]
+min_sdk = "0.1.0"
+fail_on_unexplained_form_differences = false
+"#
+    );
+    fs::write(repo_dir.join("config/build.toml"), build_toml).expect("write release build.toml");
+    fs::write(
+        repo_dir.join("ids/gem-pro.tsv"),
+        "id\tlemma\tpos\tpage\tetymology_number\tstate\tdate\n\
+         gem-pro/swerda-1\tswerdą\tnoun\tReconstruction:Proto-Germanic/swerdą\t\tactive\t2026-10-30\n",
+    )
+    .expect("write release ids");
+    fs::write(
+        repo_dir.join("reviewers.yaml"),
+        "reviewers:\n  andskur:\n    name: Andrew\n    role: maintainer\n",
+    )
+    .expect("write reviewers");
+    fs::write(
+        repo_dir.join("sources/works.yaml"),
+        "works:\n  test-work:\n    author: Test Author\n    title: Test Work\n    year: 2026\n    publisher: Wurda\n    kind: dictionary\n    url: https://example.org\n",
+    )
+    .expect("write works");
+    fs::write(
+        repo_dir.join("curated/gem-pro/swerda-1.yaml"),
+        "id: gem-pro/swerda-1\nchanges:\n  - op: overrides.set\n    review: { status: reviewed, by: andskur, date: \"2026-12-18\" }\n    overrides:\n      - kind: addition\n        slot: \"Case=Gen|Number=Sing\"\n        form: \"swirdis\"\n        source: { work: test-work, locator: \"p. 1\" }\n",
+    )
+    .expect("write curated");
+}
+
+#[test]
+fn cli_guide_covers_all_commands_and_matches_live_outputs() {
+    let root = repo_root();
+    let fix = root.join("tests/fixture");
+    let discovered = discover_cli_commands();
+
+    let guide_path = root.join("docs/book/src/cli-guide.md");
+    let guide_md = fs::read_to_string(&guide_path).expect("read cli-guide.md");
+    let examples = parse_cli_guide_examples(&guide_md);
+    assert!(
+        !examples.is_empty(),
+        "no ```sh examples found in cli-guide.md"
+    );
+
+    let tmp = TempDir::new("docs-guide");
+    let root_tmp = tmp.path();
+
+    // Stage preview fixture extract + repo + initial fixture.wpk
+    let raw_jsonl = fs::read(fix.join("gem-pro-subset.jsonl")).expect("read fixture jsonl");
+    let raw_gz = root_tmp.join("raw-wiktextract.jsonl.gz");
+    write_gzip(&raw_gz, &raw_jsonl);
+
+    let preview_repo = root_tmp.join("preview_repo");
+    fs::create_dir_all(preview_repo.join("config")).expect("mkdir preview config");
+    fs::create_dir_all(preview_repo.join("ids")).expect("mkdir preview ids");
     fs::copy(
         fix.join("ids/gem-pro.tsv"),
-        repo_dir.join("ids/gem-pro.tsv"),
+        preview_repo.join("ids/gem-pro.tsv"),
     )
-    .expect("copy ids");
-
-    // 1. wurda data extract
-    let zst_path = repo_dir.join("gem-pro-subset.jsonl.zst");
-    let extract_out = stdout_str(&run_cli(
-        &[
-            "data",
-            "extract",
-            "--dump",
-            raw_gz.to_str().expect("utf8"),
-            "--out",
-            zst_path.to_str().expect("utf8"),
-        ],
-        &[],
-    ));
-    assert!(extract_out.contains("extract_sha256:"));
-
-    let ex_json = parse_json(&run_cli(
+    .expect("copy preview ids");
+    let preview_zst = preview_repo.join("gem-pro-subset.jsonl.zst");
+    let preview_ex = parse_json(&run_cli(
         &[
             "--json",
             "data",
@@ -384,33 +559,36 @@ fn cli_guide_examples_execute_cleanly_against_fixture() {
             "--dump",
             raw_gz.to_str().expect("utf8"),
             "--out",
-            zst_path.to_str().expect("utf8"),
+            preview_zst.to_str().expect("utf8"),
         ],
         &[],
     ));
-    let zst_sha = ex_json["result"]["extract_sha256"]
+    let preview_zst_sha = preview_ex["result"]["extract_sha256"]
         .as_str()
-        .expect("zst sha");
-    let content_sha = ex_json["result"]["extract_content_sha256"]
+        .expect("preview zst sha");
+    let preview_content_sha = preview_ex["result"]["extract_content_sha256"]
         .as_str()
-        .expect("content sha");
-    let cfg_raw = fs::read_to_string(fix.join("config/build.toml")).expect("read build.toml");
-    let cfg_patched = cfg_raw.replacen(
-        &format!("extract_sha256 = \"{content_sha}\""),
-        &format!("extract_sha256 = \"{zst_sha}\""),
-        1,
-    );
-    let cfg_path = repo_dir.join("config/build.toml");
-    fs::write(&cfg_path, cfg_patched).expect("write build.toml");
+        .expect("preview content sha");
+    let preview_cfg_raw =
+        fs::read_to_string(fix.join("config/build.toml")).expect("read fixture build.toml");
+    let preview_cfg_path = preview_repo.join("config/build.toml");
+    fs::write(
+        &preview_cfg_path,
+        preview_cfg_raw.replacen(
+            &format!("extract_sha256 = \"{preview_content_sha}\""),
+            &format!("extract_sha256 = \"{preview_zst_sha}\""),
+            1,
+        ),
+    )
+    .expect("write preview build.toml");
 
-    // 2. wurda build lexicon
     let dist_dir = root_tmp.join("dist");
-    let build_out = stdout_str(&run_cli(
+    stdout_str(&run_cli(
         &[
             "build",
             "lexicon",
             "--config",
-            cfg_path.to_str().expect("utf8"),
+            preview_cfg_path.to_str().expect("utf8"),
             "--preview",
             "--data-version",
             "2026.10.01-1",
@@ -421,115 +599,64 @@ fn cli_guide_examples_execute_cleanly_against_fixture() {
         ],
         &[],
     ));
-    assert!(
-        build_out.contains("Built 2026.10.01-1 (gem-pro, preview)"),
-        "got: {build_out}"
-    );
-    assert!(
-        build_out.contains("counts: 29 entries, 40 senses, 644 forms"),
-        "got: {build_out}"
-    );
-    let wpk_path = build_out
-        .lines()
-        .find_map(|line| line.strip_prefix("pack: "))
-        .map(PathBuf::from)
-        .expect("pack path line in build output");
-    let manifest_path = dist_dir.join("manifest.json");
-    assert!(wpk_path.exists());
-    assert!(manifest_path.exists());
+    let built_wpk = dist_dir.join("wurda-lexicon-gem-pro-2026.10.01-1.wpk");
+    let fixture_wpk = root_tmp.join("fixture.wpk");
+    let old_wpk = root_tmp.join("old_gem-pro.wpk");
+    fs::copy(&built_wpk, &fixture_wpk).expect("copy fixture.wpk");
+    fs::copy(&built_wpk, &old_wpk).expect("copy old wpk");
 
-    // 3. wurda data install
-    let data_dir = root_tmp.join("data");
-    let install_out = stdout_str(&run_cli(
+    // Stage clean release repository for --release and validate all
+    let release_gz = root_tmp.join("release-raw.jsonl.gz");
+    let single_line = r#"{"word":"*swerdą","original_title":"Reconstruction:Proto-Germanic/swerdą","lang_code":"gem-pro","pos":"noun","senses":[{"glosses":["sword"]}]}"#;
+    write_gzip(&release_gz, format!("{single_line}\n").as_bytes());
+    let release_repo = root_tmp.join("release_repo");
+    fs::create_dir_all(&release_repo).expect("mkdir release repo");
+    let release_zst = release_repo.join("gem-pro-2026-10-01.jsonl.zst");
+    let rel_ex = parse_json(&run_cli(
         &[
-            "--data",
-            data_dir.to_str().expect("utf8"),
+            "--json",
             "data",
-            "install",
-            wpk_path.to_str().expect("utf8"),
+            "extract",
+            "--dump",
+            release_gz.to_str().expect("utf8"),
+            "--out",
+            release_zst.to_str().expect("utf8"),
         ],
         &[],
     ));
-    assert!(install_out.contains("Installed"));
-    let pack = wpk_path.to_str().expect("utf8");
-
-    // 4. wurda search
-    let search_out = stdout_str(&run_cli(
-        &["--pack", pack, "search", "sword", "--limit", "3"],
+    let rel_zst_sha = rel_ex["result"]["extract_sha256"]
+        .as_str()
+        .expect("rel zst sha");
+    let rel_content_sha = rel_ex["result"]["extract_content_sha256"]
+        .as_str()
+        .expect("rel content sha");
+    write_clean_release_repo(&release_repo, rel_zst_sha, rel_content_sha);
+    let release_cfg_path = release_repo.join("config/build.toml");
+    let release_prev_dir = root_tmp.join("release_prev");
+    stdout_str(&run_cli(
+        &[
+            "build",
+            "lexicon",
+            "--config",
+            release_cfg_path.to_str().expect("utf8"),
+            "--preview",
+            "--data-version",
+            "2026.09.30-1",
+            "--build-date",
+            "2026-10-29",
+            "--out",
+            release_prev_dir.to_str().expect("utf8"),
+        ],
         &[],
     ));
-    assert!(search_out.contains("*swerdą"));
-    assert!(search_out.contains("CC BY-SA 4.0"));
+    let prev_wpk = release_prev_dir.join("wurda-lexicon-gem-pro-2026.09.30-1.wpk");
+    let release_dist = root_tmp.join("release_dist");
 
-    // 5. wurda entry
-    let entry_out = stdout_str(&run_cli(&["--pack", pack, "entry", "swerdą"], &[]));
-    assert!(entry_out.contains("gem-pro/swerda-1"), "got: {entry_out}");
-    assert!(entry_out.contains("sword"), "got: {entry_out}");
-    assert!(entry_out.contains("Sources:"), "got: {entry_out}");
-
-    // 6. wurda forms
-    let forms_out = stdout_str(&run_cli(&["--pack", pack, "forms", "swerdą"], &[]));
-    assert!(forms_out.contains("*swerdą, noun, neuter, a-stem (gem-pro/swerda-1)"));
-    assert!(forms_out.contains("swerdamaz"));
-
-    // 7. wurda analyse
-    let analyse_out = stdout_str(&run_cli(&["--pack", pack, "analyse", "swerdamaz"], &[]));
-    assert!(analyse_out.contains("dative plural (Case=Dat|Number=Plur)"));
-    assert!(analyse_out.contains("from the pack"));
-
-    // 8. wurda write
-    let write_out = stdout_str(&run_cli(&["--pack", pack, "write", "hundaz"], &[]));
-    assert!(write_out.contains("ᚺᚢᛞᚨᛉ"));
-    assert!(write_out.contains("eld.nasal-stop"));
-    assert!(write_out.contains("with the nasal written (eld.nasal-stop-written)"));
-
-    // 9. wurda read
-    let read_out = stdout_str(&run_cli(&["--pack", pack, "read", "ᚺᛁᛚᛞᛁᛉ"], &[]));
-    assert!(read_out.contains("*hildiz"), "got: {read_out}");
-    assert!(read_out.contains("*hildīz"), "got: {read_out}");
-    assert!(
-        read_out.contains("nominative plural, vocative plural, genitive singular"),
-        "got: {read_out}"
-    );
-
-    // 10. wurda translit
-    let translit_out = stdout_str(&run_cli(&["translit", "ᚺᛁᛚᛞᛁᛉ"], &[]));
-    assert_eq!(translit_out.trim(), "hildiz");
-
-    // 11. wurda scripts
-    let scripts_out = stdout_str(&run_cli(&["scripts"], &[]));
-    assert!(scripts_out.contains("elder-futhark"));
-
-    // 12. wurda profiles
-    let profiles_out = stdout_str(&run_cli(&["profiles"], &[]));
-    assert!(profiles_out.contains("gem-pro.elder-futhark"));
-
-    // 13. wurda info
-    let info_out = stdout_str(&run_cli(&["--pack", pack, "info"], &[]));
-    assert!(info_out.contains("wurda"));
-    assert!(info_out.contains("2026.10.01-1"));
-
-    // 14. wurda validate
-    let validate_out = stdout_str(&run_cli(
-        &["validate", "config", cfg_path.to_str().expect("utf8")],
-        &[],
-    ));
-    assert!(validate_out.contains("ok: config"), "got: {validate_out}");
-
-    // 15. wurda diff
-    let diff_out = stdout_str(&run_cli(&["diff", pack, pack], &[]));
-    assert!(
-        diff_out.contains("Changed entries: 0")
-            || diff_out.contains("changed_entries")
-            || diff_out.contains("Entries"),
-        "got: {diff_out}"
-    );
-
-    // 16 & 17. wurda sign and wurda verify (with throwaway key strictly inside TempDir)
-    let key_dir = TempDir::new("docs-keys");
-    let pk_path = key_dir.path().join("test.pub");
-    let sk_path = key_dir.path().join("test.key");
-    let passphrase = "docs-test-passphrase";
+    // Stage throwaway minisign keypair outside git
+    let key_dir = TempDir::new("docs-guide-keys");
+    let pk_path = key_dir.path().join("release.pub");
+    let sk_path = key_dir.path().join("release.key");
+    let passphrase = "docs-guide-test-passphrase";
     KeyPair::generate_and_write_encrypted_keypair(
         File::create(&pk_path).expect("create pub"),
         File::create(&sk_path).expect("create key"),
@@ -538,87 +665,118 @@ fn cli_guide_examples_execute_cleanly_against_fixture() {
     )
     .expect("generate test keypair");
 
-    let unsigned_verify = stdout_str(&run_cli(
-        &[
-            "verify",
-            "--unsigned",
-            manifest_path.to_str().expect("utf8"),
-        ],
-        &[],
-    ));
-    assert!(
-        unsigned_verify.contains("Verified unsigned"),
-        "got: {unsigned_verify}"
+    let extract_out_zst = root_tmp.join("extracted-gem-pro-2026-10-01.jsonl.zst");
+    let install_data_dir = root_tmp.join("installed_data");
+    let vec_gen_out = root_tmp.join("vectors_gen");
+
+    let mut executed_commands = BTreeSet::new();
+
+    for example in examples {
+        for (idx, raw_cmd) in example.commands.iter().enumerate() {
+            let raw_tokens: Vec<String> = raw_cmd.split_whitespace().map(str::to_owned).collect();
+            assert_eq!(
+                raw_tokens.first().map(String::as_str),
+                Some("wurda"),
+                "expected ```sh command in cli-guide.md to invoke `wurda`: '{raw_cmd}'"
+            );
+            let cmd_key = cli_command_key(&raw_tokens);
+            let is_release_build = raw_tokens.iter().any(|t| t == "--release");
+            let is_validate_all = cmd_key == "validate" && raw_tokens.iter().any(|t| t == "all");
+
+            let args: Vec<String> = raw_tokens[1..]
+                .iter()
+                .map(|tok| match tok.as_str() {
+                    "fixture.wpk" | "new/gem-pro.wpk" => fixture_wpk.to_string_lossy().into_owned(),
+                    "raw-wiktextract.jsonl.gz" => raw_gz.to_string_lossy().into_owned(),
+                    "gem-pro-2026-10-01.jsonl.zst" => {
+                        extract_out_zst.to_string_lossy().into_owned()
+                    }
+                    "/tmp/wurda-data" => install_data_dir.to_string_lossy().into_owned(),
+                    "dist/wurda-lexicon-gem-pro-2026.10.01-1.wpk" => {
+                        built_wpk.to_string_lossy().into_owned()
+                    }
+                    "dist/manifest.json" => dist_dir
+                        .join("manifest.json")
+                        .to_string_lossy()
+                        .into_owned(),
+                    "old/gem-pro.wpk" => old_wpk.to_string_lossy().into_owned(),
+                    "prev/gem-pro.wpk" => prev_wpk.to_string_lossy().into_owned(),
+                    "repo/config/build.toml" => if is_release_build {
+                        &release_cfg_path
+                    } else {
+                        &preview_cfg_path
+                    }
+                    .to_string_lossy()
+                    .into_owned(),
+                    "repo" => if is_validate_all {
+                        &release_repo
+                    } else {
+                        &preview_repo
+                    }
+                    .to_string_lossy()
+                    .into_owned(),
+                    "dist" => if is_release_build {
+                        &release_dist
+                    } else {
+                        &dist_dir
+                    }
+                    .to_string_lossy()
+                    .into_owned(),
+                    "/path/to/release.key" => sk_path.to_string_lossy().into_owned(),
+                    "/path/to/release.pub" => pk_path.to_string_lossy().into_owned(),
+                    "tests/vectors/cases" => root
+                        .join("tests/vectors/cases")
+                        .to_string_lossy()
+                        .into_owned(),
+                    "tests/vectors" => {
+                        if cmd_key == "vectors generate" {
+                            vec_gen_out.to_string_lossy().into_owned()
+                        } else {
+                            root.join("tests/vectors").to_string_lossy().into_owned()
+                        }
+                    }
+                    other => other.to_owned(),
+                })
+                .collect();
+
+            let arg_refs: Vec<&str> = args.iter().map(String::as_str).collect();
+            let output = if cmd_key == "sign" {
+                run_cli_stdin(&arg_refs, format!("{passphrase}\n").as_bytes())
+            } else {
+                run_cli(&arg_refs, &[])
+            };
+            let stdout = stdout_str(&output);
+            executed_commands.insert(cmd_key);
+
+            if idx == example.paired_idx
+                && let Some(expected) = &example.expected
+            {
+                match expected {
+                    ExpectedOutput::Txt(txt) => {
+                        assert_eq!(
+                            stdout.trim_end_matches('\n'),
+                            txt.trim_end_matches('\n'),
+                            "txt output block in cli-guide.md mismatched for `{raw_cmd}`"
+                        );
+                    }
+                    ExpectedOutput::Json(json_str) => {
+                        let actual_val: Value = serde_json::from_str(&stdout).unwrap_or_else(|e| {
+                            panic!("invalid JSON stdout for `{raw_cmd}`: {e}\n{stdout}")
+                        });
+                        let expected_val: Value = serde_json::from_str(json_str)
+                            .expect("valid expected JSON snippet in cli-guide.md");
+                        assert_eq!(
+                            actual_val, expected_val,
+                            "json output block in cli-guide.md mismatched for `{raw_cmd}`"
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    assert_eq!(
+        executed_commands, discovered,
+        "commands executed from cli-guide.md ```sh blocks must match CLI --help subcommands"
     );
-
-    let sign_out = run_cli_stdin(
-        &[
-            "sign",
-            pack,
-            manifest_path.to_str().expect("utf8"),
-            "--key",
-            sk_path.to_str().expect("utf8"),
-        ],
-        format!("{passphrase}\n").as_bytes(),
-    );
-    let sign_str = stdout_str(&sign_out);
-    assert!(sign_str.contains("Signed "), "got: {sign_str}");
-    assert!(sign_str.contains(".minisig"), "got: {sign_str}");
-
-    let verify_out = stdout_str(&run_cli(
-        &[
-            "verify",
-            manifest_path.to_str().expect("utf8"),
-            "--pubkey",
-            pk_path.to_str().expect("utf8"),
-            "--require-packs",
-        ],
-        &[],
-    ));
-    assert!(verify_out.contains("Verified "), "got: {verify_out}");
-
-    // 18 & 19. wurda vectors generate and wurda vectors check
-    let vec_out_dir = root_tmp.join("vectors");
-    let sdk_cases = root.join("tests/vectors/cases/sdk.json");
-    let gen_out = stdout_str(&run_cli(
-        &[
-            "--pack",
-            pack,
-            "vectors",
-            "generate",
-            sdk_cases.to_str().expect("utf8"),
-            "--out",
-            vec_out_dir.to_str().expect("utf8"),
-        ],
-        &[],
-    ));
-    assert!(gen_out.contains("Generated "), "got: {gen_out}");
-
-    let chk_tmp_out = stdout_str(&run_cli(
-        &[
-            "--pack",
-            pack,
-            "vectors",
-            "check",
-            vec_out_dir.to_str().expect("utf8"),
-            "--cases",
-            sdk_cases.to_str().expect("utf8"),
-        ],
-        &[],
-    ));
-    assert!(chk_tmp_out.contains("0 diffs"), "got: {chk_tmp_out}");
-
-    let chk_repo_out = stdout_str(&run_cli(
-        &[
-            "--pack",
-            pack,
-            "vectors",
-            "check",
-            root.join("tests/vectors").to_str().expect("utf8"),
-            "--cases",
-            root.join("tests/vectors/cases").to_str().expect("utf8"),
-        ],
-        &[],
-    ));
-    assert!(chk_repo_out.contains("0 diffs"), "got: {chk_repo_out}");
 }

@@ -178,3 +178,11 @@ Component-specific implementation and data decisions live in each engine reposit
   4. **CI enforcement:** Configure `.github/workflows/ci.yml` (reusable workflow pinned at `a597275872ee16d328671014e26817f1cc8e2e0b`) with `conformance-command: "cargo test --test conformance_vectors --all-features"` so `ci / Conformance Vectors` enforces byte-for-byte vector parity, JSON Schema validation across all 19 commands, and cross-engine ID alignment on `ubuntu-latest` CI for every PR and push to `main` (cross-platform bindings coverage is queued for `SF-412`). Tracked on `SF-426`.
 - **Reason:** Keeps the repository pure text, guarantees byte-level SDK/CLI JSON stability for future MS3 language bindings, and catches schema or serialization drift automatically in CI.
 - **Spec section:** SDK spec (JSON output, Conformance vectors, Repository, Testing and acceptance), SF-389, SF-426
+
+---
+
+### `SF-390`: mdBook documentation layout, scope, and external links
+
+- **mdBook source under `docs/book/`:** Chose `mdBook` (`docs/book/book.toml` + `docs/book/src/SUMMARY.md`) matching `docs/architecture.md` (`mdBook (*proposed*)`). The initial book covers `wurda` SDK, CLI, installation, architecture links, and attributions/licences, validated by `tests/docs_examples.rs`. Aggregating sibling repositories' `docs/` directories into one site and automated docs-site publishing remain follow-up work pending Andrew's confirmation (`SF-347` / `SF-390` / `SF-426`).
+- **External links inside `docs/book/src/`:** Files outside `docs/book/src/` (such as `LICENSE`, `docs/spec.md`, `docs/signing.md`, `tests/fixture/ATTRIBUTION.md`, and `schemas/cli/envelope.schema.json`) are linked via GitHub `blob/main` URLs rather than `../../` paths so links do not break when `mdBook` copies only `docs/book/src/`.
+- **Spec section:** Docs site, CLI guide, SF-390, SF-426

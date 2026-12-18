@@ -2,9 +2,18 @@
 
 ## Building from Source
 
-Clone `wurda` alongside its sibling engine crates (`wurda-alphabet`, `wurda-morphology`, and `wurda-lexicon`) in the same parent directory:
+`Cargo.toml` resolves the three engine crates via sibling path dependencies (`../wurda-alphabet`, `../wurda-morphology`, and `../wurda-lexicon`). Clone `wurda` alongside those three sibling repositories in the same parent directory and check out the commits pinned in [ci.yml](https://github.com/andskur/wurda/blob/main/.github/workflows/ci.yml) before building:
 
 ```sh
+git clone https://github.com/andskur/wurda.git
+git clone https://github.com/andskur/wurda-alphabet.git
+git clone https://github.com/andskur/wurda-morphology.git
+git clone https://github.com/andskur/wurda-lexicon.git
+git -C wurda-alphabet checkout 539cc7295d43af4bd7610d5bcca28a0fd496071e
+git -C wurda-morphology checkout 29e5be5102a86804d335657afd60b340fa93b598
+git -C wurda-lexicon checkout d7705b1bdb0864a44a8cdd2f7d6dd04321ae7a63
+cd wurda
+
 # Build the user CLI (`search`, `entry`, `forms`, `analyse`, `write`, `read`, `translit`, `scripts`, `profiles`, `info`)
 cargo build --release --features cli
 
@@ -48,9 +57,11 @@ Production release public-key embedding (`BUILTIN_RELEASE_PUBKEY`) is currently 
 - For signed artifacts today, verify explicitly with `wurda verify <FILE> --pubkey <FILE>`.
 - Unsigned development or preview `.wpk` packs (with no sibling `.minisig`) load and install with an informational warning on stderr (suppressed by `-q` / `--quiet`).
 
-### Installing a Pack Locally or Building a Preview Pack
+### Obtaining a Pack or Building a Preview Pack
 
-Once you have a verified or preview `.wpk` file:
+No signed production lexicon pack release is published yet. Currently there is only the unsigned draft tag [`v2026.10.01-1-draft`](https://github.com/andskur/wurda-lexicon-data/releases/tag/v2026.10.01-1-draft) in `wurda-lexicon-data`, alongside building a local preview pack from `tests/fixture/` (or your own `wurda-lexicon-data` checkout) with `wurda build lexicon --preview`.
+
+Once you have a built or draft `.wpk` file:
 
 ```sh
 wurda data install path/to/wurda-lexicon-gem-pro-2026.10.01-1.wpk
@@ -58,7 +69,7 @@ wurda data install path/to/wurda-lexicon-gem-pro-2026.10.01-1.wpk
 
 To build a local preview pack from the included test fixture subset (`tests/fixture/`):
 
-1. Compress `tests/fixture/gem-pro-subset.jsonl` with `wurda data extract` (from a `.jsonl.gz`) or standard `zstd`.
-2. Update `extract_sha256` in a working copy of `config/build.toml`.
-3. Run `wurda build lexicon --config path/to/build.toml --preview --out dist/`.
-4. Install `dist/*.wpk` with `wurda data install` or pass `--pack dist/*.wpk`.
+1. Compress `tests/fixture/gem-pro-subset.jsonl` via `wurda data extract` (from a `.jsonl.gz`) or standard `zstd`.
+2. Update `extract_sha256` in a working copy of `tests/fixture/config/build.toml` to match the compressed `.jsonl.zst` SHA-256.
+3. Run `wurda build lexicon --config path/to/build.toml --preview --data-version 2026.10.01-1 --build-date 2026-10-30 --out dist/`.
+4. This produces `dist/wurda-lexicon-gem-pro-2026.10.01-1.wpk`; install it with `wurda data install` or pass `--pack dist/wurda-lexicon-gem-pro-2026.10.01-1.wpk`.

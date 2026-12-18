@@ -16,7 +16,13 @@ The `wurda` binary provides dictionary lookup, morphology, runic rendering/readi
 
 ## JSON Output Envelope
 
-With `--json`, every command emits one JSON object matching [envelope.schema.json](../../../schemas/cli/envelope.schema.json):
+With `--json`, every command emits one JSON object matching [envelope.schema.json](https://github.com/andskur/wurda/blob/main/schemas/cli/envelope.schema.json).
+
+```sh
+wurda --json --pack fixture.wpk analyse swerdamaz
+```
+
+Example output:
 
 ```json
 {
@@ -33,7 +39,7 @@ With `--json`, every command emits one JSON object matching [envelope.schema.jso
         "class": "noun.a.n",
         "slot": "Case=Dat|Number=Plur",
         "source": "pack",
-        "score": 1000,
+        "score": 1000000,
         "undone_rules": [],
         "label": {
           "kind": "reconstructed",
@@ -55,7 +61,7 @@ On failure, `ok` is `false`, `result` is `null`, and `error` holds `{ "code", "m
 | --- | --- |
 | `0` | Success (including empty `search` or `analyse` results, or `BrokenPipe`) |
 | `2` | CLI usage error or out-of-range flag value |
-| `3` | Input or lookup error (`invalid_input`, `input_too_long`, `not_found`, `retired`, unknown language/pairing/script/character, unmapped input/sound) |
+| `3` | Input or lookup error (`invalid_input`, `input_too_long`, `not_found`, `retired`, unknown language/pairing/script/character, unmapped input/sound, `lemma_class_mismatch`, `missing_stems`) |
 | `4` | Data or missing-file error (`pack`, `rule_pack`, `table_pack`, `duplicate_language`, `not_available`, missing pack dir or input file) |
 | `5` | Build or validation failure (`build_failed`, `validation_failed`, including conformance vector drift) |
 | `6` | Cryptographic signature, manifest, or hash verification failure (`signature`, `manifest`, `incompatible`, `pack_hash`) |
@@ -63,6 +69,8 @@ On failure, `ok` is `false`, `result` is `null`, and `error` holds `{ "code", "m
 ---
 
 ## User Commands (`--features cli`)
+
+Examples below use `fixture.wpk` to stand for a built or installed `.wpk` pack such as `dist/wurda-lexicon-gem-pro-2026.10.01-1.wpk` (see [Obtaining a Pack or Building a Preview Pack](install.md#obtaining-a-pack-or-building-a-preview-pack)).
 
 ### `wurda search`
 
@@ -213,10 +221,28 @@ elder-futhark   Elder Futhark   24 letters (U+16A0..U+16DF)   rule pack 2026.12.
 
 ### `wurda profiles`
 
-List available phonology, orthography, transliteration profiles, pairings, and rule toggles. Works packless.
+List available phonology, orthography, transliteration profiles, and language-to-script pairings. Works packless.
 
 ```sh
 wurda profiles
+```
+
+Example output:
+
+```txt
+Rule pack: 2026.12.6
+
+Pairings
+  gem-pro.elder-futhark   phon=gem-pro.wiktionary, orth=elder-futhark.early, translit=elder-futhark.standard   dir=ltr, sep=none   basis=convention (basis.gem-pro.elder-futhark)
+
+Phonology profiles
+  gem-pro.wiktionary   1.0.0   gem-pro   wiktionary-gem-pro
+
+Orthography profiles
+  elder-futhark.early   1.0.0   elder-futhark   jhsl-2015-0004, rundata
+
+Transliteration profiles
+  elder-futhark.standard   1.0.0   elder-futhark   -
 ```
 
 ### `wurda info`
@@ -262,7 +288,7 @@ Until `BUILTIN_RELEASE_PUBKEY` is embedded (`SF-353`), packs with an adjacent `.
 
 ### `wurda build lexicon`
 
-Build `.wpk`, `.sqlite.zst`, `.jsonl.zst`, `manifest.json`, `report.json`, `report.md`, `SHA256SUMS`, and (on `--release`) `<out>/ids/<lang>.tsv` from a data repository without mutating the input repository.
+Build `.wpk`, `.sqlite`, `.sqlite.zst`, `.jsonl`, `.jsonl.zst`, `manifest.json`, `report.json`, `report.md`, `SHA256SUMS`, and (on `--release`) `<out>/ids/<lang>.tsv` from a data repository without mutating the input repository.
 
 ```sh
 wurda build lexicon --config repo/config/build.toml --preview --data-version 2026.10.01-1 --build-date 2026-10-30 --out dist
@@ -299,7 +325,7 @@ Sign artifacts (`<FILE>.minisig`) using an encrypted Ed25519 minisign secret key
 wurda sign dist/wurda-lexicon-gem-pro-2026.10.01-1.wpk dist/manifest.json --key /path/to/release.key
 ```
 
-Guards: refuses before opening `--key` when `CI` is set, when `--key` lies inside any git repository (including worktrees, bare repos, `../` escapes, and symlinks), or when `--key` matches any target `<FILE>` or `<FILE>.minisig` destination (`exit 6`). Prompts for the key passphrase interactively without echoing.
+Guards: refuses before opening `--key` when `CI` is set, when `--key` lies inside any git repository (including worktrees, bare repos, `../` escapes, and symlinks), or when `--key` matches any target `<FILE>` or `<FILE>.minisig` destination (`exit 6`). Prompts for the key passphrase interactively without echoing. See [Release Signing](https://github.com/andskur/wurda/blob/main/docs/signing.md) for offline release key procedures.
 
 ### `wurda verify`
 
