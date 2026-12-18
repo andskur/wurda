@@ -1,0 +1,150 @@
+{
+  "suite": "sdk",
+  "cases": [
+    {
+      "id": "search/sword",
+      "op": "search",
+      "request": {
+        "query": "sword",
+        "language": "gem-pro",
+        "mode": "auto",
+        "limit": 10,
+        "typos": true
+      }
+    },
+    {
+      "id": "search/empty",
+      "op": "search",
+      "request": {
+        "query": "zzzzqqqq",
+        "language": "gem-pro",
+        "mode": "auto",
+        "limit": 10,
+        "typos": false
+      }
+    },
+    {
+      "id": "entry/swerda-1",
+      "op": "entry",
+      "request": {
+        "id_or_lemma": "gem-pro/swerda-1",
+        "language": null,
+        "with_runes": true
+      }
+    },
+    {
+      "id": "entry/ambiguous-ab",
+      "op": "entry",
+      "request": {
+        "id_or_lemma": "ab",
+        "language": "gem-pro",
+        "with_runes": false
+      }
+    },
+    {
+      "id": "entry/not-found",
+      "op": "entry",
+      "request": {
+        "id_or_lemma": "gem-pro/missing-99",
+        "language": null,
+        "with_runes": false
+      }
+    },
+    {
+      "id": "etymology/brandaz",
+      "op": "etymology",
+      "request": {
+        "id": "gem-pro/brandaz-1",
+        "max_depth": 3
+      }
+    },
+    {
+      "id": "paradigm/swerda-1",
+      "op": "paradigm",
+      "request": {
+        "id": "gem-pro/swerda-1"
+      }
+    },
+    {
+      "id": "paradigm/berana-1",
+      "op": "paradigm",
+      "request": {
+        "id": "gem-pro/berana-1"
+      }
+    },
+    {
+      "id": "analyse/swerdamaz",
+      "op": "analyse",
+      "request": {
+        "form": "swerdamaz",
+        "language": "gem-pro"
+      }
+    },
+    {
+      "id": "write/hundaz",
+      "op": "write",
+      "request": {
+        "text_or_id": "hundaz",
+        "pairing": null,
+        "separator": null,
+        "direction": null,
+        "max_alternatives": 4,
+        "trace": true
+      }
+    },
+    {
+      "id": "write/mekijas-agjo",
+      "op": "write",
+      "request": {
+        "text_or_id": "gem-pro/mekijas-agjo-1",
+        "pairing": null,
+        "separator": "single-dot",
+        "direction": null,
+        "max_alternatives": 2,
+        "trace": false
+      }
+    },
+    {
+      "id": "read/hildiz",
+      "op": "read",
+      "request": {
+        "runes": "ᚺᛁᛚᛞᛁᛉ",
+        "pairing": "gem-pro.elder-futhark",
+        "max_candidates": 20
+      }
+    },
+    {
+      "id": "read/translit-only",
+      "op": "read",
+      "request": {
+        "runes": "ᚺᛁᛚᛞᛁᛉ",
+        "pairing": null,
+        "max_candidates": 20
+      }
+    },
+    {
+      "id": "transliterate/hildiz",
+      "op": "transliterate",
+      "request": {
+        "text": "ᚺᛁᛚᛞᛁᛉ",
+        "script": "elder-futhark",
+        "reverse": false
+      }
+    },
+    {
+      "id": "scripts/list",
+      "op": "scripts",
+      "request": {}
+    },
+    {
+      "id": "profiles/list",
+      "op": "profiles",
+      "request": {}
+    },
+    {
+      "id": "info/core",
+      "op": "info",
+      "request": {}
+    }
+  ]
+}

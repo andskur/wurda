@@ -1,0 +1,365 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://wurda.org/schemas/cli/envelope.schema.json",
+  "title": "Wurda CLI JSON Envelope",
+  "description": "Canonical JSON output envelope shared by all wurda CLI commands.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "wurda", "command", "ok", "result", "error"],
+  "properties": {
+    "format": {
+      "type": "integer",
+      "const": 1
+    },
+    "wurda": {
+      "type": "string",
+      "minLength": 1
+    },
+    "command": {
+      "type": "string",
+      "enum": [
+        "search",
+        "entry",
+        "forms",
+        "analyse",
+        "write",
+        "read",
+        "translit",
+        "scripts",
+        "profiles",
+        "info",
+        "data",
+        "data extract",
+        "data install",
+        "build",
+        "build lexicon",
+        "validate",
+        "diff",
+        "sign",
+        "verify",
+        "vectors",
+        "vectors generate",
+        "vectors check",
+        "wurda"
+      ]
+    },
+    "ok": {
+      "type": "boolean"
+    },
+    "result": {
+      "type": ["object", "array", "null"]
+    },
+    "error": {
+      "oneOf": [
+        { "type": "null" },
+        { "$ref": "#/$defs/WurdaError" }
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "ok": { "const": true } } },
+      "then": {
+        "properties": {
+          "error": { "type": "null" }
+        },
+        "not": {
+          "properties": { "result": { "type": "null" } }
+        }
+      },
+      "else": {
+        "properties": {
+          "result": { "type": "null" },
+          "error": { "$ref": "#/$defs/WurdaError" }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "ok": { "const": true }, "command": { "const": "search" } } },
+      "then": { "properties": { "result": { "$ref": "#/$defs/SearchResult" } } }
+    },
+    {
+      "if": { "properties": { "ok": { "const": true }, "command": { "const": "entry" } } },
+      "then": { "properties": { "result": { "$ref": "#/$defs/EntryResult" } } }
+    },
+    {
+      "if": { "properties": { "ok": { "const": true }, "command": { "const": "forms" } } },
+      "then": { "properties": { "result": { "$ref": "#/$defs/ParadigmResult" } } }
+    },
+    {
+      "if": { "properties": { "ok": { "const": true }, "command": { "const": "analyse" } } },
+      "then": { "properties": { "result": { "$ref": "#/$defs/AnalyseResult" } } }
+    },
+    {
+      "if": { "properties": { "ok": { "const": true }, "command": { "const": "write" } } },
+      "then": { "properties": { "result": { "$ref": "#/$defs/WriteResult" } } }
+    },
+    {
+      "if": { "properties": { "ok": { "const": true }, "command": { "const": "read" } } },
+      "then": { "properties": { "result": { "$ref": "#/$defs/ReadResult" } } }
+    },
+    {
+      "if": { "properties": { "ok": { "const": true }, "command": { "const": "translit" } } },
+      "then": { "properties": { "result": { "$ref": "#/$defs/TranslitResult" } } }
+    },
+    {
+      "if": { "properties": { "ok": { "const": true }, "command": { "const": "scripts" } } },
+      "then": { "properties": { "result": { "type": "array" } } }
+    },
+    {
+      "if": { "properties": { "ok": { "const": true }, "command": { "const": "profiles" } } },
+      "then": { "properties": { "result": { "$ref": "#/$defs/ProfilesResult" } } }
+    },
+    {
+      "if": { "properties": { "ok": { "const": true }, "command": { "const": "info" } } },
+      "then": { "properties": { "result": { "$ref": "#/$defs/InfoResult" } } }
+    },
+    {
+      "if": { "properties": { "ok": { "const": true }, "command": { "const": "data extract" } } },
+      "then": { "properties": { "result": { "$ref": "#/$defs/DataExtractResult" } } }
+    },
+    {
+      "if": { "properties": { "ok": { "const": true }, "command": { "const": "data install" } } },
+      "then": { "properties": { "result": { "$ref": "#/$defs/DataInstallResult" } } }
+    },
+    {
+      "if": { "properties": { "ok": { "const": true }, "command": { "const": "build lexicon" } } },
+      "then": { "properties": { "result": { "$ref": "#/$defs/BuildLexiconResult" } } }
+    },
+    {
+      "if": { "properties": { "ok": { "const": true }, "command": { "const": "validate" } } },
+      "then": { "properties": { "result": { "$ref": "#/$defs/ValidateResult" } } }
+    },
+    {
+      "if": { "properties": { "ok": { "const": true }, "command": { "const": "diff" } } },
+      "then": { "properties": { "result": { "$ref": "#/$defs/DiffResult" } } }
+    },
+    {
+      "if": { "properties": { "ok": { "const": true }, "command": { "const": "sign" } } },
+      "then": { "properties": { "result": { "$ref": "#/$defs/SignResult" } } }
+    },
+    {
+      "if": { "properties": { "ok": { "const": true }, "command": { "const": "verify" } } },
+      "then": { "properties": { "result": { "$ref": "#/$defs/VerifyResult" } } }
+    },
+    {
+      "if": { "properties": { "ok": { "const": true }, "command": { "const": "vectors generate" } } },
+      "then": { "properties": { "result": { "$ref": "#/$defs/VectorsGenerateResult" } } }
+    },
+    {
+      "if": { "properties": { "ok": { "const": true }, "command": { "const": "vectors check" } } },
+      "then": { "properties": { "result": { "$ref": "#/$defs/VectorsCheckResult" } } }
+    }
+  ],
+  "$defs": {
+    "ErrorCode": {
+      "type": "string",
+      "enum": [
+        "invalid_input",
+        "input_too_long",
+        "not_found",
+        "retired",
+        "unknown_language",
+        "unknown_pairing",
+        "unknown_script",
+        "unmapped_input",
+        "unmapped_sound",
+        "unknown_character",
+        "lemma_class_mismatch",
+        "missing_stems",
+        "pack",
+        "rule_pack",
+        "table_pack",
+        "duplicate_language",
+        "not_available",
+        "signature",
+        "manifest",
+        "incompatible",
+        "pack_hash",
+        "build_failed",
+        "validation_failed"
+      ]
+    },
+    "ErrorDetails": {
+      "type": "object",
+      "properties": {
+        "pack_code": { "type": ["string", "null"] },
+        "field": { "type": ["string", "null"] },
+        "limit": { "type": ["integer", "null"] },
+        "id": { "type": ["string", "null"] },
+        "character": { "type": ["string", "null"] },
+        "sound": { "type": ["string", "null"] },
+        "profile": { "type": ["string", "null"] },
+        "span": { "type": ["object", "null"] },
+        "candidates": {
+          "type": ["array", "null"],
+          "items": { "type": "string" }
+        },
+        "detail": { "type": ["string", "null"] }
+      }
+    },
+    "WurdaError": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "message", "details"],
+      "properties": {
+        "code": { "$ref": "#/$defs/ErrorCode" },
+        "message": { "type": "string", "minLength": 1 },
+        "details": { "$ref": "#/$defs/ErrorDetails" }
+      }
+    },
+    "Label": {
+      "type": "object",
+      "required": ["kind", "inscriptions", "checked_against"],
+      "properties": {
+        "kind": { "type": "string", "enum": ["reconstructed", "attested", "mixed"] },
+        "inscriptions": { "type": "array" },
+        "checked_against": { "type": ["string", "null"] }
+      }
+    },
+    "SearchResult": {
+      "type": "object",
+      "required": ["hits", "truncated"],
+      "properties": {
+        "hits": { "type": "array" },
+        "truncated": { "type": "boolean" }
+      }
+    },
+    "EntryResult": {
+      "type": "object",
+      "oneOf": [
+        { "required": ["found"] },
+        { "required": ["ambiguous"] },
+        { "required": ["retired"] }
+      ]
+    },
+    "ParadigmResult": {
+      "type": "object",
+      "required": ["entry_id", "language", "lemma", "pos", "rows", "label"],
+      "properties": {
+        "entry_id": { "type": "string" },
+        "language": { "type": "string" },
+        "lemma": { "type": "string" },
+        "pos": { "type": "string" },
+        "rows": { "type": "array" },
+        "label": { "$ref": "#/$defs/Label" }
+      }
+    },
+    "AnalyseResult": {
+      "type": "object",
+      "required": ["form", "analyses"],
+      "properties": {
+        "form": { "type": "string" },
+        "analyses": { "type": "array" }
+      }
+    },
+    "WriteResult": {
+      "type": "object",
+      "required": ["text", "transliteration", "glyphs", "trace", "alternatives", "warnings", "pairing", "rule_pack_version", "label"],
+      "properties": {
+        "text": { "type": "string" },
+        "transliteration": { "type": "string" },
+        "glyphs": { "type": "array" },
+        "trace": { "type": "array" },
+        "alternatives": { "type": "array" },
+        "warnings": { "type": "array" },
+        "pairing": { "type": "object" },
+        "rule_pack_version": { "type": "string" },
+        "label": { "$ref": "#/$defs/Label" }
+      }
+    },
+    "ReadResult": {
+      "type": "object",
+      "required": ["transliteration", "words", "warnings", "rule_pack_version", "label"],
+      "properties": {
+        "transliteration": { "type": "string" },
+        "words": { "type": "array" },
+        "warnings": { "type": "array" },
+        "rule_pack_version": { "type": "string" },
+        "label": { "$ref": "#/$defs/Label" }
+      }
+    },
+    "TranslitResult": {
+      "type": "object",
+      "required": ["script", "output", "reverse", "rule_pack_version"],
+      "properties": {
+        "script": { "type": "string" },
+        "output": { "type": "string" },
+        "reverse": { "type": "boolean" },
+        "rule_pack_version": { "type": "string" }
+      }
+    },
+    "ProfilesResult": {
+      "type": "object",
+      "required": ["rule_pack_version", "phonology", "orthography", "transliteration", "pairings"],
+      "properties": {
+        "rule_pack_version": { "type": "string" },
+        "phonology": { "type": "array" },
+        "orthography": { "type": "array" },
+        "transliteration": { "type": "array" },
+        "pairings": { "type": "array" }
+      }
+    },
+    "InfoResult": {
+      "type": "object",
+      "required": ["sdk_version", "alphabet_version", "morphology_version", "lexicon_version", "alphabet_rule_pack_version", "morphology_table_pack_version", "packs", "warnings", "licences", "attribution"],
+      "properties": {
+        "sdk_version": { "type": "string" },
+        "alphabet_version": { "type": "string" },
+        "morphology_version": { "type": "string" },
+        "lexicon_version": { "type": "string" },
+        "alphabet_rule_pack_version": { "type": "string" },
+        "morphology_table_pack_version": { "type": "string" },
+        "packs": { "type": "array" },
+        "warnings": { "type": "array" },
+        "licences": { "type": "array" },
+        "attribution": { "type": "array" }
+      }
+    },
+    "DataExtractResult": {
+      "type": "object",
+      "required": ["language", "output", "total_read", "matched_records", "extract_sha256", "extract_content_sha256"]
+    },
+    "DataInstallResult": {
+      "type": "object",
+      "required": ["data_version", "languages", "path", "sha256", "signed", "replaced"]
+    },
+    "BuildLexiconResult": {
+      "type": "object",
+      "required": ["mode", "data_version", "language", "entries", "forms", "pack_path", "pack_sha256", "manifest_path", "report_json_path", "report_md_path"]
+    },
+    "ValidateResult": {
+      "type": "object",
+      "required": ["path", "checked"]
+    },
+    "DiffResult": {
+      "type": "object",
+      "required": ["data_version", "counts", "new_ids", "removed_ids", "retired_ids"]
+    },
+    "SignResult": {
+      "type": "object",
+      "required": ["signed"],
+      "properties": {
+        "signed": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["file", "signature"]
+          }
+        }
+      }
+    },
+    "VerifyResult": {
+      "type": "object",
+      "required": ["file", "signature", "kind", "unsigned", "trusted_comment", "verified_packs", "skipped_packs"]
+    },
+    "VectorsGenerateResult": {
+      "type": "object",
+      "required": ["suites", "cases", "files"]
+    },
+    "VectorsCheckResult": {
+      "type": "object",
+      "required": ["suites", "cases", "files"]
+    }
+  }
+}

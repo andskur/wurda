@@ -1,0 +1,833 @@
+{
+  "vector_format": 1,
+  "suite": "morphology",
+  "wurda": "0.1.0",
+  "inputs": {
+    "alphabet_rules": "2026.12.6",
+    "morphology_tables": "2026.12.7",
+    "packs": []
+  },
+  "cases": [
+    {
+      "id": "morphology.classes/gem-pro",
+      "op": "morphology.classes",
+      "request": {
+        "language": "gem-pro"
+      },
+      "response": {
+        "ok": true,
+        "result": {
+          "classes": [
+            "noun.a.m",
+            "noun.a.n",
+            "noun.ja.m",
+            "noun.ja.n",
+            "noun.o.f",
+            "noun.jo.f",
+            "noun.i-jo.f",
+            "noun.i.m",
+            "noun.i.f",
+            "noun.i.n",
+            "noun.u.m",
+            "noun.u.f",
+            "noun.u.n",
+            "noun.an.m",
+            "noun.an.n",
+            "noun.on.f",
+            "noun.in.f",
+            "noun.r",
+            "noun.z.n",
+            "noun.root",
+            "noun.root.s",
+            "adj.a",
+            "adj.ja",
+            "adj.wa",
+            "adj.i",
+            "adj.u",
+            "adj.n",
+            "adj.in",
+            "verb.st.1",
+            "verb.st.2",
+            "verb.st.3",
+            "verb.st.4",
+            "verb.st.5",
+            "verb.st.6",
+            "verb.st.7",
+            "verb.st-j.5",
+            "verb.st-j.6",
+            "verb.st-j.7",
+            "verb.wk.1",
+            "verb.wk.2",
+            "verb.wk.3",
+            "verb.wk.3-j",
+            "verb.wk.4",
+            "verb.pp",
+            "verb.irreg",
+            "pron.full"
+          ]
+        }
+      }
+    },
+    {
+      "id": "morphology.generate/swerda",
+      "op": "morphology.generate",
+      "request": {
+        "class": "noun.a.n",
+        "gender": "Neut",
+        "language": "gem-pro",
+        "lemma": "swerdą"
+      },
+      "response": {
+        "ok": true,
+        "result": {
+          "class": "noun.a.n",
+          "lemma": "swerdą",
+          "rows": [
+            {
+              "forms": [
+                "swerdą"
+              ],
+              "slot": "Case=Nom|Number=Sing"
+            },
+            {
+              "forms": [
+                "swerdō"
+              ],
+              "slot": "Case=Nom|Number=Plur"
+            },
+            {
+              "forms": [
+                "swerdą"
+              ],
+              "slot": "Case=Voc|Number=Sing"
+            },
+            {
+              "forms": [
+                "swerdō"
+              ],
+              "slot": "Case=Voc|Number=Plur"
+            },
+            {
+              "forms": [
+                "swerdą"
+              ],
+              "slot": "Case=Acc|Number=Sing"
+            },
+            {
+              "forms": [
+                "swerdō"
+              ],
+              "slot": "Case=Acc|Number=Plur"
+            },
+            {
+              "forms": [
+                "swerdas",
+                "swirdis"
+              ],
+              "slot": "Case=Gen|Number=Sing"
+            },
+            {
+              "forms": [
+                "swerdǫ̂"
+              ],
+              "slot": "Case=Gen|Number=Plur"
+            },
+            {
+              "forms": [
+                "swerdai"
+              ],
+              "slot": "Case=Dat|Number=Sing"
+            },
+            {
+              "forms": [
+                "swerdamaz"
+              ],
+              "slot": "Case=Dat|Number=Plur"
+            },
+            {
+              "forms": [
+                "swerdō"
+              ],
+              "slot": "Case=Ins|Number=Sing"
+            },
+            {
+              "forms": [
+                "swerdamiz"
+              ],
+              "slot": "Case=Ins|Number=Plur"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "morphology.generate/hildiz",
+      "op": "morphology.generate",
+      "request": {
+        "class": "noun.i.f",
+        "gender": "Fem",
+        "language": "gem-pro",
+        "lemma": "hildiz"
+      },
+      "response": {
+        "ok": true,
+        "result": {
+          "class": "noun.i.f",
+          "lemma": "hildiz",
+          "rows": [
+            {
+              "forms": [
+                "hildiz"
+              ],
+              "slot": "Case=Nom|Number=Sing"
+            },
+            {
+              "forms": [
+                "hildīz"
+              ],
+              "slot": "Case=Nom|Number=Plur"
+            },
+            {
+              "forms": [
+                "hildi"
+              ],
+              "slot": "Case=Voc|Number=Sing"
+            },
+            {
+              "forms": [
+                "hildīz"
+              ],
+              "slot": "Case=Voc|Number=Plur"
+            },
+            {
+              "forms": [
+                "hildį"
+              ],
+              "slot": "Case=Acc|Number=Sing"
+            },
+            {
+              "forms": [
+                "hildinz"
+              ],
+              "slot": "Case=Acc|Number=Plur"
+            },
+            {
+              "forms": [
+                "hildīz"
+              ],
+              "slot": "Case=Gen|Number=Sing"
+            },
+            {
+              "forms": [
+                "hildijǫ̂"
+              ],
+              "slot": "Case=Gen|Number=Plur"
+            },
+            {
+              "forms": [
+                "hildī"
+              ],
+              "slot": "Case=Dat|Number=Sing"
+            },
+            {
+              "forms": [
+                "hildimaz"
+              ],
+              "slot": "Case=Dat|Number=Plur"
+            },
+            {
+              "forms": [
+                "hildī"
+              ],
+              "slot": "Case=Ins|Number=Sing"
+            },
+            {
+              "forms": [
+                "hildimiz"
+              ],
+              "slot": "Case=Ins|Number=Plur"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "morphology.generate/berana",
+      "op": "morphology.generate",
+      "request": {
+        "class": "verb.st.4",
+        "gender": null,
+        "language": "gem-pro",
+        "lemma": "beraną"
+      },
+      "response": {
+        "error": {
+          "code": "missing_stems",
+          "details": {
+            "candidates": null,
+            "character": null,
+            "detail": null,
+            "field": null,
+            "id": "beraną",
+            "limit": null,
+            "pack_code": null,
+            "profile": null,
+            "sound": null,
+            "span": null
+          },
+          "message": "missing_stems: principal parts required for 'beraną' in class 'verb.st.4'"
+        },
+        "ok": false
+      }
+    },
+    {
+      "id": "morphology.generate/godaz",
+      "op": "morphology.generate",
+      "request": {
+        "class": "adj.a",
+        "gender": null,
+        "language": "gem-pro",
+        "lemma": "gōdaz"
+      },
+      "response": {
+        "ok": true,
+        "result": {
+          "class": "adj.a",
+          "lemma": "gōdaz",
+          "rows": [
+            {
+              "forms": [
+                "gōdaz"
+              ],
+              "slot": "Case=Nom|Gender=Masc|Number=Sing|Strength=Strong"
+            },
+            {
+              "forms": [
+                "gōdō"
+              ],
+              "slot": "Case=Nom|Gender=Fem|Number=Sing|Strength=Strong"
+            },
+            {
+              "forms": [
+                "gōdą",
+                "gōdat",
+                "gōdatō"
+              ],
+              "slot": "Case=Nom|Gender=Neut|Number=Sing|Strength=Strong"
+            },
+            {
+              "forms": [
+                "gōdanǭ"
+              ],
+              "slot": "Case=Acc|Gender=Masc|Number=Sing|Strength=Strong"
+            },
+            {
+              "forms": [
+                "gōdǭ"
+              ],
+              "slot": "Case=Acc|Gender=Fem|Number=Sing|Strength=Strong"
+            },
+            {
+              "forms": [
+                "gōdą",
+                "gōdat",
+                "gōdatō"
+              ],
+              "slot": "Case=Acc|Gender=Neut|Number=Sing|Strength=Strong"
+            },
+            {
+              "forms": [
+                "gōdas",
+                "gōdis"
+              ],
+              "slot": "Case=Gen|Gender=Masc|Number=Sing|Strength=Strong"
+            },
+            {
+              "forms": [
+                "gōdaizōz"
+              ],
+              "slot": "Case=Gen|Gender=Fem|Number=Sing|Strength=Strong"
+            },
+            {
+              "forms": [
+                "gōdas",
+                "gōdis"
+              ],
+              "slot": "Case=Gen|Gender=Neut|Number=Sing|Strength=Strong"
+            },
+            {
+              "forms": [
+                "gōdammai"
+              ],
+              "slot": "Case=Dat|Gender=Masc|Number=Sing|Strength=Strong"
+            },
+            {
+              "forms": [
+                "gōdaizōi"
+              ],
+              "slot": "Case=Dat|Gender=Fem|Number=Sing|Strength=Strong"
+            },
+            {
+              "forms": [
+                "gōdammai"
+              ],
+              "slot": "Case=Dat|Gender=Neut|Number=Sing|Strength=Strong"
+            },
+            {
+              "forms": [
+                "gōdanō"
+              ],
+              "slot": "Case=Ins|Gender=Masc|Number=Sing|Strength=Strong"
+            },
+            {
+              "forms": [
+                "gōdaizō"
+              ],
+              "slot": "Case=Ins|Gender=Fem|Number=Sing|Strength=Strong"
+            },
+            {
+              "forms": [
+                "gōdanō"
+              ],
+              "slot": "Case=Ins|Gender=Neut|Number=Sing|Strength=Strong"
+            },
+            {
+              "forms": [
+                "gōdai"
+              ],
+              "slot": "Case=Nom|Gender=Masc|Number=Plur|Strength=Strong"
+            },
+            {
+              "forms": [
+                "gōdôz"
+              ],
+              "slot": "Case=Nom|Gender=Fem|Number=Plur|Strength=Strong"
+            },
+            {
+              "forms": [
+                "gōdō"
+              ],
+              "slot": "Case=Nom|Gender=Neut|Number=Plur|Strength=Strong"
+            },
+            {
+              "forms": [
+                "gōdanz"
+              ],
+              "slot": "Case=Acc|Gender=Masc|Number=Plur|Strength=Strong"
+            },
+            {
+              "forms": [
+                "gōdōz"
+              ],
+              "slot": "Case=Acc|Gender=Fem|Number=Plur|Strength=Strong"
+            },
+            {
+              "forms": [
+                "gōdō"
+              ],
+              "slot": "Case=Acc|Gender=Neut|Number=Plur|Strength=Strong"
+            },
+            {
+              "forms": [
+                "gōdaizǫ̂"
+              ],
+              "slot": "Case=Gen|Gender=Masc|Number=Plur|Strength=Strong"
+            },
+            {
+              "forms": [
+                "gōdaizǫ̂"
+              ],
+              "slot": "Case=Gen|Gender=Fem|Number=Plur|Strength=Strong"
+            },
+            {
+              "forms": [
+                "gōdaizǫ̂"
+              ],
+              "slot": "Case=Gen|Gender=Neut|Number=Plur|Strength=Strong"
+            },
+            {
+              "forms": [
+                "gōdaimaz"
+              ],
+              "slot": "Case=Dat|Gender=Masc|Number=Plur|Strength=Strong"
+            },
+            {
+              "forms": [
+                "gōdaimaz"
+              ],
+              "slot": "Case=Dat|Gender=Fem|Number=Plur|Strength=Strong"
+            },
+            {
+              "forms": [
+                "gōdaimaz"
+              ],
+              "slot": "Case=Dat|Gender=Neut|Number=Plur|Strength=Strong"
+            },
+            {
+              "forms": [
+                "gōdaimiz"
+              ],
+              "slot": "Case=Ins|Gender=Masc|Number=Plur|Strength=Strong"
+            },
+            {
+              "forms": [
+                "gōdaimiz"
+              ],
+              "slot": "Case=Ins|Gender=Fem|Number=Plur|Strength=Strong"
+            },
+            {
+              "forms": [
+                "gōdaimiz"
+              ],
+              "slot": "Case=Ins|Gender=Neut|Number=Plur|Strength=Strong"
+            },
+            {
+              "forms": [
+                "gōdô"
+              ],
+              "slot": "Case=Nom|Gender=Masc|Number=Sing|Strength=Weak"
+            },
+            {
+              "forms": [
+                "gōdǭ"
+              ],
+              "slot": "Case=Nom|Gender=Fem|Number=Sing|Strength=Weak"
+            },
+            {
+              "forms": [
+                "gōdô"
+              ],
+              "slot": "Case=Nom|Gender=Neut|Number=Sing|Strength=Weak"
+            },
+            {
+              "forms": [
+                "gōdanų"
+              ],
+              "slot": "Case=Acc|Gender=Masc|Number=Sing|Strength=Weak"
+            },
+            {
+              "forms": [
+                "gōdōnų"
+              ],
+              "slot": "Case=Acc|Gender=Fem|Number=Sing|Strength=Weak"
+            },
+            {
+              "forms": [
+                "gōdô"
+              ],
+              "slot": "Case=Acc|Gender=Neut|Number=Sing|Strength=Weak"
+            },
+            {
+              "forms": [
+                "gōdiniz"
+              ],
+              "slot": "Case=Gen|Gender=Masc|Number=Sing|Strength=Weak"
+            },
+            {
+              "forms": [
+                "gōdōniz"
+              ],
+              "slot": "Case=Gen|Gender=Fem|Number=Sing|Strength=Weak"
+            },
+            {
+              "forms": [
+                "gōdiniz"
+              ],
+              "slot": "Case=Gen|Gender=Neut|Number=Sing|Strength=Weak"
+            },
+            {
+              "forms": [
+                "gōdini"
+              ],
+              "slot": "Case=Dat|Gender=Masc|Number=Sing|Strength=Weak"
+            },
+            {
+              "forms": [
+                "gōdōni"
+              ],
+              "slot": "Case=Dat|Gender=Fem|Number=Sing|Strength=Weak"
+            },
+            {
+              "forms": [
+                "gōdini"
+              ],
+              "slot": "Case=Dat|Gender=Neut|Number=Sing|Strength=Weak"
+            },
+            {
+              "forms": [
+                "gōdinē"
+              ],
+              "slot": "Case=Ins|Gender=Masc|Number=Sing|Strength=Weak"
+            },
+            {
+              "forms": [
+                "gōdōnē"
+              ],
+              "slot": "Case=Ins|Gender=Fem|Number=Sing|Strength=Weak"
+            },
+            {
+              "forms": [
+                "gōdinē"
+              ],
+              "slot": "Case=Ins|Gender=Neut|Number=Sing|Strength=Weak"
+            },
+            {
+              "forms": [
+                "gōdaniz"
+              ],
+              "slot": "Case=Nom|Gender=Masc|Number=Plur|Strength=Weak"
+            },
+            {
+              "forms": [
+                "gōdōniz"
+              ],
+              "slot": "Case=Nom|Gender=Fem|Number=Plur|Strength=Weak"
+            },
+            {
+              "forms": [
+                "gōdōnō"
+              ],
+              "slot": "Case=Nom|Gender=Neut|Number=Plur|Strength=Weak"
+            },
+            {
+              "forms": [
+                "gōdanunz"
+              ],
+              "slot": "Case=Acc|Gender=Masc|Number=Plur|Strength=Weak"
+            },
+            {
+              "forms": [
+                "gōdōnunz"
+              ],
+              "slot": "Case=Acc|Gender=Fem|Number=Plur|Strength=Weak"
+            },
+            {
+              "forms": [
+                "gōdōnō"
+              ],
+              "slot": "Case=Acc|Gender=Neut|Number=Plur|Strength=Weak"
+            },
+            {
+              "forms": [
+                "gōdanǫ̂"
+              ],
+              "slot": "Case=Gen|Gender=Masc|Number=Plur|Strength=Weak"
+            },
+            {
+              "forms": [
+                "gōdōnǫ̂"
+              ],
+              "slot": "Case=Gen|Gender=Fem|Number=Plur|Strength=Weak"
+            },
+            {
+              "forms": [
+                "gōdanǫ̂"
+              ],
+              "slot": "Case=Gen|Gender=Neut|Number=Plur|Strength=Weak"
+            },
+            {
+              "forms": [
+                "gōdammaz"
+              ],
+              "slot": "Case=Dat|Gender=Masc|Number=Plur|Strength=Weak"
+            },
+            {
+              "forms": [
+                "gōdōmaz"
+              ],
+              "slot": "Case=Dat|Gender=Fem|Number=Plur|Strength=Weak"
+            },
+            {
+              "forms": [
+                "gōdammaz"
+              ],
+              "slot": "Case=Dat|Gender=Neut|Number=Plur|Strength=Weak"
+            },
+            {
+              "forms": [
+                "gōdammiz"
+              ],
+              "slot": "Case=Ins|Gender=Masc|Number=Plur|Strength=Weak"
+            },
+            {
+              "forms": [
+                "gōdōmiz"
+              ],
+              "slot": "Case=Ins|Gender=Fem|Number=Plur|Strength=Weak"
+            },
+            {
+              "forms": [
+                "gōdammiz"
+              ],
+              "slot": "Case=Ins|Gender=Neut|Number=Plur|Strength=Weak"
+            },
+            {
+              "forms": [
+                "gōdizô"
+              ],
+              "slot": "Degree=Cmp"
+            },
+            {
+              "forms": [
+                "gōdistaz"
+              ],
+              "slot": "Degree=Sup"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "morphology.analyse/swerdamaz",
+      "op": "morphology.analyse",
+      "request": {
+        "form": "swerdamaz",
+        "language": "gem-pro",
+        "max": 10
+      },
+      "response": {
+        "ok": true,
+        "result": {
+          "analyses": [
+            {
+              "class": "noun.a.m",
+              "lemma": "swerdaz",
+              "score": 4900,
+              "slot": "Case=Dat|Number=Plur"
+            },
+            {
+              "class": "noun.a.n",
+              "lemma": "swerdą",
+              "score": 4900,
+              "slot": "Case=Dat|Number=Plur"
+            },
+            {
+              "class": "noun.ja.m",
+              "lemma": "swerdaz",
+              "score": 4900,
+              "slot": "Case=Dat|Number=Plur"
+            },
+            {
+              "class": "noun.ja.n",
+              "lemma": "swerdą",
+              "score": 4900,
+              "slot": "Case=Dat|Number=Plur"
+            },
+            {
+              "class": "verb.st.1",
+              "lemma": "swerdaną",
+              "score": 4900,
+              "slot": "Mood=Ind|Number=Plur|Person=1|Tense=Pres|VerbForm=Fin|Voice=Act"
+            },
+            {
+              "class": "verb.st.2",
+              "lemma": "swerdaną",
+              "score": 4900,
+              "slot": "Mood=Ind|Number=Plur|Person=1|Tense=Pres|VerbForm=Fin|Voice=Act"
+            },
+            {
+              "class": "verb.st.3",
+              "lemma": "swerdaną",
+              "score": 4900,
+              "slot": "Mood=Ind|Number=Plur|Person=1|Tense=Pres|VerbForm=Fin|Voice=Act"
+            },
+            {
+              "class": "verb.st.4",
+              "lemma": "swerdaną",
+              "score": 4900,
+              "slot": "Mood=Ind|Number=Plur|Person=1|Tense=Pres|VerbForm=Fin|Voice=Act"
+            },
+            {
+              "class": "verb.st.5",
+              "lemma": "swerdaną",
+              "score": 4900,
+              "slot": "Mood=Ind|Number=Plur|Person=1|Tense=Pres|VerbForm=Fin|Voice=Act"
+            },
+            {
+              "class": "verb.st.6",
+              "lemma": "swerdaną",
+              "score": 4900,
+              "slot": "Mood=Ind|Number=Plur|Person=1|Tense=Pres|VerbForm=Fin|Voice=Act"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "morphology.analyse/hildiz",
+      "op": "morphology.analyse",
+      "request": {
+        "form": "hildīz",
+        "language": "gem-pro",
+        "max": 10
+      },
+      "response": {
+        "ok": true,
+        "result": {
+          "analyses": [
+            {
+              "class": "noun.i.m",
+              "lemma": "hildiz",
+              "score": 2900,
+              "slot": "Case=Nom|Number=Plur"
+            },
+            {
+              "class": "noun.i.m",
+              "lemma": "hildiz",
+              "score": 2900,
+              "slot": "Case=Voc|Number=Plur"
+            },
+            {
+              "class": "noun.i.m",
+              "lemma": "hildiz",
+              "score": 2900,
+              "slot": "Case=Gen|Number=Sing"
+            },
+            {
+              "class": "noun.i.f",
+              "lemma": "hildiz",
+              "score": 2900,
+              "slot": "Case=Nom|Number=Plur"
+            },
+            {
+              "class": "noun.i.f",
+              "lemma": "hildiz",
+              "score": 2900,
+              "slot": "Case=Voc|Number=Plur"
+            },
+            {
+              "class": "noun.i.f",
+              "lemma": "hildiz",
+              "score": 2900,
+              "slot": "Case=Gen|Number=Sing"
+            },
+            {
+              "class": "noun.i.n",
+              "lemma": "hildi",
+              "score": 2900,
+              "slot": "Case=Gen|Number=Sing"
+            },
+            {
+              "class": "verb.pp",
+              "lemma": "hildaną",
+              "score": 2900,
+              "slot": "Mood=Sub|Number=Sing|Person=2|Tense=Pres|VerbForm=Fin|Voice=Act"
+            },
+            {
+              "class": "noun.root",
+              "lemma": "hildīz",
+              "score": 1900,
+              "slot": "Case=Nom|Number=Sing"
+            },
+            {
+              "class": "noun.a.m",
+              "lemma": "hildīzaz",
+              "score": 900,
+              "slot": "Case=Voc|Number=Sing"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

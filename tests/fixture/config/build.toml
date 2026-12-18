@@ -1,0 +1,21 @@
+# Deterministic test fixture configuration for Proto-Germanic (gem-pro).
+# Every line in ../gem-pro-subset.jsonl and ../ids/gem-pro.tsv is copied verbatim
+# from the pinned 2026-10-01 Wiktextract dataset.
+
+[source]
+name = "English Wiktionary via kaikki.org (wiktextract)"
+dump_date = "2026-10-01"
+extracted = "2026-10-30"
+wiktextract_commit = "19f9a30"
+extract = "gem-pro-subset.jsonl.zst"
+extract_sha256 = "22c803d4b7f36e7aed25f5e2e2d46823dc5518d00b966d1753abe1753b402e6a"
+extract_content_sha256 = "22c803d4b7f36e7aed25f5e2e2d46823dc5518d00b966d1753abe1753b402e6a"
+
+[language.gem-pro]
+pairings = ["gem-pro.elder-futhark"]
+sibling_suffix_pairs = [["ijas", "īs"]]
+sibling_suffix_endings = ["asuh", "as", "ą", "į", "ų"]
+
+[release]
+min_sdk = "0.1.0"
+fail_on_unexplained_form_differences = false

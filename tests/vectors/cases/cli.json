@@ -1,0 +1,103 @@
+{
+  "suite": "cli",
+  "cases": [
+    {
+      "id": "cli/search-sword",
+      "op": "cli.search",
+      "request": {
+        "query": "sword",
+        "language": "gem-pro",
+        "mode": "auto",
+        "limit": 5,
+        "typos": true
+      }
+    },
+    {
+      "id": "cli/entry-hildiz",
+      "op": "cli.entry",
+      "request": {
+        "id_or_lemma": "hildiz",
+        "language": "gem-pro",
+        "with_runes": true
+      }
+    },
+    {
+      "id": "cli/entry-not-found",
+      "op": "cli.entry",
+      "request": {
+        "id_or_lemma": "gem-pro/unknown-1",
+        "language": null,
+        "with_runes": true
+      }
+    },
+    {
+      "id": "cli/forms-swerda",
+      "op": "cli.forms",
+      "request": {
+        "id_or_lemma": "swerdą",
+        "language": "gem-pro"
+      }
+    },
+    {
+      "id": "cli/forms-ambiguous-ab",
+      "op": "cli.forms",
+      "request": {
+        "id_or_lemma": "ab",
+        "language": "gem-pro"
+      }
+    },
+    {
+      "id": "cli/analyse-swerdamaz",
+      "op": "cli.analyse",
+      "request": {
+        "form": "swerdamaz",
+        "language": "gem-pro"
+      }
+    },
+    {
+      "id": "cli/write-hildiz",
+      "op": "cli.write",
+      "request": {
+        "text_or_id": "hildiz",
+        "pairing": "gem-pro.elder-futhark",
+        "separator": null,
+        "direction": null,
+        "max_alternatives": 4,
+        "trace": true
+      }
+    },
+    {
+      "id": "cli/read-hildiz",
+      "op": "cli.read",
+      "request": {
+        "runes": "ᚺᛁᛚᛞᛁᛉ",
+        "pairing": "gem-pro.elder-futhark",
+        "max_candidates": 20
+      }
+    },
+    {
+      "id": "cli/translit-hildiz",
+      "op": "cli.translit",
+      "request": {
+        "text": "ᚺᛁᛚᛞᛁᛉ",
+        "script": "elder-futhark",
+        "reverse": false
+      }
+    },
+    {
+      "id": "cli/scripts",
+      "op": "cli.scripts",
+      "request": {}
+    },
+    {
+      "id": "cli/profiles",
+      "op": "cli.profiles",
+      "request": {}
+    },
+    {
+      "id": "cli/info",
+      "op": "cli.info",
+      "request": {}
+    }
+  ]
+}
