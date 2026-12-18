@@ -82,7 +82,7 @@ Two matching modes and one relaxation flag apply:
    - `*haitaną` (`-ait-`) matches `*baitaz` (`gem-pro/baitaz-1`, "boat, ship"), and does not match `*hataz` (`gem-pro/hataz-1`, "hate").
 2. **Skothending (`--half`, half rhyme):** The coda must match identically and be non-empty, while the nucleus must differ.
    - `*harjaz` (`-arj-`, coda `rj`) matches `*hurjaz` (`gem-pro/hurjaz-1`, "burning coal"), `*burjaną` (`gem-pro/burjana-1`, "to lift up; levy"), `*spurjaną` (`gem-pro/spurjana-1`, "to feel, touch"), and `*sturjô` (`gem-pro/sturjo-1`, "sturgeon").
-   - Open stressed syllables with an empty coda (such as `*ebnaz` vs coda-less forms, or `*gāną`) do not match under `--half` because there are no post-vocalic consonants to share.
+   - Open monosyllabic words with an empty coda (such as `*þū`, `gem-pro/thu-1`, "you (singular), thou" vs `*sa`, `gem-pro/sa-1`, "that") do not match under `--half` because there are no post-vocalic consonants to share.
 3. **Loose matching (`--loose`):** Strips vowel length/circumflex marks (retaining nasal/diphthong distinctions as short counterparts) and keeps only the first consonant of the coda before comparing.
    - Under `--loose`, `*harjaz` reduces to `-ar-` and also matches single-`r` or cluster-`rC` words such as `*harduz` (`gem-pro/harduz-1`, "hard"), `*gardaz` (`gem-pro/gardaz-1`, "enclosure"), and `*barną` (`gem-pro/barna-1`, "child").
 
