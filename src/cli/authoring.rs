@@ -16,14 +16,17 @@ use wurda_lexicon::{
     SourceRef, sha256_hex,
 };
 use wurda_lexicon_builder::{
-    BuildConfig, BuildError, BuildMode, BuildReport, BuildRequest, DataRepoLayout, DescendantInput,
-    EntryInput, EtymologyInput, EtymologyLinkInput, FactInput, FormInput, FormOverrideInput,
-    GlossInput, IdMap, ReviewInput, ReviewersFile, SenseInput, SourceInput, WorksFile,
-    extract_gz_to_zst, load_curated_dir, run_build, sha256_file, validate_language_tag,
+    BuildConfig, BuildError, BuildMode, BuildReport, BuildRequest, CuratedChange, CuratedFile,
+    CuratedReview, CuratedSource, DataRepoLayout, DescendantInput, EntryInput, EtymologyInput,
+    EtymologyLinkInput, ExtractError, FactInput, FormInput, FormOverrideInput, GlossInput, IdMap,
+    ReviewInput, ReviewersFile, SenseInput, SourceInput, WorksFile, extract_gz_to_zst,
+    load_curated_dir, run_build, sha256_file, validate_language_tag,
 };
+use wurda_morphology::Morphology;
 use wurda_morphology::authoring::compile_data_dir;
+use wurda_morphology::tags::Slot;
 
-use super::loader::{BUILTIN_RELEASE_PUBKEY, resolve_data_dir, verify_pack_signature};
+use super::loader::{BUILTIN_RELEASE_PUBKEY, resolve_data_dir, verify_pack_signature_action};
 use super::output::print_json_ok;
 use super::{Cli, CliError, write_stdout_line};
 
@@ -88,7 +91,7 @@ pub struct BuildLexiconArgs {
     pub prev_pack: Option<PathBuf>,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ValidateScope {
     Rules,
     Tables,
@@ -99,10 +102,12 @@ pub enum ValidateScope {
 
 #[derive(Debug, Args)]
 pub struct ValidateArgs {
-    #[arg(value_enum, default_value_t = ValidateScope::All)]
-    pub scope: ValidateScope,
-    #[arg(default_value = ".", value_name = "PATH")]
-    pub path: PathBuf,
+    /// Optional scope (rules, tables, curated, config, all) or directory/config path.
+    #[arg(value_name = "SCOPE_OR_PATH")]
+    pub first: Option<String>,
+    /// Optional directory or config path when scope is given first.
+    #[arg(value_name = "PATH")]
+    pub second: Option<PathBuf>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
@@ -123,8 +128,13 @@ fn data_err(ctx: &str) -> impl FnOnce(std::io::Error) -> CliError + '_ {
     move |err| CliError::data(format!("{ctx}: {err}"))
 }
 
-fn build_err<E: Display>(code: &'static str) -> impl FnOnce(E) -> CliError {
-    move |err| CliError::build(code, err.to_string())
+fn read_input_bytes(path: &Path) -> Result<Vec<u8>, CliError> {
+    fs::read(path)
+        .map_err(|err| CliError::data(format!("missing file '{}': {err}", path.display())))
+}
+
+fn val_err<E: Display>(path: &Path) -> impl FnOnce(E) -> CliError + '_ {
+    move |err| CliError::validation(format!("{}: {err}", path.display()))
 }
 
 fn write_lines(lines: &[String]) -> Result<(), CliError> {
@@ -148,7 +158,7 @@ fn run_data_extract(cli: &Cli, args: &DataExtractArgs) -> Result<(), CliError> {
         .map_err(|msg| CliError::with_id(3, ErrorCode::UnknownLanguage, msg, lang))?;
     if !args.dump.is_file() {
         return Err(CliError::data(format!(
-            "dump file not found: '{}'",
+            "missing file '{}'",
             args.dump.display()
         )));
     }
@@ -156,15 +166,19 @@ fn run_data_extract(cli: &Cli, args: &DataExtractArgs) -> Result<(), CliError> {
         fs::create_dir_all(parent).map_err(data_err("failed creating output directory"))?;
     }
     let summary = extract_gz_to_zst(&args.dump, &args.out, lang).map_err(|err| match err {
-        wurda_lexicon_builder::ExtractError::Io(e) => {
-            CliError::data(format!("extract I/O error: {e}"))
-        }
+        ExtractError::Io(e) => CliError::data(format!(
+            "missing/unreadable file '{}': {e}",
+            args.dump.display()
+        )),
+        ExtractError::HashMismatch { expected, actual } => CliError::hash(format!(
+            "extract SHA-256 mismatch: expected {expected}, got {actual}"
+        )),
         other => CliError::build("extract_error", other.to_string()),
     })?;
     let out_str = args.out.display().to_string();
     if cli.json {
         return print_json_ok(
-            "data",
+            "data extract",
             &json!({
                 "language": lang, "output": out_str, "total_read": summary.extract.total_read,
                 "matched_records": summary.extract.matched_records,
@@ -199,33 +213,56 @@ fn run_data_install(cli: &Cli, args: &DataInstallArgs) -> Result<(), CliError> {
                 args.file.display().to_string(),
             )
         })?;
-    let bytes = fs::read(&args.file).map_err(data_err("failed to read pack"))?;
-    let mut sig_os = args.file.as_os_str().to_os_string();
-    sig_os.push(".minisig");
-    let has_sig = PathBuf::from(sig_os).is_file();
-    verify_pack_signature(&args.file, &bytes, BUILTIN_RELEASE_PUBKEY, cli.quiet)?;
+    let bytes = read_input_bytes(&args.file)?;
+    let sig_text = verify_pack_signature_action(
+        &args.file,
+        &bytes,
+        BUILTIN_RELEASE_PUBKEY,
+        cli.quiet,
+        "installed",
+    )?;
 
     let sha256 = sha256_hex(&bytes);
-    let pack = open_verified_bytes(bytes)?;
+    let pack_arc: Arc<[u8]> = Arc::from(bytes);
+    Pack::verify_bytes(&pack_arc).map_err(|e| CliError::from_sdk(e.into()))?;
+    let pack = Pack::open(Arc::clone(&pack_arc)).map_err(|e| CliError::from_sdk(e.into()))?;
+    let meta = pack.meta();
+
     let (dest_dir, _) = resolve_data_dir(cli)?;
     fs::create_dir_all(&dest_dir).map_err(data_err("failed creating data directory"))?;
     let dest = dest_dir.join(file_name);
     let tmp = dest_dir.join(format!(".{file_name}.tmp.{}", std::process::id()));
-    fs::copy(&args.file, &tmp)
-        .and_then(|_| fs::rename(&tmp, &dest))
+    fs::write(&tmp, &*pack_arc)
+        .and_then(|()| fs::rename(&tmp, &dest))
         .map_err(|err| {
             let _ = fs::remove_file(&tmp);
             CliError::data(format!("failed installing pack: {err}"))
         })?;
 
+    let mut sig_dest_os = dest.as_os_str().to_os_string();
+    sig_dest_os.push(".minisig");
+    let sig_dest = PathBuf::from(sig_dest_os);
+    if let Some(sig) = &sig_text {
+        let sig_tmp = dest_dir.join(format!(".{file_name}.minisig.tmp.{}", std::process::id()));
+        fs::write(&sig_tmp, sig)
+            .and_then(|()| fs::rename(&sig_tmp, &sig_dest))
+            .map_err(|err| {
+                let _ = fs::remove_file(&sig_tmp);
+                CliError::data(format!("failed installing signature: {err}"))
+            })?;
+    } else if sig_dest.exists() {
+        let _ = fs::remove_file(&sig_dest);
+    }
+
+    let replaced = remove_same_language_packs(&dest_dir, &dest, &meta.languages)?;
     let dest_str = dest.display().to_string();
-    let meta = pack.meta();
     if cli.json {
         return print_json_ok(
-            "data",
+            "data install",
             &json!({
                 "data_version": meta.data_version, "languages": meta.languages,
-                "path": dest_str, "sha256": sha256, "signed": has_sig,
+                "path": dest_str, "sha256": sha256, "signed": sig_text.is_some(),
+                "replaced": replaced,
             }),
         );
     }
@@ -234,15 +271,75 @@ fn run_data_install(cli: &Cli, args: &DataInstallArgs) -> Result<(), CliError> {
         meta.data_version,
         meta.languages.join(",")
     ))?;
+    if !replaced.is_empty() && !cli.quiet {
+        write_stdout_line(&format!("Replaced: {}", replaced.join(", ")))?;
+    }
     if !cli.quiet {
         write_stdout_line(&format!("sha256: {sha256}"))?;
     }
     Ok(())
 }
 
+fn remove_same_language_packs(
+    dir: &Path,
+    keep: &Path,
+    languages: &[String],
+) -> Result<Vec<String>, CliError> {
+    let mut paths: Vec<PathBuf> = fs::read_dir(dir)
+        .map_err(data_err("failed scanning data directory"))?
+        .filter_map(Result::ok)
+        .map(|e| e.path())
+        .filter(|p| {
+            p != keep && p.is_file() && p.extension().and_then(|e| e.to_str()) == Some("wpk")
+        })
+        .collect();
+    paths.sort();
+
+    let mut replaced = Vec::new();
+    for path in paths {
+        let Ok(bytes) = fs::read(&path) else { continue };
+        let Ok(existing) = Pack::open(Arc::from(bytes)) else {
+            continue;
+        };
+        if existing
+            .meta()
+            .languages
+            .iter()
+            .any(|l| languages.contains(l))
+        {
+            fs::remove_file(&path).map_err(data_err("failed removing older pack"))?;
+            let mut sig_os = path.as_os_str().to_os_string();
+            sig_os.push(".minisig");
+            let sig_path = PathBuf::from(sig_os);
+            if sig_path.exists() {
+                let _ = fs::remove_file(&sig_path);
+            }
+            if let Some(name) = path.file_name().and_then(|n| n.to_str()) {
+                replaced.push(name.to_owned());
+            }
+        }
+    }
+    Ok(replaced)
+}
+
 pub fn run_build_cmd(cli: &Cli, args: &BuildArgs) -> Result<(), CliError> {
     let BuildCommands::Lexicon(args) = &args.command;
-    let cfg = BuildConfig::from_path(&args.config).map_err(build_err("invalid_config"))?;
+    if !args.config.is_file() {
+        return Err(CliError::data(format!(
+            "missing file '{}'",
+            args.config.display()
+        )));
+    }
+    let cfg = BuildConfig::from_path(&args.config).map_err(|err| match err {
+        ExtractError::Io(e) => CliError::data(format!(
+            "missing/unreadable file '{}': {e}",
+            args.config.display()
+        )),
+        other => CliError::build(
+            "invalid_config",
+            format!("{}: {other}", args.config.display()),
+        ),
+    })?;
     let repo_root = repo_root_from_config(&args.config);
     let language = select_build_language(cli.lang.as_deref(), &cfg)?;
     let data_version = args
@@ -255,10 +352,16 @@ pub fn run_build_cmd(cli: &Cli, args: &BuildArgs) -> Result<(), CliError> {
         .unwrap_or_else(|| cfg.source.extracted.clone());
     let extract_path =
         resolve_extract_path(args.extract.as_deref(), &repo_root, &cfg.source.extract);
+    if !extract_path.is_file() {
+        return Err(CliError::data(format!(
+            "missing file '{}'",
+            extract_path.display()
+        )));
+    }
     let prev_bytes = args
         .prev_pack
-        .as_ref()
-        .map(|p| fs::read(p).map_err(data_err("failed reading --prev-pack")))
+        .as_deref()
+        .map(read_input_bytes)
         .transpose()?;
 
     let mode = if args.release {
@@ -283,6 +386,13 @@ pub fn run_build_cmd(cli: &Cli, args: &BuildArgs) -> Result<(), CliError> {
         morphology: None,
     })
     .map_err(|err| match err {
+        BuildError::Extract(ExtractError::HashMismatch { expected, actual }) => CliError::hash(
+            format!("extract checksum mismatch: expected {expected}, got {actual}"),
+        ),
+        BuildError::Extract(ExtractError::Io(e)) => CliError::data(format!(
+            "missing/unreadable file '{}': {e}",
+            extract_path.display()
+        )),
         BuildError::ReleaseBlocked(r) => CliError::build(
             r.errors
                 .first()
@@ -296,19 +406,17 @@ pub fn run_build_cmd(cli: &Cli, args: &BuildArgs) -> Result<(), CliError> {
         other => CliError::build(other.code(), other.to_string()),
     })?;
 
+    let mut id_map_out_path = None;
     if mode == BuildMode::Release
         && let Some(id_map) = &out.updated_id_map
     {
-        if let Some(parent) = repo
-            .id_map_path
-            .parent()
-            .filter(|p| !p.as_os_str().is_empty())
-        {
-            fs::create_dir_all(parent).map_err(data_err("failed creating id map dir"))?;
-        }
+        let out_ids = args.out.join("ids");
+        fs::create_dir_all(&out_ids).map_err(data_err("failed creating output ids directory"))?;
+        let target = out_ids.join(format!("{language}.tsv"));
         id_map
-            .write_path(&repo.id_map_path)
-            .map_err(build_err("id_map_error"))?;
+            .write_path(&target)
+            .map_err(|e| CliError::build("id_map_error", e.to_string()))?;
+        id_map_out_path = Some(target);
     }
 
     let sums_path = write_sha256sums(
@@ -327,12 +435,13 @@ pub fn run_build_cmd(cli: &Cli, args: &BuildArgs) -> Result<(), CliError> {
     };
     if cli.json {
         return print_json_ok(
-            "build",
+            "build lexicon",
             &json!({
                 "mode": mode_str, "data_version": data_version, "language": language,
                 "pack_path": out.pack_path.display().to_string(), "pack_sha256": out.pack_sha256,
                 "manifest_path": out.manifest_path.display().to_string(),
                 "sha256sums_path": sums_path.display().to_string(),
+                "id_map_path": id_map_out_path.as_ref().map(|p| p.display().to_string()),
                 "report_json_path": out.report_json_path.display().to_string(),
                 "report_md_path": out.report_md_path.display().to_string(),
                 "entries": out.report.counts.entries, "senses": out.report.counts.senses,
@@ -340,39 +449,71 @@ pub fn run_build_cmd(cli: &Cli, args: &BuildArgs) -> Result<(), CliError> {
             }),
         );
     }
-    write_lines(&[
+    let mut lines = vec![
         format!("Built {data_version} ({language}, {mode_str})"),
         format!("pack: {}", out.pack_path.display()),
         format!("sha256: {}", out.pack_sha256),
         format!("manifest: {}", out.manifest_path.display()),
         format!("SHA256SUMS: {}", sums_path.display()),
-        format!(
-            "counts: {} entries, {} senses, {} forms, {} blocking errors",
-            out.report.counts.entries,
-            out.report.counts.senses,
-            out.report.counts.forms,
-            out.report.errors.len()
-        ),
-    ])
+    ];
+    if let Some(id_path) = &id_map_out_path {
+        lines.push(format!("id_map: {}", id_path.display()));
+    }
+    lines.push(format!(
+        "counts: {} entries, {} senses, {} forms, {} blocking errors",
+        out.report.counts.entries,
+        out.report.counts.senses,
+        out.report.counts.forms,
+        out.report.errors.len()
+    ));
+    write_lines(&lines)
+}
+
+fn parse_validate_scope_and_path(
+    args: &ValidateArgs,
+) -> Result<(ValidateScope, PathBuf), CliError> {
+    let parse_scope = |s: &str| match s {
+        "rules" => Some(ValidateScope::Rules),
+        "tables" => Some(ValidateScope::Tables),
+        "curated" => Some(ValidateScope::Curated),
+        "config" => Some(ValidateScope::Config),
+        "all" => Some(ValidateScope::All),
+        _ => None,
+    };
+    match (args.first.as_deref(), &args.second) {
+        (None, None) => Ok((ValidateScope::All, PathBuf::from("."))),
+        (Some(first), Some(second)) => match parse_scope(first) {
+            Some(scope) => Ok((scope, second.clone())),
+            None => Err(CliError::usage(format!(
+                "unknown validation scope '{first}'; expected rules, tables, curated, config, or all"
+            ))),
+        },
+        (Some(first), None) => match parse_scope(first) {
+            Some(scope) => Ok((scope, PathBuf::from("."))),
+            None => Ok((ValidateScope::All, PathBuf::from(first))),
+        },
+        (None, Some(second)) => Ok((ValidateScope::All, second.clone())),
+    }
 }
 
 pub fn run_validate(cli: &Cli, args: &ValidateArgs) -> Result<(), CliError> {
+    let (scope, path) = parse_validate_scope_and_path(args)?;
     let mut checked = Vec::new();
-    let rules_dir = if args.path.join("pack.toml").is_file() {
-        args.path.clone()
+    let rules_dir = if path.join("pack.toml").is_file() {
+        path.clone()
     } else {
-        args.path.join("data")
+        path.join("data")
     };
-    let tables_dir = if args.path.join("manifest.toml").is_file() {
-        args.path.clone()
+    let tables_dir = if path.join("manifest.toml").is_file() {
+        path.clone()
     } else {
-        args.path.join("data")
+        path.join("data")
     };
-    match args.scope {
+    match scope {
         ValidateScope::Rules => checked.push(validate_rules_dir(&rules_dir)?),
         ValidateScope::Tables => checked.push(validate_tables_dir(&tables_dir)?),
-        ValidateScope::Config => validate_config_path(&args.path, &mut checked)?,
-        ValidateScope::Curated => validate_curated_root(&args.path, &mut checked)?,
+        ValidateScope::Config => validate_config_path(&path, &mut checked)?,
+        ValidateScope::Curated => validate_curated_root(&path, &mut checked)?,
         ValidateScope::All => {
             if rules_dir.join("pack.toml").is_file() {
                 checked.push(validate_rules_dir(&rules_dir)?);
@@ -381,27 +522,24 @@ pub fn run_validate(cli: &Cli, args: &ValidateArgs) -> Result<(), CliError> {
             {
                 checked.push(validate_tables_dir(&tables_dir)?);
             }
-            if args.path.is_file() || args.path.join("config/build.toml").is_file() {
-                validate_config_path(&args.path, &mut checked)?;
+            if path.is_file() || path.join("config/build.toml").is_file() {
+                validate_config_path(&path, &mut checked)?;
             }
-            if args.path.join("curated").is_dir() || args.path.join("reviewers.yaml").is_file() {
-                validate_curated_root(&args.path, &mut checked)?;
+            if path.join("curated").is_dir() || path.join("reviewers.yaml").is_file() {
+                validate_curated_root(&path, &mut checked)?;
             }
             if checked.is_empty() {
-                return Err(CliError::build(
-                    "validation_error",
-                    format!(
-                        "no rules, tables, config, or curated files found at '{}'",
-                        args.path.display()
-                    ),
-                ));
+                return Err(CliError::validation(format!(
+                    "no rules, tables, config, or curated files found at '{}'",
+                    path.display()
+                )));
             }
         }
     }
     if cli.json {
         return print_json_ok(
             "validate",
-            &json!({ "path": args.path.display().to_string(), "checked": checked }),
+            &json!({ "path": path.display().to_string(), "checked": checked }),
         );
     }
     for item in &checked {
@@ -411,10 +549,8 @@ pub fn run_validate(cli: &Cli, args: &ValidateArgs) -> Result<(), CliError> {
 }
 
 pub fn run_diff(cli: &Cli, args: &DiffArgs) -> Result<(), CliError> {
-    let old_pack =
-        open_verified_bytes(fs::read(&args.old).map_err(data_err("failed to read old pack"))?)?;
-    let new_pack =
-        open_verified_bytes(fs::read(&args.new).map_err(data_err("failed to read new pack"))?)?;
+    let old_pack = open_verified_bytes(read_input_bytes(&args.old)?)?;
+    let new_pack = open_verified_bytes(read_input_bytes(&args.new)?)?;
     let entries = unpack_entries(&new_pack).map_err(|e| CliError::from_sdk(e.into()))?;
     let mut report = BuildReport {
         data_version: new_pack.meta().data_version.clone(),
@@ -522,11 +658,10 @@ fn write_sha256sums(out_dir: &Path, files: &[&PathBuf]) -> Result<PathBuf, CliEr
 }
 
 fn validate_rules_dir(dir: &Path) -> Result<String, CliError> {
-    let pack_toml =
-        fs::read_to_string(dir.join("pack.toml")).map_err(build_err("validation_error"))?;
-    let meta = parse_pack("pack.toml", &pack_toml).map_err(build_err("validation_error"))?;
-    compile_rule_pack_from_dir(dir, &meta.content_version)
-        .map_err(build_err("validation_error"))?;
+    let pack_path = dir.join("pack.toml");
+    let pack_toml = fs::read_to_string(&pack_path).map_err(val_err(&pack_path))?;
+    let meta = parse_pack("pack.toml", &pack_toml).map_err(val_err(&pack_path))?;
+    compile_rule_pack_from_dir(dir, &meta.content_version).map_err(val_err(dir))?;
     Ok(format!(
         "rules {} ({})",
         meta.content_version,
@@ -535,7 +670,7 @@ fn validate_rules_dir(dir: &Path) -> Result<String, CliError> {
 }
 
 fn validate_tables_dir(dir: &Path) -> Result<String, CliError> {
-    compile_data_dir(dir).map_err(build_err("validation_error"))?;
+    compile_data_dir(dir).map_err(val_err(dir))?;
     Ok(format!("tables ({})", dir.display()))
 }
 
@@ -545,13 +680,13 @@ fn validate_config_path(path: &Path, checked: &mut Vec<String>) -> Result<(), Cl
     } else {
         path.join("config/build.toml")
     };
-    let cfg = BuildConfig::from_path(&cfg_path).map_err(build_err("validation_error"))?;
+    let cfg = BuildConfig::from_path(&cfg_path).map_err(val_err(&cfg_path))?;
     checked.push(format!("config ({})", cfg_path.display()));
     let repo_root = repo_root_from_config(&cfg_path);
     for lang in cfg.language.keys() {
         let id_path = repo_root.join("ids").join(format!("{lang}.tsv"));
         if id_path.is_file() {
-            IdMap::from_path(&id_path).map_err(build_err("validation_error"))?;
+            IdMap::from_path(&id_path).map_err(val_err(&id_path))?;
             checked.push(format!("id map ({})", id_path.display()));
         }
     }
@@ -559,16 +694,28 @@ fn validate_config_path(path: &Path, checked: &mut Vec<String>) -> Result<(), Cl
 }
 
 fn validate_curated_root(path: &Path, checked: &mut Vec<String>) -> Result<(), CliError> {
-    let reviewers = path.join("reviewers.yaml");
-    if reviewers.is_file() {
-        ReviewersFile::from_path(&reviewers).map_err(build_err("validation_error"))?;
-        checked.push(format!("reviewers ({})", reviewers.display()));
-    }
-    let works = path.join("sources/works.yaml");
-    if works.is_file() {
-        WorksFile::from_path(&works).map_err(build_err("validation_error"))?;
-        checked.push(format!("works ({})", works.display()));
-    }
+    let repo_root = if path.file_name().and_then(|n| n.to_str()) == Some("curated") {
+        path.parent().unwrap_or(path)
+    } else {
+        path
+    };
+    let reviewers_path = repo_root.join("reviewers.yaml");
+    let reviewers = if reviewers_path.is_file() {
+        let rf = ReviewersFile::from_path(&reviewers_path).map_err(val_err(&reviewers_path))?;
+        checked.push(format!("reviewers ({})", reviewers_path.display()));
+        Some(rf)
+    } else {
+        None
+    };
+    let works_path = repo_root.join("sources/works.yaml");
+    let works = if works_path.is_file() {
+        let wf = WorksFile::from_path(&works_path).map_err(val_err(&works_path))?;
+        checked.push(format!("works ({})", works_path.display()));
+        Some(wf)
+    } else {
+        None
+    };
+
     let base = if path.join("curated").is_dir() {
         path.join("curated")
     } else {
@@ -576,9 +723,9 @@ fn validate_curated_root(path: &Path, checked: &mut Vec<String>) -> Result<(), C
     };
     if base.is_dir() {
         let mut dirs: Vec<PathBuf> = fs::read_dir(&base)
-            .map_err(build_err("validation_error"))?
+            .map_err(val_err(&base))?
             .collect::<Result<Vec<_>, _>>()
-            .map_err(build_err("validation_error"))?
+            .map_err(val_err(&base))?
             .into_iter()
             .map(|e| e.path())
             .filter(|p| {
@@ -591,15 +738,171 @@ fn validate_curated_root(path: &Path, checked: &mut Vec<String>) -> Result<(), C
         dirs.sort();
         for dir in dirs {
             let lang = dir.file_name().and_then(|n| n.to_str()).unwrap_or_default();
-            let files = load_curated_dir(&dir, lang).map_err(build_err("validation_error"))?;
+            let files = load_curated_dir(&dir, lang).map_err(val_err(&dir))?;
+            let id_path = repo_root.join("ids").join(format!("{lang}.tsv"));
+            let id_map = if id_path.is_file() {
+                Some(IdMap::from_path(&id_path).map_err(val_err(&id_path))?)
+            } else {
+                None
+            };
+            validate_curated_cross_refs(
+                lang,
+                &files,
+                reviewers.as_ref(),
+                works.as_ref(),
+                id_map.as_ref(),
+            )?;
             checked.push(format!("curated {lang} ({} file(s))", files.len()));
         }
     }
     if checked.is_empty() {
-        return Err(CliError::build(
-            "validation_error",
-            format!("no curated data found at '{}'", path.display()),
-        ));
+        return Err(CliError::validation(format!(
+            "no curated data found at '{}'",
+            path.display()
+        )));
+    }
+    Ok(())
+}
+
+fn validate_curated_cross_refs(
+    lang: &str,
+    files: &[CuratedFile],
+    reviewers: Option<&ReviewersFile>,
+    works: Option<&WorksFile>,
+    id_map: Option<&IdMap>,
+) -> Result<(), CliError> {
+    let morph = Morphology::builtin();
+    let check_rev = |id: &str, rev: &CuratedReview| -> Result<(), CliError> {
+        if let Some(by) = &rev.by
+            && reviewers.is_none_or(|r| !r.reviewers.contains_key(by))
+        {
+            return Err(CliError::validation(format!(
+                "curated '{id}' references unknown reviewer '{by}'"
+            )));
+        }
+        Ok(())
+    };
+    let check_src = |id: &str, src: &CuratedSource| -> Result<(), CliError> {
+        if let CuratedSource::Work(w) = src
+            && works.is_none_or(|wf| !wf.works.contains_key(&w.work))
+        {
+            return Err(CliError::validation(format!(
+                "curated '{id}' references unknown work '{}'",
+                w.work
+            )));
+        }
+        Ok(())
+    };
+    let check_class = |id: &str, cls: &str| -> Result<(), CliError> {
+        if morph.classes(lang).is_ok() && morph.class(lang, cls).is_err() {
+            return Err(CliError::validation(format!(
+                "curated '{id}' references unknown morphology class '{cls}'"
+            )));
+        }
+        Ok(())
+    };
+
+    for file in files {
+        let is_add = file
+            .changes
+            .iter()
+            .any(|c| matches!(c, CuratedChange::EntryAdd { .. }));
+        if let Some(map) = id_map
+            && !is_add
+            && map.get(&file.id).is_none()
+        {
+            return Err(CliError::validation(format!(
+                "curated entry ID '{}' not found in ids/{lang}.tsv",
+                file.id
+            )));
+        }
+        for ch in &file.changes {
+            match ch {
+                CuratedChange::EntryAdd {
+                    class,
+                    senses,
+                    sources,
+                    review,
+                    ..
+                } => {
+                    check_rev(&file.id, review)?;
+                    if let Some(cls) = class {
+                        check_class(&file.id, cls)?;
+                    }
+                    for s in sources {
+                        check_src(&file.id, s)?;
+                    }
+                    for sense in senses {
+                        for g in &sense.glosses {
+                            check_src(&file.id, &g.source)?;
+                            check_rev(&file.id, &g.review)?;
+                        }
+                    }
+                }
+                CuratedChange::EntryMove { review, .. }
+                | CuratedChange::EntryRetire { review, .. }
+                | CuratedChange::GlossRemove { review, .. }
+                | CuratedChange::EtymologyRemove { review, .. } => check_rev(&file.id, review)?,
+                CuratedChange::GlossAdd { source, review, .. }
+                | CuratedChange::GlossReplace { source, review, .. }
+                | CuratedChange::GenderSet { source, review, .. }
+                | CuratedChange::StemsSet { source, review, .. }
+                | CuratedChange::EtymologyAdd { source, review, .. }
+                | CuratedChange::DescendantAdd { source, review, .. } => {
+                    check_src(&file.id, source)?;
+                    check_rev(&file.id, review)?;
+                }
+                CuratedChange::ClassSet {
+                    class,
+                    source,
+                    review,
+                } => {
+                    check_class(&file.id, class)?;
+                    check_src(&file.id, source)?;
+                    check_rev(&file.id, review)?;
+                }
+                CuratedChange::OverridesSet { overrides, review } => {
+                    check_rev(&file.id, review)?;
+                    for ov in overrides {
+                        Slot::parse(&ov.slot).map_err(|e| {
+                            CliError::validation(format!(
+                                "curated '{}' has invalid slot '{}': {e}",
+                                file.id, ov.slot
+                            ))
+                        })?;
+                        check_src(&file.id, &ov.source)?;
+                        if let Some(r) = &ov.review {
+                            check_rev(&file.id, r)?;
+                        }
+                    }
+                }
+                CuratedChange::NameSet {
+                    source,
+                    sources,
+                    review,
+                    ..
+                } => {
+                    check_rev(&file.id, review)?;
+                    if let Some(s) = source {
+                        check_src(&file.id, s)?;
+                    }
+                    for s in sources {
+                        check_src(&file.id, s)?;
+                    }
+                }
+                CuratedChange::ReviewSet { target, review, .. } => {
+                    check_rev(&file.id, review)?;
+                    if let Some(slot) = target.strip_prefix("overrides.") {
+                        Slot::parse(slot).map_err(|e| {
+                            CliError::validation(format!(
+                                "curated '{}' has invalid review target slot '{slot}': {e}",
+                                file.id
+                            ))
+                        })?;
+                    }
+                }
+            }
+        }
     }
     Ok(())
 }
@@ -723,6 +1026,12 @@ fn unpack_entries(pack: &Pack) -> Result<Vec<EntryInput>, PackError> {
                     rune_keys: Vec::new(),
                 })
                 .collect();
+            let descendants = etym_rec
+                .descendants_tree_bounded(usize::MAX)?
+                .0
+                .into_iter()
+                .map(map_descendant)
+                .collect();
 
             Ok(EntryInput {
                 id: rec.id,
@@ -744,11 +1053,7 @@ fn unpack_entries(pack: &Pack) -> Result<Vec<EntryInput>, PackError> {
                 etymology: EtymologyInput {
                     text: etym_owned.text,
                     links,
-                    descendants: etym_rec
-                        .descendants_tree()?
-                        .into_iter()
-                        .map(map_descendant)
-                        .collect(),
+                    descendants,
                 },
             })
         })

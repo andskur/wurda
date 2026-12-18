@@ -143,6 +143,17 @@ pub(crate) fn verify_pack_signature(
     pubkey_raw: Option<&str>,
     quiet: bool,
 ) -> Result<(), CliError> {
+    let _ = verify_pack_signature_action(pack_path, pack_bytes, pubkey_raw, quiet, "loaded")?;
+    Ok(())
+}
+
+pub(crate) fn verify_pack_signature_action(
+    pack_path: &Path,
+    pack_bytes: &[u8],
+    pubkey_raw: Option<&str>,
+    quiet: bool,
+    action: &str,
+) -> Result<Option<String>, CliError> {
     let mut sig_os = pack_path.as_os_str().to_os_string();
     sig_os.push(".minisig");
     let sig_path = PathBuf::from(sig_os);
@@ -150,11 +161,11 @@ pub(crate) fn verify_pack_signature(
     if !sig_path.is_file() {
         if !quiet {
             eprintln!(
-                "warning: unsigned pack '{}' loaded without .minisig signature",
+                "warning: unsigned pack '{}' {action} without .minisig signature",
                 pack_path.display()
             );
         }
-        return Ok(());
+        return Ok(None);
     }
 
     let Some(raw_key) = pubkey_raw else {
@@ -178,7 +189,7 @@ pub(crate) fn verify_pack_signature(
             pack_path.display()
         ))
     })?;
-    Ok(())
+    Ok(Some(sig_text))
 }
 
 #[cfg(test)]

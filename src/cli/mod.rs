@@ -117,9 +117,14 @@ impl Commands {
             Self::Profiles => "profiles",
             Self::Info => "info",
             #[cfg(feature = "authoring")]
-            Self::Data(_) => "data",
+            Self::Data(d) => match &d.command {
+                authoring::DataCommands::Extract(_) => "data extract",
+                authoring::DataCommands::Install(_) => "data install",
+            },
             #[cfg(feature = "authoring")]
-            Self::Build(_) => "build",
+            Self::Build(b) => match &b.command {
+                authoring::BuildCommands::Lexicon(_) => "build lexicon",
+            },
             #[cfg(feature = "authoring")]
             Self::Validate(_) => "validate",
             #[cfg(feature = "authoring")]
@@ -161,13 +166,37 @@ impl CliError {
         Self::Sdk {
             exit: 5,
             err: WurdaError {
-                code: ErrorCode::InvalidInput,
+                code: ErrorCode::BuildFailed,
                 message: message.into(),
                 details: Box::new(ErrorDetails {
                     detail: Some(code_detail.into()),
                     ..ErrorDetails::default()
                 }),
             },
+        }
+    }
+
+    #[cfg(feature = "authoring")]
+    pub fn validation(message: impl Into<String>) -> Self {
+        Self::Sdk {
+            exit: 5,
+            err: sdk_error(ErrorCode::ValidationFailed, message),
+        }
+    }
+
+    #[cfg(feature = "authoring")]
+    pub fn hash(message: impl Into<String>) -> Self {
+        Self::Sdk {
+            exit: 6,
+            err: sdk_error(ErrorCode::PackHash, message),
+        }
+    }
+
+    #[cfg(feature = "authoring")]
+    pub fn usage(message: impl Into<String>) -> Self {
+        Self::Sdk {
+            exit: 2,
+            err: sdk_error(ErrorCode::InvalidInput, message),
         }
     }
 
@@ -224,8 +253,12 @@ pub fn exit_code_for_error(err: &WurdaError) -> u8 {
         | ErrorCode::UnknownCharacter
         | ErrorCode::LemmaClassMismatch
         | ErrorCode::MissingStems => 3,
-        ErrorCode::Signature | ErrorCode::Manifest | ErrorCode::Incompatible => 6,
+        ErrorCode::Signature
+        | ErrorCode::Manifest
+        | ErrorCode::Incompatible
+        | ErrorCode::PackHash => 6,
         ErrorCode::Pack if err.details.pack_code.as_deref() == Some("pack_hash") => 6,
+        ErrorCode::BuildFailed | ErrorCode::ValidationFailed => 5,
         ErrorCode::Pack
         | ErrorCode::RulePack
         | ErrorCode::TablePack
@@ -288,9 +321,23 @@ fn infer_command_from_args() -> Option<&'static str> {
             "profiles" => return Some("profiles"),
             "info" => return Some("info"),
             #[cfg(feature = "authoring")]
-            "data" => return Some("data"),
+            "data" => {
+                let mut rest = std::env::args().skip(2);
+                if rest.any(|a| a == "extract") {
+                    return Some("data extract");
+                }
+                if std::env::args().skip(2).any(|a| a == "install") {
+                    return Some("data install");
+                }
+                return Some("data");
+            }
             #[cfg(feature = "authoring")]
-            "build" => return Some("build"),
+            "build" => {
+                if std::env::args().skip(2).any(|a| a == "lexicon") {
+                    return Some("build lexicon");
+                }
+                return Some("build");
+            }
             #[cfg(feature = "authoring")]
             "validate" => return Some("validate"),
             #[cfg(feature = "authoring")]

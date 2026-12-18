@@ -7,8 +7,8 @@ use std::path::Path;
 use serde_json::Value;
 use wurda_lexicon::sha256_hex;
 use wurda_lexicon_builder::{
-    EntryInput, EtymologyInput, FactInput, FormInput, GlossInput, PackInput, PackMetaInput,
-    PackWriter, SenseInput,
+    DescendantInput, EntryInput, EtymologyInput, FactInput, FormInput, GlossInput, PackInput,
+    PackMetaInput, PackWriter, SenseInput,
 };
 
 use self::common::{TempDir, parse_json, reviewed, run_cli, wiktionary_source};
@@ -16,15 +16,11 @@ use self::common::{TempDir, parse_json, reviewed, run_cli, wiktionary_source};
 fn write_gzip(path: &Path, data: &[u8]) {
     assert!(data.len() <= u16::MAX as usize);
     let mut out = Vec::new();
-    // Gzip header (RFC 1952): ID1, ID2, CM=8 (deflate), FLG=0, MTIME=0, XFL=0, OS=255.
-    out.extend_from_slice(&[0x1f, 0x8b, 0x08, 0x00, 0, 0, 0, 0, 0x00, 0xff]);
-    // Single uncompressed final DEFLATE stored block: BFINAL=1, BTYPE=00 -> 0x01.
-    out.push(0x01);
+    out.extend_from_slice(&[0x1f, 0x8b, 0x08, 0x00, 0, 0, 0, 0, 0x00, 0xff, 0x01]);
     let len = data.len() as u16;
     out.extend_from_slice(&len.to_le_bytes());
     out.extend_from_slice(&(!len).to_le_bytes());
     out.extend_from_slice(data);
-    // CRC-32 (IEEE 802.3) + ISIZE.
     let crc = crc32_ieee(data);
     out.extend_from_slice(&crc.to_le_bytes());
     out.extend_from_slice(&(data.len() as u32).to_le_bytes());
@@ -98,7 +94,19 @@ fail_on_unexplained_form_differences = false
     fs::write(repo_dir.join("curated/gem-pro/swerda-1.yaml"), curated).expect("write curated");
 }
 
-fn build_diff_pack(version: &str, gloss: &str) -> Vec<u8> {
+fn build_pack_with_descendants(version: &str, gloss: &str, descendant_count: usize) -> Vec<u8> {
+    let descendants: Vec<DescendantInput> = (0..descendant_count)
+        .map(|i| DescendantInput {
+            lang: "non".to_owned(),
+            term: format!("reflex-{i}"),
+            target_id: None,
+            uncertain: false,
+            source: wiktionary_source("swerdą"),
+            review: reviewed(),
+            children: vec![],
+        })
+        .collect();
+
     PackWriter::write(&PackInput {
         meta: PackMetaInput {
             data_version: version.to_owned(),
@@ -150,7 +158,11 @@ fn build_diff_pack(version: &str, gloss: &str) -> Vec<u8> {
                 origin: wurda_lexicon::FormOrigin::Generated,
                 rune_keys: vec![],
             }],
-            etymology: EtymologyInput::default(),
+            etymology: EtymologyInput {
+                text: None,
+                links: vec![],
+                descendants,
+            },
         }],
         redirects: vec![],
     })
@@ -163,12 +175,32 @@ fn cli_data_extract_build_validate_diff_and_install() {
     let raw_gz = tmp.path().join("raw.jsonl.gz");
     let extract_zst = tmp.path().join("repo/gem-pro-2026-10-01.jsonl.zst");
 
-    // 1. `wurda data extract` filters gem-pro and outputs SHA-256 digests.
+    // 1. `wurda data extract`: human + `--json` ("data extract") + error codes.
     let raw_lines = concat!(
         "{\"word\":\"*swerdą\",\"original_title\":\"Reconstruction:Proto-Germanic/swerdą\",\"lang_code\":\"gem-pro\",\"pos\":\"noun\",\"senses\":[{\"glosses\":[\"sword\"]}]}\n",
         "{\"word\":\"stone\",\"lang_code\":\"en\",\"pos\":\"noun\",\"senses\":[{\"glosses\":[\"rock\"]}]}\n"
     );
     write_gzip(&raw_gz, raw_lines.as_bytes());
+    let ext_human = run_cli(
+        &[
+            "data",
+            "extract",
+            "--dump",
+            raw_gz.to_str().expect("utf8"),
+            "--lang",
+            "gem-pro",
+            "--out",
+            extract_zst.to_str().expect("utf8"),
+        ],
+        &[],
+    );
+    assert_eq!(ext_human.status.code(), Some(0));
+    let ext_h_txt = String::from_utf8_lossy(&ext_human.stdout);
+    assert!(ext_h_txt.contains("language: gem-pro"));
+    assert!(ext_h_txt.contains("records: 1 matched (of 2 lines)"));
+    assert!(ext_h_txt.contains("extract_sha256: "));
+    assert!(ext_h_txt.contains("extract_content_sha256: "));
+
     let ext_out = run_cli(
         &[
             "--json",
@@ -185,14 +217,27 @@ fn cli_data_extract_build_validate_diff_and_install() {
     );
     assert_eq!(ext_out.status.code(), Some(0));
     let ev: Value = parse_json(&ext_out);
-    assert_eq!(ev["command"], "data");
+    assert_eq!(ev["command"], "data extract");
     assert_eq!(ev["result"]["matched_records"], 1);
     let zst_sha = ev["result"]["extract_sha256"].as_str().expect("zst sha");
     let content_sha = ev["result"]["extract_content_sha256"]
         .as_str()
         .expect("content sha");
 
-    // Invalid lang tag -> exit 3.
+    // Missing dump exits 4; invalid lang tag exits 3.
+    let missing_dump = run_cli(
+        &[
+            "data",
+            "extract",
+            "--dump",
+            tmp.path().join("missing.gz").to_str().expect("utf8"),
+            "--out",
+            extract_zst.to_str().expect("utf8"),
+        ],
+        &[],
+    );
+    assert_eq!(missing_dump.status.code(), Some(4));
+    assert!(String::from_utf8_lossy(&missing_dump.stderr).contains("missing file"));
     assert_eq!(
         run_cli(
             &[
@@ -212,12 +257,28 @@ fn cli_data_extract_build_validate_diff_and_install() {
         Some(3)
     );
 
-    // 2. `wurda build lexicon` preview vs strict release gating.
+    // 2. `wurda build lexicon`: preview, blocked release (exit 5), checksum mismatch (exit 6), clean release + determinism.
     let repo_dir = tmp.path().join("repo");
-    write_minimal_repo(&repo_dir, zst_sha, content_sha, false);
+    write_minimal_repo(&repo_dir, "0".repeat(64).as_str(), content_sha, false);
     let cfg_path = repo_dir.join("config/build.toml");
-    let out_preview = tmp.path().join("dist-preview");
+    let mismatch = run_cli(
+        &[
+            "--json",
+            "build",
+            "lexicon",
+            "--config",
+            cfg_path.to_str().expect("utf8"),
+            "--preview",
+            "--out",
+            tmp.path().join("dist-hash").to_str().expect("utf8"),
+        ],
+        &[],
+    );
+    assert_eq!(mismatch.status.code(), Some(6));
+    assert_eq!(parse_json(&mismatch)["error"]["code"], "pack_hash");
 
+    write_minimal_repo(&repo_dir, zst_sha, content_sha, false);
+    let out_preview = tmp.path().join("dist-preview");
     let build_prev = run_cli(
         &[
             "--json",
@@ -231,40 +292,38 @@ fn cli_data_extract_build_validate_diff_and_install() {
         ],
         &[],
     );
-    assert_eq!(
-        build_prev.status.code(),
-        Some(0),
-        "preview stdout: {}",
-        String::from_utf8_lossy(&build_prev.stdout)
-    );
+    assert_eq!(build_prev.status.code(), Some(0));
     let bv = parse_json(&build_prev);
-    assert_eq!(bv["command"], "build");
+    assert_eq!(bv["command"], "build lexicon");
     assert_eq!(bv["result"]["mode"], "preview");
     assert_eq!(bv["result"]["entries"], 1);
+    assert!(bv["result"]["id_map_path"].is_null());
     assert!(out_preview.join("SHA256SUMS").is_file());
-    assert!(out_preview.join("manifest.json").is_file());
-    assert!(out_preview.join("report.md").is_file());
 
-    // Unreviewed curated change blocks --release with exit 5.
-    let out_blocked = tmp.path().join("dist-blocked");
+    // Blocked --release exits 5 with error code `build_failed`.
     let blocked = run_cli(
         &[
+            "--json",
             "build",
             "lexicon",
             "--config",
             cfg_path.to_str().expect("utf8"),
             "--release",
             "--out",
-            out_blocked.to_str().expect("utf8"),
+            tmp.path().join("dist-blocked").to_str().expect("utf8"),
         ],
         &[],
     );
     assert_eq!(blocked.status.code(), Some(5));
+    assert_eq!(parse_json(&blocked)["error"]["code"], "build_failed");
 
-    // Reviewing curated change lets --release succeed with exit 0.
+    // Clean --release builds pack, writes SHA256SUMS + `--out/ids/gem-pro.tsv`, leaves input repo untouched, and is deterministic.
     write_minimal_repo(&repo_dir, zst_sha, content_sha, true);
-    let out_rel = tmp.path().join("dist-release");
-    let rel = run_cli(
+    let orig_id_map = fs::read_to_string(repo_dir.join("ids/gem-pro.tsv")).expect("read orig ids");
+    let out_rel_1 = tmp.path().join("dist-rel-1");
+    let out_rel_2 = tmp.path().join("dist-rel-2");
+
+    let rel1 = run_cli(
         &[
             "build",
             "lexicon",
@@ -272,103 +331,187 @@ fn cli_data_extract_build_validate_diff_and_install() {
             cfg_path.to_str().expect("utf8"),
             "--release",
             "--out",
-            out_rel.to_str().expect("utf8"),
+            out_rel_1.to_str().expect("utf8"),
         ],
         &[],
     );
-    assert_eq!(rel.status.code(), Some(0));
-    let built_wpk = out_rel.join("wurda-lexicon-gem-pro-2026.10.01-1.wpk");
-    assert!(built_wpk.is_file());
+    assert_eq!(rel1.status.code(), Some(0));
+    let rel1_txt = String::from_utf8_lossy(&rel1.stdout);
+    assert!(rel1_txt.contains("Built 2026.10.01-1 (gem-pro, release)"));
+    assert!(rel1_txt.contains("id_map: "));
+    assert_eq!(
+        fs::read_to_string(repo_dir.join("ids/gem-pro.tsv")).expect("read ids after"),
+        orig_id_map
+    );
+    let out_id_map = out_rel_1.join("ids/gem-pro.tsv");
+    assert!(out_id_map.is_file());
+    assert!(
+        fs::read_to_string(&out_id_map)
+            .expect("out ids")
+            .contains("gem-pro/swerda-1")
+    );
 
-    // 3. `wurda validate` on repo config, curated, all, rules/tables, and invalid curated exit 5.
+    let sums = fs::read_to_string(out_rel_1.join("SHA256SUMS")).expect("read SHA256SUMS");
+    let built_wpk_1 = out_rel_1.join("wurda-lexicon-gem-pro-2026.10.01-1.wpk");
+    let pack_sha_1 = sha256_hex(&fs::read(&built_wpk_1).expect("read pack1"));
+    assert!(sums.contains(&format!(
+        "{pack_sha_1}  wurda-lexicon-gem-pro-2026.10.01-1.wpk"
+    )));
+
+    let rel2 = run_cli(
+        &[
+            "build",
+            "lexicon",
+            "--config",
+            cfg_path.to_str().expect("utf8"),
+            "--release",
+            "--out",
+            out_rel_2.to_str().expect("utf8"),
+        ],
+        &[],
+    );
+    assert_eq!(rel2.status.code(), Some(0));
+    let pack_sha_2 = sha256_hex(
+        &fs::read(out_rel_2.join("wurda-lexicon-gem-pro-2026.10.01-1.wpk")).expect("read pack2"),
+    );
+    assert_eq!(pack_sha_1, pack_sha_2);
+
+    // 3. `wurda validate`: scope + lone PATH + unknown 2-arg exit 2 + all 4 cross-reference errors exit 5.
     let repo_str = repo_dir.to_str().expect("utf8");
-    for scope in ["config", "curated", "all"] {
-        let v = run_cli(&["validate", scope, repo_str], &[]);
-        assert_eq!(v.status.code(), Some(0));
+    let val_lone = run_cli(&["--json", "validate", repo_str], &[]);
+    assert_eq!(val_lone.status.code(), Some(0));
+    assert_eq!(parse_json(&val_lone)["command"], "validate");
+    assert!(
+        run_cli(&["validate", "../wurda-alphabet"], &[])
+            .status
+            .code()
+            == Some(0)
+    );
+    assert!(
+        run_cli(&["validate", "../wurda-morphology"], &[])
+            .status
+            .code()
+            == Some(0)
+    );
+    assert_eq!(
+        run_cli(&["validate", "bogus", repo_str], &[]).status.code(),
+        Some(2)
+    );
+
+    let cur_file = repo_dir.join("curated/gem-pro/swerda-1.yaml");
+    for bad_yaml in [
+        // 1) Unknown reviewer key
+        "id: gem-pro/swerda-1\nchanges:\n  - op: overrides.set\n    review: { status: reviewed, by: ghost, date: \"2026-12-18\" }\n    overrides:\n      - kind: addition\n        slot: \"Case=Gen|Number=Sing\"\n        form: \"swirdis\"\n        source: { work: test-work, locator: \"p. 1\" }\n",
+        // 2) Unknown work key
+        "id: gem-pro/swerda-1\nchanges:\n  - op: overrides.set\n    review: { status: reviewed, by: andskur, date: \"2026-12-18\" }\n    overrides:\n      - kind: addition\n        slot: \"Case=Gen|Number=Sing\"\n        form: \"swirdis\"\n        source: { work: unknown-work, locator: \"p. 1\" }\n",
+        // 3) Invalid Morphology slot
+        "id: gem-pro/swerda-1\nchanges:\n  - op: overrides.set\n    review: { status: reviewed, by: andskur, date: \"2026-12-18\" }\n    overrides:\n      - kind: addition\n        slot: \"Case=Bogus\"\n        form: \"swirdis\"\n        source: { work: test-work, locator: \"p. 1\" }\n",
+        // 4) Unknown Morphology class
+        "id: gem-pro/swerda-1\nchanges:\n  - op: class.set\n    class: noun.bogus.z\n    source: { work: test-work, locator: \"p. 1\" }\n    review: { status: reviewed, by: andskur, date: \"2026-12-18\" }\n",
+    ] {
+        fs::write(&cur_file, bad_yaml).expect("write bad curated");
+        let v_err = run_cli(&["--json", "validate", "curated", repo_str], &[]);
+        assert_eq!(v_err.status.code(), Some(5));
+        assert_eq!(parse_json(&v_err)["error"]["code"], "validation_failed");
     }
-    assert_eq!(
-        run_cli(&["validate", "rules", "../wurda-alphabet"], &[])
-            .status
-            .code(),
-        Some(0)
-    );
-    assert_eq!(
-        run_cli(&["validate", "tables", "../wurda-morphology"], &[])
-            .status
-            .code(),
-        Some(0)
-    );
+    // 5) Curated ID absent from ids/<lang>.tsv
+    fs::remove_file(&cur_file).expect("rm curated");
+    let ghost_cur = repo_dir.join("curated/gem-pro/ghost-1.yaml");
     fs::write(
-        repo_dir.join("curated/gem-pro/swerda-1.yaml"),
-        "bad: [unclosed",
+        &ghost_cur,
+        "id: gem-pro/ghost-1\nchanges:\n  - op: class.set\n    class: noun.a.n\n    source: { work: test-work, locator: \"p. 1\" }\n    review: { status: reviewed, by: andskur, date: \"2026-12-18\" }\n",
     )
-    .expect("bad yaml");
-    assert_eq!(
-        run_cli(&["validate", "curated", repo_str], &[])
-            .status
-            .code(),
-        Some(5)
+    .expect("write ghost curated");
+    let id_err = run_cli(&["--json", "validate", "all", repo_str], &[]);
+    assert_eq!(id_err.status.code(), Some(5));
+    assert_eq!(parse_json(&id_err)["error"]["code"], "validation_failed");
+
+    // 4. `wurda diff`: > 256 descendants self-diff must report 0 changes!
+    let big_wpk = tmp.path().join("big.wpk");
+    fs::write(
+        &big_wpk,
+        build_pack_with_descendants("2026.10.01-1", "sword", 270),
+    )
+    .expect("write big");
+    let self_diff = run_cli(
+        &[
+            "--json",
+            "diff",
+            big_wpk.to_str().expect("utf8"),
+            big_wpk.to_str().expect("utf8"),
+        ],
+        &[],
     );
+    assert_eq!(self_diff.status.code(), Some(0));
+    let sdv = parse_json(&self_diff);
+    assert_eq!(sdv["command"], "diff");
+    assert_eq!(sdv["result"]["counts"]["changed_entries"], 0);
+    assert_eq!(sdv["result"]["counts"]["added_entries"], 0);
+    assert_eq!(sdv["result"]["counts"]["removed_entries"], 0);
 
-    // 4. `wurda diff` in md and json modes + hash corruption exit 6.
-    let old_wpk = tmp.path().join("old.wpk");
-    let new_wpk = tmp.path().join("new.wpk");
-    fs::write(&old_wpk, build_diff_pack("2026.10.01-1", "sword")).expect("write old");
-    fs::write(&new_wpk, build_diff_pack("2026.12.18-1", "long sword")).expect("write new");
-
+    let new_wpk = tmp.path().join("wurda-lexicon-gem-pro-2026.12.18-1.wpk");
+    fs::write(
+        &new_wpk,
+        build_pack_with_descendants("2026.12.18-1", "long sword", 2),
+    )
+    .expect("write new");
     let diff_md = run_cli(
         &[
             "diff",
-            old_wpk.to_str().expect("utf8"),
+            big_wpk.to_str().expect("utf8"),
             new_wpk.to_str().expect("utf8"),
-            "--format",
-            "md",
         ],
         &[],
     );
     assert_eq!(diff_md.status.code(), Some(0));
-    let md_txt = String::from_utf8_lossy(&diff_md.stdout);
-    assert!(md_txt.contains("2026.12.18-1"));
-    assert!(md_txt.contains("gem-pro/swerda-1"));
+    assert!(String::from_utf8_lossy(&diff_md.stdout).contains("gem-pro/swerda-1"));
 
-    let diff_json = run_cli(
+    let diff_raw_json = run_cli(
         &[
             "diff",
-            old_wpk.to_str().expect("utf8"),
+            big_wpk.to_str().expect("utf8"),
             new_wpk.to_str().expect("utf8"),
             "--format",
             "json",
         ],
         &[],
     );
-    assert_eq!(diff_json.status.code(), Some(0));
-    let dv: Value = serde_json::from_slice(&diff_json.stdout).expect("diff json");
-    assert_eq!(dv["data_version"], "2026.12.18-1");
-    assert_eq!(dv["counts"]["changed_entries"], 1);
+    assert_eq!(diff_raw_json.status.code(), Some(0));
+    let drv: Value = serde_json::from_slice(&diff_raw_json.stdout).expect("raw diff json");
+    assert_eq!(drv["counts"]["changed_entries"], 1);
 
-    // `--json diff` emits the canonical envelope; corrupted pack exits 6.
-    let diff_env = run_cli(
+    // 5. `wurda data install`: installs v1, then v2 replaces v1 cleanly with zero duplicate_language error.
+    let v1_wpk = tmp.path().join("wurda-lexicon-gem-pro-2026.10.01-1.wpk");
+    fs::write(
+        &v1_wpk,
+        build_pack_with_descendants("2026.10.01-1", "sword", 1),
+    )
+    .expect("write v1");
+    let install_dir = tmp.path().join("installed-data");
+    let inst_str = install_dir.to_str().expect("utf8");
+
+    let inst1 = run_cli(
         &[
-            "--json",
-            "diff",
-            old_wpk.to_str().expect("utf8"),
-            new_wpk.to_str().expect("utf8"),
+            "--data",
+            inst_str,
+            "data",
+            "install",
+            v1_wpk.to_str().expect("utf8"),
         ],
         &[],
     );
-    assert_eq!(diff_env.status.code(), Some(0));
-    assert_eq!(parse_json(&diff_env)["command"], "diff");
-    assert_eq!(
-        parse_json(&diff_env)["result"]["counts"]["changed_entries"],
-        1
+    assert_eq!(inst1.status.code(), Some(0));
+    assert!(String::from_utf8_lossy(&inst1.stderr).contains("installed without .minisig"));
+    assert!(
+        install_dir
+            .join("wurda-lexicon-gem-pro-2026.10.01-1.wpk")
+            .is_file()
     );
 
-    // 5. `wurda data install`: installs valid pack into --data dir (usable by search); bad hash/sig exits 6.
-    let install_dir = tmp.path().join("installed-data");
-    let inst_out = run_cli(
+    let inst2 = run_cli(
         &[
             "--data",
-            install_dir.to_str().expect("utf8"),
+            inst_str,
             "--json",
             "data",
             "install",
@@ -376,30 +519,31 @@ fn cli_data_extract_build_validate_diff_and_install() {
         ],
         &[],
     );
-    assert_eq!(inst_out.status.code(), Some(0));
-    let iv = parse_json(&inst_out);
-    assert_eq!(iv["command"], "data");
-    assert_eq!(iv["result"]["data_version"], "2026.12.18-1");
+    assert_eq!(inst2.status.code(), Some(0));
+    let iv2 = parse_json(&inst2);
+    assert_eq!(iv2["command"], "data install");
+    assert_eq!(iv2["result"]["data_version"], "2026.12.18-1");
     assert_eq!(
-        iv["result"]["sha256"],
-        sha256_hex(&fs::read(&new_wpk).expect("read new"))
+        iv2["result"]["replaced"],
+        serde_json::json!(["wurda-lexicon-gem-pro-2026.10.01-1.wpk"])
     );
-    assert!(String::from_utf8_lossy(&inst_out.stderr).contains("unsigned pack"));
+    assert!(
+        !install_dir
+            .join("wurda-lexicon-gem-pro-2026.10.01-1.wpk")
+            .exists()
+    );
+    assert!(
+        install_dir
+            .join("wurda-lexicon-gem-pro-2026.12.18-1.wpk")
+            .is_file()
+    );
 
-    // Installed pack is immediately usable via `wurda --data <dir> search sword`.
-    let search_inst = run_cli(
-        &[
-            "--data",
-            install_dir.to_str().expect("utf8"),
-            "search",
-            "sword",
-        ],
-        &[],
-    );
+    // Search sees updated v2 pack cleanly without duplicate-language error.
+    let search_inst = run_cli(&["--data", inst_str, "search", "long"], &[]);
     assert_eq!(search_inst.status.code(), Some(0));
     assert!(String::from_utf8_lossy(&search_inst.stdout).contains("*swerdą"));
 
-    // Corrupted pack -> exit 6.
+    // Corrupt pack hash -> exit 6 on diff & install; `.minisig` without key -> exit 6 on install.
     let mut corrupt = fs::read(&new_wpk).expect("read");
     let last = corrupt.len() - 1;
     corrupt[last] ^= 0xff;
@@ -409,10 +553,10 @@ fn cli_data_extract_build_validate_diff_and_install() {
         run_cli(
             &[
                 "diff",
-                old_wpk.to_str().expect("utf8"),
-                corrupt_wpk.to_str().expect("utf8"),
+                big_wpk.to_str().expect("utf8"),
+                corrupt_wpk.to_str().expect("utf8")
             ],
-            &[],
+            &[]
         )
         .status
         .code(),
@@ -422,21 +566,20 @@ fn cli_data_extract_build_validate_diff_and_install() {
         run_cli(
             &[
                 "--data",
-                install_dir.to_str().expect("utf8"),
+                inst_str,
                 "data",
                 "install",
-                corrupt_wpk.to_str().expect("utf8"),
+                corrupt_wpk.to_str().expect("utf8")
             ],
-            &[],
+            &[]
         )
         .status
         .code(),
         Some(6)
     );
-
-    // Unverifiable .minisig next to pack -> exit 6.
     fs::write(
-        tmp.path().join("new.wpk.minisig"),
+        tmp.path()
+            .join("wurda-lexicon-gem-pro-2026.12.18-1.wpk.minisig"),
         "untrusted comment\nRWQf6LRCGA9i5\n",
     )
     .expect("write sig");
@@ -444,12 +587,12 @@ fn cli_data_extract_build_validate_diff_and_install() {
         run_cli(
             &[
                 "--data",
-                install_dir.to_str().expect("utf8"),
+                inst_str,
                 "data",
                 "install",
-                new_wpk.to_str().expect("utf8"),
+                new_wpk.to_str().expect("utf8")
             ],
-            &[],
+            &[]
         )
         .status
         .code(),

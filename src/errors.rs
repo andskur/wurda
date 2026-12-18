@@ -52,6 +52,12 @@ pub enum ErrorCode {
     Manifest,
     /// Pack or manifest version is incompatible with the SDK (MS3).
     Incompatible,
+    /// Checksum or SHA-256 hash verification failed.
+    PackHash,
+    /// Authoring pack build or extract operation failed.
+    BuildFailed,
+    /// Authoring schema or cross-reference validation failed.
+    ValidationFailed,
 }
 
 impl ErrorCode {
@@ -78,6 +84,9 @@ impl ErrorCode {
             Self::Signature => "signature",
             Self::Manifest => "manifest",
             Self::Incompatible => "incompatible",
+            Self::PackHash => "pack_hash",
+            Self::BuildFailed => "build_failed",
+            Self::ValidationFailed => "validation_failed",
         }
     }
 }
