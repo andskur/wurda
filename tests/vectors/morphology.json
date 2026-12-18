@@ -43607,6 +43607,3787 @@
       }
     },
     {
+      "id": "morphology.generate/berana-stems",
+      "op": "morphology.generate",
+      "request": {
+        "class": "verb.st.4",
+        "gender": null,
+        "language": "gem-pro",
+        "lemma": "beraną",
+        "overrides": [
+          {
+            "Add": {
+              "form": "beranų",
+              "slot": "VerbForm=Inf"
+            }
+          }
+        ],
+        "stems": {
+          "past_participle": "bur",
+          "past_plur": "bēr",
+          "past_sing": "bar",
+          "present": "ber"
+        }
+      },
+      "response": {
+        "ok": true,
+        "result": {
+          "class": "verb.st.4",
+          "lemma": "beraną",
+          "rows": [
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "text": "beraną"
+                },
+                {
+                  "origin": "Override",
+                  "rules": [],
+                  "text": "beranų"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "VerbForm",
+                    "Inf"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "text": "berō"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Ind"
+                  ],
+                  [
+                    "Number",
+                    "Sing"
+                  ],
+                  [
+                    "Person",
+                    "First"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [
+                    "gem.raise-e-verb"
+                  ],
+                  "text": "birizi"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Ind"
+                  ],
+                  [
+                    "Number",
+                    "Sing"
+                  ],
+                  [
+                    "Person",
+                    "Second"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [
+                    "gem.raise-e-verb"
+                  ],
+                  "text": "biridi"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Ind"
+                  ],
+                  [
+                    "Number",
+                    "Sing"
+                  ],
+                  [
+                    "Person",
+                    "Third"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "text": "berōz"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Ind"
+                  ],
+                  [
+                    "Number",
+                    "Dual"
+                  ],
+                  [
+                    "Person",
+                    "First"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "text": "beradiz"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Ind"
+                  ],
+                  [
+                    "Number",
+                    "Dual"
+                  ],
+                  [
+                    "Person",
+                    "Second"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "text": "beramaz"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Ind"
+                  ],
+                  [
+                    "Number",
+                    "Plur"
+                  ],
+                  [
+                    "Person",
+                    "First"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [
+                    "gem.raise-e-verb"
+                  ],
+                  "text": "birid"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Ind"
+                  ],
+                  [
+                    "Number",
+                    "Plur"
+                  ],
+                  [
+                    "Person",
+                    "Second"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "text": "berandi"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Ind"
+                  ],
+                  [
+                    "Number",
+                    "Plur"
+                  ],
+                  [
+                    "Person",
+                    "Third"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "text": "beraų"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Sub"
+                  ],
+                  [
+                    "Number",
+                    "Sing"
+                  ],
+                  [
+                    "Person",
+                    "First"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "text": "beraiz"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Sub"
+                  ],
+                  [
+                    "Number",
+                    "Sing"
+                  ],
+                  [
+                    "Person",
+                    "Second"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "text": "berai"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Sub"
+                  ],
+                  [
+                    "Number",
+                    "Sing"
+                  ],
+                  [
+                    "Person",
+                    "Third"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "text": "beraiw"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Sub"
+                  ],
+                  [
+                    "Number",
+                    "Dual"
+                  ],
+                  [
+                    "Person",
+                    "First"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "text": "beraidiz"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Sub"
+                  ],
+                  [
+                    "Number",
+                    "Dual"
+                  ],
+                  [
+                    "Person",
+                    "Second"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "text": "beraim"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Sub"
+                  ],
+                  [
+                    "Number",
+                    "Plur"
+                  ],
+                  [
+                    "Person",
+                    "First"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "text": "beraid"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Sub"
+                  ],
+                  [
+                    "Number",
+                    "Plur"
+                  ],
+                  [
+                    "Person",
+                    "Second"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "text": "berain"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Sub"
+                  ],
+                  [
+                    "Number",
+                    "Plur"
+                  ],
+                  [
+                    "Person",
+                    "Third"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "text": "ber"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Imp"
+                  ],
+                  [
+                    "Number",
+                    "Sing"
+                  ],
+                  [
+                    "Person",
+                    "Second"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "text": "beradau"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Imp"
+                  ],
+                  [
+                    "Number",
+                    "Sing"
+                  ],
+                  [
+                    "Person",
+                    "Third"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "text": "beradiz"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Imp"
+                  ],
+                  [
+                    "Number",
+                    "Dual"
+                  ],
+                  [
+                    "Person",
+                    "Second"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [
+                    "gem.raise-e-verb"
+                  ],
+                  "text": "birid"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Imp"
+                  ],
+                  [
+                    "Number",
+                    "Plur"
+                  ],
+                  [
+                    "Person",
+                    "Second"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "text": "berandau"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Imp"
+                  ],
+                  [
+                    "Number",
+                    "Plur"
+                  ],
+                  [
+                    "Person",
+                    "Third"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "text": "bar"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Ind"
+                  ],
+                  [
+                    "Number",
+                    "Sing"
+                  ],
+                  [
+                    "Person",
+                    "First"
+                  ],
+                  [
+                    "Tense",
+                    "Past"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "text": "bart"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Ind"
+                  ],
+                  [
+                    "Number",
+                    "Sing"
+                  ],
+                  [
+                    "Person",
+                    "Second"
+                  ],
+                  [
+                    "Tense",
+                    "Past"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "text": "bar"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Ind"
+                  ],
+                  [
+                    "Number",
+                    "Sing"
+                  ],
+                  [
+                    "Person",
+                    "Third"
+                  ],
+                  [
+                    "Tense",
+                    "Past"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "text": "bērū"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Ind"
+                  ],
+                  [
+                    "Number",
+                    "Dual"
+                  ],
+                  [
+                    "Person",
+                    "First"
+                  ],
+                  [
+                    "Tense",
+                    "Past"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "text": "bērudiz"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Ind"
+                  ],
+                  [
+                    "Number",
+                    "Dual"
+                  ],
+                  [
+                    "Person",
+                    "Second"
+                  ],
+                  [
+                    "Tense",
+                    "Past"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "text": "bērum"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Ind"
+                  ],
+                  [
+                    "Number",
+                    "Plur"
+                  ],
+                  [
+                    "Person",
+                    "First"
+                  ],
+                  [
+                    "Tense",
+                    "Past"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "text": "bērud"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Ind"
+                  ],
+                  [
+                    "Number",
+                    "Plur"
+                  ],
+                  [
+                    "Person",
+                    "Second"
+                  ],
+                  [
+                    "Tense",
+                    "Past"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "text": "bērun"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Ind"
+                  ],
+                  [
+                    "Number",
+                    "Plur"
+                  ],
+                  [
+                    "Person",
+                    "Third"
+                  ],
+                  [
+                    "Tense",
+                    "Past"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "text": "bērį̄"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Sub"
+                  ],
+                  [
+                    "Number",
+                    "Sing"
+                  ],
+                  [
+                    "Person",
+                    "First"
+                  ],
+                  [
+                    "Tense",
+                    "Past"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "text": "bērīz"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Sub"
+                  ],
+                  [
+                    "Number",
+                    "Sing"
+                  ],
+                  [
+                    "Person",
+                    "Second"
+                  ],
+                  [
+                    "Tense",
+                    "Past"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "text": "bērī"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Sub"
+                  ],
+                  [
+                    "Number",
+                    "Sing"
+                  ],
+                  [
+                    "Person",
+                    "Third"
+                  ],
+                  [
+                    "Tense",
+                    "Past"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "text": "bērīw"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Sub"
+                  ],
+                  [
+                    "Number",
+                    "Dual"
+                  ],
+                  [
+                    "Person",
+                    "First"
+                  ],
+                  [
+                    "Tense",
+                    "Past"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "text": "bērīdiz"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Sub"
+                  ],
+                  [
+                    "Number",
+                    "Dual"
+                  ],
+                  [
+                    "Person",
+                    "Second"
+                  ],
+                  [
+                    "Tense",
+                    "Past"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "text": "bērīm"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Sub"
+                  ],
+                  [
+                    "Number",
+                    "Plur"
+                  ],
+                  [
+                    "Person",
+                    "First"
+                  ],
+                  [
+                    "Tense",
+                    "Past"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "text": "bērīd"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Sub"
+                  ],
+                  [
+                    "Number",
+                    "Plur"
+                  ],
+                  [
+                    "Person",
+                    "Second"
+                  ],
+                  [
+                    "Tense",
+                    "Past"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "text": "bērīn"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Sub"
+                  ],
+                  [
+                    "Number",
+                    "Plur"
+                  ],
+                  [
+                    "Person",
+                    "Third"
+                  ],
+                  [
+                    "Tense",
+                    "Past"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "text": "berai"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Ind"
+                  ],
+                  [
+                    "Number",
+                    "Sing"
+                  ],
+                  [
+                    "Person",
+                    "First"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Pass"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "text": "berazai"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Ind"
+                  ],
+                  [
+                    "Number",
+                    "Sing"
+                  ],
+                  [
+                    "Person",
+                    "Second"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Pass"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "text": "beradai"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Ind"
+                  ],
+                  [
+                    "Number",
+                    "Sing"
+                  ],
+                  [
+                    "Person",
+                    "Third"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Pass"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "text": "berandai"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Ind"
+                  ],
+                  [
+                    "Number",
+                    "Plur"
+                  ],
+                  [
+                    "Person",
+                    "First"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Pass"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "text": "berandai"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Ind"
+                  ],
+                  [
+                    "Number",
+                    "Plur"
+                  ],
+                  [
+                    "Person",
+                    "Second"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Pass"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "text": "berandai"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Ind"
+                  ],
+                  [
+                    "Number",
+                    "Plur"
+                  ],
+                  [
+                    "Person",
+                    "Third"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Pass"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "text": "beraizau"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Sub"
+                  ],
+                  [
+                    "Number",
+                    "Sing"
+                  ],
+                  [
+                    "Person",
+                    "Second"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Pass"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "text": "beraidau"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Sub"
+                  ],
+                  [
+                    "Number",
+                    "Sing"
+                  ],
+                  [
+                    "Person",
+                    "Third"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Pass"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "text": "beraindau"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Sub"
+                  ],
+                  [
+                    "Number",
+                    "Plur"
+                  ],
+                  [
+                    "Person",
+                    "First"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Pass"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "text": "beraindau"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Sub"
+                  ],
+                  [
+                    "Number",
+                    "Plur"
+                  ],
+                  [
+                    "Person",
+                    "Second"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Pass"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "text": "beraindau"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Sub"
+                  ],
+                  [
+                    "Number",
+                    "Plur"
+                  ],
+                  [
+                    "Person",
+                    "Third"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Pass"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "text": "berandz"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Part"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "text": "buranaz"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Tense",
+                    "Past"
+                  ],
+                  [
+                    "VerbForm",
+                    "Part"
+                  ]
+                ]
+              }
+            }
+          ],
+          "table_version": "2026.12.7"
+        }
+      }
+    },
+    {
+      "id": "morphology.generate/forijana",
+      "op": "morphology.generate",
+      "request": {
+        "class": "verb.wk.1",
+        "gender": null,
+        "language": "gem-pro",
+        "lemma": "fōrijaną"
+      },
+      "response": {
+        "ok": true,
+        "result": {
+          "class": "verb.wk.1",
+          "lemma": "fōrijaną",
+          "rows": [
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "text": "fōrijaną"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "VerbForm",
+                    "Inf"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "text": "fōrijō"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Ind"
+                  ],
+                  [
+                    "Number",
+                    "Sing"
+                  ],
+                  [
+                    "Person",
+                    "First"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [
+                    "gem.wk1-long-i-cons"
+                  ],
+                  "text": "fōrīsi"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Ind"
+                  ],
+                  [
+                    "Number",
+                    "Sing"
+                  ],
+                  [
+                    "Person",
+                    "Second"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [
+                    "gem.wk1-long-i-cons"
+                  ],
+                  "text": "fōrīþi"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Ind"
+                  ],
+                  [
+                    "Number",
+                    "Sing"
+                  ],
+                  [
+                    "Person",
+                    "Third"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "text": "fōrijōs"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Ind"
+                  ],
+                  [
+                    "Number",
+                    "Dual"
+                  ],
+                  [
+                    "Person",
+                    "First"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "text": "fōrijaþiz"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Ind"
+                  ],
+                  [
+                    "Number",
+                    "Dual"
+                  ],
+                  [
+                    "Person",
+                    "Second"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "text": "fōrijamaz"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Ind"
+                  ],
+                  [
+                    "Number",
+                    "Plur"
+                  ],
+                  [
+                    "Person",
+                    "First"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [
+                    "gem.wk1-long-i-cons"
+                  ],
+                  "text": "fōrīþ"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Ind"
+                  ],
+                  [
+                    "Number",
+                    "Plur"
+                  ],
+                  [
+                    "Person",
+                    "Second"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "text": "fōrijanþi"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Ind"
+                  ],
+                  [
+                    "Number",
+                    "Plur"
+                  ],
+                  [
+                    "Person",
+                    "Third"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "text": "fōrijaų"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Sub"
+                  ],
+                  [
+                    "Number",
+                    "Sing"
+                  ],
+                  [
+                    "Person",
+                    "First"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "text": "fōrijais"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Sub"
+                  ],
+                  [
+                    "Number",
+                    "Sing"
+                  ],
+                  [
+                    "Person",
+                    "Second"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "text": "fōrijai"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Sub"
+                  ],
+                  [
+                    "Number",
+                    "Sing"
+                  ],
+                  [
+                    "Person",
+                    "Third"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "text": "fōrijaiw"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Sub"
+                  ],
+                  [
+                    "Number",
+                    "Dual"
+                  ],
+                  [
+                    "Person",
+                    "First"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "text": "fōrijaiþiz"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Sub"
+                  ],
+                  [
+                    "Number",
+                    "Dual"
+                  ],
+                  [
+                    "Person",
+                    "Second"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "text": "fōrijaim"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Sub"
+                  ],
+                  [
+                    "Number",
+                    "Plur"
+                  ],
+                  [
+                    "Person",
+                    "First"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "text": "fōrijaiþ"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Sub"
+                  ],
+                  [
+                    "Number",
+                    "Plur"
+                  ],
+                  [
+                    "Person",
+                    "Second"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "text": "fōrijain"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Sub"
+                  ],
+                  [
+                    "Number",
+                    "Plur"
+                  ],
+                  [
+                    "Person",
+                    "Third"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [
+                    "gem.wk1-long-i-end"
+                  ],
+                  "text": "fōrī"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Imp"
+                  ],
+                  [
+                    "Number",
+                    "Sing"
+                  ],
+                  [
+                    "Person",
+                    "Second"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "text": "fōrijaþau"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Imp"
+                  ],
+                  [
+                    "Number",
+                    "Sing"
+                  ],
+                  [
+                    "Person",
+                    "Third"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "text": "fōrijaþiz"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Imp"
+                  ],
+                  [
+                    "Number",
+                    "Dual"
+                  ],
+                  [
+                    "Person",
+                    "Second"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [
+                    "gem.wk1-long-i-cons"
+                  ],
+                  "text": "fōrīþ"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Imp"
+                  ],
+                  [
+                    "Number",
+                    "Plur"
+                  ],
+                  [
+                    "Person",
+                    "Second"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "text": "fōrijanþau"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Imp"
+                  ],
+                  [
+                    "Number",
+                    "Plur"
+                  ],
+                  [
+                    "Person",
+                    "Third"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [
+                    "gem.wk1-short-i-past"
+                  ],
+                  "text": "fōridǭ"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Ind"
+                  ],
+                  [
+                    "Number",
+                    "Sing"
+                  ],
+                  [
+                    "Person",
+                    "First"
+                  ],
+                  [
+                    "Tense",
+                    "Past"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [
+                    "gem.wk1-short-i-past"
+                  ],
+                  "text": "fōridēz"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Ind"
+                  ],
+                  [
+                    "Number",
+                    "Sing"
+                  ],
+                  [
+                    "Person",
+                    "Second"
+                  ],
+                  [
+                    "Tense",
+                    "Past"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [
+                    "gem.wk1-short-i-past"
+                  ],
+                  "text": "fōridē"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Ind"
+                  ],
+                  [
+                    "Number",
+                    "Sing"
+                  ],
+                  [
+                    "Person",
+                    "Third"
+                  ],
+                  [
+                    "Tense",
+                    "Past"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [
+                    "gem.wk1-short-i-past"
+                  ],
+                  "text": "fōridēdū"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Ind"
+                  ],
+                  [
+                    "Number",
+                    "Dual"
+                  ],
+                  [
+                    "Person",
+                    "First"
+                  ],
+                  [
+                    "Tense",
+                    "Past"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [
+                    "gem.wk1-short-i-past"
+                  ],
+                  "text": "fōridēdudiz"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Ind"
+                  ],
+                  [
+                    "Number",
+                    "Dual"
+                  ],
+                  [
+                    "Person",
+                    "Second"
+                  ],
+                  [
+                    "Tense",
+                    "Past"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [
+                    "gem.wk1-short-i-past"
+                  ],
+                  "text": "fōridēdum"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Ind"
+                  ],
+                  [
+                    "Number",
+                    "Plur"
+                  ],
+                  [
+                    "Person",
+                    "First"
+                  ],
+                  [
+                    "Tense",
+                    "Past"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [
+                    "gem.wk1-short-i-past"
+                  ],
+                  "text": "fōridēdud"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Ind"
+                  ],
+                  [
+                    "Number",
+                    "Plur"
+                  ],
+                  [
+                    "Person",
+                    "Second"
+                  ],
+                  [
+                    "Tense",
+                    "Past"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [
+                    "gem.wk1-short-i-past"
+                  ],
+                  "text": "fōridēdun"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Ind"
+                  ],
+                  [
+                    "Number",
+                    "Plur"
+                  ],
+                  [
+                    "Person",
+                    "Third"
+                  ],
+                  [
+                    "Tense",
+                    "Past"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [
+                    "gem.wk1-short-i-past"
+                  ],
+                  "text": "fōridēdį̄"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Sub"
+                  ],
+                  [
+                    "Number",
+                    "Sing"
+                  ],
+                  [
+                    "Person",
+                    "First"
+                  ],
+                  [
+                    "Tense",
+                    "Past"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [
+                    "gem.wk1-short-i-past"
+                  ],
+                  "text": "fōridēdīz"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Sub"
+                  ],
+                  [
+                    "Number",
+                    "Sing"
+                  ],
+                  [
+                    "Person",
+                    "Second"
+                  ],
+                  [
+                    "Tense",
+                    "Past"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [
+                    "gem.wk1-short-i-past"
+                  ],
+                  "text": "fōridēdī"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Sub"
+                  ],
+                  [
+                    "Number",
+                    "Sing"
+                  ],
+                  [
+                    "Person",
+                    "Third"
+                  ],
+                  [
+                    "Tense",
+                    "Past"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [
+                    "gem.wk1-short-i-past"
+                  ],
+                  "text": "fōridēdīw"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Sub"
+                  ],
+                  [
+                    "Number",
+                    "Dual"
+                  ],
+                  [
+                    "Person",
+                    "First"
+                  ],
+                  [
+                    "Tense",
+                    "Past"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [
+                    "gem.wk1-short-i-past"
+                  ],
+                  "text": "fōridēdīdiz"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Sub"
+                  ],
+                  [
+                    "Number",
+                    "Dual"
+                  ],
+                  [
+                    "Person",
+                    "Second"
+                  ],
+                  [
+                    "Tense",
+                    "Past"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [
+                    "gem.wk1-short-i-past"
+                  ],
+                  "text": "fōridēdīm"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Sub"
+                  ],
+                  [
+                    "Number",
+                    "Plur"
+                  ],
+                  [
+                    "Person",
+                    "First"
+                  ],
+                  [
+                    "Tense",
+                    "Past"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [
+                    "gem.wk1-short-i-past"
+                  ],
+                  "text": "fōridēdīd"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Sub"
+                  ],
+                  [
+                    "Number",
+                    "Plur"
+                  ],
+                  [
+                    "Person",
+                    "Second"
+                  ],
+                  [
+                    "Tense",
+                    "Past"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [
+                    "gem.wk1-short-i-past"
+                  ],
+                  "text": "fōridēdīn"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Sub"
+                  ],
+                  [
+                    "Number",
+                    "Plur"
+                  ],
+                  [
+                    "Person",
+                    "Third"
+                  ],
+                  [
+                    "Tense",
+                    "Past"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "text": "fōrijai"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Ind"
+                  ],
+                  [
+                    "Number",
+                    "Sing"
+                  ],
+                  [
+                    "Person",
+                    "First"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Pass"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "text": "fōrijasai"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Ind"
+                  ],
+                  [
+                    "Number",
+                    "Sing"
+                  ],
+                  [
+                    "Person",
+                    "Second"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Pass"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "text": "fōrijaþai"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Ind"
+                  ],
+                  [
+                    "Number",
+                    "Sing"
+                  ],
+                  [
+                    "Person",
+                    "Third"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Pass"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "text": "fōrijanþai"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Ind"
+                  ],
+                  [
+                    "Number",
+                    "Plur"
+                  ],
+                  [
+                    "Person",
+                    "First"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Pass"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "text": "fōrijanþai"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Ind"
+                  ],
+                  [
+                    "Number",
+                    "Plur"
+                  ],
+                  [
+                    "Person",
+                    "Second"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Pass"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "text": "fōrijanþai"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Ind"
+                  ],
+                  [
+                    "Number",
+                    "Plur"
+                  ],
+                  [
+                    "Person",
+                    "Third"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Pass"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "text": "fōrijaisau"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Sub"
+                  ],
+                  [
+                    "Number",
+                    "Sing"
+                  ],
+                  [
+                    "Person",
+                    "Second"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Pass"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "text": "fōrijaiþau"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Sub"
+                  ],
+                  [
+                    "Number",
+                    "Sing"
+                  ],
+                  [
+                    "Person",
+                    "Third"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Pass"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "text": "fōrijainþau"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Sub"
+                  ],
+                  [
+                    "Number",
+                    "Plur"
+                  ],
+                  [
+                    "Person",
+                    "First"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Pass"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "text": "fōrijainþau"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Sub"
+                  ],
+                  [
+                    "Number",
+                    "Plur"
+                  ],
+                  [
+                    "Person",
+                    "Second"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Pass"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "text": "fōrijainþau"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Sub"
+                  ],
+                  [
+                    "Number",
+                    "Plur"
+                  ],
+                  [
+                    "Person",
+                    "Third"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Pass"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "text": "fōrijandz"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Part"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [
+                    "gem.wk1-short-i-past"
+                  ],
+                  "text": "fōridaz"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Tense",
+                    "Past"
+                  ],
+                  [
+                    "VerbForm",
+                    "Part"
+                  ]
+                ]
+              }
+            }
+          ],
+          "table_version": "2026.12.7"
+        }
+      }
+    },
+    {
       "id": "morphology.generate/godaz",
       "op": "morphology.generate",
       "request": {
@@ -45510,6 +49291,174 @@
               "lemma": "swerdaną",
               "score": 4900,
               "slot": "Mood=Ind|Number=Plur|Person=1|Tense=Pres|VerbForm=Fin|Voice=Act",
+              "undone_rules": []
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "morphology.analyse/swirdis",
+      "op": "morphology.analyse",
+      "request": {
+        "form": "swirdis",
+        "language": "gem-pro",
+        "max": 20
+      },
+      "response": {
+        "ok": true,
+        "result": {
+          "analyses": [
+            {
+              "class": "noun.a.m",
+              "lemma": "swirdaz",
+              "score": 2900,
+              "slot": "Case=Gen|Number=Sing",
+              "undone_rules": []
+            },
+            {
+              "class": "noun.a.n",
+              "lemma": "swirdą",
+              "score": 2900,
+              "slot": "Case=Gen|Number=Sing",
+              "undone_rules": []
+            },
+            {
+              "class": "adj.a",
+              "lemma": "swirdaz",
+              "score": 2900,
+              "slot": "Case=Gen|Gender=Masc|Number=Sing|Strength=Strong",
+              "undone_rules": []
+            },
+            {
+              "class": "adj.a",
+              "lemma": "swirdaz",
+              "score": 2900,
+              "slot": "Case=Gen|Gender=Neut|Number=Sing|Strength=Strong",
+              "undone_rules": []
+            },
+            {
+              "class": "noun.ja.m",
+              "lemma": "swirdaz",
+              "score": 2900,
+              "slot": "Case=Gen|Number=Sing",
+              "undone_rules": []
+            },
+            {
+              "class": "noun.ja.n",
+              "lemma": "swirdą",
+              "score": 2900,
+              "slot": "Case=Gen|Number=Sing",
+              "undone_rules": []
+            },
+            {
+              "class": "adj.ja",
+              "lemma": "swirdaz",
+              "score": 2900,
+              "slot": "Case=Gen|Gender=Masc|Number=Sing|Strength=Strong",
+              "undone_rules": []
+            },
+            {
+              "class": "adj.ja",
+              "lemma": "swirdaz",
+              "score": 2900,
+              "slot": "Case=Gen|Gender=Neut|Number=Sing|Strength=Strong",
+              "undone_rules": []
+            },
+            {
+              "class": "adj.wa",
+              "lemma": "swirdaz",
+              "score": 2900,
+              "slot": "Case=Gen|Gender=Masc|Number=Sing|Strength=Strong",
+              "undone_rules": []
+            },
+            {
+              "class": "adj.wa",
+              "lemma": "swirdaz",
+              "score": 2900,
+              "slot": "Case=Gen|Gender=Neut|Number=Sing|Strength=Strong",
+              "undone_rules": []
+            },
+            {
+              "class": "noun.ja.m",
+              "lemma": "swirdjaz",
+              "score": 2800,
+              "slot": "Case=Gen|Number=Sing",
+              "undone_rules": [
+                "gem.vocalize-ji"
+              ]
+            },
+            {
+              "class": "noun.ja.n",
+              "lemma": "swirdją",
+              "score": 2800,
+              "slot": "Case=Gen|Number=Sing",
+              "undone_rules": [
+                "gem.vocalize-ji"
+              ]
+            },
+            {
+              "class": "adj.ja",
+              "lemma": "swirdjaz",
+              "score": 2800,
+              "slot": "Case=Gen|Gender=Masc|Number=Sing|Strength=Strong",
+              "undone_rules": [
+                "gem.vocalize-ji"
+              ]
+            },
+            {
+              "class": "adj.ja",
+              "lemma": "swirdjaz",
+              "score": 2800,
+              "slot": "Case=Gen|Gender=Neut|Number=Sing|Strength=Strong",
+              "undone_rules": [
+                "gem.vocalize-ji"
+              ]
+            },
+            {
+              "class": "noun.a.m",
+              "lemma": "swerdaz",
+              "score": 2800,
+              "slot": "Case=Gen|Number=Sing",
+              "undone_rules": [
+                "gem.raise-e"
+              ]
+            },
+            {
+              "class": "noun.a.n",
+              "lemma": "swerdą",
+              "score": 2800,
+              "slot": "Case=Gen|Number=Sing",
+              "undone_rules": [
+                "gem.raise-e"
+              ]
+            },
+            {
+              "class": "noun.root.s",
+              "lemma": "swirdis",
+              "score": 1900,
+              "slot": "Case=Nom|Number=Sing",
+              "undone_rules": []
+            },
+            {
+              "class": "noun.a.m",
+              "lemma": "swirdisaz",
+              "score": 900,
+              "slot": "Case=Voc|Number=Sing",
+              "undone_rules": []
+            },
+            {
+              "class": "noun.root",
+              "lemma": "swirdisz",
+              "score": 900,
+              "slot": "Case=Voc|Number=Sing",
+              "undone_rules": []
+            },
+            {
+              "class": "noun.root.s",
+              "lemma": "swirdiss",
+              "score": 900,
+              "slot": "Case=Voc|Number=Sing",
               "undone_rules": []
             }
           ]

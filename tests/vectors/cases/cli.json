@@ -157,6 +157,13 @@
       }
     },
     {
+      "id": "cli/verify-signed-artifact",
+      "op": "cli.run",
+      "request": {
+        "argv": ["--json", "verify", "--pubkey", "keys/test.pub", "out/artifact.txt"]
+      }
+    },
+    {
       "id": "cli/verify-signed",
       "op": "cli.run",
       "request": {
@@ -187,7 +194,7 @@
       "id": "cli/vectors-check",
       "op": "cli.run",
       "request": {
-        "argv": ["--json", "vectors", "check", "mini_vecs"]
+        "argv": ["--json", "vectors", "check", "mini_vecs_chk"]
       }
     }
   ]

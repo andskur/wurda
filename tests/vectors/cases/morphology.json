@@ -39,6 +39,40 @@
       }
     },
     {
+      "id": "morphology.generate/berana-stems",
+      "op": "morphology.generate",
+      "request": {
+        "language": "gem-pro",
+        "lemma": "beraną",
+        "class": "verb.st.4",
+        "gender": null,
+        "stems": {
+          "present": "ber",
+          "past_sing": "bar",
+          "past_plur": "bēr",
+          "past_participle": "bur"
+        },
+        "overrides": [
+          {
+            "Add": {
+              "slot": "VerbForm=Inf",
+              "form": "beranų"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "morphology.generate/forijana",
+      "op": "morphology.generate",
+      "request": {
+        "language": "gem-pro",
+        "lemma": "fōrijaną",
+        "class": "verb.wk.1",
+        "gender": null
+      }
+    },
+    {
       "id": "morphology.generate/godaz",
       "op": "morphology.generate",
       "request": {
@@ -55,6 +89,15 @@
         "language": "gem-pro",
         "form": "swerdamaz",
         "max": 10
+      }
+    },
+    {
+      "id": "morphology.analyse/swirdis",
+      "op": "morphology.analyse",
+      "request": {
+        "language": "gem-pro",
+        "form": "swirdis",
+        "max": 20
       }
     },
     {

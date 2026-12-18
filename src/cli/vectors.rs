@@ -19,11 +19,12 @@ use wurda::{
 use wurda_lexicon_builder::extract_gz_to_zst;
 use wurda_morphology::{
     AnalyseRequest as MorphAnalyseRequest, GenerateRequest as MorphGenerateRequest, Morphology,
-    tags,
+    Override, PrincipalParts,
+    tags::{self, Slot},
 };
 
 use super::loader::load_core;
-use super::output::print_json_ok;
+use super::output::{json_path, print_json_ok};
 use super::{Cli, CliError, write_stdout_line};
 
 static TEMP_SEQ: AtomicU64 = AtomicU64::new(0);
@@ -57,7 +58,7 @@ pub struct VectorsCheckArgs {
     /// Directory containing stored vector JSON files (or a single vector JSON file).
     #[arg(value_name = "DIR")]
     pub dir: PathBuf,
-    /// Optional cases file or directory to enforce exact suite and case coverage.
+    /// Cases file or directory to enforce exact suite and case coverage (defaults to <DIR>/cases).
     #[arg(long, value_name = "CASES")]
     pub cases: Option<PathBuf>,
 }
@@ -112,12 +113,23 @@ struct IdArg {
 }
 
 #[derive(Deserialize)]
+enum MorphOverrideArg {
+    Forms { slot: String, forms: Vec<String> },
+    Add { slot: String, form: String },
+    Defective { slot: String },
+}
+
+#[derive(Deserialize)]
 struct MorphGenArgs {
     language: String,
     lemma: String,
     class: String,
     #[serde(default)]
     gender: Option<tags::Gender>,
+    #[serde(default)]
+    stems: Option<PrincipalParts>,
+    #[serde(default)]
+    overrides: Vec<MorphOverrideArg>,
 }
 
 #[derive(Deserialize)]
@@ -140,53 +152,107 @@ struct CliRunArgs {
     stdin: Option<String>,
 }
 
+#[derive(Default, Clone, Copy)]
+struct CliStageNeeds {
+    pack: bool,
+    fixture: bool,
+    signed_vec: bool,
+    mini_chk: bool,
+}
+
+impl CliStageNeeds {
+    fn observe(&mut self, op: &str, request: &Value) {
+        if op != "cli.run" {
+            return;
+        }
+        let Some(arr) = request.get("argv").and_then(Value::as_array) else {
+            return;
+        };
+        for item in arr {
+            let Some(arg) = item.as_str() else { continue };
+            if arg == "fixture.wpk" {
+                self.pack = true;
+            }
+            if arg == "fixture" || arg.starts_with("fixture/") {
+                self.fixture = true;
+            }
+            if arg.starts_with("signed_vec/") {
+                self.signed_vec = true;
+            }
+            if arg == "mini_vecs_chk" || arg.starts_with("mini_vecs_chk/") {
+                self.mini_chk = true;
+            }
+        }
+    }
+}
+
 struct CliWorkdir {
     root: PathBuf,
 }
 
 impl CliWorkdir {
-    fn prepare(cli: &Cli, base_path: &Path) -> Result<Self, CliError> {
+    fn prepare(
+        cli: &Cli,
+        core: &Core,
+        packless: &Core,
+        morph: &Morphology,
+        base_path: &Path,
+        needs: CliStageNeeds,
+    ) -> Result<Self, CliError> {
         let seq = TEMP_SEQ.fetch_add(1, Ordering::Relaxed);
         let root = env::temp_dir().join(format!("wurda-vec-work-{}-{seq}", std::process::id()));
         fs::create_dir_all(&root).map_err(data_err("creating staging dir"))?;
 
-        if let Err(err) = Self::populate(&root, cli, base_path) {
+        if let Err(err) = Self::populate(&root, cli, core, packless, morph, base_path, needs) {
             let _ = fs::remove_dir_all(&root);
             return Err(err);
         }
         Ok(Self { root })
     }
 
-    fn populate(root: &Path, cli: &Cli, base_path: &Path) -> Result<(), CliError> {
-        if let Some(wpk) = find_cli_pack(cli)? {
+    fn populate(
+        root: &Path,
+        cli: &Cli,
+        core: &Core,
+        packless: &Core,
+        morph: &Morphology,
+        base_path: &Path,
+        needs: CliStageNeeds,
+    ) -> Result<(), CliError> {
+        if needs.pack {
+            let wpk = find_cli_pack(cli)?.ok_or_else(|| {
+                CliError::data(
+                    "cli vector cases require a lexicon pack (--pack or --data) for 'fixture.wpk'",
+                )
+            })?;
             fs::copy(&wpk, root.join("fixture.wpk")).map_err(data_err("copying fixture pack"))?;
         }
-        if let Some(fix_dir) = find_fixture_dir(base_path) {
-            let dst = root.join("fixture");
-            fs::create_dir_all(dst.join("config")).map_err(data_err("mkdir fixture/config"))?;
-            fs::create_dir_all(dst.join("ids")).map_err(data_err("mkdir fixture/ids"))?;
-            let raw_jsonl = fs::read(fix_dir.join("gem-pro-subset.jsonl"))
-                .map_err(data_err("reading fixture subset"))?;
-            fs::write(dst.join("gem-pro-subset.jsonl"), &raw_jsonl)
-                .map_err(data_err("writing fixture subset"))?;
-            fs::copy(fix_dir.join("ids/gem-pro.tsv"), dst.join("ids/gem-pro.tsv"))
-                .map_err(data_err("copying fixture ids"))?;
-
-            let gz_path = dst.join("gem-pro-subset.jsonl.gz");
-            write_deterministic_gzip(&gz_path, &raw_jsonl)?;
-            let zst_path = dst.join("gem-pro-subset.jsonl.zst");
-            let summary = extract_gz_to_zst(&gz_path, &zst_path, "gem-pro")
-                .map_err(|e| CliError::data(format!("fixture extract failed: {e}")))?;
-
-            let cfg = fs::read_to_string(fix_dir.join("config/build.toml"))
-                .map_err(data_err("reading fixture build.toml"))?;
-            let patched = cfg.replacen(
-                &format!("extract_sha256 = \"{}\"", summary.extract.sha256_hex),
-                &format!("extract_sha256 = \"{}\"", summary.compressed_sha256_hex),
-                1,
-            );
-            fs::write(dst.join("config/build.toml"), patched)
-                .map_err(data_err("writing staged build.toml"))?;
+        if needs.fixture {
+            let fix_dir = find_fixture_dir(base_path).ok_or_else(|| {
+                CliError::data(format!(
+                    "missing tests/fixture directory required by cli vector cases near '{}'",
+                    base_path.display()
+                ))
+            })?;
+            stage_fixture_dir(root, &fix_dir)?;
+        }
+        if needs.signed_vec {
+            let vec_dir = find_lexicon_vectors_dir(base_path).ok_or_else(|| {
+                CliError::data(format!(
+                    "missing wurda-lexicon/tests/vectors directory required by cli signed_vec cases near '{}'",
+                    base_path.display()
+                ))
+            })?;
+            let dst = root.join("signed_vec");
+            fs::create_dir_all(&dst).map_err(data_err("mkdir signed_vec"))?;
+            for name in [
+                "minisign-test-data.txt",
+                "minisign-test-data.txt.minisig",
+                "minisign-test.pub",
+            ] {
+                fs::copy(vec_dir.join(name), dst.join(name))
+                    .map_err(data_err("copying signed test vector"))?;
+            }
         }
 
         fs::create_dir_all(root.join("out")).map_err(data_err("mkdir out"))?;
@@ -206,22 +272,7 @@ impl CliWorkdir {
         )
         .map_err(|e| CliError::signature(format!("keypair generation failed: {e}")))?;
 
-        if let Some(vec_dir) = find_lexicon_vectors_dir(base_path) {
-            let dst = root.join("signed_vec");
-            fs::create_dir_all(&dst).map_err(data_err("mkdir signed_vec"))?;
-            for name in [
-                "minisign-test-data.txt",
-                "minisign-test-data.txt.minisig",
-                "minisign-test.pub",
-            ] {
-                fs::copy(vec_dir.join(name), dst.join(name))
-                    .map_err(data_err("copying signed test vector"))?;
-            }
-        }
-
-        fs::write(
-            root.join("mini_cases.json"),
-            r#"{
+        let mini_cases = r#"{
   "suite": "alphabet",
   "cases": [
     {
@@ -238,9 +289,22 @@ impl CliWorkdir {
     }
   ]
 }
-"#,
-        )
-        .map_err(data_err("writing mini_cases.json"))?;
+"#;
+        fs::write(root.join("mini_cases.json"), mini_cases)
+            .map_err(data_err("writing mini_cases.json"))?;
+
+        if needs.mini_chk {
+            let chk_dir = root.join("mini_vecs_chk");
+            fs::create_dir_all(chk_dir.join("cases")).map_err(data_err("mkdir mini_vecs_chk"))?;
+            let mini_cases_path = chk_dir.join("cases/alphabet.json");
+            fs::write(&mini_cases_path, mini_cases)
+                .map_err(data_err("writing mini_vecs_chk cases"))?;
+            let parsed: CasesFile = serde_json::from_str(mini_cases)
+                .map_err(|e| CliError::data(format!("mini_cases parse: {e}")))?;
+            let doc = build_vector_file(core, packless, morph, None, parsed)?;
+            let encoded = encode_pretty(&doc)?;
+            write_atomic_str(&chk_dir.join("alphabet.json"), &encoded)?;
+        }
         Ok(())
     }
 }
@@ -249,6 +313,32 @@ impl Drop for CliWorkdir {
     fn drop(&mut self) {
         let _ = fs::remove_dir_all(&self.root);
     }
+}
+
+fn stage_fixture_dir(root: &Path, fix_dir: &Path) -> Result<(), CliError> {
+    let dst = root.join("fixture");
+    fs::create_dir_all(dst.join("config")).map_err(data_err("mkdir fixture/config"))?;
+    fs::create_dir_all(dst.join("ids")).map_err(data_err("mkdir fixture/ids"))?;
+    let raw_jsonl =
+        fs::read(fix_dir.join("gem-pro-subset.jsonl")).map_err(data_err("reading subset"))?;
+    fs::write(dst.join("gem-pro-subset.jsonl"), &raw_jsonl).map_err(data_err("writing subset"))?;
+    fs::copy(fix_dir.join("ids/gem-pro.tsv"), dst.join("ids/gem-pro.tsv"))
+        .map_err(data_err("copying fixture ids"))?;
+
+    let gz_path = dst.join("gem-pro-subset.jsonl.gz");
+    write_deterministic_gzip(&gz_path, &raw_jsonl)?;
+    let zst_path = dst.join("gem-pro-subset.jsonl.zst");
+    let summary = extract_gz_to_zst(&gz_path, &zst_path, "gem-pro")
+        .map_err(|e| CliError::data(format!("fixture extract failed: {e}")))?;
+
+    let cfg = fs::read_to_string(fix_dir.join("config/build.toml"))
+        .map_err(data_err("reading fixture build.toml"))?;
+    let patched = cfg.replacen(
+        &format!("extract_sha256 = \"{}\"", summary.extract.sha256_hex),
+        &format!("extract_sha256 = \"{}\"", summary.compressed_sha256_hex),
+        1,
+    );
+    fs::write(dst.join("config/build.toml"), patched).map_err(data_err("writing build.toml"))
 }
 
 const fn default_depth() -> u8 {
@@ -265,6 +355,36 @@ pub fn run_vectors(cli: &Cli, args: &VectorsArgs) -> Result<(), CliError> {
     }
 }
 
+fn build_vector_file(
+    core: &Core,
+    packless: &Core,
+    morph: &Morphology,
+    workdir: Option<&Path>,
+    cf: CasesFile,
+) -> Result<VectorFile, CliError> {
+    let inputs = build_inputs(core, &cf.suite);
+    let cases = cf
+        .cases
+        .into_iter()
+        .map(|c| {
+            let response = execute_case(core, packless, morph, workdir, &c.op, &c.request)?;
+            Ok(VectorCase {
+                id: c.id,
+                op: c.op,
+                request: c.request,
+                response,
+            })
+        })
+        .collect::<Result<Vec<_>, CliError>>()?;
+    Ok(VectorFile {
+        vector_format: 1,
+        suite: cf.suite,
+        wurda: wurda::version().to_owned(),
+        inputs,
+        cases,
+    })
+}
+
 fn run_generate(
     cli: &Cli,
     core: &Core,
@@ -273,22 +393,19 @@ fn run_generate(
     args: &VectorsGenerateArgs,
 ) -> Result<(), CliError> {
     let files = collect_json_files(&args.cases)?;
-    fs::create_dir_all(&args.out).map_err(|err| {
-        CliError::data(format!("failed creating '{}': {err}", args.out.display()))
-    })?;
+    let mut parsed_suites = Vec::with_capacity(files.len());
+    let mut needs = CliStageNeeds::default();
+    let mut has_cli = false;
 
-    let mut workdir: Option<CliWorkdir> = None;
-    let mut generated = Vec::with_capacity(files.len());
-    let mut total_cases = 0usize;
-    for path in files {
-        let raw = fs::read_to_string(&path)
+    for path in &files {
+        let raw = fs::read_to_string(path)
             .map_err(|err| CliError::data(format!("missing file '{}': {err}", path.display())))?;
         let cf: CasesFile = serde_json::from_str(&raw).map_err(|err| {
             CliError::with_id(
                 5,
                 ErrorCode::ValidationFailed,
                 format!("invalid cases JSON '{}': {err}", path.display()),
-                path.display().to_string(),
+                json_path(path),
             )
         })?;
         if suite_requires_pack(&cf.suite) && core.info().packs.is_empty() {
@@ -297,42 +414,47 @@ fn run_generate(
                 cf.suite
             )));
         }
-        if cf.cases.iter().any(|c| c.op == "cli.run") && workdir.is_none() {
-            workdir = Some(CliWorkdir::prepare(cli, &args.cases)?);
+        for c in &cf.cases {
+            if c.op == "cli.run" {
+                has_cli = true;
+                needs.observe(&c.op, &c.request);
+            }
         }
-        let inputs = build_inputs(core, &cf.suite);
-        let cases = cf
-            .cases
-            .into_iter()
-            .map(|c| {
-                let response = execute_case(
-                    core,
-                    packless,
-                    morph,
-                    workdir.as_ref().map(|w| w.root.as_path()),
-                    &c.op,
-                    &c.request,
-                )?;
-                Ok(VectorCase {
-                    id: c.id,
-                    op: c.op,
-                    request: c.request,
-                    response,
-                })
-            })
-            .collect::<Result<Vec<_>, CliError>>()?;
-        total_cases += cases.len();
-        let doc = VectorFile {
-            vector_format: 1,
-            suite: cf.suite.clone(),
-            wurda: wurda::version().to_owned(),
-            inputs,
-            cases,
-        };
+        parsed_suites.push(cf);
+    }
+
+    let workdir = if has_cli {
+        Some(CliWorkdir::prepare(
+            cli,
+            core,
+            packless,
+            morph,
+            &args.cases,
+            needs,
+        )?)
+    } else {
+        None
+    };
+
+    fs::create_dir_all(&args.out).map_err(|err| {
+        CliError::data(format!("failed creating '{}': {err}", args.out.display()))
+    })?;
+
+    let mut generated = Vec::with_capacity(parsed_suites.len());
+    let mut total_cases = 0usize;
+    for cf in parsed_suites {
+        let doc = build_vector_file(
+            core,
+            packless,
+            morph,
+            workdir.as_ref().map(|w| w.root.as_path()),
+            cf,
+        )?;
+        total_cases += doc.cases.len();
         let encoded = encode_pretty(&doc)?;
-        let out_file = args.out.join(format!("{}.json", cf.suite));
+        let out_file = args.out.join(format!("{}.json", doc.suite));
         write_atomic_str(&out_file, &encoded)?;
-        generated.push(out_file.display().to_string());
+        generated.push(json_path(&out_file));
     }
 
     if cli.json {
@@ -356,25 +478,36 @@ fn run_check(
     morph: &Morphology,
     args: &VectorsCheckArgs,
 ) -> Result<(), CliError> {
-    let files = collect_json_files(&args.dir)?;
-    let expected_cases_by_suite = match &args.cases {
-        Some(cases_path) => Some(load_cases_index(cases_path)?),
-        None => None,
+    let resolved_cases = match &args.cases {
+        Some(p) => p.clone(),
+        None if args.dir.is_dir() && args.dir.join("cases").is_dir() => args.dir.join("cases"),
+        None => {
+            return Err(CliError::with_id(
+                5,
+                ErrorCode::ValidationFailed,
+                format!(
+                    "missing --cases <CASES> (and no cases/ subdirectory found in '{}')",
+                    json_path(&args.dir)
+                ),
+                json_path(&args.dir),
+            ));
+        }
     };
+    let expected_cases_by_suite = load_cases_index(&resolved_cases)?;
+    let files = collect_json_files(&args.dir)?;
 
-    let mut workdir: Option<CliWorkdir> = None;
-    let mut checked_files = Vec::with_capacity(files.len());
-    let mut seen_suites = Vec::with_capacity(files.len());
-    let mut total_cases = 0usize;
-    for path in files {
-        let expected_text = fs::read_to_string(&path)
+    let mut loaded_vectors = Vec::with_capacity(files.len());
+    let mut needs = CliStageNeeds::default();
+    let mut has_cli = false;
+    for path in &files {
+        let expected_text = fs::read_to_string(path)
             .map_err(|err| CliError::data(format!("missing file '{}': {err}", path.display())))?;
         let expected: VectorFile = serde_json::from_str(&expected_text).map_err(|err| {
             CliError::with_id(
                 5,
                 ErrorCode::ValidationFailed,
                 format!("invalid vector JSON '{}': {err}", path.display()),
-                path.display().to_string(),
+                json_path(path),
             )
         })?;
         if expected.vector_format != 1 {
@@ -396,13 +529,28 @@ fn run_check(
                 expected.inputs.packs.join(", ")
             )));
         }
-        if let Some(by_suite) = &expected_cases_by_suite {
-            verify_cases_alignment(&expected, by_suite)?;
+        verify_cases_alignment(&expected, &expected_cases_by_suite)?;
+        for c in &expected.cases {
+            if c.op == "cli.run" {
+                has_cli = true;
+                needs.observe(&c.op, &c.request);
+            }
         }
-        if expected.cases.iter().any(|c| c.op == "cli.run") && workdir.is_none() {
-            workdir = Some(CliWorkdir::prepare(cli, &args.dir)?);
-        }
+        loaded_vectors.push((path.clone(), expected_text, expected));
+    }
 
+    let workdir = if has_cli {
+        Some(CliWorkdir::prepare(
+            cli, core, packless, morph, &args.dir, needs,
+        )?)
+    } else {
+        None
+    };
+
+    let mut checked_files = Vec::with_capacity(loaded_vectors.len());
+    let mut seen_suites = Vec::with_capacity(loaded_vectors.len());
+    let mut total_cases = 0usize;
+    for (path, expected_text, expected) in loaded_vectors {
         let actual_inputs = build_inputs(core, &expected.suite);
         let mut actual_cases = Vec::with_capacity(expected.cases.len());
         for c in &expected.cases {
@@ -440,19 +588,17 @@ fn run_check(
             ));
         }
         seen_suites.push(expected.suite);
-        checked_files.push(path.display().to_string());
+        checked_files.push(json_path(&path));
     }
 
-    if let Some(by_suite) = &expected_cases_by_suite {
-        for suite in by_suite.keys() {
-            if !seen_suites.contains(suite) {
-                return Err(CliError::with_id(
-                    5,
-                    ErrorCode::ValidationFailed,
-                    format!("missing vector file for suite '{suite}' declared in cases"),
-                    suite.clone(),
-                ));
-            }
+    for suite in expected_cases_by_suite.keys() {
+        if !seen_suites.contains(suite) {
+            return Err(CliError::with_id(
+                5,
+                ErrorCode::ValidationFailed,
+                format!("missing vector file for suite '{suite}' declared in cases"),
+                suite.clone(),
+            ));
         }
     }
 
@@ -483,7 +629,7 @@ fn load_cases_index(path: &Path) -> Result<BTreeMap<String, CasesFile>, CliError
                 5,
                 ErrorCode::ValidationFailed,
                 format!("invalid cases JSON '{}': {err}", file.display()),
-                file.display().to_string(),
+                json_path(&file),
             )
         })?;
         map.insert(cf.suite.clone(), cf);
@@ -653,6 +799,7 @@ fn execute_case(
         "info" => sdk_resp(Ok(core.info())),
         "cli.run" => {
             let r: CliRunArgs = parse_req(op, request)?;
+            validate_cli_argv(&r.argv)?;
             let dir = workdir.ok_or_else(|| CliError::data("missing CLI staging directory"))?;
             run_cli_vector(dir, &r)
         }
@@ -663,14 +810,15 @@ fn execute_case(
         }
         "morphology.generate" => {
             let r: MorphGenArgs = parse_req(op, request)?;
+            let overrides = parse_morph_overrides(op, r.overrides)?;
             Ok(
                 match morph.generate(&MorphGenerateRequest {
                     language: &r.language,
                     lemma: &r.lemma,
                     class: &r.class,
                     gender: r.gender,
-                    stems: None,
-                    overrides: &[],
+                    stems: r.stems.as_ref(),
+                    overrides: &overrides,
                 }) {
                     Ok(p) => json!({ "ok": true, "result": p }),
                     Err(e) => sdk_err_json(WurdaError::from(e)),
@@ -720,6 +868,99 @@ fn execute_case(
     }
 }
 
+fn reject_unsafe_arg_value(val: &str, full_arg: &str) -> Result<(), CliError> {
+    let bytes = val.as_bytes();
+    let has_drive = bytes.len() >= 2 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':';
+    if val.starts_with('/')
+        || val.starts_with('\\')
+        || has_drive
+        || val.split(['/', '\\']).any(|seg| seg == "..")
+    {
+        return Err(CliError::with_id(
+            5,
+            ErrorCode::ValidationFailed,
+            format!("unsafe path argument '{full_arg}' in cli.run vector"),
+            full_arg.to_owned(),
+        ));
+    }
+    Ok(())
+}
+
+fn validate_cli_argv(argv: &[String]) -> Result<(), CliError> {
+    if argv.is_empty() {
+        return Err(CliError::with_id(
+            5,
+            ErrorCode::ValidationFailed,
+            "empty argv in cli.run vector",
+            "cli.run",
+        ));
+    }
+    for arg in argv {
+        reject_unsafe_arg_value(arg, arg)?;
+        if let Some((_, rhs)) = arg.split_once('=') {
+            reject_unsafe_arg_value(rhs, arg)?;
+        }
+    }
+
+    let mut idx = 0usize;
+    while idx < argv.len() {
+        let a = argv[idx].as_str();
+        if matches!(a, "--json" | "-q" | "--quiet") {
+            idx += 1;
+            continue;
+        }
+        if matches!(a, "--data" | "--pack" | "--lang" | "--pairing" | "--color") {
+            idx += 2;
+            continue;
+        }
+        if a.starts_with("--data=")
+            || a.starts_with("--pack=")
+            || a.starts_with("--lang=")
+            || a.starts_with("--pairing=")
+            || a.starts_with("--color=")
+        {
+            idx += 1;
+            continue;
+        }
+        if a.starts_with('-') {
+            return Err(CliError::with_id(
+                5,
+                ErrorCode::ValidationFailed,
+                format!("disallowed global flag '{a}' in cli.run vector"),
+                a.to_owned(),
+            ));
+        }
+        break;
+    }
+
+    let Some(cmd) = argv.get(idx).map(String::as_str) else {
+        return Err(CliError::with_id(
+            5,
+            ErrorCode::ValidationFailed,
+            "missing subcommand in cli.run vector",
+            "cli.run",
+        ));
+    };
+    let sub = argv.get(idx + 1).map(String::as_str);
+    let allowed = match cmd {
+        "search" | "entry" | "forms" | "analyse" | "write" | "read" | "translit" | "scripts"
+        | "profiles" | "info" | "validate" | "diff" | "sign" | "verify" => true,
+        "data" => matches!(sub, Some("extract" | "install")),
+        "build" => matches!(sub, Some("lexicon")),
+        "vectors" => matches!(sub, Some("generate" | "check")),
+        _ => false,
+    };
+    if !allowed {
+        return Err(CliError::with_id(
+            5,
+            ErrorCode::ValidationFailed,
+            format!("disallowed command '{cmd}' in cli.run vector"),
+            cmd.to_owned(),
+        ));
+    }
+    Ok(())
+}
+
 fn run_cli_vector(workdir: &Path, args: &CliRunArgs) -> Result<Value, CliError> {
     let exe = env::current_exe().map_err(data_err("locating current wurda binary"))?;
     let mut cmd = Command::new(exe);
@@ -727,6 +968,7 @@ fn run_cli_vector(workdir: &Path, args: &CliRunArgs) -> Result<Value, CliError> 
         .current_dir(workdir)
         .env_remove("WURDA_DATA")
         .env_remove("CI")
+        .env("SOURCE_DATE_EPOCH", "1700000000")
         .stdin(if args.stdin.is_some() {
             Stdio::piped()
         } else {
@@ -747,7 +989,7 @@ fn run_cli_vector(workdir: &Path, args: &CliRunArgs) -> Result<Value, CliError> 
     let out = child
         .wait_with_output()
         .map_err(data_err("waiting for CLI vector command"))?;
-    let exit_code = out.status.code().unwrap_or(1);
+    let exit_code = out.status.code().unwrap_or(-1);
     let envelope: Value = serde_json::from_slice(&out.stdout).map_err(|err| {
         CliError::with_id(
             5,
@@ -761,6 +1003,35 @@ fn run_cli_vector(workdir: &Path, args: &CliRunArgs) -> Result<Value, CliError> 
         )
     })?;
     Ok(json!({ "exit_code": exit_code, "envelope": envelope }))
+}
+
+fn parse_morph_overrides(op: &str, raw: Vec<MorphOverrideArg>) -> Result<Vec<Override>, CliError> {
+    raw.into_iter()
+        .map(|item| match item {
+            MorphOverrideArg::Forms { slot, forms } => Ok(Override::Forms {
+                slot: parse_slot(op, &slot)?,
+                forms,
+            }),
+            MorphOverrideArg::Add { slot, form } => Ok(Override::Add {
+                slot: parse_slot(op, &slot)?,
+                form,
+            }),
+            MorphOverrideArg::Defective { slot } => Ok(Override::Defective {
+                slot: parse_slot(op, &slot)?,
+            }),
+        })
+        .collect()
+}
+
+fn parse_slot(op: &str, raw: &str) -> Result<Slot, CliError> {
+    Slot::parse(raw).map_err(|err| {
+        CliError::with_id(
+            5,
+            ErrorCode::ValidationFailed,
+            format!("invalid slot '{raw}' in '{op}': {err}"),
+            op.to_owned(),
+        )
+    })
 }
 
 fn parse_req<T: for<'de> Deserialize<'de>>(op: &str, request: &Value) -> Result<T, CliError> {
@@ -894,4 +1165,26 @@ fn write_atomic_str(dest: &Path, content: &str) -> Result<(), CliError> {
         let _ = fs::remove_file(&tmp);
         CliError::data(format!("failed writing '{}': {err}", dest.display()))
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::validate_cli_argv;
+
+    #[test]
+    fn validate_cli_argv_rejects_unsafe_paths_and_unknown_commands() {
+        let s = |xs: &[&str]| xs.iter().map(|v| (*v).to_owned()).collect::<Vec<_>>();
+        assert!(validate_cli_argv(&s(&["--json", "search", "sword"])).is_ok());
+        assert!(validate_cli_argv(&s(&["--json", "data", "install", "fixture.wpk"])).is_ok());
+        assert!(validate_cli_argv(&s(&[])).is_err());
+        assert!(validate_cli_argv(&s(&["--json", "entry", "/etc/passwd"])).is_err());
+        assert!(
+            validate_cli_argv(&s(&["--json", "sign", "a", "--key", r"C:\secret.key"])).is_err()
+        );
+        assert!(validate_cli_argv(&s(&["--json", "entry", "../secret"])).is_err());
+        assert!(validate_cli_argv(&s(&["--json", "sign", "a", "--key=/etc/key"])).is_err());
+        assert!(validate_cli_argv(&s(&["--json", "--bogus", "scripts"])).is_err());
+        assert!(validate_cli_argv(&s(&["--json", "shell"])).is_err());
+        assert!(validate_cli_argv(&s(&["--json", "data", "delete"])).is_err());
+    }
 }

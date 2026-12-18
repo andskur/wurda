@@ -229,7 +229,7 @@ fn stored_conformance_vectors_check_drift_and_schemas() {
     let (wpk_path, cfg_path, out_dir) = build_fixture_pack(tmp.path());
     let vec_dir = vectors_dir();
 
-    // 1. Check all stored conformance vectors byte-for-byte + cases parity against built fixture pack.
+    // 1. Check all stored conformance vectors byte-for-byte with auto-discovered `<DIR>/cases`.
     let chk = run_cli(
         &[
             "--json",
@@ -238,8 +238,6 @@ fn stored_conformance_vectors_check_drift_and_schemas() {
             "vectors",
             "check",
             vec_dir.to_str().expect("utf8"),
-            "--cases",
-            vec_dir.join("cases").to_str().expect("utf8"),
         ],
         &[],
     );
@@ -254,15 +252,53 @@ fn stored_conformance_vectors_check_drift_and_schemas() {
     assert_matches_schema(&validator, &chk_json, "vectors check");
     assert_eq!(chk_json["command"], "vectors check");
     assert_eq!(chk_json["result"]["suites"], 4);
-    assert_eq!(chk_json["result"]["cases"], 52);
+    assert_eq!(chk_json["result"]["cases"], 56);
 
-    // 2. Validate every stored `cli` vector envelope (from real CLI runs) against envelope.schema.json.
+    // 2. Validate every stored `cli` vector envelope (from real CLI runs) and check rich morphology/verify cases.
     let cli_vec_raw = fs::read_to_string(vec_dir.join("cli.json")).expect("read cli.json");
     let cli_vec: Value = serde_json::from_str(&cli_vec_raw).expect("parse cli.json");
     for case in cli_vec["cases"].as_array().expect("cli cases") {
         let id = case["id"].as_str().expect("case id");
         assert_matches_schema(&validator, &case["response"]["envelope"], id);
+        if id == "cli/verify-signed-artifact" {
+            assert_eq!(case["response"]["exit_code"], 0);
+            assert_eq!(
+                case["response"]["envelope"]["result"]["trusted_comment"],
+                "timestamp:1700000000\tfile:artifact.txt"
+            );
+        }
     }
+    let morph_vec: Value = serde_json::from_str(
+        &fs::read_to_string(vec_dir.join("morphology.json")).expect("read morphology.json"),
+    )
+    .expect("parse morphology.json");
+    let morph_cases = morph_vec["cases"].as_array().expect("morph cases");
+    let swirdis_case = morph_cases
+        .iter()
+        .find(|c| c["id"] == "morphology.analyse/swirdis")
+        .expect("swirdis case");
+    assert!(
+        swirdis_case["response"]["result"]["analyses"]
+            .as_array()
+            .expect("analyses")
+            .iter()
+            .any(|a| a["lemma"] == "swerdą" && a["undone_rules"] == json!(["gem.raise-e"]))
+    );
+    let berana_stems = morph_cases
+        .iter()
+        .find(|c| c["id"] == "morphology.generate/berana-stems")
+        .expect("berana-stems case");
+    assert_eq!(berana_stems["response"]["ok"], true);
+    let berana_rows = berana_stems["response"]["result"]["rows"]
+        .as_array()
+        .expect("rows");
+    assert!(berana_rows.iter().any(|r| {
+        r["forms"]
+            .as_array()
+            .expect("forms")
+            .iter()
+            .any(|f| f["origin"] == "Override" || !f["rules"].as_array().expect("rules").is_empty())
+    }));
 
     // 3. Regenerate into temp dir and verify exact byte-for-byte parity against committed vectors.
     let gen_out = tmp.path().join("generated");
@@ -311,13 +347,27 @@ fn stored_conformance_vectors_check_drift_and_schemas() {
     assert_eq!(mismatch.status.code(), Some(5));
     assert_eq!(parse_json(&mismatch)["error"]["code"], "validation_failed");
 
-    // 5. Drift detection fails with exit 5 (`validation_failed`) naming suite and case ID.
+    // 5. Missing `--cases` (when `<DIR>/cases` is absent) fails with exit 5; drift detection fails with exit 5.
     let drift_dir = tmp.path().join("drift");
     fs::create_dir_all(&drift_dir).expect("mkdir drift");
     let sdk_raw = fs::read_to_string(vec_dir.join("sdk.json")).expect("read sdk.json");
     let tampered_sdk = sdk_raw.replacen("\"text\": \"ᚺᚢᛞᚨᛉ\"", "\"text\": \"ᚺᚢᚾᛞᚨᛉ\"", 1);
     assert_ne!(tampered_sdk, sdk_raw);
     fs::write(drift_dir.join("sdk.json"), tampered_sdk).expect("write tampered sdk.json");
+    let no_cases = run_cli(
+        &[
+            "--json",
+            "--pack",
+            wpk_path.to_str().expect("utf8"),
+            "vectors",
+            "check",
+            drift_dir.to_str().expect("utf8"),
+        ],
+        &[],
+    );
+    assert_eq!(no_cases.status.code(), Some(5));
+    assert_eq!(parse_json(&no_cases)["error"]["code"], "validation_failed");
+
     let drift = run_cli(
         &[
             "--json",
@@ -326,6 +376,8 @@ fn stored_conformance_vectors_check_drift_and_schemas() {
             "vectors",
             "check",
             drift_dir.to_str().expect("utf8"),
+            "--cases",
+            vec_dir.join("cases/sdk.json").to_str().expect("utf8"),
         ],
         &[],
     );
@@ -584,6 +636,71 @@ fn stored_conformance_vectors_check_drift_and_schemas() {
         }),
         "error details extra key",
     );
+}
+
+#[test]
+fn cli_vectors_reject_unsafe_argv_and_missing_staged_inputs() {
+    let tmp = TempDir::new("vec-guards");
+    let unsafe_cases = tmp.path().join("unsafe.json");
+    fs::write(
+        &unsafe_cases,
+        r#"{
+  "suite": "alphabet",
+  "cases": [
+    {
+      "id": "bad/traversal",
+      "op": "cli.run",
+      "request": { "argv": ["--json", "entry", "../secret"] }
+    }
+  ]
+}"#,
+    )
+    .expect("write unsafe cases");
+    let unsafe_out = run_cli(
+        &[
+            "--json",
+            "vectors",
+            "generate",
+            unsafe_cases.to_str().expect("utf8"),
+            "--out",
+            tmp.path().join("out-unsafe").to_str().expect("utf8"),
+        ],
+        &[],
+    );
+    assert_eq!(unsafe_out.status.code(), Some(5));
+    assert_eq!(
+        parse_json(&unsafe_out)["error"]["code"],
+        "validation_failed"
+    );
+
+    let missing_fix = tmp.path().join("missing_fix.json");
+    fs::write(
+        &missing_fix,
+        r#"{
+  "suite": "alphabet",
+  "cases": [
+    {
+      "id": "needs/fixture",
+      "op": "cli.run",
+      "request": { "argv": ["--json", "validate", "config", "fixture"] }
+    }
+  ]
+}"#,
+    )
+    .expect("write missing fixture cases");
+    let miss_out = run_cli(
+        &[
+            "--json",
+            "vectors",
+            "generate",
+            missing_fix.to_str().expect("utf8"),
+            "--out",
+            tmp.path().join("out-miss").to_str().expect("utf8"),
+        ],
+        &[],
+    );
+    assert_eq!(miss_out.status.code(), Some(4));
+    assert_eq!(parse_json(&miss_out)["error"]["code"], "pack");
 }
 
 #[test]

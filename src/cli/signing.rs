@@ -19,7 +19,7 @@ use wurda_lexicon::{
 use zeroize::Zeroizing;
 
 use super::loader::BUILTIN_RELEASE_PUBKEY;
-use super::output::print_json_ok;
+use super::output::{json_path, print_json_ok};
 use super::{Cli, CliError, write_stdout_line};
 
 static TEMP_SEQ: AtomicU64 = AtomicU64::new(0);
@@ -80,10 +80,7 @@ pub fn run_sign(cli: &Cli, args: &SignArgs) -> Result<(), CliError> {
             ))
         })?;
 
-    let ts = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .unwrap_or_default()
-        .as_secs();
+    let ts = current_unix_secs();
     let mut records = Vec::with_capacity(args.files.len());
     for (path, name) in args.files.iter().zip(file_names.iter()) {
         let trusted = format!("timestamp:{ts}\tfile:{name}");
@@ -101,7 +98,7 @@ pub fn run_sign(cli: &Cli, args: &SignArgs) -> Result<(), CliError> {
         })?;
         let sig_path = sig_path_for(path);
         write_atomic_str(&sig_path, &sig_box.into_string())?;
-        records.push((path.display().to_string(), sig_path.display().to_string()));
+        records.push((json_path(path), json_path(&sig_path)));
     }
 
     if cli.json {
@@ -156,7 +153,7 @@ pub fn run_verify(cli: &Cli, args: &VerifyArgs) -> Result<(), CliError> {
             args.require_packs,
         )?;
         (
-            Some(sig_p.display().to_string()),
+            Some(json_path(&sig_p)),
             Some(comment),
             verified,
             skipped,
@@ -168,7 +165,7 @@ pub fn run_verify(cli: &Cli, args: &VerifyArgs) -> Result<(), CliError> {
         return print_json_ok(
             "verify",
             &json!({
-                "file": args.file.display().to_string(),
+                "file": json_path(&args.file),
                 "signature": sig_path,
                 "kind": kind,
                 "unsigned": args.unsigned,
@@ -550,6 +547,18 @@ fn sig_path_for(path: &Path) -> PathBuf {
     let mut os = path.as_os_str().to_os_string();
     os.push(".minisig");
     PathBuf::from(os)
+}
+
+fn current_unix_secs() -> u64 {
+    if let Ok(raw) = env::var("SOURCE_DATE_EPOCH")
+        && let Ok(secs) = raw.trim().parse::<u64>()
+    {
+        return secs;
+    }
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_secs()
 }
 
 fn format_pack_list(list: &[String]) -> String {

@@ -2708,6 +2708,38 @@
       }
     },
     {
+      "id": "cli/verify-signed-artifact",
+      "op": "cli.run",
+      "request": {
+        "argv": [
+          "--json",
+          "verify",
+          "--pubkey",
+          "keys/test.pub",
+          "out/artifact.txt"
+        ]
+      },
+      "response": {
+        "envelope": {
+          "command": "verify",
+          "error": null,
+          "format": 1,
+          "ok": true,
+          "result": {
+            "file": "out/artifact.txt",
+            "kind": "file",
+            "signature": "out/artifact.txt.minisig",
+            "skipped_packs": [],
+            "trusted_comment": "timestamp:1700000000\tfile:artifact.txt",
+            "unsigned": false,
+            "verified_packs": []
+          },
+          "wurda": "0.1.0"
+        },
+        "exit_code": 0
+      }
+    },
+    {
       "id": "cli/verify-signed",
       "op": "cli.run",
       "request": {
@@ -2809,7 +2841,7 @@
           "--json",
           "vectors",
           "check",
-          "mini_vecs"
+          "mini_vecs_chk"
         ]
       },
       "response": {
@@ -2821,7 +2853,7 @@
           "result": {
             "cases": 1,
             "files": [
-              "mini_vecs/alphabet.json"
+              "mini_vecs_chk/alphabet.json"
             ],
             "suites": 1
           },

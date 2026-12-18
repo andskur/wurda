@@ -28,6 +28,8 @@ All `wurda --json` invocations emit a single canonical envelope defined by
 
 ## Regenerating Fixture Packs and Vectors
 
+Conformance vector files are trusted inputs to `wurda vectors check`. For `cli.run` cases, the runner validates command subcommands against the allowed `wurda` CLI surface and rejects absolute paths and `..` path traversal before spawning the CLI binary.
+
 To regenerate `tests/vectors/*.json` deterministically from `tests/fixture/` and `tests/vectors/cases/`:
 
 1. Run `cargo test --all-features --test conformance_vectors regenerate_vectors -- --ignored --nocapture` (or build `wurda` with `--all-features`, extract/compress `tests/fixture/gem-pro-subset.jsonl` to a temporary `.jsonl.zst`, run `wurda build lexicon --preview --data-version 2026.10.01-1 --build-date 2026-10-30`, and run `wurda --pack <pack.wpk> vectors generate tests/vectors/cases --out tests/vectors`).
