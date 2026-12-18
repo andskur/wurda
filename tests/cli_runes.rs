@@ -15,7 +15,7 @@ fn cli_runes_human_and_json_commands() {
     fs::write(&pack_path, build_cli_fixture_pack()).expect("write pack");
     let pack_str = pack_path.to_str().expect("utf8 path");
 
-    // Full-stdout assert_eq for `write hundaz`.
+    // Full-stdout assert_eq for `write hundaz` (collapsed trace, rule notes, toggle phrase, concise Basis).
     let w_hundaz = run_cli(&["--pack", pack_str, "write", "hundaz"], &[]);
     assert_eq!(w_hundaz.status.code(), Some(0));
     assert_eq!(
@@ -25,24 +25,14 @@ fn cli_runes_human_and_json_commands() {
             "\n",
             "Trace\n",
             "  x u n d a z      sounds from hundaz\n",
-            "  eld.nasal-stop   A nasal directly before a stop is not written.\n",
-            "  eld.z            z is written ᛉ; it never starts a word.\n",
-            "  eld.letters      Every remaining sound maps to its rune by the script letter table.\n",
-            "  eld.letters      Every remaining sound maps to its rune by the script letter table.\n",
-            "  eld.letters      Every remaining sound maps to its rune by the script letter table.\n",
-            "  eld.letters      Every remaining sound maps to its rune by the script letter table.\n",
+            "  eld.nasal-stop   n before d is not written\n",
+            "  eld.z            z is written ᛉ; it never starts a word\n",
             "  ᚺ ᚢ ᛞ ᚨ ᛉ        letters\n",
             "\n",
             "Alternative\n",
-            "  ᚺᚢᚾᛞᚨᛉ   hundaz   eld.nasal-stop-written=on\n",
+            "  ᚺᚢᚾᛞᚨᛉ   hundaz   with the nasal written (eld.nasal-stop-written)\n",
             "\n",
-            "Basis: Proto-Germanic is reconstructed and was never written in runes. ",
-            "The oldest runic inscriptions are in early Northwest Germanic. ",
-            "This rendering writes the Proto-Germanic sounds with the sound values of the ",
-            "Elder Futhark and the spelling habits of inscriptions from the 2nd to the 5th century. ",
-            "It does not apply the sound changes that separate those inscriptions from Proto-Germanic, ",
-            "so a word can look different on a real object: Proto-Germanic *hurną, ",
-            "horna on the Gallehus horn. Pairing gem-pro.elder-futhark, profiles 1.0.0.\n",
+            "Basis: Proto-Germanic in Elder Futhark, a convention based on inscriptions of the 2nd to 5th century. Pairing gem-pro.elder-futhark, profiles 1.0.0.\n",
         )
     );
 
@@ -56,21 +46,10 @@ fn cli_runes_human_and_json_commands() {
             "\n",
             "Trace\n",
             "  x i l d i z   sounds from hildiz\n",
-            "  eld.z         z is written ᛉ; it never starts a word.\n",
-            "  eld.letters   Every remaining sound maps to its rune by the script letter table.\n",
-            "  eld.letters   Every remaining sound maps to its rune by the script letter table.\n",
-            "  eld.letters   Every remaining sound maps to its rune by the script letter table.\n",
-            "  eld.letters   Every remaining sound maps to its rune by the script letter table.\n",
-            "  eld.letters   Every remaining sound maps to its rune by the script letter table.\n",
+            "  eld.z         z is written ᛉ; it never starts a word\n",
             "  ᚺ ᛁ ᛚ ᛞ ᛁ ᛉ   letters\n",
             "\n",
-            "Basis: Proto-Germanic is reconstructed and was never written in runes. ",
-            "The oldest runic inscriptions are in early Northwest Germanic. ",
-            "This rendering writes the Proto-Germanic sounds with the sound values of the ",
-            "Elder Futhark and the spelling habits of inscriptions from the 2nd to the 5th century. ",
-            "It does not apply the sound changes that separate those inscriptions from Proto-Germanic, ",
-            "so a word can look different on a real object: Proto-Germanic *hurną, ",
-            "horna on the Gallehus horn. Pairing gem-pro.elder-futhark, profiles 1.0.0.\n",
+            "Basis: Proto-Germanic in Elder Futhark, a convention based on inscriptions of the 2nd to 5th century. Pairing gem-pro.elder-futhark, profiles 1.0.0.\n",
         )
     );
 
@@ -109,28 +88,30 @@ fn cli_runes_human_and_json_commands() {
     assert_eq!(wv["result"]["text"], "ᚺᛁᛚᛞᛁᛉ");
     assert_eq!(wv["result"]["entry_id"], "gem-pro/hildiz-1");
 
-    // `read --max 2` on rendered `hildiz` runes matches exact 2 rune-key rows; default max also includes expansions.
+    // `read` hides Unknown expansions when RuneKey hits exist, and resolves lemma slot via paradigm.
     let written_runes = wv["result"]["text"].as_str().expect("runes");
-    let r_out = run_cli(
-        &["--pack", pack_str, "read", written_runes, "--max", "2"],
-        &[],
-    );
+    let r_out = run_cli(&["--pack", pack_str, "read", written_runes], &[]);
     assert_eq!(r_out.status.code(), Some(0));
     assert_eq!(
         String::from_utf8_lossy(&r_out.stdout),
         concat!(
             "hildiz\n",
-            "  *hildiz   gem-pro/hildiz-1   battle                                                  rune key\n",
+            "  *hildiz   gem-pro/hildiz-1   nominative singular                                     rune key\n",
             "  *hildīz   gem-pro/hildiz-1   nominative plural, vocative plural, genitive singular   rune key\n",
-            "  (candidates truncated)\n",
+            "  (18 unverified expansions hidden; pass --all to show)\n",
         )
     );
-    let r_full = run_cli(&["--pack", pack_str, "read", written_runes], &[]);
-    assert_eq!(r_full.status.code(), Some(0));
-    let r_full_txt = String::from_utf8_lossy(&r_full.stdout);
-    assert!(r_full_txt.starts_with("hildiz\n  *hildiz"));
-    assert!(r_full_txt.contains("unknown"));
-    assert!(r_full_txt.contains("(candidates truncated)"));
+
+    // `read -q` omits the hidden count note; `read --all` surfaces unknown expansions.
+    let r_quiet = run_cli(&["--pack", pack_str, "-q", "read", written_runes], &[]);
+    assert_eq!(r_quiet.status.code(), Some(0));
+    assert!(!String::from_utf8_lossy(&r_quiet.stdout).contains("unverified expansions"));
+
+    let r_all = run_cli(&["--pack", pack_str, "read", "--all", written_runes], &[]);
+    assert_eq!(r_all.status.code(), Some(0));
+    let r_all_txt = String::from_utf8_lossy(&r_all.stdout);
+    assert!(r_all_txt.contains("unknown"));
+    assert!(r_all_txt.contains("(candidates truncated)"));
 
     let r_json = run_cli(
         &["--pack", pack_str, "--json", "read", "ᚺᛁᛚᛞᛁᛉ", "--max", "5"],
@@ -233,14 +214,43 @@ fn cli_runes_human_and_json_commands() {
     let iv = parse_json(&info_json);
     assert_eq!(iv["command"], "info");
     assert_eq!(iv["result"]["packs"][0]["data_version"], "2026.12.17-1");
+
+    // Genuine BrokenPipe (EPIPE) test: `--json read` across 16 words with --max 50 (> 300 KB).
+    let sixteen_words = vec!["ᚺᛁᛚᛞᛁᛉ"; 16].join(" ");
+    let mut child = Command::new(env!("CARGO_BIN_EXE_wurda"))
+        .args([
+            "--pack",
+            pack_str,
+            "--json",
+            "read",
+            &sixteen_words,
+            "--max",
+            "50",
+        ])
+        .env_remove("WURDA_DATA")
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("spawn wurda");
+    let mut stdout = child.stdout.take().expect("stdout");
+    let mut first = [0u8; 16];
+    let _ = stdout.read(&mut first);
+    drop(stdout);
+    let status = child.wait().expect("wait child");
+    assert_eq!(status.code(), Some(0));
 }
 
 #[test]
-fn cli_runes_packless_errors_and_broken_pipe() {
-    // Isolate default data dir via XDG_DATA_HOME & HOME pointing to an empty temp dir.
+fn cli_runes_packless_errors_bounds_and_signatures() {
+    // Isolate default data dir via all platform home/data env vars pointing to an empty temp dir.
     let empty_home = TempDir::new("empty-home");
     let home_str = empty_home.path().to_str().expect("utf8 path");
-    let env_iso = [("HOME", home_str), ("XDG_DATA_HOME", home_str)];
+    let env_iso = [
+        ("HOME", home_str),
+        ("XDG_DATA_HOME", home_str),
+        ("APPDATA", home_str),
+        ("LOCALAPPDATA", home_str),
+    ];
 
     // Packless scripts, profiles, info, translit, write (text), and read (--pairing none) work.
     assert_eq!(run_cli(&["scripts"], &env_iso).status.code(), Some(0));
@@ -264,11 +274,10 @@ fn cli_runes_packless_errors_and_broken_pipe() {
         "hildiz\n"
     );
 
-    // Pack-requiring commands fail with exit 4 when no pack exists.
-    assert_eq!(
-        run_cli(&["read", "ᚺᛁᛚᛞᛁᛉ"], &env_iso).status.code(),
-        Some(4)
-    );
+    // Pack-requiring read fails with exit 4 and suggests `--pairing none` too.
+    let bad_read_pack = run_cli(&["read", "ᚺᛁᛚᛞᛁᛉ"], &env_iso);
+    assert_eq!(bad_read_pack.status.code(), Some(4));
+    assert!(String::from_utf8_lossy(&bad_read_pack.stderr).contains("--pairing none"));
     assert_eq!(
         run_cli(&["write", "gem-pro/hildiz-1"], &env_iso)
             .status
@@ -276,7 +285,99 @@ fn cli_runes_packless_errors_and_broken_pipe() {
         Some(4)
     );
 
-    // Unknown pairing -> exit 3 on read, write, translit.
+    // Non-directory default data dir fails with exit 4 (only NotFound falls back to packless).
+    let broken_home = TempDir::new("broken-home");
+    let broken_str = broken_home.path().to_str().expect("utf8 path");
+    let blocking_file = broken_home.path().join("wurda");
+    fs::write(&blocking_file, b"not a dir").expect("write blocking file");
+    let mac_app_support = broken_home.path().join("Library/Application Support");
+    fs::create_dir_all(&mac_app_support).expect("create app support");
+    fs::write(mac_app_support.join("wurda"), b"not a dir").expect("write mac blocking file");
+    let broken_iso = [
+        ("HOME", broken_str),
+        ("XDG_DATA_HOME", broken_str),
+        ("APPDATA", broken_str),
+        ("LOCALAPPDATA", broken_str),
+    ];
+    #[cfg(unix)]
+    assert_eq!(run_cli(&["scripts"], &broken_iso).status.code(), Some(4));
+    assert_eq!(
+        run_cli(
+            &["--data", blocking_file.to_str().expect("utf8"), "scripts"],
+            &env_iso
+        )
+        .status
+        .code(),
+        Some(4)
+    );
+
+    // Unverifiable .minisig in data dir refuses even packless commands (`scripts`, `write`) with exit 6.
+    let sig_dir = TempDir::new("sig-dir");
+    let sig_pack = sig_dir.path().join("gem-pro.wpk");
+    fs::write(&sig_pack, build_cli_fixture_pack()).expect("write pack");
+    fs::write(
+        sig_dir.path().join("gem-pro.wpk.minisig"),
+        "untrusted comment\nRWQf6LRCGA9i5\n",
+    )
+    .expect("write sig");
+    let sig_dir_str = sig_dir.path().to_str().expect("utf8");
+    assert_eq!(
+        run_cli(&["--data", sig_dir_str, "scripts"], &env_iso)
+            .status
+            .code(),
+        Some(6)
+    );
+    assert_eq!(
+        run_cli(&["--data", sig_dir_str, "write", "hildiz"], &env_iso)
+            .status
+            .code(),
+        Some(6)
+    );
+
+    // `clap` bounds reject out-of-range --alternatives (17) and --max (51) as usage errors (exit 2).
+    let oob_alt = run_cli(
+        &["--json", "write", "hildiz", "--alternatives", "17"],
+        &env_iso,
+    );
+    assert_eq!(oob_alt.status.code(), Some(2));
+    assert_eq!(parse_json(&oob_alt)["command"], "write");
+    assert_eq!(parse_json(&oob_alt)["error"]["code"], "invalid_input");
+
+    let oob_max = run_cli(
+        &[
+            "--pairing",
+            "none",
+            "--json",
+            "read",
+            "ᚺᛁᛚᛞᛁᛉ",
+            "--max",
+            "51",
+        ],
+        &env_iso,
+    );
+    assert_eq!(oob_max.status.code(), Some(2));
+    assert_eq!(parse_json(&oob_max)["command"], "read");
+
+    // Unknown `--lang` fails with exit 3 across `translit`, `read --pairing none`, and `write`.
+    for cmd_args in [
+        &["--lang", "xx", "--json", "translit", "ᚺᛁᛚᛞᛁᛉ"][..],
+        &[
+            "--lang",
+            "xx",
+            "--pairing",
+            "none",
+            "--json",
+            "read",
+            "ᚺᛁᛚᛞᛁᛉ",
+        ][..],
+        &["--lang", "xx", "--json", "write", "hildiz"][..],
+    ] {
+        let out = run_cli(cmd_args, &env_iso);
+        assert_eq!(out.status.code(), Some(3));
+        assert_eq!(parse_json(&out)["error"]["code"], "unknown_language");
+    }
+
+    // Unknown pairing -> exit 3 on write, read, translit.
     let bad_pair = run_cli(&["--pairing", "bogus", "translit", "ᚺᛁᛚᛞᛁᛉ"], &env_iso);
     assert_eq!(bad_pair.status.code(), Some(3));
     let bad_pair_json = run_cli(
@@ -284,11 +385,12 @@ fn cli_runes_packless_errors_and_broken_pipe() {
         &env_iso,
     );
     assert_eq!(bad_pair_json.status.code(), Some(3));
-    let bpv = parse_json(&bad_pair_json);
-    assert_eq!(bpv["command"], "write");
-    assert_eq!(bpv["error"]["code"], "unknown_pairing");
+    assert_eq!(
+        parse_json(&bad_pair_json)["error"]["code"],
+        "unknown_pairing"
+    );
 
-    // Input length limit -> exit 3 on write (`> 256` chars).
+    // Input length limit -> exit 3 on write (> 256 chars).
     let long_text = "a".repeat(300);
     let long_write = run_cli(&["--json", "write", &long_text], &env_iso);
     assert_eq!(long_write.status.code(), Some(3));
@@ -299,20 +401,9 @@ fn cli_runes_packless_errors_and_broken_pipe() {
     assert_eq!(bad_read.status.code(), Some(3));
     assert_eq!(parse_json(&bad_read)["error"]["code"], "unknown_character");
 
-    // BrokenPipe on multi-line `profiles` exits cleanly with code 0.
-    let mut child = Command::new(env!("CARGO_BIN_EXE_wurda"))
-        .arg("profiles")
-        .env_remove("WURDA_DATA")
-        .env("HOME", home_str)
-        .env("XDG_DATA_HOME", home_str)
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .expect("spawn wurda");
-    let mut stdout = child.stdout.take().expect("stdout");
-    let mut one_byte = [0u8; 1];
-    let _ = stdout.read(&mut one_byte);
-    drop(stdout);
-    let status = child.wait().expect("wait child");
-    assert_eq!(status.code(), Some(0));
+    // `info -q` does not duplicate warnings to stdout (or stderr).
+    let info_q = run_cli(&["-q", "info"], &env_iso);
+    assert_eq!(info_q.status.code(), Some(0));
+    assert!(!String::from_utf8_lossy(&info_q.stdout).contains("Warning:"));
+    assert!(info_q.stderr.is_empty());
 }

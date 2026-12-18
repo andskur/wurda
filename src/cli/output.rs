@@ -6,11 +6,11 @@ use std::io::IsTerminal;
 
 use serde::Serialize;
 use wurda::{
-    AnalyseResponse, AnalysisSource, BasisKind, CandidateSourceKind, CoreInfo, Direction,
+    AnalyseResponse, AnalysisSource, BasisKind, CandidateSourceKind, Core, CoreInfo, Direction,
     EntryDetail, EntryResponse, EtymologyLinkInfo, EtymologyRelation, Gender, Label, LabelKind,
-    ParadigmResponse, Pos, ProfileSummary, ProfilesResponse, ReadResponse, ReviewStatus,
-    ScriptSummary, SearchResponse, Separator, SourceInfo, TraceStage, TranslitResponse,
-    WriteResponse, WurdaError,
+    ParadigmResponse, Pos, ProfileSummary, ProfilesResponse, ReadCandidate, ReadResponse,
+    ReviewStatus, RuleToggleInfo, ScriptSummary, SearchResponse, Separator, SourceInfo, TraceStage,
+    TraceStepInfo, TranslitResponse, WriteResponse, WurdaError,
 };
 
 use super::{CliError, ColorMode, write_stdout_line};
@@ -271,7 +271,12 @@ pub fn print_analyse(res: &AnalyseResponse, styler: &Styler, quiet: bool) -> Res
     print_aligned_rows_styled(&rows, styler)
 }
 
-pub fn print_write(res: &WriteResponse, styler: &Styler, quiet: bool) -> Result<(), CliError> {
+pub fn print_write(
+    res: &WriteResponse,
+    core: &Core,
+    styler: &Styler,
+    quiet: bool,
+) -> Result<(), CliError> {
     let head = if let Some(id) = &res.entry_id {
         format!("{} ({id})", styler.wrap("1", &res.text))
     } else {
@@ -290,18 +295,22 @@ pub fn print_write(res: &WriteResponse, styler: &Styler, quiet: bool) -> Result<
     if !res.trace.is_empty() {
         write_stdout_line("")?;
         write_stdout_line(&styler.wrap("1", "Trace"))?;
-        let mut trace_rows: Vec<[String; 2]> = res
+        let orig_text = res
             .trace
             .iter()
-            .map(|t| {
-                let left = if t.stage == TraceStage::Segment {
-                    &t.after
-                } else {
-                    &t.rule
-                };
-                [format!("  {left}"), t.note.clone()]
-            })
-            .collect();
+            .find(|t| t.stage == TraceStage::Segment)
+            .map(|t| t.before.as_str());
+        let mut trace_rows: Vec<[String; 2]> = Vec::new();
+        for t in &res.trace {
+            if t.rule.ends_with(".letters") {
+                continue;
+            }
+            if t.stage == TraceStage::Segment {
+                trace_rows.push([format!("  {}", t.after), t.note.clone()]);
+            } else {
+                trace_rows.push([format!("  {}", t.rule), format_trace_note(t, orig_text)]);
+            }
+        }
         let letters: Vec<String> = res
             .glyphs
             .iter()
@@ -324,11 +333,7 @@ pub fn print_write(res: &WriteResponse, styler: &Styler, quiet: bool) -> Result<
             .alternatives
             .iter()
             .map(|a| {
-                let toggled: Vec<String> = a
-                    .toggled
-                    .iter()
-                    .map(|t| format!("{}={}", t.rule, if t.active { "on" } else { "off" }))
-                    .collect();
+                let toggled: Vec<String> = a.toggled.iter().map(format_toggle).collect();
                 [
                     format!("  {}", a.text),
                     a.transliteration.clone(),
@@ -350,14 +355,20 @@ pub fn print_write(res: &WriteResponse, styler: &Styler, quiet: bool) -> Result<
         };
         write_stdout_line(&format!(
             "Basis: {}. Pairing {}, {versions}.",
-            res.basis.text.trim_end_matches('.'),
+            format_basis_summary(res, core),
             res.pairing.id
         ))?;
     }
     Ok(())
 }
 
-pub fn print_read(res: &ReadResponse, styler: &Styler, quiet: bool) -> Result<(), CliError> {
+pub fn print_read(
+    res: &ReadResponse,
+    core: &Core,
+    show_all: bool,
+    styler: &Styler,
+    quiet: bool,
+) -> Result<(), CliError> {
     write_stdout_line(&styler.wrap("1", &res.transliteration))?;
     if !quiet {
         for w in &res.warnings {
@@ -369,9 +380,21 @@ pub fn print_read(res: &ReadResponse, styler: &Styler, quiet: bool) -> Result<()
         if multi {
             write_stdout_line(&format!("{} ({}):", word.runes, word.transliteration))?;
         }
-        let rows: Vec<[String; 4]> = word
+        let has_known = word
             .candidates
             .iter()
+            .any(|c| c.source != CandidateSourceKind::Unknown);
+        let visible: Vec<&ReadCandidate> = if show_all || !has_known {
+            word.candidates.iter().collect()
+        } else {
+            word.candidates
+                .iter()
+                .filter(|c| c.source != CandidateSourceKind::Unknown)
+                .collect()
+        };
+        let hidden = word.candidates.len().saturating_sub(visible.len());
+        let rows: Vec<[String; 4]> = visible
+            .into_iter()
             .map(|c| {
                 let src = match c.source {
                     CandidateSourceKind::RuneKeyInscription => "inscription",
@@ -384,14 +407,20 @@ pub fn print_read(res: &ReadResponse, styler: &Styler, quiet: bool) -> Result<()
                 [
                     format!("  {}", display_lemma(&c.text, &c.label)),
                     c.entry_id.as_deref().unwrap_or("-").to_owned(),
-                    format_read_detail(c.detail.as_deref()),
+                    format_read_detail(core, c),
                     src.to_owned(),
                 ]
             })
             .collect();
         print_aligned_rows(&rows)?;
-        if word.truncated && !quiet {
-            write_stdout_line("  (candidates truncated)")?;
+        if !quiet {
+            if hidden > 0 {
+                write_stdout_line(&format!(
+                    "  ({hidden} unverified expansions hidden; pass --all to show)"
+                ))?;
+            } else if word.truncated {
+                write_stdout_line("  (candidates truncated)")?;
+            }
         }
     }
     Ok(())
@@ -551,30 +580,126 @@ pub fn print_info(info: &CoreInfo, styler: &Styler) -> Result<(), CliError> {
     if !info.attribution.is_empty() {
         write_stdout_line(&format!("Attribution: {}", info.attribution.join("; ")))?;
     }
-    for w in &info.warnings {
-        write_stdout_line(&format!("Warning: {w}"))?;
-    }
     Ok(())
 }
 
-fn format_read_detail(detail: Option<&str>) -> String {
-    let Some(raw) = detail.filter(|s| !s.is_empty()) else {
-        return "-".to_owned();
-    };
-    if raw.contains('=') {
-        raw.split(", ")
-            .map(|part| {
-                if part.contains('=') {
-                    human_slot(part)
-                } else {
-                    part.to_owned()
-                }
-            })
-            .collect::<Vec<_>>()
-            .join(", ")
-    } else {
-        raw.to_owned()
+fn format_trace_note(t: &TraceStepInfo, orig_text: Option<&str>) -> String {
+    let note = t.note.trim_end_matches('.');
+    if t.after.is_empty() {
+        let next_ch = orig_text
+            .and_then(|s| s.get(t.span.end..))
+            .and_then(|rest| rest.chars().next());
+        if note.to_ascii_lowercase().contains("not written")
+            && let Some(next) = next_ch
+        {
+            return format!("{} before {next} is not written", t.before);
+        }
+        return format!("{} omitted ({note})", t.before);
     }
+    if note.contains(&t.before) {
+        note.to_owned()
+    } else {
+        format!("{} -> {} ({note})", t.before, t.after)
+    }
+}
+
+fn format_toggle(t: &RuleToggleInfo) -> String {
+    if t.rule == "eld.nasal-stop-written" && t.active {
+        return format!("with the nasal written ({})", t.rule);
+    }
+    let base = t
+        .rule
+        .split('.')
+        .next_back()
+        .unwrap_or(&t.rule)
+        .replace('-', " ");
+    let prefix = if t.active { "with" } else { "without" };
+    format!("{prefix} {base} ({})", t.rule)
+}
+
+fn format_basis_summary(res: &WriteResponse, core: &Core) -> String {
+    let (lang_code, script_code) = res
+        .pairing
+        .id
+        .split_once('.')
+        .unwrap_or((&res.pairing.id, ""));
+    let lang_name = match lang_code {
+        "gem-pro" => "Proto-Germanic",
+        other => other,
+    };
+    let scripts = core.scripts();
+    let script_name = scripts
+        .iter()
+        .find(|s| s.id == script_code)
+        .map(|s| s.name.as_str())
+        .unwrap_or(script_code);
+    let kind_phrase = match res.basis.kind {
+        BasisKind::Convention => "a convention",
+        BasisKind::Inscriptions => "inscriptions",
+    };
+    if let Some(after_from) = res.basis.text.find("from the ")
+        && let Some(rel_end) = res.basis.text[after_from..].find("century")
+    {
+        let raw_period =
+            &res.basis.text[after_from + "from the ".len()..after_from + rel_end + "century".len()];
+        let period = raw_period.replace("to the ", "to ");
+        return format!(
+            "{lang_name} in {script_name}, {kind_phrase} based on inscriptions of the {period}"
+        );
+    }
+    let first_sentence = res
+        .basis
+        .text
+        .split('.')
+        .next()
+        .unwrap_or(&res.basis.text)
+        .trim();
+    format!("{lang_name} in {script_name} ({kind_phrase}): {first_sentence}")
+}
+
+fn format_read_detail(core: &Core, candidate: &ReadCandidate) -> String {
+    if let Some(raw) = candidate.detail.as_deref().filter(|s| !s.is_empty())
+        && raw.contains('=')
+    {
+        return format_ud_slots(raw);
+    }
+    if let Some(entry_id) = candidate.entry_id.as_deref()
+        && let Ok(paradigm) = core.paradigm(entry_id)
+    {
+        let target = candidate.text.trim_start_matches('*');
+        let matched: Vec<String> = paradigm
+            .rows
+            .iter()
+            .filter(|row| {
+                row.forms
+                    .iter()
+                    .any(|f| f.form.trim_start_matches('*') == target)
+            })
+            .map(|row| human_slot(&row.slot))
+            .collect();
+        if !matched.is_empty() {
+            return matched.join(", ");
+        }
+    }
+    candidate
+        .detail
+        .as_deref()
+        .filter(|s| !s.is_empty())
+        .unwrap_or("-")
+        .to_owned()
+}
+
+fn format_ud_slots(raw: &str) -> String {
+    raw.split(", ")
+        .map(|part| {
+            if part.contains('=') {
+                human_slot(part)
+            } else {
+                part.to_owned()
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(", ")
 }
 
 type NominalRow = [String; 4];

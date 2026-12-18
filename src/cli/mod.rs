@@ -79,7 +79,7 @@ pub enum Commands {
     Read(ReadArgs),
     /// Transliterate runes to Latin or Latin to runes.
     Translit(TranslitArgs),
-    /// List available historical scripts and letter tables.
+    /// List available historical scripts (versions, letter counts, and code-point ranges).
     Scripts,
     /// List language-to-script pairings and rule profiles.
     Profiles,

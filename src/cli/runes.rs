@@ -1,6 +1,6 @@
 //! Runic and metadata subcommands: `write`, `read`, `translit`, `scripts`, `profiles`, `info`.
 
-use clap::{Args, ValueEnum};
+use clap::{Args, ValueEnum, value_parser};
 use wurda::{
     Core, Direction, ErrorCode, ReadRequest, Separator, TranslitRequest, WriteRequest,
     limits::is_entry_id,
@@ -61,7 +61,7 @@ pub struct WriteArgs {
     #[arg(long, value_enum)]
     pub direction: Option<CliDirection>,
     /// Maximum alternative spellings to render (0..=16).
-    #[arg(long, default_value_t = 4, value_name = "N")]
+    #[arg(long, default_value_t = 4, value_name = "N", value_parser = value_parser!(u8).range(0..=16))]
     pub alternatives: u8,
     /// Omit the rewrite step trace.
     #[arg(long)]
@@ -73,8 +73,11 @@ pub struct ReadArgs {
     /// Runic text to transliterate and read.
     pub runes: String,
     /// Maximum ranked candidates per word (0 uses default 20, max 50).
-    #[arg(long, default_value_t = 0, value_name = "N")]
+    #[arg(long, default_value_t = 0, value_name = "N", value_parser = value_parser!(u8).range(0..=50))]
     pub max: u8,
+    /// Show unverified expansion candidates even when pack hits are found.
+    #[arg(long)]
+    pub all: bool,
 }
 
 #[derive(Debug, Args)]
@@ -88,11 +91,11 @@ pub struct TranslitArgs {
 
 pub fn run_write(core: &Core, cli: &Cli, args: &WriteArgs) -> Result<(), CliError> {
     let trimmed = args.text_or_id.trim();
-    let pairing = match (&cli.pairing, &cli.lang) {
-        (Some(p), _) => Some(p.clone()),
-        (None, Some(lang)) if !is_entry_id(trimmed) => Some(resolve_pairing_for_lang(core, lang)?),
-        (None, _) => None,
+    let lang_pairing = match &cli.lang {
+        Some(lang) if !is_entry_id(trimmed) => Some(resolve_pairing_for_lang(core, lang)?),
+        _ => None,
     };
+    let pairing = cli.pairing.clone().or(lang_pairing);
     let req = WriteRequest {
         text_or_id: args.text_or_id.clone(),
         pairing,
@@ -105,18 +108,19 @@ pub fn run_write(core: &Core, cli: &Cli, args: &WriteArgs) -> Result<(), CliErro
     if cli.json {
         print_json_ok("write", &res)
     } else {
-        print_write(&res, &Styler::new(cli.color), cli.quiet)
+        print_write(&res, core, &Styler::new(cli.color), cli.quiet)
     }
 }
 
 pub fn run_read(core: &Core, cli: &Cli, args: &ReadArgs) -> Result<(), CliError> {
+    let lang_pairing = match &cli.lang {
+        Some(lang) => Some(resolve_pairing_for_lang(core, lang)?),
+        None => None,
+    };
     let pairing = match &cli.pairing {
         Some(p) if p == "none" => None,
         Some(p) => Some(p.clone()),
-        None => Some(resolve_pairing_for_lang(
-            core,
-            cli.lang.as_deref().unwrap_or("gem-pro"),
-        )?),
+        None => lang_pairing.or_else(|| core.pairings().into_iter().next().map(|p| p.id)),
     };
     let req = ReadRequest {
         runes: args.runes.clone(),
@@ -127,13 +131,19 @@ pub fn run_read(core: &Core, cli: &Cli, args: &ReadArgs) -> Result<(), CliError>
     if cli.json {
         print_json_ok("read", &res)
     } else {
-        print_read(&res, &Styler::new(cli.color), cli.quiet)
+        print_read(&res, core, args.all, &Styler::new(cli.color), cli.quiet)
     }
 }
 
 pub fn run_translit(core: &Core, cli: &Cli, args: &TranslitArgs) -> Result<(), CliError> {
+    let lang_pairing = match &cli.lang {
+        Some(lang) => Some(resolve_pairing_for_lang(core, lang)?),
+        None => None,
+    };
     let script = if let Some(pairing_id) = &cli.pairing {
         Some(script_for_pairing(core, pairing_id)?)
+    } else if let Some(lp) = lang_pairing {
+        Some(script_for_pairing(core, &lp)?)
     } else {
         None
     };

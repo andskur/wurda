@@ -130,12 +130,14 @@ Component-specific implementation and data decisions live in each engine reposit
 - **Spec section:** SDK spec (CLI, Human output, JSON output, Exit codes, Security), SF-386, SF-426, SF-381
 - **PR:** https://github.com/andskur/wurda/pull/9
 
-## 2026-12-18: Packless runic/metadata commands and `--pairing none` on `read` (SF-387)
+## 2026-12-18: Packless addition, runic output formatting, and CLI bounds (SF-387)
 
-- **Question:** Whether `scripts`, `profiles`, `info`, `translit`, and non-ID `write` should work without a downloaded lexicon pack, and how transliteration-only `read` is invoked from the CLI.
-- **Options:** Require a pack for every subcommand vs allow built-in-only opening when the default platform directory has no `.wpk` files; add a separate `--translit-only` flag vs accept `--pairing none` on `read`.
+- **Question:** How `wurda` CLI handles missing packs when running runic/metadata commands, transliteration-only reading, and differences between engine outputs and `docs/spec.md` examples.
+- **Options:** Require a pack everywhere vs add packless fallback for commands that need only built-in rules; print raw engine trace/toggle/basis strings vs format concise CLI summaries.
 - **Choice:**
-  1. When `--pack`, `--data`, and `WURDA_DATA` are all unset and the default platform data directory is absent or holds no `.wpk` files, `scripts`, `profiles`, `info`, `translit`, `write` (for non-ID text), and `read --pairing none` open built-in engine rules cleanly with zero packs; explicit `--pack`, `--data`, or `WURDA_DATA` paths still fail with exit code `4` if missing or empty.
-  2. `wurda read` defaults `--pairing` to `<lang>.elder-futhark` (returning ranked readings) and supports `--pairing none` to request transliteration-only reading without introducing an extra CLI flag.
-- **Reason:** Matches `docs/spec.md` out-of-the-box expectations for `write`, `translit`, `scripts`, and `profiles` while preserving strict exit-4 errors for explicit data paths and keeping `Core::read` transliteration-only mode reachable.
-- **Spec section:** SDK spec (CLI, Human output, Write/Read flows), SF-387
+  1. **Packless addition (not in Notion spec):** When `--pack`, `--data`, and `WURDA_DATA` are all unset and the default platform data directory fails `read_dir` with `io::ErrorKind::NotFound` or holds zero `.wpk` files, `scripts`, `profiles`, `info`, `translit`, non-ID `write`, and `read --pairing none` open built-in rules with zero packs. Any other directory failure (such as `NotADirectory` or `PermissionDenied`) or broken/empty explicit `--pack`, `--data`, or `WURDA_DATA` still fails with exit code `4`, and `.minisig` verification still fails with exit code `6` when present.
+  2. **`write` output:** Omit catch-all `*.letters` trace steps (the final letters line shows all output glyphs) and format rule steps using `before`, `after`, `span`, and note (`n before d is not written`). Format rule toggles with human text and `(rule_id)` (`with the nasal written (eld.nasal-stop-written)`), and derive a concise `Basis:` summary from pairing, basis kind, script name, and period instead of printing the full multi-sentence `basis.toml` paragraph.
+  3. **`read` output and `--pairing none`:** Default `read` to `<lang>`'s pairing (`gem-pro.elder-futhark` or first pack pairing when `--lang` is omitted), and accept `--pairing none` for transliteration-only reading. When at least one `RuneKey` or `Known` hit exists, hide `Unknown` expansion candidates unless `--all` is passed (while `--json` always returns all SDK candidates), and resolve morphological slots for lemma `RuneKey` hits via `Core::paradigm` (falling back to gloss/lemma when no form matches).
+  4. **Bounds, `--lang`, and `-q`:** Enforce `0..=16` on `write --alternatives` and `0..=50` on `read --max` in `clap` (exit `2`), validate `--lang` across `write`, `read`, and `translit` (`unknown_language` -> exit `3`), suppress stderr warnings plus `write` `Basis:`/`Warning:` and `read` hidden/truncation notes under `-q` (tracked on `SF-426`).
+- **Reason:** Keeps `write`, `read`, `scripts`, and `profiles` usable without a downloaded pack while preserving strict exit-4/exit-6 diagnostics, readable terminal output, and full JSON fidelity.
+- **Spec section:** SDK spec (CLI, Human output, Write/Read flows), SF-387, SF-426

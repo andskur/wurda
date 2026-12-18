@@ -54,12 +54,21 @@ fn resolve_pack_paths(cli: &Cli) -> Result<(Vec<PathBuf>, bool), CliError> {
     let (dir, explicit_dir) = resolve_data_dir(cli)?;
     let entries = match fs::read_dir(&dir) {
         Ok(entries) => entries,
+        Err(err)
+            if err.kind() == std::io::ErrorKind::NotFound
+                && !explicit_dir
+                && allows_packless(cli) =>
+        {
+            return Ok((Vec::new(), false));
+        }
         Err(err) => {
-            if !explicit_dir && allows_packless(cli) {
-                return Ok((Vec::new(), false));
-            }
+            let hint = if matches!(cli.command, Commands::Read(_)) {
+                "pass --pack FILE, set WURDA_DATA, or pass --pairing none"
+            } else {
+                "pass --pack FILE or set WURDA_DATA"
+            };
             return Err(CliError::data(format!(
-                "data directory '{}' unavailable ({err}); pass --pack FILE or set WURDA_DATA",
+                "data directory '{}' unavailable ({err}); {hint}",
                 dir.display()
             )));
         }
@@ -84,8 +93,13 @@ fn resolve_pack_paths(cli: &Cli) -> Result<(Vec<PathBuf>, bool), CliError> {
         if !explicit_dir && allows_packless(cli) {
             return Ok((Vec::new(), false));
         }
+        let hint = if matches!(cli.command, Commands::Read(_)) {
+            "pass --pack FILE, install a pack, or pass --pairing none for translit-only read"
+        } else {
+            "pass --pack FILE or install a pack"
+        };
         return Err(CliError::data(format!(
-            "no .wpk pack files found in '{}'; pass --pack FILE or install a pack",
+            "no .wpk pack files found in '{}'; {hint}",
             dir.display()
         )));
     }
