@@ -207,14 +207,37 @@ fn sign_and_verify_release_workflow_and_guards() {
     let (pk_path, sk_path) = generate_test_keypair(&key_dir, pass);
 
     let manifest_path = rel_dir.join("manifest.json");
+    let report_path = rel_dir.join("report.json");
 
-    // Sign both .wpk and manifest.json (JSON mode + human verification).
+    // Pre-sign `--unsigned` verification passes on unsigned .wpk and manifest.json.
+    let uns_manifest = run_cli(
+        &[
+            "--json",
+            "verify",
+            "--unsigned",
+            "--require-packs",
+            manifest_path.to_str().expect("utf8"),
+        ],
+        &[],
+    );
+    assert_eq!(uns_manifest.status.code(), Some(0));
+    let umv = parse_json(&uns_manifest);
+    assert_eq!(umv["result"]["kind"], "manifest");
+    assert_eq!(umv["result"]["unsigned"], true);
+    assert_eq!(
+        umv["result"]["verified_packs"],
+        serde_json::json!(["lexicon-gem-pro"])
+    );
+    assert_eq!(umv["result"]["skipped_packs"], serde_json::json!([]));
+
+    // Sign .wpk, manifest.json, and report.json (JSON mode + human verification).
     let sign_json = run_cli_stdin(
         &[
             "--json",
             "sign",
             wpk_path.to_str().expect("utf8"),
             manifest_path.to_str().expect("utf8"),
+            report_path.to_str().expect("utf8"),
             "--key",
             sk_path.to_str().expect("utf8"),
         ],
@@ -224,19 +247,30 @@ fn sign_and_verify_release_workflow_and_guards() {
     assert_eq!(
         sign_json.status.code(),
         Some(0),
-        "stderr: {}",
+        "stdout: {}\nstderr: {}",
+        String::from_utf8_lossy(&sign_json.stdout),
         String::from_utf8_lossy(&sign_json.stderr)
     );
     let sv: Value = parse_json(&sign_json);
     assert_eq!(sv["command"], "sign");
     assert_eq!(sv["ok"], true);
-    assert_eq!(sv["result"]["signed"].as_array().expect("arr").len(), 2);
+    assert_eq!(sv["result"]["signed"].as_array().expect("arr").len(), 3);
     assert!(
         rel_dir
             .join("wurda-lexicon-gem-pro-2026.10.01-1.wpk.minisig")
             .is_file()
     );
     assert!(rel_dir.join("manifest.json.minisig").is_file());
+    assert!(rel_dir.join("report.json.minisig").is_file());
+
+    // Exact untrusted comment (single prefix) + trusted comment timestamp + file name.
+    let wpk_sig_text =
+        fs::read_to_string(rel_dir.join("wurda-lexicon-gem-pro-2026.10.01-1.wpk.minisig"))
+            .expect("read wpk minisig");
+    let sig_lines: Vec<&str> = wpk_sig_text.lines().collect();
+    assert_eq!(sig_lines[0], "untrusted comment: wurda minisign signature");
+    assert!(sig_lines[2].starts_with("trusted comment: timestamp:"));
+    assert!(sig_lines[2].ends_with("\tfile:wurda-lexicon-gem-pro-2026.10.01-1.wpk"));
 
     // Also test human sign output on a single file.
     let sign_human = run_cli_stdin(
@@ -266,7 +300,21 @@ fn sign_and_verify_release_workflow_and_guards() {
     );
     assert_eq!(ver_wpk.status.code(), Some(0));
     let vw_out = String::from_utf8(ver_wpk.stdout).expect("utf8");
-    assert!(vw_out.contains("(pack, file:wurda-lexicon-gem-pro-2026.10.01-1.wpk)"));
+    assert!(vw_out.contains("(pack, timestamp:"));
+    assert!(vw_out.contains("\tfile:wurda-lexicon-gem-pro-2026.10.01-1.wpk)"));
+
+    let ver_report = run_cli(
+        &[
+            "--json",
+            "verify",
+            report_path.to_str().expect("utf8"),
+            "--pubkey",
+            pk_path.to_str().expect("utf8"),
+        ],
+        &[],
+    );
+    assert_eq!(ver_report.status.code(), Some(0));
+    assert_eq!(parse_json(&ver_report)["result"]["kind"], "file");
 
     let ver_manifest = run_cli(
         &[
@@ -288,18 +336,55 @@ fn sign_and_verify_release_workflow_and_guards() {
     assert_eq!(mv["command"], "verify");
     assert_eq!(mv["ok"], true);
     assert_eq!(mv["result"]["kind"], "manifest");
+    assert_eq!(
+        mv["result"]["verified_packs"],
+        serde_json::json!(["lexicon-gem-pro"])
+    );
+    assert_eq!(mv["result"]["skipped_packs"], serde_json::json!([]));
+
+    // Wrong --pubkey fails with exit 6.
+    let wrong_key_dir = tmp.path().join("wrong-keys");
+    fs::create_dir_all(&wrong_key_dir).expect("mkdir wrong-keys");
+    let (wrong_pk, _) = generate_test_keypair(&wrong_key_dir, pass);
+    assert_eq!(
+        run_cli(
+            &[
+                "verify",
+                wpk_path.to_str().expect("utf8"),
+                "--pubkey",
+                wrong_pk.to_str().expect("utf8"),
+            ],
+            &[],
+        )
+        .status
+        .code(),
+        Some(6)
+    );
 
     // Verify without --pubkey fails with exit 6 (no built-in release key yet).
     let no_pub = run_cli(&["--json", "verify", wpk_path.to_str().expect("utf8")], &[]);
     assert_eq!(no_pub.status.code(), Some(6));
     assert_eq!(parse_json(&no_pub)["error"]["code"], "signature");
 
-    // Tamper with .wpk bytes -> both verify .wpk and verify manifest.json fail with exit 6.
+    // Tamper with .wpk bytes -> both verify .wpk, --unsigned, and verify manifest.json fail with exit 6.
     let original_wpk = fs::read(&wpk_path).expect("read wpk");
     let mut tampered = original_wpk.clone();
     let idx = tampered.len() / 2;
     tampered[idx] ^= 0xff;
     fs::write(&wpk_path, &tampered).expect("write tampered wpk");
+    assert_eq!(
+        run_cli(
+            &[
+                "verify",
+                "--unsigned",
+                manifest_path.to_str().expect("utf8"),
+            ],
+            &[],
+        )
+        .status
+        .code(),
+        Some(6)
+    );
     assert_eq!(
         run_cli(
             &[
@@ -328,11 +413,60 @@ fn sign_and_verify_release_workflow_and_guards() {
         .code(),
         Some(6)
     );
+    // Missing pack on disk -> skipped_packs reported with exit 0, `--require-packs` fails exit 6.
+    fs::remove_file(&wpk_path).expect("remove wpk temporarily");
+    let missing_ok = run_cli(
+        &[
+            "--json",
+            "verify",
+            manifest_path.to_str().expect("utf8"),
+            "--pubkey",
+            pk_path.to_str().expect("utf8"),
+        ],
+        &[],
+    );
+    assert_eq!(missing_ok.status.code(), Some(0));
+    let m_json = parse_json(&missing_ok);
+    assert_eq!(m_json["result"]["verified_packs"], serde_json::json!([]));
+    assert_eq!(
+        m_json["result"]["skipped_packs"],
+        serde_json::json!(["lexicon-gem-pro"])
+    );
+    assert_eq!(
+        run_cli(
+            &[
+                "verify",
+                "--require-packs",
+                manifest_path.to_str().expect("utf8"),
+                "--pubkey",
+                pk_path.to_str().expect("utf8"),
+            ],
+            &[],
+        )
+        .status
+        .code(),
+        Some(6)
+    );
     fs::write(&wpk_path, &original_wpk).expect("restore wpk");
 
-    // Tamper with .minisig -> verify exits 6.
+    // Oversized .minisig (> 8 KiB) fails before reading with exit 6.
     let sig_path = rel_dir.join("wurda-lexicon-gem-pro-2026.10.01-1.wpk.minisig");
     let original_sig = fs::read_to_string(&sig_path).expect("read sig");
+    fs::write(&sig_path, "x".repeat(9000)).expect("write oversized sig");
+    assert_eq!(
+        run_cli(
+            &[
+                "verify",
+                wpk_path.to_str().expect("utf8"),
+                "--pubkey",
+                pk_path.to_str().expect("utf8"),
+            ],
+            &[],
+        )
+        .status
+        .code(),
+        Some(6)
+    );
     fs::write(
         &sig_path,
         "untrusted comment: bad\nAAAA\ntrusted comment: x\nBBBB\n",
@@ -447,4 +581,214 @@ fn sign_and_verify_release_workflow_and_guards() {
         .code(),
         Some(4)
     );
+}
+
+#[test]
+fn upstream_vectors_git_boundaries_and_self_overwrite() {
+    let tmp = TempDir::new("sign-guards");
+    let payload = tmp.path().join("payload.txt");
+    fs::write(&payload, b"hello").expect("write payload");
+    let key_dir = tmp.path().join("outside-keys");
+    fs::create_dir_all(&key_dir).expect("mkdir outside-keys");
+    let real_key = key_dir.join("release.key");
+    fs::write(&real_key, b"placeholder").expect("write placeholder key");
+
+    // 1. Key self-overwrite guards refuse BEFORE reading/decrypting key (exit 6).
+    let sig_dest = tmp.path().join("payload.txt.minisig");
+    assert_eq!(
+        run_cli_stdin(
+            &[
+                "sign",
+                payload.to_str().expect("utf8"),
+                "--key",
+                sig_dest.to_str().expect("utf8"),
+            ],
+            &[],
+            b"",
+        )
+        .status
+        .code(),
+        Some(6)
+    );
+    assert_eq!(
+        run_cli_stdin(
+            &[
+                "sign",
+                real_key.to_str().expect("utf8"),
+                "--key",
+                real_key.to_str().expect("utf8"),
+            ],
+            &[],
+            b"",
+        )
+        .status
+        .code(),
+        Some(6)
+    );
+
+    // 2. Git repository boundaries: .git worktree file, bare repo, relative ../ path, and symlinks.
+    let worktree = tmp.path().join("worktree-repo");
+    fs::create_dir_all(&worktree).expect("mkdir worktree");
+    fs::write(worktree.join(".git"), "gitdir: /tmp/somewhere\n").expect("write .git file");
+    assert_eq!(
+        run_cli_stdin(
+            &[
+                "sign",
+                payload.to_str().expect("utf8"),
+                "--key",
+                worktree.join("release.key").to_str().expect("utf8"),
+            ],
+            &[],
+            b"",
+        )
+        .status
+        .code(),
+        Some(6)
+    );
+
+    let bare = tmp.path().join("bare.git");
+    fs::create_dir_all(bare.join("objects")).expect("mkdir objects");
+    fs::create_dir_all(bare.join("refs")).expect("mkdir refs");
+    fs::write(bare.join("HEAD"), "ref: refs/heads/main\n").expect("write HEAD");
+    assert_eq!(
+        run_cli_stdin(
+            &[
+                "sign",
+                payload.to_str().expect("utf8"),
+                "--key",
+                bare.join("sub/release.key").to_str().expect("utf8"),
+            ],
+            &[],
+            b"",
+        )
+        .status
+        .code(),
+        Some(6)
+    );
+
+    let normal_repo = tmp.path().join("normal-repo");
+    fs::create_dir_all(normal_repo.join(".git")).expect("mkdir .git");
+    fs::create_dir_all(normal_repo.join("sub")).expect("mkdir sub");
+    let rel_escape = normal_repo.join("sub/../release.key");
+    assert_eq!(
+        run_cli_stdin(
+            &[
+                "sign",
+                payload.to_str().expect("utf8"),
+                "--key",
+                rel_escape.to_str().expect("utf8"),
+            ],
+            &[],
+            b"",
+        )
+        .status
+        .code(),
+        Some(6)
+    );
+
+    #[cfg(unix)]
+    {
+        let repo_target = normal_repo.join("secret.key");
+        fs::write(&repo_target, b"dummy").expect("write target");
+        let outside_link = tmp.path().join("link-to-repo.key");
+        std::os::unix::fs::symlink(&repo_target, &outside_link).expect("symlink outside->repo");
+        assert_eq!(
+            run_cli_stdin(
+                &[
+                    "sign",
+                    payload.to_str().expect("utf8"),
+                    "--key",
+                    outside_link.to_str().expect("utf8"),
+                ],
+                &[],
+                b"",
+            )
+            .status
+            .code(),
+            Some(6)
+        );
+
+        let inside_link = normal_repo.join("link-to-outside.key");
+        std::os::unix::fs::symlink(&real_key, &inside_link).expect("symlink repo->outside");
+        assert_eq!(
+            run_cli_stdin(
+                &[
+                    "sign",
+                    payload.to_str().expect("utf8"),
+                    "--key",
+                    inside_link.to_str().expect("utf8"),
+                ],
+                &[],
+                b"",
+            )
+            .status
+            .code(),
+            Some(6)
+        );
+    }
+
+    // 3. Control characters in target basename exit 3 before opening key.
+    let bad_target = tmp.path().join("bad\nname.txt");
+    assert_eq!(
+        run_cli_stdin(
+            &[
+                "sign",
+                bad_target.to_str().expect("utf8"),
+                "--key",
+                real_key.to_str().expect("utf8"),
+            ],
+            &[],
+            b"",
+        )
+        .status
+        .code(),
+        Some(3)
+    );
+
+    // 4. Upstream minisign test vector interop + legacy non-prehashed rejection.
+    let vectors = Path::new(env!("CARGO_MANIFEST_DIR")).join("../wurda-lexicon/tests/vectors");
+    assert!(
+        vectors.is_dir(),
+        "expected upstream vectors at {}",
+        vectors.display()
+    );
+    {
+        let vec_dir = tmp.path().join("vectors");
+        fs::create_dir_all(&vec_dir).expect("mkdir vectors");
+        let data_dest = vec_dir.join("minisign-test-data.txt");
+        let sig_dest = vec_dir.join("minisign-test-data.txt.minisig");
+        let pub_dest = vec_dir.join("minisign-test.pub");
+        fs::copy(vectors.join("minisign-test-data.txt"), &data_dest).expect("copy data");
+        fs::copy(vectors.join("minisign-test-data.txt.minisig"), &sig_dest).expect("copy sig");
+        fs::copy(vectors.join("minisign-test.pub"), &pub_dest).expect("copy pub");
+
+        let ok_vec = run_cli(
+            &[
+                "--json",
+                "verify",
+                data_dest.to_str().expect("utf8"),
+                "--pubkey",
+                pub_dest.to_str().expect("utf8"),
+            ],
+            &[],
+        );
+        assert_eq!(ok_vec.status.code(), Some(0));
+        assert_eq!(parse_json(&ok_vec)["result"]["kind"], "file");
+
+        fs::copy(vectors.join("minisign-test-legacy.minisig"), &sig_dest).expect("copy legacy sig");
+        assert_eq!(
+            run_cli(
+                &[
+                    "verify",
+                    data_dest.to_str().expect("utf8"),
+                    "--pubkey",
+                    pub_dest.to_str().expect("utf8"),
+                ],
+                &[],
+            )
+            .status
+            .code(),
+            Some(6)
+        );
+    }
 }

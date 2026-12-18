@@ -1901,6 +1901,7 @@ dependencies = [
  "wurda-lexicon",
  "wurda-lexicon-builder",
  "wurda-morphology",
+ "zeroize",
 ]
 
 [[package]]
