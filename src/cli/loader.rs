@@ -11,7 +11,7 @@ use wurda_lexicon::ReleasePublicKey;
 
 use super::{Cli, CliError, Commands};
 
-const BUILTIN_RELEASE_PUBKEY: Option<&str> = None;
+pub(crate) const BUILTIN_RELEASE_PUBKEY: Option<&str> = None;
 
 pub fn load_core(cli: &Cli) -> Result<Core, CliError> {
     let (paths, from_data_dir) = resolve_pack_paths(cli)?;
@@ -114,10 +114,12 @@ fn allows_packless(cli: &Cli) -> bool {
         Commands::Search(_) | Commands::Entry(_) | Commands::Forms(_) | Commands::Analyse(_) => {
             false
         }
+        #[cfg(feature = "authoring")]
+        Commands::Data(_) | Commands::Build(_) | Commands::Validate(_) | Commands::Diff(_) => false,
     }
 }
 
-fn resolve_data_dir(cli: &Cli) -> Result<(PathBuf, bool), CliError> {
+pub(crate) fn resolve_data_dir(cli: &Cli) -> Result<(PathBuf, bool), CliError> {
     if let Some(dir) = &cli.data {
         return Ok((dir.clone(), true));
     }
@@ -135,12 +137,23 @@ fn resolve_data_dir(cli: &Cli) -> Result<(PathBuf, bool), CliError> {
         })
 }
 
-fn verify_pack_signature(
+pub(crate) fn verify_pack_signature(
     pack_path: &Path,
     pack_bytes: &[u8],
     pubkey_raw: Option<&str>,
     quiet: bool,
 ) -> Result<(), CliError> {
+    let _ = verify_pack_signature_action(pack_path, pack_bytes, pubkey_raw, quiet, "loaded")?;
+    Ok(())
+}
+
+pub(crate) fn verify_pack_signature_action(
+    pack_path: &Path,
+    pack_bytes: &[u8],
+    pubkey_raw: Option<&str>,
+    quiet: bool,
+    action: &str,
+) -> Result<Option<String>, CliError> {
     let mut sig_os = pack_path.as_os_str().to_os_string();
     sig_os.push(".minisig");
     let sig_path = PathBuf::from(sig_os);
@@ -148,11 +161,11 @@ fn verify_pack_signature(
     if !sig_path.is_file() {
         if !quiet {
             eprintln!(
-                "warning: unsigned pack '{}' loaded without .minisig signature",
+                "warning: unsigned pack '{}' {action} without .minisig signature",
                 pack_path.display()
             );
         }
-        return Ok(());
+        return Ok(None);
     }
 
     let Some(raw_key) = pubkey_raw else {
@@ -176,7 +189,7 @@ fn verify_pack_signature(
             pack_path.display()
         ))
     })?;
-    Ok(())
+    Ok(Some(sig_text))
 }
 
 #[cfg(test)]

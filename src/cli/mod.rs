@@ -1,5 +1,7 @@
 //! Command-line interface and exit code mapping for `wurda`.
 
+#[cfg(feature = "authoring")]
+mod authoring;
 mod dict;
 mod loader;
 mod output;
@@ -12,6 +14,8 @@ use std::process::ExitCode;
 use clap::{Parser, Subcommand, ValueEnum};
 use wurda::{Core, ErrorCode, ErrorDetails, WurdaError};
 
+#[cfg(feature = "authoring")]
+use self::authoring::{BuildArgs, DataArgs, DiffArgs, ValidateArgs};
 use self::dict::{AnalyseArgs, EntryArgs, FormsArgs, SearchArgs};
 use self::output::print_json_error;
 use self::runes::{ReadArgs, TranslitArgs, WriteArgs};
@@ -85,6 +89,18 @@ pub enum Commands {
     Profiles,
     /// Show crate versions, rule/table packs, loaded packs, and attribution.
     Info,
+    /// Extract raw dumps or install packs into the data directory.
+    #[cfg(feature = "authoring")]
+    Data(DataArgs),
+    /// Build a lexicon pack and release exports.
+    #[cfg(feature = "authoring")]
+    Build(BuildArgs),
+    /// Validate rule files, morphology tables, curated YAML, or build config.
+    #[cfg(feature = "authoring")]
+    Validate(ValidateArgs),
+    /// Compare two lexicon packs and print a Markdown or JSON diff report.
+    #[cfg(feature = "authoring")]
+    Diff(DiffArgs),
 }
 
 impl Commands {
@@ -100,6 +116,19 @@ impl Commands {
             Self::Scripts => "scripts",
             Self::Profiles => "profiles",
             Self::Info => "info",
+            #[cfg(feature = "authoring")]
+            Self::Data(d) => match &d.command {
+                authoring::DataCommands::Extract(_) => "data extract",
+                authoring::DataCommands::Install(_) => "data install",
+            },
+            #[cfg(feature = "authoring")]
+            Self::Build(b) => match &b.command {
+                authoring::BuildCommands::Lexicon(_) => "build lexicon",
+            },
+            #[cfg(feature = "authoring")]
+            Self::Validate(_) => "validate",
+            #[cfg(feature = "authoring")]
+            Self::Diff(_) => "diff",
         }
     }
 }
@@ -129,6 +158,45 @@ impl CliError {
         Self::Sdk {
             exit: 6,
             err: sdk_error(ErrorCode::Signature, message),
+        }
+    }
+
+    #[cfg(feature = "authoring")]
+    pub fn build(code_detail: impl Into<String>, message: impl Into<String>) -> Self {
+        Self::Sdk {
+            exit: 5,
+            err: WurdaError {
+                code: ErrorCode::BuildFailed,
+                message: message.into(),
+                details: Box::new(ErrorDetails {
+                    detail: Some(code_detail.into()),
+                    ..ErrorDetails::default()
+                }),
+            },
+        }
+    }
+
+    #[cfg(feature = "authoring")]
+    pub fn validation(message: impl Into<String>) -> Self {
+        Self::Sdk {
+            exit: 5,
+            err: sdk_error(ErrorCode::ValidationFailed, message),
+        }
+    }
+
+    #[cfg(feature = "authoring")]
+    pub fn hash(message: impl Into<String>) -> Self {
+        Self::Sdk {
+            exit: 6,
+            err: sdk_error(ErrorCode::PackHash, message),
+        }
+    }
+
+    #[cfg(feature = "authoring")]
+    pub fn usage(message: impl Into<String>) -> Self {
+        Self::Sdk {
+            exit: 2,
+            err: sdk_error(ErrorCode::InvalidInput, message),
         }
     }
 
@@ -185,8 +253,12 @@ pub fn exit_code_for_error(err: &WurdaError) -> u8 {
         | ErrorCode::UnknownCharacter
         | ErrorCode::LemmaClassMismatch
         | ErrorCode::MissingStems => 3,
-        ErrorCode::Signature | ErrorCode::Manifest | ErrorCode::Incompatible => 6,
+        ErrorCode::Signature
+        | ErrorCode::Manifest
+        | ErrorCode::Incompatible
+        | ErrorCode::PackHash => 6,
         ErrorCode::Pack if err.details.pack_code.as_deref() == Some("pack_hash") => 6,
+        ErrorCode::BuildFailed | ErrorCode::ValidationFailed => 5,
         ErrorCode::Pack
         | ErrorCode::RulePack
         | ErrorCode::TablePack
@@ -248,6 +320,28 @@ fn infer_command_from_args() -> Option<&'static str> {
             "scripts" => return Some("scripts"),
             "profiles" => return Some("profiles"),
             "info" => return Some("info"),
+            #[cfg(feature = "authoring")]
+            "data" => {
+                let mut rest = std::env::args().skip(2);
+                if rest.any(|a| a == "extract") {
+                    return Some("data extract");
+                }
+                if std::env::args().skip(2).any(|a| a == "install") {
+                    return Some("data install");
+                }
+                return Some("data");
+            }
+            #[cfg(feature = "authoring")]
+            "build" => {
+                if std::env::args().skip(2).any(|a| a == "lexicon") {
+                    return Some("build lexicon");
+                }
+                return Some("build");
+            }
+            #[cfg(feature = "authoring")]
+            "validate" => return Some("validate"),
+            #[cfg(feature = "authoring")]
+            "diff" => return Some("diff"),
             _ => {}
         }
     }
@@ -255,6 +349,15 @@ fn infer_command_from_args() -> Option<&'static str> {
 }
 
 fn dispatch(cli: &Cli) -> Result<(), CliError> {
+    #[cfg(feature = "authoring")]
+    match &cli.command {
+        Commands::Data(args) => return authoring::run_data(cli, args),
+        Commands::Build(args) => return authoring::run_build_cmd(cli, args),
+        Commands::Validate(args) => return authoring::run_validate(cli, args),
+        Commands::Diff(args) => return authoring::run_diff(cli, args),
+        _ => {}
+    }
+
     let core: Core = loader::load_core(cli)?;
     if let Some(pairing_id) = &cli.pairing {
         let is_read_none = matches!(cli.command, Commands::Read(_)) && pairing_id == "none";
@@ -278,5 +381,9 @@ fn dispatch(cli: &Cli) -> Result<(), CliError> {
         Commands::Scripts => runes::run_scripts(&core, cli),
         Commands::Profiles => runes::run_profiles(&core, cli),
         Commands::Info => runes::run_info(&core, cli),
+        #[cfg(feature = "authoring")]
+        Commands::Data(_) | Commands::Build(_) | Commands::Validate(_) | Commands::Diff(_) => {
+            Ok(())
+        }
     }
 }
