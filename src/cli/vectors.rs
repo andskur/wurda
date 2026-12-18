@@ -1,23 +1,27 @@
 //! Conformance vector generation and verification: `vectors generate` and `vectors check`.
 
-use std::fs::{self, OpenOptions};
+use std::collections::BTreeMap;
+use std::env;
+use std::fs::{self, File, OpenOptions};
 use std::io::Write;
 use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use clap::{Args, Subcommand};
+use minisign::KeyPair;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use wurda::{
     AnalyseRequest, Core, EntryRequest, ErrorCode, ReadRequest, SearchRequest, TranslitRequest,
     WriteRequest, WurdaError,
 };
+use wurda_lexicon_builder::extract_gz_to_zst;
 use wurda_morphology::{
     AnalyseRequest as MorphAnalyseRequest, GenerateRequest as MorphGenerateRequest, Morphology,
     tags,
 };
 
-use super::dict::resolve_forms_paradigm;
 use super::loader::load_core;
 use super::output::print_json_ok;
 use super::{Cli, CliError, write_stdout_line};
@@ -53,6 +57,9 @@ pub struct VectorsCheckArgs {
     /// Directory containing stored vector JSON files (or a single vector JSON file).
     #[arg(value_name = "DIR")]
     pub dir: PathBuf,
+    /// Optional cases file or directory to enforce exact suite and case coverage.
+    #[arg(long, value_name = "CASES")]
+    pub cases: Option<PathBuf>,
 }
 
 #[derive(Deserialize)]
@@ -127,10 +134,121 @@ struct LangArg {
 }
 
 #[derive(Deserialize)]
-struct CliFormsArgs {
-    id_or_lemma: String,
+struct CliRunArgs {
+    argv: Vec<String>,
     #[serde(default)]
-    language: Option<String>,
+    stdin: Option<String>,
+}
+
+struct CliWorkdir {
+    root: PathBuf,
+}
+
+impl CliWorkdir {
+    fn prepare(cli: &Cli, base_path: &Path) -> Result<Self, CliError> {
+        let seq = TEMP_SEQ.fetch_add(1, Ordering::Relaxed);
+        let root = env::temp_dir().join(format!("wurda-vec-work-{}-{seq}", std::process::id()));
+        fs::create_dir_all(&root).map_err(data_err("creating staging dir"))?;
+
+        if let Err(err) = Self::populate(&root, cli, base_path) {
+            let _ = fs::remove_dir_all(&root);
+            return Err(err);
+        }
+        Ok(Self { root })
+    }
+
+    fn populate(root: &Path, cli: &Cli, base_path: &Path) -> Result<(), CliError> {
+        if let Some(wpk) = find_cli_pack(cli)? {
+            fs::copy(&wpk, root.join("fixture.wpk")).map_err(data_err("copying fixture pack"))?;
+        }
+        if let Some(fix_dir) = find_fixture_dir(base_path) {
+            let dst = root.join("fixture");
+            fs::create_dir_all(dst.join("config")).map_err(data_err("mkdir fixture/config"))?;
+            fs::create_dir_all(dst.join("ids")).map_err(data_err("mkdir fixture/ids"))?;
+            let raw_jsonl = fs::read(fix_dir.join("gem-pro-subset.jsonl"))
+                .map_err(data_err("reading fixture subset"))?;
+            fs::write(dst.join("gem-pro-subset.jsonl"), &raw_jsonl)
+                .map_err(data_err("writing fixture subset"))?;
+            fs::copy(fix_dir.join("ids/gem-pro.tsv"), dst.join("ids/gem-pro.tsv"))
+                .map_err(data_err("copying fixture ids"))?;
+
+            let gz_path = dst.join("gem-pro-subset.jsonl.gz");
+            write_deterministic_gzip(&gz_path, &raw_jsonl)?;
+            let zst_path = dst.join("gem-pro-subset.jsonl.zst");
+            let summary = extract_gz_to_zst(&gz_path, &zst_path, "gem-pro")
+                .map_err(|e| CliError::data(format!("fixture extract failed: {e}")))?;
+
+            let cfg = fs::read_to_string(fix_dir.join("config/build.toml"))
+                .map_err(data_err("reading fixture build.toml"))?;
+            let patched = cfg.replacen(
+                &format!("extract_sha256 = \"{}\"", summary.extract.sha256_hex),
+                &format!("extract_sha256 = \"{}\"", summary.compressed_sha256_hex),
+                1,
+            );
+            fs::write(dst.join("config/build.toml"), patched)
+                .map_err(data_err("writing staged build.toml"))?;
+        }
+
+        fs::create_dir_all(root.join("out")).map_err(data_err("mkdir out"))?;
+        fs::write(
+            root.join("out/artifact.txt"),
+            b"wurda conformance payload\n",
+        )
+        .map_err(data_err("writing artifact.txt"))?;
+        fs::create_dir_all(root.join("keys")).map_err(data_err("mkdir keys"))?;
+        let pk_file = File::create(root.join("keys/test.pub")).map_err(data_err("create pub"))?;
+        let sk_file = File::create(root.join("keys/test.key")).map_err(data_err("create key"))?;
+        KeyPair::generate_and_write_encrypted_keypair(
+            pk_file,
+            sk_file,
+            Some("wurda-test-key-do-not-trust"),
+            Some("pw".to_owned()),
+        )
+        .map_err(|e| CliError::signature(format!("keypair generation failed: {e}")))?;
+
+        if let Some(vec_dir) = find_lexicon_vectors_dir(base_path) {
+            let dst = root.join("signed_vec");
+            fs::create_dir_all(&dst).map_err(data_err("mkdir signed_vec"))?;
+            for name in [
+                "minisign-test-data.txt",
+                "minisign-test-data.txt.minisig",
+                "minisign-test.pub",
+            ] {
+                fs::copy(vec_dir.join(name), dst.join(name))
+                    .map_err(data_err("copying signed test vector"))?;
+            }
+        }
+
+        fs::write(
+            root.join("mini_cases.json"),
+            r#"{
+  "suite": "alphabet",
+  "cases": [
+    {
+      "id": "alphabet.write/hundaz",
+      "op": "alphabet.write",
+      "request": {
+        "text_or_id": "hundaz",
+        "pairing": "gem-pro.elder-futhark",
+        "separator": null,
+        "direction": null,
+        "max_alternatives": 4,
+        "trace": false
+      }
+    }
+  ]
+}
+"#,
+        )
+        .map_err(data_err("writing mini_cases.json"))?;
+        Ok(())
+    }
+}
+
+impl Drop for CliWorkdir {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.root);
+    }
 }
 
 const fn default_depth() -> u8 {
@@ -159,6 +277,7 @@ fn run_generate(
         CliError::data(format!("failed creating '{}': {err}", args.out.display()))
     })?;
 
+    let mut workdir: Option<CliWorkdir> = None;
     let mut generated = Vec::with_capacity(files.len());
     let mut total_cases = 0usize;
     for path in files {
@@ -178,12 +297,22 @@ fn run_generate(
                 cf.suite
             )));
         }
+        if cf.cases.iter().any(|c| c.op == "cli.run") && workdir.is_none() {
+            workdir = Some(CliWorkdir::prepare(cli, &args.cases)?);
+        }
         let inputs = build_inputs(core, &cf.suite);
         let cases = cf
             .cases
             .into_iter()
             .map(|c| {
-                let response = execute_case(core, packless, morph, &c.op, &c.request)?;
+                let response = execute_case(
+                    core,
+                    packless,
+                    morph,
+                    workdir.as_ref().map(|w| w.root.as_path()),
+                    &c.op,
+                    &c.request,
+                )?;
                 Ok(VectorCase {
                     id: c.id,
                     op: c.op,
@@ -228,7 +357,14 @@ fn run_check(
     args: &VectorsCheckArgs,
 ) -> Result<(), CliError> {
     let files = collect_json_files(&args.dir)?;
+    let expected_cases_by_suite = match &args.cases {
+        Some(cases_path) => Some(load_cases_index(cases_path)?),
+        None => None,
+    };
+
+    let mut workdir: Option<CliWorkdir> = None;
     let mut checked_files = Vec::with_capacity(files.len());
+    let mut seen_suites = Vec::with_capacity(files.len());
     let mut total_cases = 0usize;
     for path in files {
         let expected_text = fs::read_to_string(&path)
@@ -260,11 +396,24 @@ fn run_check(
                 expected.inputs.packs.join(", ")
             )));
         }
+        if let Some(by_suite) = &expected_cases_by_suite {
+            verify_cases_alignment(&expected, by_suite)?;
+        }
+        if expected.cases.iter().any(|c| c.op == "cli.run") && workdir.is_none() {
+            workdir = Some(CliWorkdir::prepare(cli, &args.dir)?);
+        }
 
         let actual_inputs = build_inputs(core, &expected.suite);
         let mut actual_cases = Vec::with_capacity(expected.cases.len());
         for c in &expected.cases {
-            let response = execute_case(core, packless, morph, &c.op, &c.request)?;
+            let response = execute_case(
+                core,
+                packless,
+                morph,
+                workdir.as_ref().map(|w| w.root.as_path()),
+                &c.op,
+                &c.request,
+            )?;
             actual_cases.push(VectorCase {
                 id: c.id.clone(),
                 op: c.op.clone(),
@@ -290,7 +439,21 @@ fn run_check(
                 &actual_text,
             ));
         }
+        seen_suites.push(expected.suite);
         checked_files.push(path.display().to_string());
+    }
+
+    if let Some(by_suite) = &expected_cases_by_suite {
+        for suite in by_suite.keys() {
+            if !seen_suites.contains(suite) {
+                return Err(CliError::with_id(
+                    5,
+                    ErrorCode::ValidationFailed,
+                    format!("missing vector file for suite '{suite}' declared in cases"),
+                    suite.clone(),
+                ));
+            }
+        }
     }
 
     if cli.json {
@@ -308,6 +471,63 @@ fn run_check(
         checked_files.len(),
         total_cases
     ))
+}
+
+fn load_cases_index(path: &Path) -> Result<BTreeMap<String, CasesFile>, CliError> {
+    let mut map = BTreeMap::new();
+    for file in collect_json_files(path)? {
+        let raw = fs::read_to_string(&file)
+            .map_err(|err| CliError::data(format!("missing file '{}': {err}", file.display())))?;
+        let cf: CasesFile = serde_json::from_str(&raw).map_err(|err| {
+            CliError::with_id(
+                5,
+                ErrorCode::ValidationFailed,
+                format!("invalid cases JSON '{}': {err}", file.display()),
+                file.display().to_string(),
+            )
+        })?;
+        map.insert(cf.suite.clone(), cf);
+    }
+    Ok(map)
+}
+
+fn verify_cases_alignment(
+    vector: &VectorFile,
+    by_suite: &BTreeMap<String, CasesFile>,
+) -> Result<(), CliError> {
+    let Some(expected) = by_suite.get(&vector.suite) else {
+        return Err(CliError::with_id(
+            5,
+            ErrorCode::ValidationFailed,
+            format!(
+                "unexpected vector suite '{}' absent from cases",
+                vector.suite
+            ),
+            vector.suite.clone(),
+        ));
+    };
+    let lhs: Vec<(&str, &str, &Value)> = vector
+        .cases
+        .iter()
+        .map(|c| (c.id.as_str(), c.op.as_str(), &c.request))
+        .collect();
+    let rhs: Vec<(&str, &str, &Value)> = expected
+        .cases
+        .iter()
+        .map(|c| (c.id.as_str(), c.op.as_str(), &c.request))
+        .collect();
+    if lhs != rhs {
+        return Err(CliError::with_id(
+            5,
+            ErrorCode::ValidationFailed,
+            format!(
+                "stored vector suite '{}' does not match cases definitions",
+                vector.suite
+            ),
+            vector.suite.clone(),
+        ));
+    }
+    Ok(())
 }
 
 fn report_drift(
@@ -407,6 +627,7 @@ fn execute_case(
     core: &Core,
     packless: &Core,
     morph: &Morphology,
+    workdir: Option<&Path>,
     op: &str,
     request: &Value,
 ) -> Result<Value, CliError> {
@@ -430,37 +651,11 @@ fn execute_case(
         "scripts" => sdk_resp(Ok(core.scripts())),
         "profiles" => sdk_resp(Ok(core.profiles())),
         "info" => sdk_resp(Ok(core.info())),
-        "cli.search" => cli_env(
-            "search",
-            core.search(&parse_req::<SearchRequest>(op, request)?),
-        ),
-        "cli.entry" => cli_env(
-            "entry",
-            core.entry(&parse_req::<EntryRequest>(op, request)?),
-        ),
-        "cli.forms" => {
-            let r: CliFormsArgs = parse_req(op, request)?;
-            Ok(cli_env_from_cli_result(
-                "forms",
-                resolve_forms_paradigm(core, &r.id_or_lemma, r.language.as_deref()),
-            ))
+        "cli.run" => {
+            let r: CliRunArgs = parse_req(op, request)?;
+            let dir = workdir.ok_or_else(|| CliError::data("missing CLI staging directory"))?;
+            run_cli_vector(dir, &r)
         }
-        "cli.analyse" => cli_env(
-            "analyse",
-            core.analyse(&parse_req::<AnalyseRequest>(op, request)?),
-        ),
-        "cli.write" => cli_env(
-            "write",
-            core.write(&parse_req::<WriteRequest>(op, request)?),
-        ),
-        "cli.read" => cli_env("read", core.read(&parse_req::<ReadRequest>(op, request)?)),
-        "cli.translit" => cli_env(
-            "translit",
-            core.transliterate(&parse_req::<TranslitRequest>(op, request)?),
-        ),
-        "cli.scripts" => cli_env("scripts", Ok(core.scripts())),
-        "cli.profiles" => cli_env("profiles", Ok(core.profiles())),
-        "cli.info" => cli_env("info", Ok(core.info())),
         "alphabet.write" => sdk_resp(packless.write(&parse_req::<WriteRequest>(op, request)?)),
         "alphabet.read" => sdk_resp(packless.read(&parse_req::<ReadRequest>(op, request)?)),
         "alphabet.transliterate" => {
@@ -477,17 +672,7 @@ fn execute_case(
                     stems: None,
                     overrides: &[],
                 }) {
-                    Ok(p) => {
-                        let rows: Vec<_> = p
-                            .rows
-                            .into_iter()
-                            .map(|row| {
-                                let forms: Vec<_> = row.forms.into_iter().map(|f| f.text).collect();
-                                json!({ "slot": row.slot.to_string(), "forms": forms })
-                            })
-                            .collect();
-                        json!({ "ok": true, "result": { "lemma": p.lemma, "class": p.class, "rows": rows } })
-                    }
+                    Ok(p) => json!({ "ok": true, "result": p }),
                     Err(e) => sdk_err_json(WurdaError::from(e)),
                 },
             )
@@ -509,6 +694,7 @@ fn execute_case(
                                     "class": h.class,
                                     "slot": h.slot.to_string(),
                                     "score": h.score,
+                                    "undone_rules": h.undone_rules,
                                 })
                             })
                             .collect();
@@ -521,10 +707,7 @@ fn execute_case(
         "morphology.classes" => {
             let r: LangArg = parse_req(op, request)?;
             Ok(match morph.classes(&r.language) {
-                Ok(classes) => {
-                    let ids: Vec<_> = classes.iter().map(|c| &c.id).collect();
-                    json!({ "ok": true, "result": { "classes": ids } })
-                }
+                Ok(classes) => json!({ "ok": true, "result": { "classes": classes } }),
                 Err(e) => sdk_err_json(WurdaError::from(e)),
             })
         }
@@ -535,6 +718,49 @@ fn execute_case(
             other.to_owned(),
         )),
     }
+}
+
+fn run_cli_vector(workdir: &Path, args: &CliRunArgs) -> Result<Value, CliError> {
+    let exe = env::current_exe().map_err(data_err("locating current wurda binary"))?;
+    let mut cmd = Command::new(exe);
+    cmd.args(&args.argv)
+        .current_dir(workdir)
+        .env_remove("WURDA_DATA")
+        .env_remove("CI")
+        .stdin(if args.stdin.is_some() {
+            Stdio::piped()
+        } else {
+            Stdio::null()
+        })
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+    let mut child = cmd
+        .spawn()
+        .map_err(data_err("spawning CLI vector command"))?;
+    if let Some(input) = &args.stdin
+        && let Some(mut stdin) = child.stdin.take()
+    {
+        stdin
+            .write_all(input.as_bytes())
+            .map_err(data_err("writing CLI stdin"))?;
+    }
+    let out = child
+        .wait_with_output()
+        .map_err(data_err("waiting for CLI vector command"))?;
+    let exit_code = out.status.code().unwrap_or(1);
+    let envelope: Value = serde_json::from_slice(&out.stdout).map_err(|err| {
+        CliError::with_id(
+            5,
+            ErrorCode::ValidationFailed,
+            format!(
+                "CLI vector {:?} emitted invalid JSON (exit {exit_code}): {err}; stderr: {}",
+                args.argv,
+                String::from_utf8_lossy(&out.stderr)
+            ),
+            args.argv.join(" "),
+        )
+    })?;
+    Ok(json!({ "exit_code": exit_code, "envelope": envelope }))
 }
 
 fn parse_req<T: for<'de> Deserialize<'de>>(op: &str, request: &Value) -> Result<T, CliError> {
@@ -559,47 +785,86 @@ fn sdk_err_json(err: WurdaError) -> Value {
     json!({ "ok": false, "error": err })
 }
 
-fn cli_env<T: Serialize>(command: &str, res: Result<T, WurdaError>) -> Result<Value, CliError> {
-    Ok(match res {
-        Ok(v) => json!({
-            "format": 1,
-            "wurda": wurda::version(),
-            "command": command,
-            "ok": true,
-            "result": v,
-            "error": null,
-        }),
-        Err(err) => json!({
-            "format": 1,
-            "wurda": wurda::version(),
-            "command": command,
-            "ok": false,
-            "result": null,
-            "error": err,
-        }),
-    })
+fn find_cli_pack(cli: &Cli) -> Result<Option<PathBuf>, CliError> {
+    if let Some(p) = cli.pack.first() {
+        return Ok(Some(p.clone()));
+    }
+    if let Some(dir) = &cli.data
+        && dir.is_dir()
+    {
+        for entry in fs::read_dir(dir).map_err(data_err("reading --data"))? {
+            let p = entry.map_err(data_err("reading --data entry"))?.path();
+            if p.extension().and_then(|e| e.to_str()) == Some("wpk") {
+                return Ok(Some(p));
+            }
+        }
+    }
+    Ok(None)
 }
 
-fn cli_env_from_cli_result<T: Serialize>(command: &str, res: Result<T, CliError>) -> Value {
-    match res {
-        Ok(v) => json!({
-            "format": 1,
-            "wurda": wurda::version(),
-            "command": command,
-            "ok": true,
-            "result": v,
-            "error": null,
-        }),
-        Err(CliError::Sdk { err, .. }) => json!({
-            "format": 1,
-            "wurda": wurda::version(),
-            "command": command,
-            "ok": false,
-            "result": null,
-            "error": err,
-        }),
-        Err(CliError::BrokenPipe) => Value::Null,
+fn find_fixture_dir(base_path: &Path) -> Option<PathBuf> {
+    let abs = if base_path.is_absolute() {
+        base_path.to_path_buf()
+    } else {
+        env::current_dir().ok()?.join(base_path)
+    };
+    for anc in abs.ancestors() {
+        let candidate = anc.join("fixture");
+        if candidate.join("gem-pro-subset.jsonl").is_file() {
+            return Some(candidate);
+        }
+        let nested = anc.join("tests/fixture");
+        if nested.join("gem-pro-subset.jsonl").is_file() {
+            return Some(nested);
+        }
     }
+    None
+}
+
+fn find_lexicon_vectors_dir(base_path: &Path) -> Option<PathBuf> {
+    let abs = if base_path.is_absolute() {
+        base_path.to_path_buf()
+    } else {
+        env::current_dir().ok()?.join(base_path)
+    };
+    for anc in abs.ancestors() {
+        let candidate = anc.join("wurda-lexicon/tests/vectors");
+        if candidate.join("minisign-test-data.txt").is_file() {
+            return Some(candidate);
+        }
+    }
+    None
+}
+
+fn write_deterministic_gzip(path: &Path, data: &[u8]) -> Result<(), CliError> {
+    let mut out = vec![0x1f, 0x8b, 0x08, 0x00, 0, 0, 0, 0, 0x00, 0xff];
+    let chunks: Vec<&[u8]> = if data.is_empty() {
+        vec![&[]]
+    } else {
+        data.chunks(u16::MAX as usize).collect()
+    };
+    for (idx, chunk) in chunks.iter().enumerate() {
+        out.push(u8::from(idx + 1 == chunks.len()));
+        let len = chunk.len() as u16;
+        out.extend_from_slice(&len.to_le_bytes());
+        out.extend_from_slice(&(!len).to_le_bytes());
+        out.extend_from_slice(chunk);
+    }
+    let mut crc = 0xffff_ffffu32;
+    for &b in data {
+        crc ^= u32::from(b);
+        for _ in 0..8 {
+            let mask = (crc & 1).wrapping_neg();
+            crc = (crc >> 1) ^ (0xedb8_8320 & mask);
+        }
+    }
+    out.extend_from_slice(&(!crc).to_le_bytes());
+    out.extend_from_slice(&(data.len() as u32).to_le_bytes());
+    fs::write(path, out).map_err(data_err("writing gzip"))
+}
+
+fn data_err(ctx: &'static str) -> impl FnOnce(std::io::Error) -> CliError {
+    move |err| CliError::data(format!("{ctx}: {err}"))
 }
 
 fn encode_pretty<T: Serialize>(doc: &T) -> Result<String, CliError> {

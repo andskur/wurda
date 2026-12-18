@@ -7,6 +7,8 @@ name = "English Wiktionary via kaikki.org (wiktextract)"
 dump_date = "2026-10-01"
 extracted = "2026-10-30"
 wiktextract_commit = "19f9a30"
+# `extract_sha256` is a placeholder replaced with the compressed `.jsonl.zst` SHA-256
+# when `gem-pro-subset.jsonl` is compressed during test or vector-generation runs.
 extract = "gem-pro-subset.jsonl.zst"
 extract_sha256 = "22c803d4b7f36e7aed25f5e2e2d46823dc5518d00b966d1753abe1753b402e6a"
 extract_content_sha256 = "22c803d4b7f36e7aed25f5e2e2d46823dc5518d00b966d1753abe1753b402e6a"

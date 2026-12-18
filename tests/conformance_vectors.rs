@@ -7,8 +7,7 @@ use std::process::{Command, Output, Stdio};
 
 use jsonschema::{Draft, JSONSchema};
 use minisign::KeyPair;
-use serde_json::Value;
-use wurda_lexicon::sha256_hex;
+use serde_json::{Value, json};
 use wurda_lexicon_builder::{IdMap, ImportConfig, import_jsonl, parse_entry_id};
 use wurda_morphology::Morphology;
 
@@ -40,6 +39,13 @@ fn assert_matches_schema(validator: &JSONSchema, instance: &Value, label: &str) 
             .collect();
         panic!("schema validation failed for {label}: {}", msgs.join("; "));
     }
+}
+
+fn assert_rejects_schema(validator: &JSONSchema, instance: &Value, label: &str) {
+    assert!(
+        validator.validate(instance).is_err(),
+        "expected schema validation to reject invalid payload '{label}'"
+    );
 }
 
 fn write_gzip(path: &Path, data: &[u8]) {
@@ -208,51 +214,22 @@ fn cross_engine_id_alignment_on_fixture_subset() {
 
 #[test]
 fn stored_conformance_vectors_check_drift_and_schemas() {
+    let fix = fixture_dir();
+    let license = fs::read_to_string(fix.join("LICENSE")).expect("read fixture LICENSE");
+    assert!(license.contains("Attribution-ShareAlike 4.0"));
+    let attribution =
+        fs::read_to_string(fix.join("ATTRIBUTION.md")).expect("read fixture ATTRIBUTION.md");
+    assert!(attribution.contains("2026-10-01"));
+    assert!(attribution.contains("CC BY-SA 4.0"));
+    assert!(attribution.contains("kaikki.org"));
+    assert!(!attribution.contains("ProtoGermanicDictionary"));
+
     let validator = schema_validator();
     let tmp = TempDir::new("conformance");
     let (wpk_path, cfg_path, out_dir) = build_fixture_pack(tmp.path());
     let vec_dir = vectors_dir();
 
-    // Also validate `data extract` and `build lexicon` live JSON envelopes against schema.
-    let raw_gz = tmp.path().join("gem-pro-subset.jsonl.gz");
-    let dummy_zst = tmp.path().join("dummy-extract.jsonl.zst");
-    let live_extract = run_cli(
-        &[
-            "--json",
-            "data",
-            "extract",
-            "--dump",
-            raw_gz.to_str().expect("utf8"),
-            "--out",
-            dummy_zst.to_str().expect("utf8"),
-        ],
-        &[],
-    );
-    assert_eq!(live_extract.status.code(), Some(0));
-    assert_matches_schema(&validator, &parse_json(&live_extract), "data extract");
-
-    let live_build_dir = tmp.path().join("dist-live");
-    let live_build = run_cli(
-        &[
-            "--json",
-            "build",
-            "lexicon",
-            "--config",
-            cfg_path.to_str().expect("utf8"),
-            "--preview",
-            "--data-version",
-            "2026.10.01-1",
-            "--build-date",
-            "2026-10-30",
-            "--out",
-            live_build_dir.to_str().expect("utf8"),
-        ],
-        &[],
-    );
-    assert_eq!(live_build.status.code(), Some(0));
-    assert_matches_schema(&validator, &parse_json(&live_build), "build lexicon");
-
-    // 1. Check all stored conformance vectors byte-for-byte against built fixture pack.
+    // 1. Check all stored conformance vectors byte-for-byte + cases parity against built fixture pack.
     let chk = run_cli(
         &[
             "--json",
@@ -261,6 +238,8 @@ fn stored_conformance_vectors_check_drift_and_schemas() {
             "vectors",
             "check",
             vec_dir.to_str().expect("utf8"),
+            "--cases",
+            vec_dir.join("cases").to_str().expect("utf8"),
         ],
         &[],
     );
@@ -275,16 +254,64 @@ fn stored_conformance_vectors_check_drift_and_schemas() {
     assert_matches_schema(&validator, &chk_json, "vectors check");
     assert_eq!(chk_json["command"], "vectors check");
     assert_eq!(chk_json["result"]["suites"], 4);
+    assert_eq!(chk_json["result"]["cases"], 52);
 
-    // 2. Validate every stored CLI vector response envelope against envelope.schema.json.
+    // 2. Validate every stored `cli` vector envelope (from real CLI runs) against envelope.schema.json.
     let cli_vec_raw = fs::read_to_string(vec_dir.join("cli.json")).expect("read cli.json");
     let cli_vec: Value = serde_json::from_str(&cli_vec_raw).expect("parse cli.json");
     for case in cli_vec["cases"].as_array().expect("cli cases") {
         let id = case["id"].as_str().expect("case id");
-        assert_matches_schema(&validator, &case["response"], id);
+        assert_matches_schema(&validator, &case["response"]["envelope"], id);
     }
 
-    // 3. Drift detection fails with exit 5 (`validation_failed`) naming suite and case ID.
+    // 3. Regenerate into temp dir and verify exact byte-for-byte parity against committed vectors.
+    let gen_out = tmp.path().join("generated");
+    let gen_res = run_cli(
+        &[
+            "--json",
+            "--pack",
+            wpk_path.to_str().expect("utf8"),
+            "vectors",
+            "generate",
+            vec_dir.join("cases").to_str().expect("utf8"),
+            "--out",
+            gen_out.to_str().expect("utf8"),
+        ],
+        &[],
+    );
+    assert_eq!(gen_res.status.code(), Some(0));
+    let gen_json = parse_json(&gen_res);
+    assert_matches_schema(&validator, &gen_json, "vectors generate");
+    for suite in ["alphabet.json", "cli.json", "morphology.json", "sdk.json"] {
+        assert_eq!(
+            fs::read(gen_out.join(suite)).expect("read generated"),
+            fs::read(vec_dir.join(suite)).expect("read committed"),
+            "regenerated {suite} drifted from committed tests/vectors/{suite}"
+        );
+    }
+
+    // 4. `--cases` rejects missing/mismatched case coverage with exit 5.
+    let bad_cases = tmp.path().join("bad_cases.json");
+    fs::write(
+        &bad_cases,
+        r#"{"suite":"alphabet","cases":[{"id":"only-one","op":"alphabet.write","request":{}}]}"#,
+    )
+    .expect("write bad cases");
+    let mismatch = run_cli(
+        &[
+            "--json",
+            "vectors",
+            "check",
+            vec_dir.join("alphabet.json").to_str().expect("utf8"),
+            "--cases",
+            bad_cases.to_str().expect("utf8"),
+        ],
+        &[],
+    );
+    assert_eq!(mismatch.status.code(), Some(5));
+    assert_eq!(parse_json(&mismatch)["error"]["code"], "validation_failed");
+
+    // 5. Drift detection fails with exit 5 (`validation_failed`) naming suite and case ID.
     let drift_dir = tmp.path().join("drift");
     fs::create_dir_all(&drift_dir).expect("mkdir drift");
     let sdk_raw = fs::read_to_string(vec_dir.join("sdk.json")).expect("read sdk.json");
@@ -308,83 +335,80 @@ fn stored_conformance_vectors_check_drift_and_schemas() {
     assert_eq!(drift_json["error"]["code"], "validation_failed");
     assert_eq!(drift_json["error"]["details"]["id"], "write/hundaz");
 
-    // 4. `vectors generate` followed by `vectors check` round-trips cleanly.
-    let gen_out = tmp.path().join("generated");
-    let gen_res = run_cli(
-        &[
-            "--json",
-            "--pack",
-            wpk_path.to_str().expect("utf8"),
-            "vectors",
-            "generate",
-            vec_dir.join("cases").to_str().expect("utf8"),
-            "--out",
-            gen_out.to_str().expect("utf8"),
-        ],
-        &[],
-    );
-    assert_eq!(gen_res.status.code(), Some(0));
-    let gen_json = parse_json(&gen_res);
-    assert_matches_schema(&validator, &gen_json, "vectors generate");
-    assert_eq!(
-        run_cli(
-            &[
-                "--pack",
-                wpk_path.to_str().expect("utf8"),
-                "vectors",
-                "check",
-                gen_out.to_str().expect("utf8"),
-            ],
-            &[],
-        )
-        .status
-        .code(),
-        Some(0)
-    );
-
-    // 5. Validate live `--json` output against envelope.schema.json across all 19 commands.
+    // 6. Validate live `--json` output (exit code, ok, and schema) across all 19 commands.
     let wpk = wpk_path.to_str().expect("utf8");
+    let raw_gz = tmp.path().join("gem-pro-subset.jsonl.gz");
+    let dummy_zst = tmp.path().join("dummy-extract.jsonl.zst");
+    let live_build_dir = tmp.path().join("dist-live");
     let data_dir = tmp.path().join("data");
     fs::create_dir_all(&data_dir).expect("mkdir data");
-    let live_cases: Vec<(&str, Vec<&str>)> = vec![
-        ("search", vec!["--json", "--pack", wpk, "search", "sword"]),
-        ("entry", vec!["--json", "--pack", wpk, "entry", "swerdą"]),
-        ("forms", vec!["--json", "--pack", wpk, "forms", "swerdą"]),
+    let repo_root = cfg_path
+        .parent()
+        .expect("config")
+        .parent()
+        .expect("repo")
+        .to_str()
+        .expect("utf8");
+
+    let live_cases: Vec<(&str, i32, bool, Vec<&str>)> = vec![
+        (
+            "search",
+            0,
+            true,
+            vec!["--json", "--pack", wpk, "search", "sword"],
+        ),
+        (
+            "entry",
+            0,
+            true,
+            vec!["--json", "--pack", wpk, "entry", "swerdą"],
+        ),
+        (
+            "forms",
+            0,
+            true,
+            vec!["--json", "--pack", wpk, "forms", "swerdą"],
+        ),
         (
             "analyse",
+            0,
+            true,
             vec!["--json", "--pack", wpk, "analyse", "swerdamaz"],
         ),
-        ("write", vec!["--json", "--pack", wpk, "write", "hundaz"]),
-        ("read", vec!["--json", "--pack", wpk, "read", "ᚺᛁᛚᛞᛁᛉ"]),
         (
-            "translit",
-            vec!["--json", "--pack", wpk, "translit", "ᚺᛁᛚᛞᛁᛉ"],
+            "write",
+            0,
+            true,
+            vec!["--json", "--pack", wpk, "write", "hundaz"],
         ),
-        ("scripts", vec!["--json", "scripts"]),
-        ("profiles", vec!["--json", "profiles"]),
-        ("info", vec!["--json", "--pack", wpk, "info"]),
         (
-            "validate",
+            "read",
+            0,
+            true,
+            vec!["--json", "--pack", wpk, "read", "ᚺᛁᛚᛞᛁᛉ"],
+        ),
+        ("translit", 0, true, vec!["--json", "translit", "ᚺᛁᛚᛞᛁᛉ"]),
+        ("scripts", 0, true, vec!["--json", "scripts"]),
+        ("profiles", 0, true, vec!["--json", "profiles"]),
+        ("info", 0, true, vec!["--json", "--pack", wpk, "info"]),
+        (
+            "data extract",
+            0,
+            true,
             vec![
                 "--json",
-                "validate",
-                "config",
-                cfg_path
-                    .parent()
-                    .expect("p")
-                    .parent()
-                    .expect("r")
-                    .to_str()
-                    .expect("utf8"),
+                "data",
+                "extract",
+                "--dump",
+                raw_gz.to_str().expect("utf8"),
+                "--out",
+                dummy_zst.to_str().expect("utf8"),
             ],
         ),
-        ("diff", vec!["--json", "diff", wpk, wpk]),
         (
-            "verify-unsigned",
-            vec!["--json", "verify", "--unsigned", wpk],
-        ),
-        (
-            "data-install",
+            "data install",
+            0,
+            true,
             vec![
                 "--json",
                 "--data",
@@ -395,17 +419,55 @@ fn stored_conformance_vectors_check_drift_and_schemas() {
             ],
         ),
         (
+            "build lexicon",
+            0,
+            true,
+            vec![
+                "--json",
+                "build",
+                "lexicon",
+                "--config",
+                cfg_path.to_str().expect("utf8"),
+                "--preview",
+                "--data-version",
+                "2026.10.01-1",
+                "--build-date",
+                "2026-10-30",
+                "--out",
+                live_build_dir.to_str().expect("utf8"),
+            ],
+        ),
+        (
+            "validate",
+            0,
+            true,
+            vec!["--json", "validate", "config", repo_root],
+        ),
+        ("diff", 0, true, vec!["--json", "diff", wpk, wpk]),
+        (
+            "verify-unsigned",
+            0,
+            true,
+            vec!["--json", "verify", "--unsigned", wpk],
+        ),
+        (
             "error-not-found",
+            3,
+            false,
             vec!["--json", "--pack", wpk, "entry", "gem-pro/missing-1"],
         ),
         (
             "error-usage",
+            2,
+            false,
             vec!["--json", "write", "--alternatives", "99", "hildiz"],
         ),
     ];
-    for (label, args) in live_cases {
+    for (label, exp_exit, exp_ok, args) in live_cases {
         let out = run_cli(&args, &[]);
+        assert_eq!(out.status.code(), Some(exp_exit), "{label}");
         let val = parse_json(&out);
+        assert_eq!(val["ok"].as_bool(), Some(exp_ok), "{label}");
         assert_matches_schema(&validator, &val, label);
     }
 
@@ -434,7 +496,9 @@ fn stored_conformance_vectors_check_drift_and_schemas() {
         b"pw\n",
     );
     assert_eq!(sign_out.status.code(), Some(0));
-    assert_matches_schema(&validator, &parse_json(&sign_out), "sign");
+    let sign_val = parse_json(&sign_out);
+    assert_eq!(sign_val["ok"], true);
+    assert_matches_schema(&validator, &sign_val, "sign");
 
     let ver_out = run_cli(
         &[
@@ -447,8 +511,99 @@ fn stored_conformance_vectors_check_drift_and_schemas() {
         &[],
     );
     assert_eq!(ver_out.status.code(), Some(0));
-    assert_matches_schema(&validator, &parse_json(&ver_out), "verify");
+    let ver_val = parse_json(&ver_out);
+    assert_eq!(ver_val["ok"], true);
+    assert_matches_schema(&validator, &ver_val, "verify");
 
-    // Verify fixture LICENSE sha256 helper still clean.
-    assert!(!sha256_hex(b"wurda").is_empty());
+    // 7. Negative schema validation tests ensuring strictness of envelope.schema.json.
+    assert_rejects_schema(
+        &validator,
+        &json!({
+            "format": 1, "wurda": "0.1.0", "command": "search", "ok": true, "error": null,
+            "result": { "hits": [1, "x", null], "truncated": false }
+        }),
+        "search invalid hits items",
+    );
+    assert_rejects_schema(
+        &validator,
+        &json!({
+            "format": 1, "wurda": "0.1.0", "command": "search", "ok": true, "error": null,
+            "result": { "hits": [], "truncated": false, "unexpected": 1 }
+        }),
+        "search extra property",
+    );
+    assert_rejects_schema(
+        &validator,
+        &json!({
+            "format": 1, "wurda": "0.1.0", "command": "forms", "ok": true, "error": null,
+            "result": {
+                "entry_id": "gem-pro/swerda-1", "language": "gem-pro", "lemma": "swerdą",
+                "pos": "noun", "gender": "neut", "class": "noun.a.n",
+                "rows": [42],
+                "label": { "kind": "reconstructed", "inscriptions": [], "checked_against": null }
+            }
+        }),
+        "forms invalid rows items",
+    );
+    assert_rejects_schema(
+        &validator,
+        &json!({
+            "format": 1, "wurda": "0.1.0", "command": "write", "ok": true, "error": null,
+            "result": {
+                "text": "ᚺ", "transliteration": "h", "direction": "ltr",
+                "glyphs": [], "trace": ["x"], "alternatives": [], "warnings": [],
+                "pairing": { "id": "p", "phonology": "ph", "orthography": "o", "transliteration": "t" },
+                "basis": { "kind": "convention", "text_id": "b", "text": "t" },
+                "rule_pack_version": "1", "entry_id": null,
+                "label": { "kind": "reconstructed", "inscriptions": [], "checked_against": null }
+            }
+        }),
+        "write invalid trace items",
+    );
+    assert_rejects_schema(
+        &validator,
+        &json!({
+            "format": 1, "wurda": "0.1.0", "command": "entry", "ok": true, "error": null,
+            "result": { "found": 5 }
+        }),
+        "entry found scalar",
+    );
+    assert_rejects_schema(
+        &validator,
+        &json!({
+            "format": 1, "wurda": "0.1.0", "command": "entry", "ok": false, "result": null,
+            "error": {
+                "code": "not_found",
+                "message": "missing",
+                "details": {
+                    "pack_code": null, "field": null, "limit": null, "id": null,
+                    "character": null, "sound": null, "profile": null, "span": null,
+                    "candidates": null, "detail": null, "extra_key": true
+                }
+            }
+        }),
+        "error details extra key",
+    );
+}
+
+#[test]
+#[ignore = "run explicitly to regenerate committed conformance vectors"]
+fn regenerate_vectors() {
+    let tmp = TempDir::new("regen");
+    let (wpk_path, _, _) = build_fixture_pack(tmp.path());
+    let vec_dir = vectors_dir();
+    let res = run_cli(
+        &[
+            "--json",
+            "--pack",
+            wpk_path.to_str().expect("utf8"),
+            "vectors",
+            "generate",
+            vec_dir.join("cases").to_str().expect("utf8"),
+            "--out",
+            vec_dir.to_str().expect("utf8"),
+        ],
+        &[],
+    );
+    assert_eq!(res.status.code(), Some(0));
 }

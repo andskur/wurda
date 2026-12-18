@@ -7,14 +7,8 @@
   "additionalProperties": false,
   "required": ["format", "wurda", "command", "ok", "result", "error"],
   "properties": {
-    "format": {
-      "type": "integer",
-      "const": 1
-    },
-    "wurda": {
-      "type": "string",
-      "minLength": 1
-    },
+    "format": { "type": "integer", "const": 1 },
+    "wurda": { "type": "string", "minLength": 1 },
     "command": {
       "type": "string",
       "enum": [
@@ -43,12 +37,8 @@
         "wurda"
       ]
     },
-    "ok": {
-      "type": "boolean"
-    },
-    "result": {
-      "type": ["object", "array", "null"]
-    },
+    "ok": { "type": "boolean" },
+    "result": { "type": ["object", "array", "null"] },
     "error": {
       "oneOf": [
         { "type": "null" },
@@ -60,12 +50,8 @@
     {
       "if": { "properties": { "ok": { "const": true } } },
       "then": {
-        "properties": {
-          "error": { "type": "null" }
-        },
-        "not": {
-          "properties": { "result": { "type": "null" } }
-        }
+        "properties": { "error": { "type": "null" } },
+        "not": { "properties": { "result": { "type": "null" } } }
       },
       "else": {
         "properties": {
@@ -104,7 +90,14 @@
     },
     {
       "if": { "properties": { "ok": { "const": true }, "command": { "const": "scripts" } } },
-      "then": { "properties": { "result": { "type": "array" } } }
+      "then": {
+        "properties": {
+          "result": {
+            "type": "array",
+            "items": { "$ref": "#/$defs/ScriptSummary" }
+          }
+        }
+      }
     },
     {
       "if": { "properties": { "ok": { "const": true }, "command": { "const": "profiles" } } },
@@ -144,11 +137,11 @@
     },
     {
       "if": { "properties": { "ok": { "const": true }, "command": { "const": "vectors generate" } } },
-      "then": { "properties": { "result": { "$ref": "#/$defs/VectorsGenerateResult" } } }
+      "then": { "properties": { "result": { "$ref": "#/$defs/VectorsSummaryResult" } } }
     },
     {
       "if": { "properties": { "ok": { "const": true }, "command": { "const": "vectors check" } } },
-      "then": { "properties": { "result": { "$ref": "#/$defs/VectorsCheckResult" } } }
+      "then": { "properties": { "result": { "$ref": "#/$defs/VectorsSummaryResult" } } }
     }
   ],
   "$defs": {
@@ -180,8 +173,19 @@
         "validation_failed"
       ]
     },
+    "Span": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["start", "end"],
+      "properties": {
+        "start": { "type": "integer", "minimum": 0 },
+        "end": { "type": "integer", "minimum": 0 }
+      }
+    },
     "ErrorDetails": {
       "type": "object",
+      "additionalProperties": false,
+      "required": ["pack_code", "field", "limit", "id", "character", "sound", "profile", "span", "candidates", "detail"],
       "properties": {
         "pack_code": { "type": ["string", "null"] },
         "field": { "type": ["string", "null"] },
@@ -190,10 +194,12 @@
         "character": { "type": ["string", "null"] },
         "sound": { "type": ["string", "null"] },
         "profile": { "type": ["string", "null"] },
-        "span": { "type": ["object", "null"] },
+        "span": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/Span" }] },
         "candidates": {
-          "type": ["array", "null"],
-          "items": { "type": "string" }
+          "oneOf": [
+            { "type": "null" },
+            { "type": "array", "items": { "type": "string" } }
+          ]
         },
         "detail": { "type": ["string", "null"] }
       }
@@ -210,77 +216,394 @@
     },
     "Label": {
       "type": "object",
+      "additionalProperties": false,
       "required": ["kind", "inscriptions", "checked_against"],
       "properties": {
         "kind": { "type": "string", "enum": ["reconstructed", "attested", "mixed"] },
-        "inscriptions": { "type": "array" },
+        "inscriptions": { "type": "array", "items": { "type": "string" } },
         "checked_against": { "type": ["string", "null"] }
       }
     },
-    "SearchResult": {
+    "SourceInfo": {
       "type": "object",
-      "required": ["hits", "truncated"],
+      "additionalProperties": false,
+      "required": ["kind"],
       "properties": {
-        "hits": { "type": "array" },
-        "truncated": { "type": "boolean" }
+        "kind": { "type": "string" },
+        "page": { "type": ["string", "null"] },
+        "url": { "type": ["string", "null"] },
+        "dump_date": { "type": ["string", "null"] },
+        "work": { "type": ["string", "null"] },
+        "locator": { "type": ["string", "null"] },
+        "citation": { "type": ["string", "null"] }
       }
     },
-    "EntryResult": {
+    "ReviewInfo": {
       "type": "object",
-      "oneOf": [
-        { "required": ["found"] },
-        { "required": ["ambiguous"] },
-        { "required": ["retired"] }
-      ]
+      "additionalProperties": false,
+      "required": ["status", "by", "date"],
+      "properties": {
+        "status": { "type": "string" },
+        "by": { "type": ["string", "null"] },
+        "date": { "type": ["string", "null"] }
+      }
     },
-    "ParadigmResult": {
+    "SearchMatchKind": {
       "type": "object",
-      "required": ["entry_id", "language", "lemma", "pos", "rows", "label"],
+      "additionalProperties": false,
+      "required": ["kind"],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": ["headword_exact", "headword_prefix", "headword_typo", "gloss", "form"]
+        },
+        "edits": { "type": "integer", "minimum": 1 },
+        "sense": { "type": "string" },
+        "slot": { "type": "string" }
+      }
+    },
+    "SearchHit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["entry_id", "language", "lemma", "pos", "gender", "class", "gloss_preview", "matched", "score", "label"],
       "properties": {
         "entry_id": { "type": "string" },
         "language": { "type": "string" },
         "lemma": { "type": "string" },
         "pos": { "type": "string" },
-        "rows": { "type": "array" },
+        "gender": { "type": ["string", "null"] },
+        "class": { "type": ["string", "null"] },
+        "gloss_preview": { "type": "string" },
+        "matched": { "$ref": "#/$defs/SearchMatchKind" },
+        "score": { "type": "integer" },
+        "label": { "$ref": "#/$defs/Label" }
+      }
+    },
+    "SearchResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["hits", "truncated"],
+      "properties": {
+        "hits": { "type": "array", "items": { "$ref": "#/$defs/SearchHit" } },
+        "truncated": { "type": "boolean" }
+      }
+    },
+    "EntrySummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "language", "lemma", "pos", "gender", "class", "gloss_preview", "label"],
+      "properties": {
+        "id": { "type": "string" },
+        "language": { "type": "string" },
+        "lemma": { "type": "string" },
+        "pos": { "type": "string" },
+        "gender": { "type": ["string", "null"] },
+        "class": { "type": ["string", "null"] },
+        "gloss_preview": { "type": "string" },
+        "label": { "$ref": "#/$defs/Label" }
+      }
+    },
+    "GlossItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["lang", "text", "source", "review"],
+      "properties": {
+        "lang": { "type": "string" },
+        "text": { "type": "string" },
+        "source": { "$ref": "#/$defs/SourceInfo" },
+        "review": { "$ref": "#/$defs/ReviewInfo" }
+      }
+    },
+    "SenseItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "glosses", "tags"],
+      "properties": {
+        "id": { "type": "string" },
+        "glosses": { "type": "array", "items": { "$ref": "#/$defs/GlossItem" } },
+        "tags": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "EtymologyLink": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["relation", "lang", "term", "gloss", "target_id", "source", "review"],
+      "properties": {
+        "relation": { "type": "string" },
+        "lang": { "type": "string" },
+        "term": { "type": ["string", "null"] },
+        "gloss": { "type": ["string", "null"] },
+        "target_id": { "type": ["string", "null"] },
+        "source": { "$ref": "#/$defs/SourceInfo" },
+        "review": { "$ref": "#/$defs/ReviewInfo" }
+      }
+    },
+    "DescendantNode": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["lang", "term", "target_id", "uncertain", "source", "review", "children"],
+      "properties": {
+        "lang": { "type": "string" },
+        "term": { "type": "string" },
+        "target_id": { "type": ["string", "null"] },
+        "uncertain": { "type": "boolean" },
+        "source": { "$ref": "#/$defs/SourceInfo" },
+        "review": { "$ref": "#/$defs/ReviewInfo" },
+        "children": { "type": "array", "items": { "$ref": "#/$defs/DescendantNode" } }
+      }
+    },
+    "EntryEtymology": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["text", "links", "descendants"],
+      "properties": {
+        "text": { "type": ["string", "null"] },
+        "links": { "type": "array", "items": { "$ref": "#/$defs/EtymologyLink" } },
+        "descendants": { "type": "array", "items": { "$ref": "#/$defs/DescendantNode" } }
+      }
+    },
+    "EntryDetail": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "language", "lemma", "pos", "affix", "gender", "class", "senses", "sources", "review", "etymology", "runes", "label"],
+      "properties": {
+        "id": { "type": "string" },
+        "language": { "type": "string" },
+        "lemma": { "type": "string" },
+        "pos": { "type": "string" },
+        "affix": { "type": ["string", "null"] },
+        "gender": { "type": ["string", "null"] },
+        "class": { "type": ["string", "null"] },
+        "senses": { "type": "array", "items": { "$ref": "#/$defs/SenseItem" } },
+        "sources": { "type": "array", "items": { "$ref": "#/$defs/SourceInfo" } },
+        "review": { "$ref": "#/$defs/ReviewInfo" },
+        "etymology": { "$ref": "#/$defs/EntryEtymology" },
+        "runes": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/WriteResult" }] },
+        "label": { "$ref": "#/$defs/Label" }
+      }
+    },
+    "EntryResult": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["found"],
+          "properties": { "found": { "$ref": "#/$defs/EntryDetail" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["ambiguous"],
+          "properties": {
+            "ambiguous": { "type": "array", "items": { "$ref": "#/$defs/EntrySummary" } }
+          }
+        }
+      ]
+    },
+    "ParadigmForm": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["form", "origin", "rune_keys", "label"],
+      "properties": {
+        "form": { "type": "string" },
+        "origin": { "type": "string" },
+        "rune_keys": { "type": "array", "items": { "type": "string" } },
+        "label": { "$ref": "#/$defs/Label" }
+      }
+    },
+    "ParadigmRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["slot", "forms"],
+      "properties": {
+        "slot": { "type": "string" },
+        "forms": { "type": "array", "items": { "$ref": "#/$defs/ParadigmForm" } }
+      }
+    },
+    "ParadigmResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["entry_id", "language", "lemma", "pos", "gender", "class", "rows", "label"],
+      "properties": {
+        "entry_id": { "type": "string" },
+        "language": { "type": "string" },
+        "lemma": { "type": "string" },
+        "pos": { "type": "string" },
+        "gender": { "type": ["string", "null"] },
+        "class": { "type": ["string", "null"] },
+        "rows": { "type": "array", "items": { "$ref": "#/$defs/ParadigmRow" } },
+        "label": { "$ref": "#/$defs/Label" }
+      }
+    },
+    "AnalysisHit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["entry_id", "lemma", "class", "slot", "source", "score", "undone_rules", "label"],
+      "properties": {
+        "entry_id": { "type": ["string", "null"] },
+        "lemma": { "type": "string" },
+        "class": { "type": ["string", "null"] },
+        "slot": { "type": "string" },
+        "source": { "type": "string" },
+        "score": { "type": "integer" },
+        "undone_rules": { "type": "array", "items": { "type": "string" } },
         "label": { "$ref": "#/$defs/Label" }
       }
     },
     "AnalyseResult": {
       "type": "object",
+      "additionalProperties": false,
       "required": ["form", "analyses"],
       "properties": {
         "form": { "type": "string" },
-        "analyses": { "type": "array" }
+        "analyses": { "type": "array", "items": { "$ref": "#/$defs/AnalysisHit" } }
+      }
+    },
+    "GlyphItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["char", "letter", "variant", "input_span"],
+      "properties": {
+        "char": { "type": "string" },
+        "letter": { "type": ["string", "null"] },
+        "variant": { "type": ["string", "null"] },
+        "input_span": { "$ref": "#/$defs/Span" }
+      }
+    },
+    "TraceStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["stage", "rule", "before", "after", "span", "note"],
+      "properties": {
+        "stage": { "type": "string" },
+        "rule": { "type": "string" },
+        "before": { "type": "string" },
+        "after": { "type": "string" },
+        "span": { "$ref": "#/$defs/Span" },
+        "note": { "type": ["string", "null"] }
+      }
+    },
+    "RuleToggle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rule", "active"],
+      "properties": {
+        "rule": { "type": "string" },
+        "active": { "type": "boolean" }
+      }
+    },
+    "WriteAlternative": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["text", "transliteration", "toggled"],
+      "properties": {
+        "text": { "type": "string" },
+        "transliteration": { "type": "string" },
+        "toggled": { "type": "array", "items": { "$ref": "#/$defs/RuleToggle" } }
+      }
+    },
+    "WarningInfo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "message", "subject", "span"],
+      "properties": {
+        "kind": { "type": "string" },
+        "message": { "type": "string" },
+        "subject": { "type": ["string", "null"] },
+        "span": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/Span" }] }
+      }
+    },
+    "ProfileRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "version"],
+      "properties": {
+        "id": { "type": "string" },
+        "version": { "type": "string" }
+      }
+    },
+    "PairingRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "phonology", "orthography", "transliteration"],
+      "properties": {
+        "id": { "type": "string" },
+        "phonology": { "$ref": "#/$defs/ProfileRef" },
+        "orthography": { "$ref": "#/$defs/ProfileRef" },
+        "transliteration": { "$ref": "#/$defs/ProfileRef" }
+      }
+    },
+    "BasisRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "text_id", "text"],
+      "properties": {
+        "kind": { "type": "string" },
+        "text_id": { "type": "string" },
+        "text": { "type": "string" }
       }
     },
     "WriteResult": {
       "type": "object",
-      "required": ["text", "transliteration", "glyphs", "trace", "alternatives", "warnings", "pairing", "rule_pack_version", "label"],
+      "additionalProperties": false,
+      "required": ["text", "transliteration", "direction", "glyphs", "trace", "alternatives", "warnings", "pairing", "basis", "rule_pack_version", "entry_id", "label"],
       "properties": {
         "text": { "type": "string" },
         "transliteration": { "type": "string" },
-        "glyphs": { "type": "array" },
-        "trace": { "type": "array" },
-        "alternatives": { "type": "array" },
-        "warnings": { "type": "array" },
-        "pairing": { "type": "object" },
+        "direction": { "type": "string" },
+        "glyphs": { "type": "array", "items": { "$ref": "#/$defs/GlyphItem" } },
+        "trace": { "type": "array", "items": { "$ref": "#/$defs/TraceStep" } },
+        "alternatives": { "type": "array", "items": { "$ref": "#/$defs/WriteAlternative" } },
+        "warnings": { "type": "array", "items": { "$ref": "#/$defs/WarningInfo" } },
+        "pairing": { "$ref": "#/$defs/PairingRef" },
+        "basis": { "$ref": "#/$defs/BasisRef" },
         "rule_pack_version": { "type": "string" },
+        "entry_id": { "type": ["string", "null"] },
         "label": { "$ref": "#/$defs/Label" }
+      }
+    },
+    "ReadCandidate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["text", "entry_id", "detail", "source", "score", "assumptions", "label"],
+      "properties": {
+        "text": { "type": "string" },
+        "entry_id": { "type": ["string", "null"] },
+        "detail": { "type": ["string", "null"] },
+        "source": { "type": "string" },
+        "score": { "type": "integer" },
+        "assumptions": { "type": "array", "items": { "type": "string" } },
+        "label": { "$ref": "#/$defs/Label" }
+      }
+    },
+    "ReadWord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["runes", "transliteration", "rune_key", "candidates", "truncated"],
+      "properties": {
+        "runes": { "type": "string" },
+        "transliteration": { "type": "string" },
+        "rune_key": { "type": "string" },
+        "candidates": { "type": "array", "items": { "$ref": "#/$defs/ReadCandidate" } },
+        "truncated": { "type": "boolean" }
       }
     },
     "ReadResult": {
       "type": "object",
-      "required": ["transliteration", "words", "warnings", "rule_pack_version", "label"],
+      "additionalProperties": false,
+      "required": ["transliteration", "words", "warnings", "pairing", "rule_pack_version", "label"],
       "properties": {
         "transliteration": { "type": "string" },
-        "words": { "type": "array" },
-        "warnings": { "type": "array" },
+        "words": { "type": "array", "items": { "$ref": "#/$defs/ReadWord" } },
+        "warnings": { "type": "array", "items": { "$ref": "#/$defs/WarningInfo" } },
+        "pairing": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/PairingRef" }] },
         "rule_pack_version": { "type": "string" },
         "label": { "$ref": "#/$defs/Label" }
       }
     },
     "TranslitResult": {
       "type": "object",
+      "additionalProperties": false,
       "required": ["script", "output", "reverse", "rule_pack_version"],
       "properties": {
         "script": { "type": "string" },
@@ -289,19 +612,120 @@
         "rule_pack_version": { "type": "string" }
       }
     },
+    "ScriptLetter": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "char", "translit", "aett", "sounds", "disputed"],
+      "properties": {
+        "id": { "type": "string" },
+        "char": { "type": "string" },
+        "translit": { "type": "string" },
+        "aett": { "type": ["integer", "null"] },
+        "sounds": { "type": "array", "items": { "type": "string" } },
+        "disputed": { "type": "boolean" }
+      }
+    },
+    "ScriptSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "rule_pack_version", "letters", "row_orders"],
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "rule_pack_version": { "type": "string" },
+        "letters": { "type": "array", "items": { "$ref": "#/$defs/ScriptLetter" } },
+        "row_orders": {
+          "type": "object",
+          "additionalProperties": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "ProfileSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "version", "target", "sources"],
+      "properties": {
+        "id": { "type": "string" },
+        "version": { "type": "string" },
+        "target": { "type": "string" },
+        "sources": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "PairingSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "phonology", "orthography", "transliteration", "default_separator", "default_direction", "default_max_alternatives", "basis"],
+      "properties": {
+        "id": { "type": "string" },
+        "phonology": { "$ref": "#/$defs/ProfileRef" },
+        "orthography": { "$ref": "#/$defs/ProfileRef" },
+        "transliteration": { "$ref": "#/$defs/ProfileRef" },
+        "default_separator": { "type": "string" },
+        "default_direction": { "type": "string" },
+        "default_max_alternatives": { "type": "integer", "minimum": 0 },
+        "basis": { "$ref": "#/$defs/BasisRef" }
+      }
+    },
     "ProfilesResult": {
       "type": "object",
+      "additionalProperties": false,
       "required": ["rule_pack_version", "phonology", "orthography", "transliteration", "pairings"],
       "properties": {
         "rule_pack_version": { "type": "string" },
-        "phonology": { "type": "array" },
-        "orthography": { "type": "array" },
-        "transliteration": { "type": "array" },
-        "pairings": { "type": "array" }
+        "phonology": { "type": "array", "items": { "$ref": "#/$defs/ProfileSummary" } },
+        "orthography": { "type": "array", "items": { "$ref": "#/$defs/ProfileSummary" } },
+        "transliteration": { "type": "array", "items": { "$ref": "#/$defs/ProfileSummary" } },
+        "pairings": { "type": "array", "items": { "$ref": "#/$defs/PairingSummary" } }
+      }
+    },
+    "PackCountsSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["entries", "senses", "forms", "names", "redirects", "etymology_links", "descendants"],
+      "properties": {
+        "entries": { "type": "integer", "minimum": 0 },
+        "senses": { "type": "integer", "minimum": 0 },
+        "forms": { "type": "integer", "minimum": 0 },
+        "names": { "type": "integer", "minimum": 0 },
+        "redirects": { "type": "integer", "minimum": 0 },
+        "etymology_links": { "type": "integer", "minimum": 0 },
+        "descendants": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "PackSourceSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "licence", "url", "attribution"],
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "licence": { "type": "string" },
+        "url": { "type": "string" },
+        "attribution": { "type": "string" }
+      }
+    },
+    "PackSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["data_version", "format_major", "format_minor", "languages", "licence", "attribution", "builder_version", "alphabet_rule_pack", "morphology_table_pack", "orthography_majors", "counts", "sources"],
+      "properties": {
+        "data_version": { "type": "string" },
+        "format_major": { "type": "integer", "minimum": 0 },
+        "format_minor": { "type": "integer", "minimum": 0 },
+        "languages": { "type": "array", "items": { "type": "string" } },
+        "licence": { "type": "string" },
+        "attribution": { "type": "string" },
+        "builder_version": { "type": "string" },
+        "alphabet_rule_pack": { "type": ["string", "null"] },
+        "morphology_table_pack": { "type": ["string", "null"] },
+        "orthography_majors": { "type": "object", "additionalProperties": { "type": "integer" } },
+        "counts": { "$ref": "#/$defs/PackCountsSummary" },
+        "sources": { "type": "array", "items": { "$ref": "#/$defs/PackSourceSummary" } }
       }
     },
     "InfoResult": {
       "type": "object",
+      "additionalProperties": false,
       "required": ["sdk_version", "alphabet_version", "morphology_version", "lexicon_version", "alphabet_rule_pack_version", "morphology_table_pack_version", "packs", "warnings", "licences", "attribution"],
       "properties": {
         "sdk_version": { "type": "string" },
@@ -310,56 +734,160 @@
         "lexicon_version": { "type": "string" },
         "alphabet_rule_pack_version": { "type": "string" },
         "morphology_table_pack_version": { "type": "string" },
-        "packs": { "type": "array" },
-        "warnings": { "type": "array" },
-        "licences": { "type": "array" },
-        "attribution": { "type": "array" }
+        "packs": { "type": "array", "items": { "$ref": "#/$defs/PackSummary" } },
+        "warnings": { "type": "array", "items": { "type": "string" } },
+        "licences": { "type": "array", "items": { "type": "string" } },
+        "attribution": { "type": "array", "items": { "type": "string" } }
       }
     },
     "DataExtractResult": {
       "type": "object",
-      "required": ["language", "output", "total_read", "matched_records", "extract_sha256", "extract_content_sha256"]
+      "additionalProperties": false,
+      "required": ["language", "output", "total_read", "matched_records", "extract_sha256", "extract_content_sha256"],
+      "properties": {
+        "language": { "type": "string" },
+        "output": { "type": "string" },
+        "total_read": { "type": "integer", "minimum": 0 },
+        "matched_records": { "type": "integer", "minimum": 0 },
+        "extract_sha256": { "type": "string" },
+        "extract_content_sha256": { "type": "string" }
+      }
     },
     "DataInstallResult": {
       "type": "object",
-      "required": ["data_version", "languages", "path", "sha256", "signed", "replaced"]
+      "additionalProperties": false,
+      "required": ["data_version", "languages", "path", "sha256", "signed", "replaced"],
+      "properties": {
+        "data_version": { "type": "string" },
+        "languages": { "type": "array", "items": { "type": "string" } },
+        "path": { "type": "string" },
+        "sha256": { "type": "string" },
+        "signed": { "type": "boolean" },
+        "replaced": { "type": "array", "items": { "type": "string" } }
+      }
     },
     "BuildLexiconResult": {
       "type": "object",
-      "required": ["mode", "data_version", "language", "entries", "forms", "pack_path", "pack_sha256", "manifest_path", "report_json_path", "report_md_path"]
+      "additionalProperties": false,
+      "required": ["mode", "data_version", "language", "pack_path", "pack_sha256", "manifest_path", "sha256sums_path", "id_map_path", "report_json_path", "report_md_path", "entries", "senses", "forms", "blocking_errors"],
+      "properties": {
+        "mode": { "type": "string" },
+        "data_version": { "type": "string" },
+        "language": { "type": "string" },
+        "pack_path": { "type": "string" },
+        "pack_sha256": { "type": "string" },
+        "manifest_path": { "type": "string" },
+        "sha256sums_path": { "type": "string" },
+        "id_map_path": { "type": ["string", "null"] },
+        "report_json_path": { "type": "string" },
+        "report_md_path": { "type": "string" },
+        "entries": { "type": "integer", "minimum": 0 },
+        "senses": { "type": "integer", "minimum": 0 },
+        "forms": { "type": "integer", "minimum": 0 },
+        "blocking_errors": { "type": "integer", "minimum": 0 }
+      }
     },
     "ValidateResult": {
       "type": "object",
-      "required": ["path", "checked"]
+      "additionalProperties": false,
+      "required": ["path", "checked"],
+      "properties": {
+        "path": { "type": "string" },
+        "checked": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "DiffCounts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["entries", "senses", "forms", "names", "redirects", "added_entries", "removed_entries", "changed_entries"],
+      "properties": {
+        "entries": { "type": "integer", "minimum": 0 },
+        "senses": { "type": "integer", "minimum": 0 },
+        "forms": { "type": "integer", "minimum": 0 },
+        "names": { "type": "integer", "minimum": 0 },
+        "redirects": { "type": "integer", "minimum": 0 },
+        "added_entries": { "type": "integer", "minimum": 0 },
+        "removed_entries": { "type": "integer", "minimum": 0 },
+        "changed_entries": { "type": "integer", "minimum": 0 }
+      }
     },
     "DiffResult": {
       "type": "object",
-      "required": ["data_version", "counts", "new_ids", "removed_ids", "retired_ids"]
+      "additionalProperties": false,
+      "required": ["data_version", "counts", "new_ids", "removed_ids", "retired_ids"],
+      "properties": {
+        "data_version": { "type": "string" },
+        "previous_data_version": { "type": ["string", "null"] },
+        "alphabet_rule_pack": { "type": ["string", "null"] },
+        "counts": { "$ref": "#/$defs/DiffCounts" },
+        "new_ids": { "type": "array", "items": { "type": "string" } },
+        "removed_ids": { "type": "array", "items": { "type": "string" } },
+        "retired_ids": { "type": "array", "items": { "type": "string" } },
+        "redirected_ids": { "type": "array", "items": { "type": "array", "items": { "type": "string" } } },
+        "unmatched_ids": { "type": "array", "items": { "type": "string" } },
+        "pending_records": { "type": "array", "items": { "type": "string" } },
+        "ambiguous_records": { "type": "array", "items": { "type": "string" } },
+        "unmapped_records": { "type": "array", "items": { "type": "object" } },
+        "without_class": { "type": "array", "items": { "type": "string" } },
+        "unmapped_classes": { "type": "array", "items": { "type": "array", "items": { "type": "string" } } },
+        "needs_override_review": { "type": "array", "items": { "type": "string" } },
+        "stale_changes": { "type": "array", "items": { "type": "string" } },
+        "unreviewed_changes": { "type": "array", "items": { "type": "string" } },
+        "unsourced_changes": { "type": "array", "items": { "type": "string" } },
+        "accepted_form_differences": { "type": "integer", "minimum": 0 },
+        "form_differences": { "type": "array", "items": { "type": "object" } },
+        "spelling_changes": { "type": "array", "items": { "type": "object" } },
+        "changed_fields": { "type": "array", "items": { "type": "object" } },
+        "diagnostics": { "type": "array", "items": { "type": "object" } },
+        "diagnostic_counts": { "type": "object", "additionalProperties": { "type": "integer" } },
+        "errors": { "type": "array", "items": { "type": "object" } },
+        "error_counts": { "type": "object", "additionalProperties": { "type": "integer" } },
+        "source_date_updates": { "type": "array", "items": { "type": "object" } },
+        "suffix_only_wiktionary_cells": { "type": "array", "items": { "type": "string" } },
+        "uncompared_verb_slots": { "type": "array", "items": { "type": "string" } },
+        "unmapped_wiktionary_tags": { "type": "object", "additionalProperties": { "type": "integer" } }
+      }
+    },
+    "SignItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["file", "signature"],
+      "properties": {
+        "file": { "type": "string" },
+        "signature": { "type": "string" }
+      }
     },
     "SignResult": {
       "type": "object",
+      "additionalProperties": false,
       "required": ["signed"],
       "properties": {
-        "signed": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "required": ["file", "signature"]
-          }
-        }
+        "signed": { "type": "array", "items": { "$ref": "#/$defs/SignItem" } }
       }
     },
     "VerifyResult": {
       "type": "object",
-      "required": ["file", "signature", "kind", "unsigned", "trusted_comment", "verified_packs", "skipped_packs"]
+      "additionalProperties": false,
+      "required": ["file", "signature", "kind", "unsigned", "trusted_comment", "verified_packs", "skipped_packs"],
+      "properties": {
+        "file": { "type": "string" },
+        "signature": { "type": ["string", "null"] },
+        "kind": { "type": "string" },
+        "unsigned": { "type": "boolean" },
+        "trusted_comment": { "type": ["string", "null"] },
+        "verified_packs": { "type": "array", "items": { "type": "string" } },
+        "skipped_packs": { "type": "array", "items": { "type": "string" } }
+      }
     },
-    "VectorsGenerateResult": {
+    "VectorsSummaryResult": {
       "type": "object",
-      "required": ["suites", "cases", "files"]
-    },
-    "VectorsCheckResult": {
-      "type": "object",
-      "required": ["suites", "cases", "files"]
+      "additionalProperties": false,
+      "required": ["suites", "cases", "files"],
+      "properties": {
+        "suites": { "type": "integer", "minimum": 0 },
+        "cases": { "type": "integer", "minimum": 0 },
+        "files": { "type": "array", "items": { "type": "string" } }
+      }
     }
   }
 }

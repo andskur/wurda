@@ -12,895 +12,374 @@
   "cases": [
     {
       "id": "cli/search-sword",
-      "op": "cli.search",
+      "op": "cli.run",
       "request": {
-        "language": "gem-pro",
-        "limit": 5,
-        "mode": "auto",
-        "query": "sword",
-        "typos": true
+        "argv": [
+          "--json",
+          "--pack",
+          "fixture.wpk",
+          "search",
+          "sword"
+        ]
       },
       "response": {
-        "command": "search",
-        "error": null,
-        "format": 1,
-        "ok": true,
-        "result": {
-          "hits": [
-            {
-              "class": "noun.a.n",
-              "entry_id": "gem-pro/swerda-1",
-              "gender": "neut",
-              "gloss_preview": "sword",
-              "label": {
-                "checked_against": null,
-                "inscriptions": [],
-                "kind": "reconstructed"
+        "envelope": {
+          "command": "search",
+          "error": null,
+          "format": 1,
+          "ok": true,
+          "result": {
+            "hits": [
+              {
+                "class": "noun.a.n",
+                "entry_id": "gem-pro/swerda-1",
+                "gender": "neut",
+                "gloss_preview": "sword",
+                "label": {
+                  "checked_against": null,
+                  "inscriptions": [],
+                  "kind": "reconstructed"
+                },
+                "language": "gem-pro",
+                "lemma": "swerdą",
+                "matched": {
+                  "kind": "gloss",
+                  "sense": "s1"
+                },
+                "pos": "noun",
+                "score": 900
               },
-              "language": "gem-pro",
-              "lemma": "swerdą",
-              "matched": {
-                "kind": "gloss",
-                "sense": "s1"
+              {
+                "class": "noun.ja.m",
+                "entry_id": "gem-pro/mekijaz-1",
+                "gender": "masc",
+                "gloss_preview": "sword",
+                "label": {
+                  "checked_against": null,
+                  "inscriptions": [],
+                  "kind": "reconstructed"
+                },
+                "language": "gem-pro",
+                "lemma": "mēkijaz",
+                "matched": {
+                  "kind": "gloss",
+                  "sense": "s1"
+                },
+                "pos": "noun",
+                "score": 900
               },
-              "pos": "noun",
-              "score": 900
-            },
-            {
-              "class": "noun.ja.m",
-              "entry_id": "gem-pro/mekijaz-1",
-              "gender": "masc",
-              "gloss_preview": "sword",
-              "label": {
-                "checked_against": null,
-                "inscriptions": [],
-                "kind": "reconstructed"
+              {
+                "class": "noun.a.m",
+                "entry_id": "gem-pro/wibraz-1",
+                "gender": "masc",
+                "gloss_preview": "sword",
+                "label": {
+                  "checked_against": null,
+                  "inscriptions": [],
+                  "kind": "reconstructed"
+                },
+                "language": "gem-pro",
+                "lemma": "wibraz",
+                "matched": {
+                  "kind": "gloss",
+                  "sense": "s2"
+                },
+                "pos": "noun",
+                "score": 850
               },
-              "language": "gem-pro",
-              "lemma": "mēkijaz",
-              "matched": {
-                "kind": "gloss",
-                "sense": "s1"
+              {
+                "class": "noun.a.m",
+                "entry_id": "gem-pro/brandaz-1",
+                "gender": "masc",
+                "gloss_preview": "sword",
+                "label": {
+                  "checked_against": null,
+                  "inscriptions": [],
+                  "kind": "reconstructed"
+                },
+                "language": "gem-pro",
+                "lemma": "brandaz",
+                "matched": {
+                  "kind": "gloss",
+                  "sense": "s5"
+                },
+                "pos": "noun",
+                "score": 850
               },
-              "pos": "noun",
-              "score": 900
-            },
-            {
-              "class": "noun.a.m",
-              "entry_id": "gem-pro/wibraz-1",
-              "gender": "masc",
-              "gloss_preview": "sword",
-              "label": {
-                "checked_against": null,
-                "inscriptions": [],
-                "kind": "reconstructed"
+              {
+                "class": "noun.ja.n",
+                "entry_id": "gem-pro/bilja-1",
+                "gender": "neut",
+                "gloss_preview": "a cutting implement; blade; axe; sword",
+                "label": {
+                  "checked_against": null,
+                  "inscriptions": [],
+                  "kind": "reconstructed"
+                },
+                "language": "gem-pro",
+                "lemma": "bilją",
+                "matched": {
+                  "kind": "gloss",
+                  "sense": "s1"
+                },
+                "pos": "noun",
+                "score": 600
               },
-              "language": "gem-pro",
-              "lemma": "wibraz",
-              "matched": {
-                "kind": "gloss",
-                "sense": "s2"
+              {
+                "class": "noun.u.m",
+                "entry_id": "gem-pro/heruz-1",
+                "gender": "masc",
+                "gloss_preview": "sword, dagger",
+                "label": {
+                  "checked_against": null,
+                  "inscriptions": [],
+                  "kind": "reconstructed"
+                },
+                "language": "gem-pro",
+                "lemma": "heruz",
+                "matched": {
+                  "kind": "gloss",
+                  "sense": "s1"
+                },
+                "pos": "noun",
+                "score": 600
               },
-              "pos": "noun",
-              "score": 850
-            },
-            {
-              "class": "noun.a.m",
-              "entry_id": "gem-pro/brandaz-1",
-              "gender": "masc",
-              "gloss_preview": "sword",
-              "label": {
-                "checked_against": null,
-                "inscriptions": [],
-                "kind": "reconstructed"
-              },
-              "language": "gem-pro",
-              "lemma": "brandaz",
-              "matched": {
-                "kind": "gloss",
-                "sense": "s5"
-              },
-              "pos": "noun",
-              "score": 850
-            },
-            {
-              "class": "noun.ja.n",
-              "entry_id": "gem-pro/bilja-1",
-              "gender": "neut",
-              "gloss_preview": "a cutting implement; blade; axe; sword",
-              "label": {
-                "checked_against": null,
-                "inscriptions": [],
-                "kind": "reconstructed"
-              },
-              "language": "gem-pro",
-              "lemma": "bilją",
-              "matched": {
-                "kind": "gloss",
-                "sense": "s1"
-              },
-              "pos": "noun",
-              "score": 600
-            }
-          ],
-          "truncated": true
+              {
+                "class": null,
+                "entry_id": "gem-pro/mekijas-agjo-1",
+                "gender": "fem",
+                "gloss_preview": "\"sword's edge\"",
+                "label": {
+                  "checked_against": null,
+                  "inscriptions": [],
+                  "kind": "reconstructed"
+                },
+                "language": "gem-pro",
+                "lemma": "mēkijas agjō",
+                "matched": {
+                  "kind": "gloss",
+                  "sense": "s1"
+                },
+                "pos": "noun",
+                "score": 600
+              }
+            ],
+            "truncated": false
+          },
+          "wurda": "0.1.0"
         },
-        "wurda": "0.1.0"
+        "exit_code": 0
       }
     },
     {
       "id": "cli/entry-hildiz",
-      "op": "cli.entry",
+      "op": "cli.run",
       "request": {
-        "id_or_lemma": "hildiz",
-        "language": "gem-pro",
-        "with_runes": true
+        "argv": [
+          "--json",
+          "--pack",
+          "fixture.wpk",
+          "entry",
+          "hildiz"
+        ]
       },
       "response": {
-        "command": "entry",
-        "error": null,
-        "format": 1,
-        "ok": true,
-        "result": {
-          "found": {
-            "affix": null,
-            "class": "noun.i.f",
-            "etymology": {
-              "descendants": [
-                {
-                  "children": [
-                    {
-                      "children": [],
-                      "lang": "ang",
-                      "review": {
-                        "by": null,
-                        "date": null,
-                        "status": "imported"
-                      },
-                      "source": {
-                        "dump_date": "2026-10-01",
-                        "kind": "wiktionary",
-                        "page": "Reconstruction:Proto-Germanic/hildiz",
-                        "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/hildiz"
-                      },
-                      "target_id": null,
-                      "term": "hild",
-                      "uncertain": false
-                    },
-                    {
-                      "children": [
-                        {
-                          "children": [],
-                          "lang": "osx",
-                          "review": {
-                            "by": null,
-                            "date": null,
-                            "status": "imported"
-                          },
-                          "source": {
-                            "dump_date": "2026-10-01",
-                            "kind": "wiktionary",
-                            "page": "Reconstruction:Proto-Germanic/hildiz",
-                            "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/hildiz"
-                          },
-                          "target_id": null,
-                          "term": "hildiskalk",
-                          "uncertain": false
-                        },
-                        {
-                          "children": [],
-                          "lang": "osx",
-                          "review": {
-                            "by": null,
-                            "date": null,
-                            "status": "imported"
-                          },
-                          "source": {
-                            "dump_date": "2026-10-01",
-                            "kind": "wiktionary",
-                            "page": "Reconstruction:Proto-Germanic/hildiz",
-                            "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/hildiz"
-                          },
-                          "target_id": null,
-                          "term": "hildi",
-                          "uncertain": false
-                        }
-                      ],
-                      "lang": "osx",
-                      "review": {
-                        "by": null,
-                        "date": null,
-                        "status": "imported"
-                      },
-                      "source": {
-                        "dump_date": "2026-10-01",
-                        "kind": "wiktionary",
-                        "page": "Reconstruction:Proto-Germanic/hildiz",
-                        "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/hildiz"
-                      },
-                      "target_id": null,
-                      "term": "*hildi",
-                      "uncertain": false
-                    },
-                    {
-                      "children": [],
-                      "lang": "goh",
-                      "review": {
-                        "by": null,
-                        "date": null,
-                        "status": "imported"
-                      },
-                      "source": {
-                        "dump_date": "2026-10-01",
-                        "kind": "wiktionary",
-                        "page": "Reconstruction:Proto-Germanic/hildiz",
-                        "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/hildiz"
-                      },
-                      "target_id": null,
-                      "term": "hilt",
-                      "uncertain": false
-                    },
-                    {
-                      "children": [],
-                      "lang": "goh",
-                      "review": {
-                        "by": null,
-                        "date": null,
-                        "status": "imported"
-                      },
-                      "source": {
-                        "dump_date": "2026-10-01",
-                        "kind": "wiktionary",
-                        "page": "Reconstruction:Proto-Germanic/hildiz",
-                        "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/hildiz"
-                      },
-                      "target_id": null,
-                      "term": "hild",
-                      "uncertain": false
-                    },
-                    {
-                      "children": [],
-                      "lang": "goh",
-                      "review": {
-                        "by": null,
-                        "date": null,
-                        "status": "imported"
-                      },
-                      "source": {
-                        "dump_date": "2026-10-01",
-                        "kind": "wiktionary",
-                        "page": "Reconstruction:Proto-Germanic/hildiz",
-                        "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/hildiz"
-                      },
-                      "target_id": null,
-                      "term": "hilta",
-                      "uncertain": false
-                    },
-                    {
-                      "children": [],
-                      "lang": "goh",
-                      "review": {
-                        "by": null,
-                        "date": null,
-                        "status": "imported"
-                      },
-                      "source": {
-                        "dump_date": "2026-10-01",
-                        "kind": "wiktionary",
-                        "page": "Reconstruction:Proto-Germanic/hildiz",
-                        "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/hildiz"
-                      },
-                      "target_id": null,
-                      "term": "hiltia",
-                      "uncertain": false
-                    },
-                    {
-                      "children": [],
-                      "lang": "la",
-                      "review": {
-                        "by": null,
-                        "date": null,
-                        "status": "imported"
-                      },
-                      "source": {
-                        "dump_date": "2026-10-01",
-                        "kind": "wiktionary",
-                        "page": "Reconstruction:Proto-Germanic/hildiz",
-                        "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/hildiz"
-                      },
-                      "target_id": null,
-                      "term": "Baudihillia",
-                      "uncertain": false
-                    },
-                    {
-                      "children": [],
-                      "lang": "la",
-                      "review": {
-                        "by": null,
-                        "date": null,
-                        "status": "imported"
-                      },
-                      "source": {
-                        "dump_date": "2026-10-01",
-                        "kind": "wiktionary",
-                        "page": "Reconstruction:Proto-Germanic/hildiz",
-                        "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/hildiz"
-                      },
-                      "target_id": null,
-                      "term": "Boudihillia",
-                      "uncertain": false
-                    }
-                  ],
-                  "lang": "gmw-pro",
-                  "review": {
-                    "by": null,
-                    "date": null,
-                    "status": "imported"
-                  },
-                  "source": {
-                    "dump_date": "2026-10-01",
-                    "kind": "wiktionary",
-                    "page": "Reconstruction:Proto-Germanic/hildiz",
-                    "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/hildiz"
-                  },
-                  "target_id": null,
-                  "term": "*hildi",
-                  "uncertain": false
-                },
-                {
-                  "children": [
-                    {
-                      "children": [
-                        {
-                          "children": [],
-                          "lang": "no",
-                          "review": {
-                            "by": null,
-                            "date": null,
-                            "status": "imported"
-                          },
-                          "source": {
-                            "dump_date": "2026-10-01",
-                            "kind": "wiktionary",
-                            "page": "Reconstruction:Proto-Germanic/hildiz",
-                            "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/hildiz"
-                          },
-                          "target_id": null,
-                          "term": "Hildur",
-                          "uncertain": false
-                        },
-                        {
-                          "children": [],
-                          "lang": "sv",
-                          "review": {
-                            "by": null,
-                            "date": null,
-                            "status": "imported"
-                          },
-                          "source": {
-                            "dump_date": "2026-10-01",
-                            "kind": "wiktionary",
-                            "page": "Reconstruction:Proto-Germanic/hildiz",
-                            "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/hildiz"
-                          },
-                          "target_id": null,
-                          "term": "Hildur",
-                          "uncertain": false
-                        }
-                      ],
-                      "lang": "is",
-                      "review": {
-                        "by": null,
-                        "date": null,
-                        "status": "imported"
-                      },
-                      "source": {
-                        "dump_date": "2026-10-01",
-                        "kind": "wiktionary",
-                        "page": "Reconstruction:Proto-Germanic/hildiz",
-                        "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/hildiz"
-                      },
-                      "target_id": null,
-                      "term": "hildur",
-                      "uncertain": false
-                    },
-                    {
-                      "children": [
-                        {
-                          "children": [],
-                          "lang": "no",
-                          "review": {
-                            "by": null,
-                            "date": null,
-                            "status": "imported"
-                          },
-                          "source": {
-                            "dump_date": "2026-10-01",
-                            "kind": "wiktionary",
-                            "page": "Reconstruction:Proto-Germanic/hildiz",
-                            "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/hildiz"
-                          },
-                          "target_id": null,
-                          "term": "Hildur",
-                          "uncertain": false
-                        },
-                        {
-                          "children": [],
-                          "lang": "sv",
-                          "review": {
-                            "by": null,
-                            "date": null,
-                            "status": "imported"
-                          },
-                          "source": {
-                            "dump_date": "2026-10-01",
-                            "kind": "wiktionary",
-                            "page": "Reconstruction:Proto-Germanic/hildiz",
-                            "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/hildiz"
-                          },
-                          "target_id": null,
-                          "term": "Hildur",
-                          "uncertain": false
-                        }
-                      ],
-                      "lang": "is",
-                      "review": {
-                        "by": null,
-                        "date": null,
-                        "status": "imported"
-                      },
-                      "source": {
-                        "dump_date": "2026-10-01",
-                        "kind": "wiktionary",
-                        "page": "Reconstruction:Proto-Germanic/hildiz",
-                        "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/hildiz"
-                      },
-                      "target_id": null,
-                      "term": "Hildur",
-                      "uncertain": false
-                    },
-                    {
-                      "children": [],
-                      "lang": "fo",
-                      "review": {
-                        "by": null,
-                        "date": null,
-                        "status": "imported"
-                      },
-                      "source": {
-                        "dump_date": "2026-10-01",
-                        "kind": "wiktionary",
-                        "page": "Reconstruction:Proto-Germanic/hildiz",
-                        "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/hildiz"
-                      },
-                      "target_id": null,
-                      "term": "Hildur",
-                      "uncertain": false
-                    }
-                  ],
-                  "lang": "non",
-                  "review": {
-                    "by": null,
-                    "date": null,
-                    "status": "imported"
-                  },
-                  "source": {
-                    "dump_date": "2026-10-01",
-                    "kind": "wiktionary",
-                    "page": "Reconstruction:Proto-Germanic/hildiz",
-                    "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/hildiz"
-                  },
-                  "target_id": null,
-                  "term": "hildr",
-                  "uncertain": false
-                },
-                {
-                  "children": [
-                    {
-                      "children": [
-                        {
-                          "children": [],
-                          "lang": "no",
-                          "review": {
-                            "by": null,
-                            "date": null,
-                            "status": "imported"
-                          },
-                          "source": {
-                            "dump_date": "2026-10-01",
-                            "kind": "wiktionary",
-                            "page": "Reconstruction:Proto-Germanic/hildiz",
-                            "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/hildiz"
-                          },
-                          "target_id": null,
-                          "term": "Hildur",
-                          "uncertain": false
-                        },
-                        {
-                          "children": [],
-                          "lang": "sv",
-                          "review": {
-                            "by": null,
-                            "date": null,
-                            "status": "imported"
-                          },
-                          "source": {
-                            "dump_date": "2026-10-01",
-                            "kind": "wiktionary",
-                            "page": "Reconstruction:Proto-Germanic/hildiz",
-                            "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/hildiz"
-                          },
-                          "target_id": null,
-                          "term": "Hildur",
-                          "uncertain": false
-                        }
-                      ],
-                      "lang": "is",
-                      "review": {
-                        "by": null,
-                        "date": null,
-                        "status": "imported"
-                      },
-                      "source": {
-                        "dump_date": "2026-10-01",
-                        "kind": "wiktionary",
-                        "page": "Reconstruction:Proto-Germanic/hildiz",
-                        "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/hildiz"
-                      },
-                      "target_id": null,
-                      "term": "hildur",
-                      "uncertain": false
-                    },
-                    {
-                      "children": [
-                        {
-                          "children": [],
-                          "lang": "no",
-                          "review": {
-                            "by": null,
-                            "date": null,
-                            "status": "imported"
-                          },
-                          "source": {
-                            "dump_date": "2026-10-01",
-                            "kind": "wiktionary",
-                            "page": "Reconstruction:Proto-Germanic/hildiz",
-                            "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/hildiz"
-                          },
-                          "target_id": null,
-                          "term": "Hildur",
-                          "uncertain": false
-                        },
-                        {
-                          "children": [],
-                          "lang": "sv",
-                          "review": {
-                            "by": null,
-                            "date": null,
-                            "status": "imported"
-                          },
-                          "source": {
-                            "dump_date": "2026-10-01",
-                            "kind": "wiktionary",
-                            "page": "Reconstruction:Proto-Germanic/hildiz",
-                            "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/hildiz"
-                          },
-                          "target_id": null,
-                          "term": "Hildur",
-                          "uncertain": false
-                        }
-                      ],
-                      "lang": "is",
-                      "review": {
-                        "by": null,
-                        "date": null,
-                        "status": "imported"
-                      },
-                      "source": {
-                        "dump_date": "2026-10-01",
-                        "kind": "wiktionary",
-                        "page": "Reconstruction:Proto-Germanic/hildiz",
-                        "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/hildiz"
-                      },
-                      "target_id": null,
-                      "term": "Hildur",
-                      "uncertain": false
-                    },
-                    {
-                      "children": [],
-                      "lang": "fo",
-                      "review": {
-                        "by": null,
-                        "date": null,
-                        "status": "imported"
-                      },
-                      "source": {
-                        "dump_date": "2026-10-01",
-                        "kind": "wiktionary",
-                        "page": "Reconstruction:Proto-Germanic/hildiz",
-                        "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/hildiz"
-                      },
-                      "target_id": null,
-                      "term": "Hildur",
-                      "uncertain": false
-                    }
-                  ],
-                  "lang": "non",
-                  "review": {
-                    "by": null,
-                    "date": null,
-                    "status": "imported"
-                  },
-                  "source": {
-                    "dump_date": "2026-10-01",
-                    "kind": "wiktionary",
-                    "page": "Reconstruction:Proto-Germanic/hildiz",
-                    "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/hildiz"
-                  },
-                  "target_id": null,
-                  "term": "Hildr",
-                  "uncertain": false
-                },
-                {
-                  "children": [],
-                  "lang": "got",
-                  "review": {
-                    "by": null,
-                    "date": null,
-                    "status": "imported"
-                  },
-                  "source": {
-                    "dump_date": "2026-10-01",
-                    "kind": "wiktionary",
-                    "page": "Reconstruction:Proto-Germanic/hildiz",
-                    "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/hildiz"
-                  },
-                  "target_id": null,
-                  "term": "*𐌷𐌹𐌻𐌳𐍃",
-                  "uncertain": false
-                },
-                {
-                  "children": [],
-                  "lang": "got",
-                  "review": {
-                    "by": null,
-                    "date": null,
-                    "status": "imported"
-                  },
-                  "source": {
-                    "dump_date": "2026-10-01",
-                    "kind": "wiktionary",
-                    "page": "Reconstruction:Proto-Germanic/hildiz",
-                    "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/hildiz"
-                  },
-                  "target_id": null,
-                  "term": "*𐌷𐌹𐌻𐌳𐌹-",
-                  "uncertain": false
-                },
-                {
-                  "children": [],
-                  "lang": "xvn",
-                  "review": {
-                    "by": null,
-                    "date": null,
-                    "status": "imported"
-                  },
-                  "source": {
-                    "dump_date": "2026-10-01",
-                    "kind": "wiktionary",
-                    "page": "Reconstruction:Proto-Germanic/hildiz",
-                    "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/hildiz"
-                  },
-                  "target_id": null,
-                  "term": "*hildi-",
-                  "uncertain": false
-                }
-              ],
-              "links": [
-                {
-                  "gloss": "to hit, strike",
-                  "lang": "ine-pro",
-                  "relation": "derived",
-                  "review": {
-                    "by": null,
-                    "date": null,
-                    "status": "imported"
-                  },
-                  "source": {
-                    "dump_date": "2026-10-01",
-                    "kind": "wiktionary",
-                    "page": "Reconstruction:Proto-Germanic/hildiz",
-                    "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/hildiz"
-                  },
-                  "target_id": null,
-                  "term": "*kelh₂-"
-                },
-                {
-                  "gloss": "destruction",
-                  "lang": "la",
-                  "relation": "cognate",
-                  "review": {
-                    "by": null,
-                    "date": null,
-                    "status": "imported"
-                  },
-                  "source": {
-                    "dump_date": "2026-10-01",
-                    "kind": "wiktionary",
-                    "page": "Reconstruction:Proto-Germanic/hildiz",
-                    "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/hildiz"
-                  },
-                  "target_id": null,
-                  "term": "clādēs"
-                },
-                {
-                  "gloss": "hornless",
-                  "lang": "grc",
-                  "relation": "cognate",
-                  "review": {
-                    "by": null,
-                    "date": null,
-                    "status": "imported"
-                  },
-                  "source": {
-                    "dump_date": "2026-10-01",
-                    "kind": "wiktionary",
-                    "page": "Reconstruction:Proto-Germanic/hildiz",
-                    "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/hildiz"
-                  },
-                  "target_id": null,
-                  "term": "κόλος"
-                },
-                {
-                  "gloss": "to strike, forge",
-                  "lang": "lt",
-                  "relation": "cognate",
-                  "review": {
-                    "by": null,
-                    "date": null,
-                    "status": "imported"
-                  },
-                  "source": {
-                    "dump_date": "2026-10-01",
-                    "kind": "wiktionary",
-                    "page": "Reconstruction:Proto-Germanic/hildiz",
-                    "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/hildiz"
-                  },
-                  "target_id": null,
-                  "term": "kálti"
-                },
-                {
-                  "gloss": "to prick",
-                  "lang": "ru",
-                  "relation": "cognate",
-                  "review": {
-                    "by": null,
-                    "date": null,
-                    "status": "imported"
-                  },
-                  "source": {
-                    "dump_date": "2026-10-01",
-                    "kind": "wiktionary",
-                    "page": "Reconstruction:Proto-Germanic/hildiz",
-                    "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/hildiz"
-                  },
-                  "target_id": null,
-                  "term": "колоть"
-                }
-              ],
-              "text": "Likely from Pre-Germanic *kelh₂tís, from Proto-Indo-European *kelh₂- (“to hit, strike”). Cognate with Latin clādēs (“destruction”), Ancient Greek κόλος (kólos, “hornless”), Lithuanian kálti (“to strike, forge”), Russian колоть (kolotʹ, “to prick”)."
-            },
-            "gender": "fem",
-            "id": "gem-pro/hildiz-1",
-            "label": {
-              "checked_against": null,
-              "inscriptions": [],
-              "kind": "reconstructed"
-            },
-            "language": "gem-pro",
-            "lemma": "hildiz",
-            "pos": "noun",
-            "review": {
-              "by": null,
-              "date": null,
-              "status": "imported"
-            },
-            "runes": {
-              "alternatives": [],
-              "basis": {
-                "kind": "convention",
-                "text": "Proto-Germanic is reconstructed and was never written in runes. The oldest runic inscriptions are in early Northwest Germanic. This rendering writes the Proto-Germanic sounds with the sound values of the Elder Futhark and the spelling habits of inscriptions from the 2nd to the 5th century. It does not apply the sound changes that separate those inscriptions from Proto-Germanic, so a word can look different on a real object: Proto-Germanic *hurną, horna on the Gallehus horn.",
-                "text_id": "basis.gem-pro.elder-futhark"
-              },
-              "direction": "ltr",
-              "entry_id": "gem-pro/hildiz-1",
-              "glyphs": [
-                {
-                  "char": "ᚺ",
-                  "input_span": {
-                    "end": 1,
-                    "start": 0
-                  },
-                  "letter": "elder.hagalaz",
-                  "variant": null
-                },
-                {
-                  "char": "ᛁ",
-                  "input_span": {
-                    "end": 2,
-                    "start": 1
-                  },
-                  "letter": "elder.isaz",
-                  "variant": null
-                },
-                {
-                  "char": "ᛚ",
-                  "input_span": {
-                    "end": 3,
-                    "start": 2
-                  },
-                  "letter": "elder.laguz",
-                  "variant": null
-                },
-                {
-                  "char": "ᛞ",
-                  "input_span": {
-                    "end": 4,
-                    "start": 3
-                  },
-                  "letter": "elder.dagaz",
-                  "variant": null
-                },
-                {
-                  "char": "ᛁ",
-                  "input_span": {
-                    "end": 5,
-                    "start": 4
-                  },
-                  "letter": "elder.isaz",
-                  "variant": null
-                },
-                {
-                  "char": "ᛉ",
-                  "input_span": {
-                    "end": 6,
-                    "start": 5
-                  },
-                  "letter": "elder.algiz",
-                  "variant": null
-                }
-              ],
-              "label": {
-                "checked_against": null,
-                "inscriptions": [],
-                "kind": "reconstructed"
-              },
-              "pairing": {
-                "id": "gem-pro.elder-futhark",
-                "orthography": {
-                  "id": "elder-futhark.early",
-                  "version": "1.0.0"
-                },
-                "phonology": {
-                  "id": "gem-pro.wiktionary",
-                  "version": "1.0.0"
-                },
-                "transliteration": {
-                  "id": "elder-futhark.standard",
-                  "version": "1.0.0"
-                }
-              },
-              "rule_pack_version": "2026.12.6",
-              "text": "ᚺᛁᛚᛞᛁᛉ",
-              "trace": [],
-              "transliteration": "hildiz",
-              "warnings": []
-            },
-            "senses": [
-              {
-                "glosses": [
+        "envelope": {
+          "command": "entry",
+          "error": null,
+          "format": 1,
+          "ok": true,
+          "result": {
+            "found": {
+              "affix": null,
+              "class": "noun.i.f",
+              "etymology": {
+                "descendants": [
                   {
-                    "lang": "en",
+                    "children": [
+                      {
+                        "children": [],
+                        "lang": "ang",
+                        "review": {
+                          "by": null,
+                          "date": null,
+                          "status": "imported"
+                        },
+                        "source": {
+                          "dump_date": "2026-10-01",
+                          "kind": "wiktionary",
+                          "page": "Reconstruction:Proto-Germanic/hildiz",
+                          "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/hildiz"
+                        },
+                        "target_id": null,
+                        "term": "hild",
+                        "uncertain": false
+                      },
+                      {
+                        "children": [
+                          {
+                            "children": [],
+                            "lang": "osx",
+                            "review": {
+                              "by": null,
+                              "date": null,
+                              "status": "imported"
+                            },
+                            "source": {
+                              "dump_date": "2026-10-01",
+                              "kind": "wiktionary",
+                              "page": "Reconstruction:Proto-Germanic/hildiz",
+                              "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/hildiz"
+                            },
+                            "target_id": null,
+                            "term": "hildiskalk",
+                            "uncertain": false
+                          },
+                          {
+                            "children": [],
+                            "lang": "osx",
+                            "review": {
+                              "by": null,
+                              "date": null,
+                              "status": "imported"
+                            },
+                            "source": {
+                              "dump_date": "2026-10-01",
+                              "kind": "wiktionary",
+                              "page": "Reconstruction:Proto-Germanic/hildiz",
+                              "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/hildiz"
+                            },
+                            "target_id": null,
+                            "term": "hildi",
+                            "uncertain": false
+                          }
+                        ],
+                        "lang": "osx",
+                        "review": {
+                          "by": null,
+                          "date": null,
+                          "status": "imported"
+                        },
+                        "source": {
+                          "dump_date": "2026-10-01",
+                          "kind": "wiktionary",
+                          "page": "Reconstruction:Proto-Germanic/hildiz",
+                          "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/hildiz"
+                        },
+                        "target_id": null,
+                        "term": "*hildi",
+                        "uncertain": false
+                      },
+                      {
+                        "children": [],
+                        "lang": "goh",
+                        "review": {
+                          "by": null,
+                          "date": null,
+                          "status": "imported"
+                        },
+                        "source": {
+                          "dump_date": "2026-10-01",
+                          "kind": "wiktionary",
+                          "page": "Reconstruction:Proto-Germanic/hildiz",
+                          "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/hildiz"
+                        },
+                        "target_id": null,
+                        "term": "hilt",
+                        "uncertain": false
+                      },
+                      {
+                        "children": [],
+                        "lang": "goh",
+                        "review": {
+                          "by": null,
+                          "date": null,
+                          "status": "imported"
+                        },
+                        "source": {
+                          "dump_date": "2026-10-01",
+                          "kind": "wiktionary",
+                          "page": "Reconstruction:Proto-Germanic/hildiz",
+                          "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/hildiz"
+                        },
+                        "target_id": null,
+                        "term": "hild",
+                        "uncertain": false
+                      },
+                      {
+                        "children": [],
+                        "lang": "goh",
+                        "review": {
+                          "by": null,
+                          "date": null,
+                          "status": "imported"
+                        },
+                        "source": {
+                          "dump_date": "2026-10-01",
+                          "kind": "wiktionary",
+                          "page": "Reconstruction:Proto-Germanic/hildiz",
+                          "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/hildiz"
+                        },
+                        "target_id": null,
+                        "term": "hilta",
+                        "uncertain": false
+                      },
+                      {
+                        "children": [],
+                        "lang": "goh",
+                        "review": {
+                          "by": null,
+                          "date": null,
+                          "status": "imported"
+                        },
+                        "source": {
+                          "dump_date": "2026-10-01",
+                          "kind": "wiktionary",
+                          "page": "Reconstruction:Proto-Germanic/hildiz",
+                          "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/hildiz"
+                        },
+                        "target_id": null,
+                        "term": "hiltia",
+                        "uncertain": false
+                      },
+                      {
+                        "children": [],
+                        "lang": "la",
+                        "review": {
+                          "by": null,
+                          "date": null,
+                          "status": "imported"
+                        },
+                        "source": {
+                          "dump_date": "2026-10-01",
+                          "kind": "wiktionary",
+                          "page": "Reconstruction:Proto-Germanic/hildiz",
+                          "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/hildiz"
+                        },
+                        "target_id": null,
+                        "term": "Baudihillia",
+                        "uncertain": false
+                      },
+                      {
+                        "children": [],
+                        "lang": "la",
+                        "review": {
+                          "by": null,
+                          "date": null,
+                          "status": "imported"
+                        },
+                        "source": {
+                          "dump_date": "2026-10-01",
+                          "kind": "wiktionary",
+                          "page": "Reconstruction:Proto-Germanic/hildiz",
+                          "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/hildiz"
+                        },
+                        "target_id": null,
+                        "term": "Boudihillia",
+                        "uncertain": false
+                      }
+                    ],
+                    "lang": "gmw-pro",
                     "review": {
                       "by": null,
                       "date": null,
@@ -912,1301 +391,1066 @@
                       "page": "Reconstruction:Proto-Germanic/hildiz",
                       "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/hildiz"
                     },
-                    "text": "battle, fight"
+                    "target_id": null,
+                    "term": "*hildi",
+                    "uncertain": false
+                  },
+                  {
+                    "children": [
+                      {
+                        "children": [
+                          {
+                            "children": [],
+                            "lang": "no",
+                            "review": {
+                              "by": null,
+                              "date": null,
+                              "status": "imported"
+                            },
+                            "source": {
+                              "dump_date": "2026-10-01",
+                              "kind": "wiktionary",
+                              "page": "Reconstruction:Proto-Germanic/hildiz",
+                              "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/hildiz"
+                            },
+                            "target_id": null,
+                            "term": "Hildur",
+                            "uncertain": false
+                          },
+                          {
+                            "children": [],
+                            "lang": "sv",
+                            "review": {
+                              "by": null,
+                              "date": null,
+                              "status": "imported"
+                            },
+                            "source": {
+                              "dump_date": "2026-10-01",
+                              "kind": "wiktionary",
+                              "page": "Reconstruction:Proto-Germanic/hildiz",
+                              "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/hildiz"
+                            },
+                            "target_id": null,
+                            "term": "Hildur",
+                            "uncertain": false
+                          }
+                        ],
+                        "lang": "is",
+                        "review": {
+                          "by": null,
+                          "date": null,
+                          "status": "imported"
+                        },
+                        "source": {
+                          "dump_date": "2026-10-01",
+                          "kind": "wiktionary",
+                          "page": "Reconstruction:Proto-Germanic/hildiz",
+                          "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/hildiz"
+                        },
+                        "target_id": null,
+                        "term": "hildur",
+                        "uncertain": false
+                      },
+                      {
+                        "children": [
+                          {
+                            "children": [],
+                            "lang": "no",
+                            "review": {
+                              "by": null,
+                              "date": null,
+                              "status": "imported"
+                            },
+                            "source": {
+                              "dump_date": "2026-10-01",
+                              "kind": "wiktionary",
+                              "page": "Reconstruction:Proto-Germanic/hildiz",
+                              "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/hildiz"
+                            },
+                            "target_id": null,
+                            "term": "Hildur",
+                            "uncertain": false
+                          },
+                          {
+                            "children": [],
+                            "lang": "sv",
+                            "review": {
+                              "by": null,
+                              "date": null,
+                              "status": "imported"
+                            },
+                            "source": {
+                              "dump_date": "2026-10-01",
+                              "kind": "wiktionary",
+                              "page": "Reconstruction:Proto-Germanic/hildiz",
+                              "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/hildiz"
+                            },
+                            "target_id": null,
+                            "term": "Hildur",
+                            "uncertain": false
+                          }
+                        ],
+                        "lang": "is",
+                        "review": {
+                          "by": null,
+                          "date": null,
+                          "status": "imported"
+                        },
+                        "source": {
+                          "dump_date": "2026-10-01",
+                          "kind": "wiktionary",
+                          "page": "Reconstruction:Proto-Germanic/hildiz",
+                          "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/hildiz"
+                        },
+                        "target_id": null,
+                        "term": "Hildur",
+                        "uncertain": false
+                      },
+                      {
+                        "children": [],
+                        "lang": "fo",
+                        "review": {
+                          "by": null,
+                          "date": null,
+                          "status": "imported"
+                        },
+                        "source": {
+                          "dump_date": "2026-10-01",
+                          "kind": "wiktionary",
+                          "page": "Reconstruction:Proto-Germanic/hildiz",
+                          "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/hildiz"
+                        },
+                        "target_id": null,
+                        "term": "Hildur",
+                        "uncertain": false
+                      }
+                    ],
+                    "lang": "non",
+                    "review": {
+                      "by": null,
+                      "date": null,
+                      "status": "imported"
+                    },
+                    "source": {
+                      "dump_date": "2026-10-01",
+                      "kind": "wiktionary",
+                      "page": "Reconstruction:Proto-Germanic/hildiz",
+                      "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/hildiz"
+                    },
+                    "target_id": null,
+                    "term": "hildr",
+                    "uncertain": false
+                  },
+                  {
+                    "children": [
+                      {
+                        "children": [
+                          {
+                            "children": [],
+                            "lang": "no",
+                            "review": {
+                              "by": null,
+                              "date": null,
+                              "status": "imported"
+                            },
+                            "source": {
+                              "dump_date": "2026-10-01",
+                              "kind": "wiktionary",
+                              "page": "Reconstruction:Proto-Germanic/hildiz",
+                              "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/hildiz"
+                            },
+                            "target_id": null,
+                            "term": "Hildur",
+                            "uncertain": false
+                          },
+                          {
+                            "children": [],
+                            "lang": "sv",
+                            "review": {
+                              "by": null,
+                              "date": null,
+                              "status": "imported"
+                            },
+                            "source": {
+                              "dump_date": "2026-10-01",
+                              "kind": "wiktionary",
+                              "page": "Reconstruction:Proto-Germanic/hildiz",
+                              "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/hildiz"
+                            },
+                            "target_id": null,
+                            "term": "Hildur",
+                            "uncertain": false
+                          }
+                        ],
+                        "lang": "is",
+                        "review": {
+                          "by": null,
+                          "date": null,
+                          "status": "imported"
+                        },
+                        "source": {
+                          "dump_date": "2026-10-01",
+                          "kind": "wiktionary",
+                          "page": "Reconstruction:Proto-Germanic/hildiz",
+                          "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/hildiz"
+                        },
+                        "target_id": null,
+                        "term": "hildur",
+                        "uncertain": false
+                      },
+                      {
+                        "children": [
+                          {
+                            "children": [],
+                            "lang": "no",
+                            "review": {
+                              "by": null,
+                              "date": null,
+                              "status": "imported"
+                            },
+                            "source": {
+                              "dump_date": "2026-10-01",
+                              "kind": "wiktionary",
+                              "page": "Reconstruction:Proto-Germanic/hildiz",
+                              "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/hildiz"
+                            },
+                            "target_id": null,
+                            "term": "Hildur",
+                            "uncertain": false
+                          },
+                          {
+                            "children": [],
+                            "lang": "sv",
+                            "review": {
+                              "by": null,
+                              "date": null,
+                              "status": "imported"
+                            },
+                            "source": {
+                              "dump_date": "2026-10-01",
+                              "kind": "wiktionary",
+                              "page": "Reconstruction:Proto-Germanic/hildiz",
+                              "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/hildiz"
+                            },
+                            "target_id": null,
+                            "term": "Hildur",
+                            "uncertain": false
+                          }
+                        ],
+                        "lang": "is",
+                        "review": {
+                          "by": null,
+                          "date": null,
+                          "status": "imported"
+                        },
+                        "source": {
+                          "dump_date": "2026-10-01",
+                          "kind": "wiktionary",
+                          "page": "Reconstruction:Proto-Germanic/hildiz",
+                          "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/hildiz"
+                        },
+                        "target_id": null,
+                        "term": "Hildur",
+                        "uncertain": false
+                      },
+                      {
+                        "children": [],
+                        "lang": "fo",
+                        "review": {
+                          "by": null,
+                          "date": null,
+                          "status": "imported"
+                        },
+                        "source": {
+                          "dump_date": "2026-10-01",
+                          "kind": "wiktionary",
+                          "page": "Reconstruction:Proto-Germanic/hildiz",
+                          "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/hildiz"
+                        },
+                        "target_id": null,
+                        "term": "Hildur",
+                        "uncertain": false
+                      }
+                    ],
+                    "lang": "non",
+                    "review": {
+                      "by": null,
+                      "date": null,
+                      "status": "imported"
+                    },
+                    "source": {
+                      "dump_date": "2026-10-01",
+                      "kind": "wiktionary",
+                      "page": "Reconstruction:Proto-Germanic/hildiz",
+                      "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/hildiz"
+                    },
+                    "target_id": null,
+                    "term": "Hildr",
+                    "uncertain": false
+                  },
+                  {
+                    "children": [],
+                    "lang": "got",
+                    "review": {
+                      "by": null,
+                      "date": null,
+                      "status": "imported"
+                    },
+                    "source": {
+                      "dump_date": "2026-10-01",
+                      "kind": "wiktionary",
+                      "page": "Reconstruction:Proto-Germanic/hildiz",
+                      "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/hildiz"
+                    },
+                    "target_id": null,
+                    "term": "*𐌷𐌹𐌻𐌳𐍃",
+                    "uncertain": false
+                  },
+                  {
+                    "children": [],
+                    "lang": "got",
+                    "review": {
+                      "by": null,
+                      "date": null,
+                      "status": "imported"
+                    },
+                    "source": {
+                      "dump_date": "2026-10-01",
+                      "kind": "wiktionary",
+                      "page": "Reconstruction:Proto-Germanic/hildiz",
+                      "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/hildiz"
+                    },
+                    "target_id": null,
+                    "term": "*𐌷𐌹𐌻𐌳𐌹-",
+                    "uncertain": false
+                  },
+                  {
+                    "children": [],
+                    "lang": "xvn",
+                    "review": {
+                      "by": null,
+                      "date": null,
+                      "status": "imported"
+                    },
+                    "source": {
+                      "dump_date": "2026-10-01",
+                      "kind": "wiktionary",
+                      "page": "Reconstruction:Proto-Germanic/hildiz",
+                      "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/hildiz"
+                    },
+                    "target_id": null,
+                    "term": "*hildi-",
+                    "uncertain": false
                   }
                 ],
-                "id": "s1",
-                "tags": [
-                  "feminine",
-                  "reconstruction"
-                ]
-              }
-            ],
-            "sources": [
-              {
-                "dump_date": "2026-10-01",
-                "kind": "wiktionary",
-                "page": "Reconstruction:Proto-Germanic/hildiz",
-                "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/hildiz"
-              }
-            ]
-          }
-        },
-        "wurda": "0.1.0"
-      }
-    },
-    {
-      "id": "cli/entry-not-found",
-      "op": "cli.entry",
-      "request": {
-        "id_or_lemma": "gem-pro/unknown-1",
-        "language": null,
-        "with_runes": true
-      },
-      "response": {
-        "command": "entry",
-        "error": {
-          "code": "not_found",
-          "details": {
-            "candidates": null,
-            "character": null,
-            "detail": null,
-            "field": null,
-            "id": "gem-pro/unknown-1",
-            "limit": null,
-            "pack_code": null,
-            "profile": null,
-            "sound": null,
-            "span": null
-          },
-          "message": "entry 'gem-pro/unknown-1' not found"
-        },
-        "format": 1,
-        "ok": false,
-        "result": null,
-        "wurda": "0.1.0"
-      }
-    },
-    {
-      "id": "cli/forms-swerda",
-      "op": "cli.forms",
-      "request": {
-        "id_or_lemma": "swerdą",
-        "language": "gem-pro"
-      },
-      "response": {
-        "command": "forms",
-        "error": null,
-        "format": 1,
-        "ok": true,
-        "result": {
-          "class": "noun.a.n",
-          "entry_id": "gem-pro/swerda-1",
-          "gender": "neut",
-          "label": {
-            "checked_against": null,
-            "inscriptions": [],
-            "kind": "reconstructed"
-          },
-          "language": "gem-pro",
-          "lemma": "swerdą",
-          "pos": "noun",
-          "rows": [
-            {
-              "forms": [
-                {
-                  "form": "swerdą",
-                  "label": {
-                    "checked_against": null,
-                    "inscriptions": [],
-                    "kind": "reconstructed"
+                "links": [
+                  {
+                    "gloss": "to hit, strike",
+                    "lang": "ine-pro",
+                    "relation": "derived",
+                    "review": {
+                      "by": null,
+                      "date": null,
+                      "status": "imported"
+                    },
+                    "source": {
+                      "dump_date": "2026-10-01",
+                      "kind": "wiktionary",
+                      "page": "Reconstruction:Proto-Germanic/hildiz",
+                      "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/hildiz"
+                    },
+                    "target_id": null,
+                    "term": "*kelh₂-"
                   },
-                  "origin": "generated",
-                  "rune_keys": [
-                    "elder-futhark.early@1:swerda"
-                  ]
-                }
-              ],
-              "slot": "Case=Nom|Number=Sing"
-            },
-            {
-              "forms": [
-                {
-                  "form": "swerdō",
-                  "label": {
-                    "checked_against": null,
-                    "inscriptions": [],
-                    "kind": "reconstructed"
+                  {
+                    "gloss": "destruction",
+                    "lang": "la",
+                    "relation": "cognate",
+                    "review": {
+                      "by": null,
+                      "date": null,
+                      "status": "imported"
+                    },
+                    "source": {
+                      "dump_date": "2026-10-01",
+                      "kind": "wiktionary",
+                      "page": "Reconstruction:Proto-Germanic/hildiz",
+                      "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/hildiz"
+                    },
+                    "target_id": null,
+                    "term": "clādēs"
                   },
-                  "origin": "generated",
-                  "rune_keys": [
-                    "elder-futhark.early@1:swerdo"
-                  ]
-                }
-              ],
-              "slot": "Case=Nom|Number=Plur"
-            },
-            {
-              "forms": [
-                {
-                  "form": "swerdą",
-                  "label": {
-                    "checked_against": null,
-                    "inscriptions": [],
-                    "kind": "reconstructed"
+                  {
+                    "gloss": "hornless",
+                    "lang": "grc",
+                    "relation": "cognate",
+                    "review": {
+                      "by": null,
+                      "date": null,
+                      "status": "imported"
+                    },
+                    "source": {
+                      "dump_date": "2026-10-01",
+                      "kind": "wiktionary",
+                      "page": "Reconstruction:Proto-Germanic/hildiz",
+                      "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/hildiz"
+                    },
+                    "target_id": null,
+                    "term": "κόλος"
                   },
-                  "origin": "generated",
-                  "rune_keys": [
-                    "elder-futhark.early@1:swerda"
-                  ]
-                }
-              ],
-              "slot": "Case=Voc|Number=Sing"
-            },
-            {
-              "forms": [
-                {
-                  "form": "swerdō",
-                  "label": {
-                    "checked_against": null,
-                    "inscriptions": [],
-                    "kind": "reconstructed"
+                  {
+                    "gloss": "to strike, forge",
+                    "lang": "lt",
+                    "relation": "cognate",
+                    "review": {
+                      "by": null,
+                      "date": null,
+                      "status": "imported"
+                    },
+                    "source": {
+                      "dump_date": "2026-10-01",
+                      "kind": "wiktionary",
+                      "page": "Reconstruction:Proto-Germanic/hildiz",
+                      "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/hildiz"
+                    },
+                    "target_id": null,
+                    "term": "kálti"
                   },
-                  "origin": "generated",
-                  "rune_keys": [
-                    "elder-futhark.early@1:swerdo"
-                  ]
-                }
-              ],
-              "slot": "Case=Voc|Number=Plur"
-            },
-            {
-              "forms": [
-                {
-                  "form": "swerdą",
-                  "label": {
-                    "checked_against": null,
-                    "inscriptions": [],
-                    "kind": "reconstructed"
-                  },
-                  "origin": "generated",
-                  "rune_keys": [
-                    "elder-futhark.early@1:swerda"
-                  ]
-                }
-              ],
-              "slot": "Case=Acc|Number=Sing"
-            },
-            {
-              "forms": [
-                {
-                  "form": "swerdō",
-                  "label": {
-                    "checked_against": null,
-                    "inscriptions": [],
-                    "kind": "reconstructed"
-                  },
-                  "origin": "generated",
-                  "rune_keys": [
-                    "elder-futhark.early@1:swerdo"
-                  ]
-                }
-              ],
-              "slot": "Case=Acc|Number=Plur"
-            },
-            {
-              "forms": [
-                {
-                  "form": "swerdas",
-                  "label": {
-                    "checked_against": null,
-                    "inscriptions": [],
-                    "kind": "reconstructed"
-                  },
-                  "origin": "generated",
-                  "rune_keys": [
-                    "elder-futhark.early@1:swerdas"
-                  ]
-                },
-                {
-                  "form": "swirdis",
-                  "label": {
-                    "checked_against": null,
-                    "inscriptions": [],
-                    "kind": "reconstructed"
-                  },
-                  "origin": "generated",
-                  "rune_keys": [
-                    "elder-futhark.early@1:swirdis"
-                  ]
-                }
-              ],
-              "slot": "Case=Gen|Number=Sing"
-            },
-            {
-              "forms": [
-                {
-                  "form": "swerdǫ̂",
-                  "label": {
-                    "checked_against": null,
-                    "inscriptions": [],
-                    "kind": "reconstructed"
-                  },
-                  "origin": "generated",
-                  "rune_keys": [
-                    "elder-futhark.early@1:swerdo"
-                  ]
-                }
-              ],
-              "slot": "Case=Gen|Number=Plur"
-            },
-            {
-              "forms": [
-                {
-                  "form": "swerdai",
-                  "label": {
-                    "checked_against": null,
-                    "inscriptions": [],
-                    "kind": "reconstructed"
-                  },
-                  "origin": "generated",
-                  "rune_keys": [
-                    "elder-futhark.early@1:swerdai"
-                  ]
-                }
-              ],
-              "slot": "Case=Dat|Number=Sing"
-            },
-            {
-              "forms": [
-                {
-                  "form": "swerdamaz",
-                  "label": {
-                    "checked_against": null,
-                    "inscriptions": [],
-                    "kind": "reconstructed"
-                  },
-                  "origin": "generated",
-                  "rune_keys": [
-                    "elder-futhark.early@1:swerdamaz"
-                  ]
-                }
-              ],
-              "slot": "Case=Dat|Number=Plur"
-            },
-            {
-              "forms": [
-                {
-                  "form": "swerdō",
-                  "label": {
-                    "checked_against": null,
-                    "inscriptions": [],
-                    "kind": "reconstructed"
-                  },
-                  "origin": "generated",
-                  "rune_keys": [
-                    "elder-futhark.early@1:swerdo"
-                  ]
-                }
-              ],
-              "slot": "Case=Ins|Number=Sing"
-            },
-            {
-              "forms": [
-                {
-                  "form": "swerdamiz",
-                  "label": {
-                    "checked_against": null,
-                    "inscriptions": [],
-                    "kind": "reconstructed"
-                  },
-                  "origin": "generated",
-                  "rune_keys": [
-                    "elder-futhark.early@1:swerdamiz"
-                  ]
-                }
-              ],
-              "slot": "Case=Ins|Number=Plur"
-            }
-          ]
-        },
-        "wurda": "0.1.0"
-      }
-    },
-    {
-      "id": "cli/forms-ambiguous-ab",
-      "op": "cli.forms",
-      "request": {
-        "id_or_lemma": "ab",
-        "language": "gem-pro"
-      },
-      "response": {
-        "command": "forms",
-        "error": {
-          "code": "invalid_input",
-          "details": {
-            "candidates": [
-              "gem-pro/ab-1",
-              "gem-pro/ab-2"
-            ],
-            "character": null,
-            "detail": null,
-            "field": "id_or_lemma",
-            "id": null,
-            "limit": null,
-            "pack_code": null,
-            "profile": null,
-            "sound": null,
-            "span": null
-          },
-          "message": "ambiguous lemma 'ab'; specify an entry ID (gem-pro/ab-1, gem-pro/ab-2)"
-        },
-        "format": 1,
-        "ok": false,
-        "result": null,
-        "wurda": "0.1.0"
-      }
-    },
-    {
-      "id": "cli/analyse-swerdamaz",
-      "op": "cli.analyse",
-      "request": {
-        "form": "swerdamaz",
-        "language": "gem-pro"
-      },
-      "response": {
-        "command": "analyse",
-        "error": null,
-        "format": 1,
-        "ok": true,
-        "result": {
-          "analyses": [
-            {
-              "class": "noun.a.n",
-              "entry_id": "gem-pro/swerda-1",
+                  {
+                    "gloss": "to prick",
+                    "lang": "ru",
+                    "relation": "cognate",
+                    "review": {
+                      "by": null,
+                      "date": null,
+                      "status": "imported"
+                    },
+                    "source": {
+                      "dump_date": "2026-10-01",
+                      "kind": "wiktionary",
+                      "page": "Reconstruction:Proto-Germanic/hildiz",
+                      "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/hildiz"
+                    },
+                    "target_id": null,
+                    "term": "колоть"
+                  }
+                ],
+                "text": "Likely from Pre-Germanic *kelh₂tís, from Proto-Indo-European *kelh₂- (“to hit, strike”). Cognate with Latin clādēs (“destruction”), Ancient Greek κόλος (kólos, “hornless”), Lithuanian kálti (“to strike, forge”), Russian колоть (kolotʹ, “to prick”)."
+              },
+              "gender": "fem",
+              "id": "gem-pro/hildiz-1",
               "label": {
                 "checked_against": null,
                 "inscriptions": [],
                 "kind": "reconstructed"
               },
-              "lemma": "swerdą",
-              "score": 1000000,
-              "slot": "Case=Dat|Number=Plur",
-              "source": "pack",
-              "undone_rules": []
+              "language": "gem-pro",
+              "lemma": "hildiz",
+              "pos": "noun",
+              "review": {
+                "by": null,
+                "date": null,
+                "status": "imported"
+              },
+              "runes": {
+                "alternatives": [],
+                "basis": {
+                  "kind": "convention",
+                  "text": "Proto-Germanic is reconstructed and was never written in runes. The oldest runic inscriptions are in early Northwest Germanic. This rendering writes the Proto-Germanic sounds with the sound values of the Elder Futhark and the spelling habits of inscriptions from the 2nd to the 5th century. It does not apply the sound changes that separate those inscriptions from Proto-Germanic, so a word can look different on a real object: Proto-Germanic *hurną, horna on the Gallehus horn.",
+                  "text_id": "basis.gem-pro.elder-futhark"
+                },
+                "direction": "ltr",
+                "entry_id": "gem-pro/hildiz-1",
+                "glyphs": [
+                  {
+                    "char": "ᚺ",
+                    "input_span": {
+                      "end": 1,
+                      "start": 0
+                    },
+                    "letter": "elder.hagalaz",
+                    "variant": null
+                  },
+                  {
+                    "char": "ᛁ",
+                    "input_span": {
+                      "end": 2,
+                      "start": 1
+                    },
+                    "letter": "elder.isaz",
+                    "variant": null
+                  },
+                  {
+                    "char": "ᛚ",
+                    "input_span": {
+                      "end": 3,
+                      "start": 2
+                    },
+                    "letter": "elder.laguz",
+                    "variant": null
+                  },
+                  {
+                    "char": "ᛞ",
+                    "input_span": {
+                      "end": 4,
+                      "start": 3
+                    },
+                    "letter": "elder.dagaz",
+                    "variant": null
+                  },
+                  {
+                    "char": "ᛁ",
+                    "input_span": {
+                      "end": 5,
+                      "start": 4
+                    },
+                    "letter": "elder.isaz",
+                    "variant": null
+                  },
+                  {
+                    "char": "ᛉ",
+                    "input_span": {
+                      "end": 6,
+                      "start": 5
+                    },
+                    "letter": "elder.algiz",
+                    "variant": null
+                  }
+                ],
+                "label": {
+                  "checked_against": null,
+                  "inscriptions": [],
+                  "kind": "reconstructed"
+                },
+                "pairing": {
+                  "id": "gem-pro.elder-futhark",
+                  "orthography": {
+                    "id": "elder-futhark.early",
+                    "version": "1.0.0"
+                  },
+                  "phonology": {
+                    "id": "gem-pro.wiktionary",
+                    "version": "1.0.0"
+                  },
+                  "transliteration": {
+                    "id": "elder-futhark.standard",
+                    "version": "1.0.0"
+                  }
+                },
+                "rule_pack_version": "2026.12.6",
+                "text": "ᚺᛁᛚᛞᛁᛉ",
+                "trace": [],
+                "transliteration": "hildiz",
+                "warnings": []
+              },
+              "senses": [
+                {
+                  "glosses": [
+                    {
+                      "lang": "en",
+                      "review": {
+                        "by": null,
+                        "date": null,
+                        "status": "imported"
+                      },
+                      "source": {
+                        "dump_date": "2026-10-01",
+                        "kind": "wiktionary",
+                        "page": "Reconstruction:Proto-Germanic/hildiz",
+                        "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/hildiz"
+                      },
+                      "text": "battle, fight"
+                    }
+                  ],
+                  "id": "s1",
+                  "tags": [
+                    "feminine",
+                    "reconstruction"
+                  ]
+                }
+              ],
+              "sources": [
+                {
+                  "dump_date": "2026-10-01",
+                  "kind": "wiktionary",
+                  "page": "Reconstruction:Proto-Germanic/hildiz",
+                  "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/hildiz"
+                }
+              ]
             }
-          ],
-          "form": "swerdamaz"
+          },
+          "wurda": "0.1.0"
         },
-        "wurda": "0.1.0"
+        "exit_code": 0
+      }
+    },
+    {
+      "id": "cli/entry-not-found",
+      "op": "cli.run",
+      "request": {
+        "argv": [
+          "--json",
+          "--pack",
+          "fixture.wpk",
+          "entry",
+          "gem-pro/unknown-1"
+        ]
+      },
+      "response": {
+        "envelope": {
+          "command": "entry",
+          "error": {
+            "code": "not_found",
+            "details": {
+              "candidates": null,
+              "character": null,
+              "detail": null,
+              "field": null,
+              "id": "gem-pro/unknown-1",
+              "limit": null,
+              "pack_code": null,
+              "profile": null,
+              "sound": null,
+              "span": null
+            },
+            "message": "entry 'gem-pro/unknown-1' not found"
+          },
+          "format": 1,
+          "ok": false,
+          "result": null,
+          "wurda": "0.1.0"
+        },
+        "exit_code": 3
+      }
+    },
+    {
+      "id": "cli/forms-swerda",
+      "op": "cli.run",
+      "request": {
+        "argv": [
+          "--json",
+          "--pack",
+          "fixture.wpk",
+          "forms",
+          "swerdą"
+        ]
+      },
+      "response": {
+        "envelope": {
+          "command": "forms",
+          "error": null,
+          "format": 1,
+          "ok": true,
+          "result": {
+            "class": "noun.a.n",
+            "entry_id": "gem-pro/swerda-1",
+            "gender": "neut",
+            "label": {
+              "checked_against": null,
+              "inscriptions": [],
+              "kind": "reconstructed"
+            },
+            "language": "gem-pro",
+            "lemma": "swerdą",
+            "pos": "noun",
+            "rows": [
+              {
+                "forms": [
+                  {
+                    "form": "swerdą",
+                    "label": {
+                      "checked_against": null,
+                      "inscriptions": [],
+                      "kind": "reconstructed"
+                    },
+                    "origin": "generated",
+                    "rune_keys": [
+                      "elder-futhark.early@1:swerda"
+                    ]
+                  }
+                ],
+                "slot": "Case=Nom|Number=Sing"
+              },
+              {
+                "forms": [
+                  {
+                    "form": "swerdō",
+                    "label": {
+                      "checked_against": null,
+                      "inscriptions": [],
+                      "kind": "reconstructed"
+                    },
+                    "origin": "generated",
+                    "rune_keys": [
+                      "elder-futhark.early@1:swerdo"
+                    ]
+                  }
+                ],
+                "slot": "Case=Nom|Number=Plur"
+              },
+              {
+                "forms": [
+                  {
+                    "form": "swerdą",
+                    "label": {
+                      "checked_against": null,
+                      "inscriptions": [],
+                      "kind": "reconstructed"
+                    },
+                    "origin": "generated",
+                    "rune_keys": [
+                      "elder-futhark.early@1:swerda"
+                    ]
+                  }
+                ],
+                "slot": "Case=Voc|Number=Sing"
+              },
+              {
+                "forms": [
+                  {
+                    "form": "swerdō",
+                    "label": {
+                      "checked_against": null,
+                      "inscriptions": [],
+                      "kind": "reconstructed"
+                    },
+                    "origin": "generated",
+                    "rune_keys": [
+                      "elder-futhark.early@1:swerdo"
+                    ]
+                  }
+                ],
+                "slot": "Case=Voc|Number=Plur"
+              },
+              {
+                "forms": [
+                  {
+                    "form": "swerdą",
+                    "label": {
+                      "checked_against": null,
+                      "inscriptions": [],
+                      "kind": "reconstructed"
+                    },
+                    "origin": "generated",
+                    "rune_keys": [
+                      "elder-futhark.early@1:swerda"
+                    ]
+                  }
+                ],
+                "slot": "Case=Acc|Number=Sing"
+              },
+              {
+                "forms": [
+                  {
+                    "form": "swerdō",
+                    "label": {
+                      "checked_against": null,
+                      "inscriptions": [],
+                      "kind": "reconstructed"
+                    },
+                    "origin": "generated",
+                    "rune_keys": [
+                      "elder-futhark.early@1:swerdo"
+                    ]
+                  }
+                ],
+                "slot": "Case=Acc|Number=Plur"
+              },
+              {
+                "forms": [
+                  {
+                    "form": "swerdas",
+                    "label": {
+                      "checked_against": null,
+                      "inscriptions": [],
+                      "kind": "reconstructed"
+                    },
+                    "origin": "generated",
+                    "rune_keys": [
+                      "elder-futhark.early@1:swerdas"
+                    ]
+                  },
+                  {
+                    "form": "swirdis",
+                    "label": {
+                      "checked_against": null,
+                      "inscriptions": [],
+                      "kind": "reconstructed"
+                    },
+                    "origin": "generated",
+                    "rune_keys": [
+                      "elder-futhark.early@1:swirdis"
+                    ]
+                  }
+                ],
+                "slot": "Case=Gen|Number=Sing"
+              },
+              {
+                "forms": [
+                  {
+                    "form": "swerdǫ̂",
+                    "label": {
+                      "checked_against": null,
+                      "inscriptions": [],
+                      "kind": "reconstructed"
+                    },
+                    "origin": "generated",
+                    "rune_keys": [
+                      "elder-futhark.early@1:swerdo"
+                    ]
+                  }
+                ],
+                "slot": "Case=Gen|Number=Plur"
+              },
+              {
+                "forms": [
+                  {
+                    "form": "swerdai",
+                    "label": {
+                      "checked_against": null,
+                      "inscriptions": [],
+                      "kind": "reconstructed"
+                    },
+                    "origin": "generated",
+                    "rune_keys": [
+                      "elder-futhark.early@1:swerdai"
+                    ]
+                  }
+                ],
+                "slot": "Case=Dat|Number=Sing"
+              },
+              {
+                "forms": [
+                  {
+                    "form": "swerdamaz",
+                    "label": {
+                      "checked_against": null,
+                      "inscriptions": [],
+                      "kind": "reconstructed"
+                    },
+                    "origin": "generated",
+                    "rune_keys": [
+                      "elder-futhark.early@1:swerdamaz"
+                    ]
+                  }
+                ],
+                "slot": "Case=Dat|Number=Plur"
+              },
+              {
+                "forms": [
+                  {
+                    "form": "swerdō",
+                    "label": {
+                      "checked_against": null,
+                      "inscriptions": [],
+                      "kind": "reconstructed"
+                    },
+                    "origin": "generated",
+                    "rune_keys": [
+                      "elder-futhark.early@1:swerdo"
+                    ]
+                  }
+                ],
+                "slot": "Case=Ins|Number=Sing"
+              },
+              {
+                "forms": [
+                  {
+                    "form": "swerdamiz",
+                    "label": {
+                      "checked_against": null,
+                      "inscriptions": [],
+                      "kind": "reconstructed"
+                    },
+                    "origin": "generated",
+                    "rune_keys": [
+                      "elder-futhark.early@1:swerdamiz"
+                    ]
+                  }
+                ],
+                "slot": "Case=Ins|Number=Plur"
+              }
+            ]
+          },
+          "wurda": "0.1.0"
+        },
+        "exit_code": 0
+      }
+    },
+    {
+      "id": "cli/forms-ambiguous-ab",
+      "op": "cli.run",
+      "request": {
+        "argv": [
+          "--json",
+          "--pack",
+          "fixture.wpk",
+          "forms",
+          "ab"
+        ]
+      },
+      "response": {
+        "envelope": {
+          "command": "forms",
+          "error": {
+            "code": "invalid_input",
+            "details": {
+              "candidates": [
+                "gem-pro/ab-1",
+                "gem-pro/ab-2"
+              ],
+              "character": null,
+              "detail": null,
+              "field": "id_or_lemma",
+              "id": null,
+              "limit": null,
+              "pack_code": null,
+              "profile": null,
+              "sound": null,
+              "span": null
+            },
+            "message": "ambiguous lemma 'ab'; specify an entry ID (gem-pro/ab-1, gem-pro/ab-2)"
+          },
+          "format": 1,
+          "ok": false,
+          "result": null,
+          "wurda": "0.1.0"
+        },
+        "exit_code": 3
+      }
+    },
+    {
+      "id": "cli/analyse-swerdamaz",
+      "op": "cli.run",
+      "request": {
+        "argv": [
+          "--json",
+          "--pack",
+          "fixture.wpk",
+          "analyse",
+          "swerdamaz"
+        ]
+      },
+      "response": {
+        "envelope": {
+          "command": "analyse",
+          "error": null,
+          "format": 1,
+          "ok": true,
+          "result": {
+            "analyses": [
+              {
+                "class": "noun.a.n",
+                "entry_id": "gem-pro/swerda-1",
+                "label": {
+                  "checked_against": null,
+                  "inscriptions": [],
+                  "kind": "reconstructed"
+                },
+                "lemma": "swerdą",
+                "score": 1000000,
+                "slot": "Case=Dat|Number=Plur",
+                "source": "pack",
+                "undone_rules": []
+              }
+            ],
+            "form": "swerdamaz"
+          },
+          "wurda": "0.1.0"
+        },
+        "exit_code": 0
       }
     },
     {
       "id": "cli/write-hildiz",
-      "op": "cli.write",
+      "op": "cli.run",
       "request": {
-        "direction": null,
-        "max_alternatives": 4,
-        "pairing": "gem-pro.elder-futhark",
-        "separator": null,
-        "text_or_id": "hildiz",
-        "trace": true
+        "argv": [
+          "--json",
+          "--pack",
+          "fixture.wpk",
+          "write",
+          "hildiz"
+        ]
       },
       "response": {
-        "command": "write",
-        "error": null,
-        "format": 1,
-        "ok": true,
-        "result": {
-          "alternatives": [],
-          "basis": {
-            "kind": "convention",
-            "text": "Proto-Germanic is reconstructed and was never written in runes. The oldest runic inscriptions are in early Northwest Germanic. This rendering writes the Proto-Germanic sounds with the sound values of the Elder Futhark and the spelling habits of inscriptions from the 2nd to the 5th century. It does not apply the sound changes that separate those inscriptions from Proto-Germanic, so a word can look different on a real object: Proto-Germanic *hurną, horna on the Gallehus horn.",
-            "text_id": "basis.gem-pro.elder-futhark"
-          },
-          "direction": "ltr",
-          "entry_id": null,
-          "glyphs": [
-            {
-              "char": "ᚺ",
-              "input_span": {
-                "end": 1,
-                "start": 0
-              },
-              "letter": "elder.hagalaz",
-              "variant": null
+        "envelope": {
+          "command": "write",
+          "error": null,
+          "format": 1,
+          "ok": true,
+          "result": {
+            "alternatives": [],
+            "basis": {
+              "kind": "convention",
+              "text": "Proto-Germanic is reconstructed and was never written in runes. The oldest runic inscriptions are in early Northwest Germanic. This rendering writes the Proto-Germanic sounds with the sound values of the Elder Futhark and the spelling habits of inscriptions from the 2nd to the 5th century. It does not apply the sound changes that separate those inscriptions from Proto-Germanic, so a word can look different on a real object: Proto-Germanic *hurną, horna on the Gallehus horn.",
+              "text_id": "basis.gem-pro.elder-futhark"
             },
-            {
-              "char": "ᛁ",
-              "input_span": {
-                "end": 2,
-                "start": 1
-              },
-              "letter": "elder.isaz",
-              "variant": null
-            },
-            {
-              "char": "ᛚ",
-              "input_span": {
-                "end": 3,
-                "start": 2
-              },
-              "letter": "elder.laguz",
-              "variant": null
-            },
-            {
-              "char": "ᛞ",
-              "input_span": {
-                "end": 4,
-                "start": 3
-              },
-              "letter": "elder.dagaz",
-              "variant": null
-            },
-            {
-              "char": "ᛁ",
-              "input_span": {
-                "end": 5,
-                "start": 4
-              },
-              "letter": "elder.isaz",
-              "variant": null
-            },
-            {
-              "char": "ᛉ",
-              "input_span": {
-                "end": 6,
-                "start": 5
-              },
-              "letter": "elder.algiz",
-              "variant": null
-            }
-          ],
-          "label": {
-            "checked_against": null,
-            "inscriptions": [],
-            "kind": "reconstructed"
-          },
-          "pairing": {
-            "id": "gem-pro.elder-futhark",
-            "orthography": {
-              "id": "elder-futhark.early",
-              "version": "1.0.0"
-            },
-            "phonology": {
-              "id": "gem-pro.wiktionary",
-              "version": "1.0.0"
-            },
-            "transliteration": {
-              "id": "elder-futhark.standard",
-              "version": "1.0.0"
-            }
-          },
-          "rule_pack_version": "2026.12.6",
-          "text": "ᚺᛁᛚᛞᛁᛉ",
-          "trace": [
-            {
-              "after": "x i l d i z",
-              "before": "hildiz",
-              "note": "sounds from hildiz",
-              "rule": "segment",
-              "span": {
-                "end": 6,
-                "start": 0
-              },
-              "stage": "segment"
-            },
-            {
-              "after": "elder.algiz",
-              "before": "z",
-              "note": "z is written ᛉ; it never starts a word.",
-              "rule": "eld.z",
-              "span": {
-                "end": 6,
-                "start": 5
-              },
-              "stage": "letter"
-            },
-            {
-              "after": "elder.hagalaz",
-              "before": "x",
-              "note": "Every remaining sound maps to its rune by the script letter table.",
-              "rule": "eld.letters",
-              "span": {
-                "end": 1,
-                "start": 0
-              },
-              "stage": "letter"
-            },
-            {
-              "after": "elder.isaz",
-              "before": "i",
-              "note": "Every remaining sound maps to its rune by the script letter table.",
-              "rule": "eld.letters",
-              "span": {
-                "end": 2,
-                "start": 1
-              },
-              "stage": "letter"
-            },
-            {
-              "after": "elder.laguz",
-              "before": "l",
-              "note": "Every remaining sound maps to its rune by the script letter table.",
-              "rule": "eld.letters",
-              "span": {
-                "end": 3,
-                "start": 2
-              },
-              "stage": "letter"
-            },
-            {
-              "after": "elder.dagaz",
-              "before": "d",
-              "note": "Every remaining sound maps to its rune by the script letter table.",
-              "rule": "eld.letters",
-              "span": {
-                "end": 4,
-                "start": 3
-              },
-              "stage": "letter"
-            },
-            {
-              "after": "elder.isaz",
-              "before": "i",
-              "note": "Every remaining sound maps to its rune by the script letter table.",
-              "rule": "eld.letters",
-              "span": {
-                "end": 5,
-                "start": 4
-              },
-              "stage": "letter"
-            }
-          ],
-          "transliteration": "hildiz",
-          "warnings": []
-        },
-        "wurda": "0.1.0"
-      }
-    },
-    {
-      "id": "cli/read-hildiz",
-      "op": "cli.read",
-      "request": {
-        "max_candidates": 20,
-        "pairing": "gem-pro.elder-futhark",
-        "runes": "ᚺᛁᛚᛞᛁᛉ"
-      },
-      "response": {
-        "command": "read",
-        "error": null,
-        "format": 1,
-        "ok": true,
-        "result": {
-          "label": {
-            "checked_against": null,
-            "inscriptions": [],
-            "kind": "reconstructed"
-          },
-          "pairing": {
-            "id": "gem-pro.elder-futhark",
-            "orthography": {
-              "id": "elder-futhark.early",
-              "version": "1.0.0"
-            },
-            "phonology": {
-              "id": "gem-pro.wiktionary",
-              "version": "1.0.0"
-            },
-            "transliteration": {
-              "id": "elder-futhark.standard",
-              "version": "1.0.0"
-            }
-          },
-          "rule_pack_version": "2026.12.6",
-          "transliteration": "hildiz",
-          "warnings": [],
-          "words": [
-            {
-              "candidates": [
-                {
-                  "assumptions": [],
-                  "detail": "battle, fight",
-                  "entry_id": "gem-pro/hildiz-1",
-                  "label": {
-                    "checked_against": null,
-                    "inscriptions": [],
-                    "kind": "reconstructed"
-                  },
-                  "score": 3000300,
-                  "source": "rune_key_lemma",
-                  "text": "hildiz"
-                },
-                {
-                  "assumptions": [
-                    "eld.length"
-                  ],
-                  "detail": "Case=Nom|Number=Plur, Case=Voc|Number=Plur, Case=Gen|Number=Sing",
-                  "entry_id": "gem-pro/hildiz-1",
-                  "label": {
-                    "checked_against": null,
-                    "inscriptions": [],
-                    "kind": "reconstructed"
-                  },
-                  "score": 2000199,
-                  "source": "rune_key_form",
-                  "text": "hildīz"
-                },
-                {
-                  "assumptions": [
-                    "eld.geminate",
-                    "gem.gemination"
-                  ],
-                  "detail": null,
-                  "entry_id": null,
-                  "label": {
-                    "checked_against": null,
-                    "inscriptions": [],
-                    "kind": "reconstructed"
-                  },
-                  "score": 99999,
-                  "source": "unknown",
-                  "text": "hildizz"
-                },
-                {
-                  "assumptions": [
-                    "eld.nasal-vowel"
-                  ],
-                  "detail": null,
-                  "entry_id": null,
-                  "label": {
-                    "checked_against": null,
-                    "inscriptions": [],
-                    "kind": "reconstructed"
-                  },
-                  "score": 99999,
-                  "source": "unknown",
-                  "text": "hildįz"
-                },
-                {
-                  "assumptions": [
-                    "eld.geminate",
-                    "gem.gemination"
-                  ],
-                  "detail": null,
-                  "entry_id": null,
-                  "label": {
-                    "checked_against": null,
-                    "inscriptions": [],
-                    "kind": "reconstructed"
-                  },
-                  "score": 99999,
-                  "source": "unknown",
-                  "text": "hilldiz"
-                },
-                {
-                  "assumptions": [
-                    "eld.length"
-                  ],
-                  "detail": null,
-                  "entry_id": null,
-                  "label": {
-                    "checked_against": null,
-                    "inscriptions": [],
-                    "kind": "reconstructed"
-                  },
-                  "score": 99999,
-                  "source": "unknown",
-                  "text": "hīldiz"
-                },
-                {
-                  "assumptions": [
-                    "eld.length",
-                    "eld.geminate",
-                    "gem.gemination"
-                  ],
-                  "detail": null,
-                  "entry_id": null,
-                  "label": {
-                    "checked_against": null,
-                    "inscriptions": [],
-                    "kind": "reconstructed"
-                  },
-                  "score": 99998,
-                  "source": "unknown",
-                  "text": "hildīzz"
-                },
-                {
-                  "assumptions": [
-                    "eld.nasal-vowel",
-                    "eld.geminate",
-                    "gem.gemination"
-                  ],
-                  "detail": null,
-                  "entry_id": null,
-                  "label": {
-                    "checked_against": null,
-                    "inscriptions": [],
-                    "kind": "reconstructed"
-                  },
-                  "score": 99998,
-                  "source": "unknown",
-                  "text": "hildįzz"
-                },
-                {
-                  "assumptions": [
-                    "eld.length",
-                    "eld.nasal-vowel"
-                  ],
-                  "detail": null,
-                  "entry_id": null,
-                  "label": {
-                    "checked_against": null,
-                    "inscriptions": [],
-                    "kind": "reconstructed"
-                  },
-                  "score": 99998,
-                  "source": "unknown",
-                  "text": "hildį̄z"
-                },
-                {
-                  "assumptions": [
-                    "eld.geminate",
-                    "gem.gemination"
-                  ],
-                  "detail": null,
-                  "entry_id": null,
-                  "label": {
-                    "checked_against": null,
-                    "inscriptions": [],
-                    "kind": "reconstructed"
-                  },
-                  "score": 99998,
-                  "source": "unknown",
-                  "text": "hilldizz"
-                },
-                {
-                  "assumptions": [
-                    "eld.geminate",
-                    "gem.gemination",
-                    "eld.length"
-                  ],
-                  "detail": null,
-                  "entry_id": null,
-                  "label": {
-                    "checked_against": null,
-                    "inscriptions": [],
-                    "kind": "reconstructed"
-                  },
-                  "score": 99998,
-                  "source": "unknown",
-                  "text": "hilldīz"
-                },
-                {
-                  "assumptions": [
-                    "eld.geminate",
-                    "gem.gemination",
-                    "eld.nasal-vowel"
-                  ],
-                  "detail": null,
-                  "entry_id": null,
-                  "label": {
-                    "checked_against": null,
-                    "inscriptions": [],
-                    "kind": "reconstructed"
-                  },
-                  "score": 99998,
-                  "source": "unknown",
-                  "text": "hilldįz"
-                },
-                {
-                  "assumptions": [
-                    "eld.length",
-                    "eld.geminate",
-                    "gem.gemination"
-                  ],
-                  "detail": null,
-                  "entry_id": null,
-                  "label": {
-                    "checked_against": null,
-                    "inscriptions": [],
-                    "kind": "reconstructed"
-                  },
-                  "score": 99998,
-                  "source": "unknown",
-                  "text": "hīldizz"
-                },
-                {
-                  "assumptions": [
-                    "eld.length"
-                  ],
-                  "detail": null,
-                  "entry_id": null,
-                  "label": {
-                    "checked_against": null,
-                    "inscriptions": [],
-                    "kind": "reconstructed"
-                  },
-                  "score": 99998,
-                  "source": "unknown",
-                  "text": "hīldīz"
-                },
-                {
-                  "assumptions": [
-                    "eld.length",
-                    "eld.nasal-vowel"
-                  ],
-                  "detail": null,
-                  "entry_id": null,
-                  "label": {
-                    "checked_against": null,
-                    "inscriptions": [],
-                    "kind": "reconstructed"
-                  },
-                  "score": 99998,
-                  "source": "unknown",
-                  "text": "hīldįz"
-                },
-                {
-                  "assumptions": [
-                    "eld.length",
-                    "eld.geminate",
-                    "gem.gemination"
-                  ],
-                  "detail": null,
-                  "entry_id": null,
-                  "label": {
-                    "checked_against": null,
-                    "inscriptions": [],
-                    "kind": "reconstructed"
-                  },
-                  "score": 99998,
-                  "source": "unknown",
-                  "text": "hīlldiz"
-                },
-                {
-                  "assumptions": [
-                    "eld.nasal-vowel"
-                  ],
-                  "detail": null,
-                  "entry_id": null,
-                  "label": {
-                    "checked_against": null,
-                    "inscriptions": [],
-                    "kind": "reconstructed"
-                  },
-                  "score": 99998,
-                  "source": "unknown",
-                  "text": "hįldiz"
-                },
-                {
-                  "assumptions": [
-                    "eld.length",
-                    "eld.nasal-vowel"
-                  ],
-                  "detail": null,
-                  "entry_id": null,
-                  "label": {
-                    "checked_against": null,
-                    "inscriptions": [],
-                    "kind": "reconstructed"
-                  },
-                  "score": 99998,
-                  "source": "unknown",
-                  "text": "hį̄ldiz"
-                },
-                {
-                  "assumptions": [
-                    "eld.geminate",
-                    "gem.gemination"
-                  ],
-                  "detail": null,
-                  "entry_id": null,
-                  "label": {
-                    "checked_against": null,
-                    "inscriptions": [],
-                    "kind": "reconstructed"
-                  },
-                  "score": 99997,
-                  "source": "unknown",
-                  "text": "hilddiz"
-                },
-                {
-                  "assumptions": [
-                    "eld.length",
-                    "eld.nasal-vowel",
-                    "eld.geminate",
-                    "gem.gemination"
-                  ],
-                  "detail": null,
-                  "entry_id": null,
-                  "label": {
-                    "checked_against": null,
-                    "inscriptions": [],
-                    "kind": "reconstructed"
-                  },
-                  "score": 99997,
-                  "source": "unknown",
-                  "text": "hildį̄zz"
-                }
-              ],
-              "rune_key": "elder-futhark.early@1:hildiz",
-              "runes": "ᚺᛁᛚᛞᛁᛉ",
-              "transliteration": "hildiz",
-              "truncated": true
-            }
-          ]
-        },
-        "wurda": "0.1.0"
-      }
-    },
-    {
-      "id": "cli/translit-hildiz",
-      "op": "cli.translit",
-      "request": {
-        "reverse": false,
-        "script": "elder-futhark",
-        "text": "ᚺᛁᛚᛞᛁᛉ"
-      },
-      "response": {
-        "command": "translit",
-        "error": null,
-        "format": 1,
-        "ok": true,
-        "result": {
-          "output": "hildiz",
-          "reverse": false,
-          "rule_pack_version": "2026.12.6",
-          "script": "elder-futhark"
-        },
-        "wurda": "0.1.0"
-      }
-    },
-    {
-      "id": "cli/scripts",
-      "op": "cli.scripts",
-      "request": {},
-      "response": {
-        "command": "scripts",
-        "error": null,
-        "format": 1,
-        "ok": true,
-        "result": [
-          {
-            "id": "elder-futhark",
-            "letters": [
+            "direction": "ltr",
+            "entry_id": null,
+            "glyphs": [
               {
-                "aett": 1,
-                "char": "ᚠ",
-                "disputed": false,
-                "id": "elder.fehu",
-                "sounds": [
-                  "f"
-                ],
-                "translit": "f"
-              },
-              {
-                "aett": 1,
-                "char": "ᚢ",
-                "disputed": false,
-                "id": "elder.uruz",
-                "sounds": [
-                  "u"
-                ],
-                "translit": "u"
-              },
-              {
-                "aett": 1,
-                "char": "ᚦ",
-                "disputed": false,
-                "id": "elder.thurisaz",
-                "sounds": [
-                  "θ"
-                ],
-                "translit": "þ"
-              },
-              {
-                "aett": 1,
-                "char": "ᚨ",
-                "disputed": false,
-                "id": "elder.ansuz",
-                "sounds": [
-                  "a"
-                ],
-                "translit": "a"
-              },
-              {
-                "aett": 1,
-                "char": "ᚱ",
-                "disputed": false,
-                "id": "elder.raido",
-                "sounds": [
-                  "r"
-                ],
-                "translit": "r"
-              },
-              {
-                "aett": 1,
-                "char": "ᚲ",
-                "disputed": false,
-                "id": "elder.kaunan",
-                "sounds": [
-                  "k"
-                ],
-                "translit": "k"
-              },
-              {
-                "aett": 1,
-                "char": "ᚷ",
-                "disputed": false,
-                "id": "elder.gebo",
-                "sounds": [
-                  "g"
-                ],
-                "translit": "g"
-              },
-              {
-                "aett": 1,
-                "char": "ᚹ",
-                "disputed": false,
-                "id": "elder.wunjo",
-                "sounds": [
-                  "w"
-                ],
-                "translit": "w"
-              },
-              {
-                "aett": 2,
                 "char": "ᚺ",
-                "disputed": false,
-                "id": "elder.hagalaz",
-                "sounds": [
-                  "x"
-                ],
-                "translit": "h"
+                "input_span": {
+                  "end": 1,
+                  "start": 0
+                },
+                "letter": "elder.hagalaz",
+                "variant": null
               },
               {
-                "aett": 2,
-                "char": "ᚾ",
-                "disputed": false,
-                "id": "elder.naudiz",
-                "sounds": [
-                  "n"
-                ],
-                "translit": "n"
-              },
-              {
-                "aett": 2,
                 "char": "ᛁ",
-                "disputed": false,
-                "id": "elder.isaz",
-                "sounds": [
-                  "i"
-                ],
-                "translit": "i"
+                "input_span": {
+                  "end": 2,
+                  "start": 1
+                },
+                "letter": "elder.isaz",
+                "variant": null
               },
               {
-                "aett": 2,
-                "char": "ᛃ",
-                "disputed": false,
-                "id": "elder.jera",
-                "sounds": [
-                  "j"
-                ],
-                "translit": "j"
-              },
-              {
-                "aett": 2,
-                "char": "ᛇ",
-                "disputed": true,
-                "id": "elder.eihwaz",
-                "sounds": [],
-                "translit": "ï"
-              },
-              {
-                "aett": 2,
-                "char": "ᛈ",
-                "disputed": false,
-                "id": "elder.pertho",
-                "sounds": [
-                  "p"
-                ],
-                "translit": "p"
-              },
-              {
-                "aett": 2,
-                "char": "ᛉ",
-                "disputed": false,
-                "id": "elder.algiz",
-                "sounds": [
-                  "z"
-                ],
-                "translit": "z"
-              },
-              {
-                "aett": 2,
-                "char": "ᛊ",
-                "disputed": false,
-                "id": "elder.sowilo",
-                "sounds": [
-                  "s"
-                ],
-                "translit": "s"
-              },
-              {
-                "aett": 3,
-                "char": "ᛏ",
-                "disputed": false,
-                "id": "elder.tiwaz",
-                "sounds": [
-                  "t"
-                ],
-                "translit": "t"
-              },
-              {
-                "aett": 3,
-                "char": "ᛒ",
-                "disputed": false,
-                "id": "elder.berkanan",
-                "sounds": [
-                  "b"
-                ],
-                "translit": "b"
-              },
-              {
-                "aett": 3,
-                "char": "ᛖ",
-                "disputed": false,
-                "id": "elder.ehwaz",
-                "sounds": [
-                  "e",
-                  "ɛ"
-                ],
-                "translit": "e"
-              },
-              {
-                "aett": 3,
-                "char": "ᛗ",
-                "disputed": false,
-                "id": "elder.mannaz",
-                "sounds": [
-                  "m"
-                ],
-                "translit": "m"
-              },
-              {
-                "aett": 3,
                 "char": "ᛚ",
-                "disputed": false,
-                "id": "elder.laguz",
-                "sounds": [
-                  "l"
-                ],
-                "translit": "l"
+                "input_span": {
+                  "end": 3,
+                  "start": 2
+                },
+                "letter": "elder.laguz",
+                "variant": null
               },
               {
-                "aett": 3,
-                "char": "ᛜ",
-                "disputed": false,
-                "id": "elder.ingwaz",
-                "sounds": [
-                  "ŋ"
-                ],
-                "translit": "ŋ"
-              },
-              {
-                "aett": 3,
-                "char": "ᛟ",
-                "disputed": false,
-                "id": "elder.othala",
-                "sounds": [
-                  "o"
-                ],
-                "translit": "o"
-              },
-              {
-                "aett": 3,
                 "char": "ᛞ",
-                "disputed": false,
-                "id": "elder.dagaz",
-                "sounds": [
-                  "d"
-                ],
-                "translit": "d"
+                "input_span": {
+                  "end": 4,
+                  "start": 3
+                },
+                "letter": "elder.dagaz",
+                "variant": null
+              },
+              {
+                "char": "ᛁ",
+                "input_span": {
+                  "end": 5,
+                  "start": 4
+                },
+                "letter": "elder.isaz",
+                "variant": null
+              },
+              {
+                "char": "ᛉ",
+                "input_span": {
+                  "end": 6,
+                  "start": 5
+                },
+                "letter": "elder.algiz",
+                "variant": null
               }
             ],
-            "name": "Elder Futhark",
-            "row_orders": {
-              "kylver": [
-                "elder.fehu",
-                "elder.uruz",
-                "elder.thurisaz",
-                "elder.ansuz",
-                "elder.raido",
-                "elder.kaunan",
-                "elder.gebo",
-                "elder.wunjo",
-                "elder.hagalaz",
-                "elder.naudiz",
-                "elder.isaz",
-                "elder.jera",
-                "elder.pertho",
-                "elder.eihwaz",
-                "elder.algiz",
-                "elder.sowilo",
-                "elder.tiwaz",
-                "elder.berkanan",
-                "elder.ehwaz",
-                "elder.mannaz",
-                "elder.laguz",
-                "elder.ingwaz",
-                "elder.dagaz",
-                "elder.othala"
-              ],
-              "standard": [
-                "elder.fehu",
-                "elder.uruz",
-                "elder.thurisaz",
-                "elder.ansuz",
-                "elder.raido",
-                "elder.kaunan",
-                "elder.gebo",
-                "elder.wunjo",
-                "elder.hagalaz",
-                "elder.naudiz",
-                "elder.isaz",
-                "elder.jera",
-                "elder.eihwaz",
-                "elder.pertho",
-                "elder.algiz",
-                "elder.sowilo",
-                "elder.tiwaz",
-                "elder.berkanan",
-                "elder.ehwaz",
-                "elder.mannaz",
-                "elder.laguz",
-                "elder.ingwaz",
-                "elder.othala",
-                "elder.dagaz"
-              ]
+            "label": {
+              "checked_against": null,
+              "inscriptions": [],
+              "kind": "reconstructed"
             },
-            "rule_pack_version": "2026.12.6"
-          }
-        ],
-        "wurda": "0.1.0"
-      }
-    },
-    {
-      "id": "cli/profiles",
-      "op": "cli.profiles",
-      "request": {},
-      "response": {
-        "command": "profiles",
-        "error": null,
-        "format": 1,
-        "ok": true,
-        "result": {
-          "orthography": [
-            {
-              "id": "elder-futhark.early",
-              "sources": [
-                "jhsl-2015-0004",
-                "rundata"
-              ],
-              "target": "elder-futhark",
-              "version": "1.0.0"
-            }
-          ],
-          "pairings": [
-            {
-              "basis": {
-                "kind": "convention",
-                "text": "Proto-Germanic is reconstructed and was never written in runes. The oldest runic inscriptions are in early Northwest Germanic. This rendering writes the Proto-Germanic sounds with the sound values of the Elder Futhark and the spelling habits of inscriptions from the 2nd to the 5th century. It does not apply the sound changes that separate those inscriptions from Proto-Germanic, so a word can look different on a real object: Proto-Germanic *hurną, horna on the Gallehus horn.",
-                "text_id": "basis.gem-pro.elder-futhark"
-              },
-              "default_direction": "ltr",
-              "default_max_alternatives": 4,
-              "default_separator": "none",
+            "pairing": {
               "id": "gem-pro.elder-futhark",
               "orthography": {
                 "id": "elder-futhark.early",
@@ -2220,92 +1464,1370 @@
                 "id": "elder-futhark.standard",
                 "version": "1.0.0"
               }
-            }
-          ],
-          "phonology": [
-            {
-              "id": "gem-pro.wiktionary",
-              "sources": [
-                "wiktionary-gem-pro"
-              ],
-              "target": "gem-pro",
-              "version": "1.0.0"
-            }
-          ],
-          "rule_pack_version": "2026.12.6",
-          "transliteration": [
-            {
-              "id": "elder-futhark.standard",
-              "sources": [],
-              "target": "elder-futhark",
-              "version": "1.0.0"
-            }
-          ]
+            },
+            "rule_pack_version": "2026.12.6",
+            "text": "ᚺᛁᛚᛞᛁᛉ",
+            "trace": [
+              {
+                "after": "x i l d i z",
+                "before": "hildiz",
+                "note": "sounds from hildiz",
+                "rule": "segment",
+                "span": {
+                  "end": 6,
+                  "start": 0
+                },
+                "stage": "segment"
+              },
+              {
+                "after": "elder.algiz",
+                "before": "z",
+                "note": "z is written ᛉ; it never starts a word.",
+                "rule": "eld.z",
+                "span": {
+                  "end": 6,
+                  "start": 5
+                },
+                "stage": "letter"
+              },
+              {
+                "after": "elder.hagalaz",
+                "before": "x",
+                "note": "Every remaining sound maps to its rune by the script letter table.",
+                "rule": "eld.letters",
+                "span": {
+                  "end": 1,
+                  "start": 0
+                },
+                "stage": "letter"
+              },
+              {
+                "after": "elder.isaz",
+                "before": "i",
+                "note": "Every remaining sound maps to its rune by the script letter table.",
+                "rule": "eld.letters",
+                "span": {
+                  "end": 2,
+                  "start": 1
+                },
+                "stage": "letter"
+              },
+              {
+                "after": "elder.laguz",
+                "before": "l",
+                "note": "Every remaining sound maps to its rune by the script letter table.",
+                "rule": "eld.letters",
+                "span": {
+                  "end": 3,
+                  "start": 2
+                },
+                "stage": "letter"
+              },
+              {
+                "after": "elder.dagaz",
+                "before": "d",
+                "note": "Every remaining sound maps to its rune by the script letter table.",
+                "rule": "eld.letters",
+                "span": {
+                  "end": 4,
+                  "start": 3
+                },
+                "stage": "letter"
+              },
+              {
+                "after": "elder.isaz",
+                "before": "i",
+                "note": "Every remaining sound maps to its rune by the script letter table.",
+                "rule": "eld.letters",
+                "span": {
+                  "end": 5,
+                  "start": 4
+                },
+                "stage": "letter"
+              }
+            ],
+            "transliteration": "hildiz",
+            "warnings": []
+          },
+          "wurda": "0.1.0"
         },
-        "wurda": "0.1.0"
+        "exit_code": 0
+      }
+    },
+    {
+      "id": "cli/write-usage-error",
+      "op": "cli.run",
+      "request": {
+        "argv": [
+          "--json",
+          "write",
+          "--alternatives",
+          "99",
+          "hildiz"
+        ]
+      },
+      "response": {
+        "envelope": {
+          "command": "write",
+          "error": {
+            "code": "invalid_input",
+            "details": {
+              "candidates": null,
+              "character": null,
+              "detail": null,
+              "field": null,
+              "id": null,
+              "limit": null,
+              "pack_code": null,
+              "profile": null,
+              "sound": null,
+              "span": null
+            },
+            "message": "error: invalid value '99' for '--alternatives <N>': 99 is not in 0..=16\n\nFor more information, try '--help'."
+          },
+          "format": 1,
+          "ok": false,
+          "result": null,
+          "wurda": "0.1.0"
+        },
+        "exit_code": 2
+      }
+    },
+    {
+      "id": "cli/read-hildiz",
+      "op": "cli.run",
+      "request": {
+        "argv": [
+          "--json",
+          "--pack",
+          "fixture.wpk",
+          "read",
+          "ᚺᛁᛚᛞᛁᛉ"
+        ]
+      },
+      "response": {
+        "envelope": {
+          "command": "read",
+          "error": null,
+          "format": 1,
+          "ok": true,
+          "result": {
+            "label": {
+              "checked_against": null,
+              "inscriptions": [],
+              "kind": "reconstructed"
+            },
+            "pairing": {
+              "id": "gem-pro.elder-futhark",
+              "orthography": {
+                "id": "elder-futhark.early",
+                "version": "1.0.0"
+              },
+              "phonology": {
+                "id": "gem-pro.wiktionary",
+                "version": "1.0.0"
+              },
+              "transliteration": {
+                "id": "elder-futhark.standard",
+                "version": "1.0.0"
+              }
+            },
+            "rule_pack_version": "2026.12.6",
+            "transliteration": "hildiz",
+            "warnings": [],
+            "words": [
+              {
+                "candidates": [
+                  {
+                    "assumptions": [],
+                    "detail": "battle, fight",
+                    "entry_id": "gem-pro/hildiz-1",
+                    "label": {
+                      "checked_against": null,
+                      "inscriptions": [],
+                      "kind": "reconstructed"
+                    },
+                    "score": 3000300,
+                    "source": "rune_key_lemma",
+                    "text": "hildiz"
+                  },
+                  {
+                    "assumptions": [
+                      "eld.length"
+                    ],
+                    "detail": "Case=Nom|Number=Plur, Case=Voc|Number=Plur, Case=Gen|Number=Sing",
+                    "entry_id": "gem-pro/hildiz-1",
+                    "label": {
+                      "checked_against": null,
+                      "inscriptions": [],
+                      "kind": "reconstructed"
+                    },
+                    "score": 2000199,
+                    "source": "rune_key_form",
+                    "text": "hildīz"
+                  },
+                  {
+                    "assumptions": [
+                      "eld.geminate",
+                      "gem.gemination"
+                    ],
+                    "detail": null,
+                    "entry_id": null,
+                    "label": {
+                      "checked_against": null,
+                      "inscriptions": [],
+                      "kind": "reconstructed"
+                    },
+                    "score": 99999,
+                    "source": "unknown",
+                    "text": "hildizz"
+                  },
+                  {
+                    "assumptions": [
+                      "eld.nasal-vowel"
+                    ],
+                    "detail": null,
+                    "entry_id": null,
+                    "label": {
+                      "checked_against": null,
+                      "inscriptions": [],
+                      "kind": "reconstructed"
+                    },
+                    "score": 99999,
+                    "source": "unknown",
+                    "text": "hildįz"
+                  },
+                  {
+                    "assumptions": [
+                      "eld.geminate",
+                      "gem.gemination"
+                    ],
+                    "detail": null,
+                    "entry_id": null,
+                    "label": {
+                      "checked_against": null,
+                      "inscriptions": [],
+                      "kind": "reconstructed"
+                    },
+                    "score": 99999,
+                    "source": "unknown",
+                    "text": "hilldiz"
+                  },
+                  {
+                    "assumptions": [
+                      "eld.length"
+                    ],
+                    "detail": null,
+                    "entry_id": null,
+                    "label": {
+                      "checked_against": null,
+                      "inscriptions": [],
+                      "kind": "reconstructed"
+                    },
+                    "score": 99999,
+                    "source": "unknown",
+                    "text": "hīldiz"
+                  },
+                  {
+                    "assumptions": [
+                      "eld.length",
+                      "eld.geminate",
+                      "gem.gemination"
+                    ],
+                    "detail": null,
+                    "entry_id": null,
+                    "label": {
+                      "checked_against": null,
+                      "inscriptions": [],
+                      "kind": "reconstructed"
+                    },
+                    "score": 99998,
+                    "source": "unknown",
+                    "text": "hildīzz"
+                  },
+                  {
+                    "assumptions": [
+                      "eld.nasal-vowel",
+                      "eld.geminate",
+                      "gem.gemination"
+                    ],
+                    "detail": null,
+                    "entry_id": null,
+                    "label": {
+                      "checked_against": null,
+                      "inscriptions": [],
+                      "kind": "reconstructed"
+                    },
+                    "score": 99998,
+                    "source": "unknown",
+                    "text": "hildįzz"
+                  },
+                  {
+                    "assumptions": [
+                      "eld.length",
+                      "eld.nasal-vowel"
+                    ],
+                    "detail": null,
+                    "entry_id": null,
+                    "label": {
+                      "checked_against": null,
+                      "inscriptions": [],
+                      "kind": "reconstructed"
+                    },
+                    "score": 99998,
+                    "source": "unknown",
+                    "text": "hildį̄z"
+                  },
+                  {
+                    "assumptions": [
+                      "eld.geminate",
+                      "gem.gemination"
+                    ],
+                    "detail": null,
+                    "entry_id": null,
+                    "label": {
+                      "checked_against": null,
+                      "inscriptions": [],
+                      "kind": "reconstructed"
+                    },
+                    "score": 99998,
+                    "source": "unknown",
+                    "text": "hilldizz"
+                  },
+                  {
+                    "assumptions": [
+                      "eld.geminate",
+                      "gem.gemination",
+                      "eld.length"
+                    ],
+                    "detail": null,
+                    "entry_id": null,
+                    "label": {
+                      "checked_against": null,
+                      "inscriptions": [],
+                      "kind": "reconstructed"
+                    },
+                    "score": 99998,
+                    "source": "unknown",
+                    "text": "hilldīz"
+                  },
+                  {
+                    "assumptions": [
+                      "eld.geminate",
+                      "gem.gemination",
+                      "eld.nasal-vowel"
+                    ],
+                    "detail": null,
+                    "entry_id": null,
+                    "label": {
+                      "checked_against": null,
+                      "inscriptions": [],
+                      "kind": "reconstructed"
+                    },
+                    "score": 99998,
+                    "source": "unknown",
+                    "text": "hilldįz"
+                  },
+                  {
+                    "assumptions": [
+                      "eld.length",
+                      "eld.geminate",
+                      "gem.gemination"
+                    ],
+                    "detail": null,
+                    "entry_id": null,
+                    "label": {
+                      "checked_against": null,
+                      "inscriptions": [],
+                      "kind": "reconstructed"
+                    },
+                    "score": 99998,
+                    "source": "unknown",
+                    "text": "hīldizz"
+                  },
+                  {
+                    "assumptions": [
+                      "eld.length"
+                    ],
+                    "detail": null,
+                    "entry_id": null,
+                    "label": {
+                      "checked_against": null,
+                      "inscriptions": [],
+                      "kind": "reconstructed"
+                    },
+                    "score": 99998,
+                    "source": "unknown",
+                    "text": "hīldīz"
+                  },
+                  {
+                    "assumptions": [
+                      "eld.length",
+                      "eld.nasal-vowel"
+                    ],
+                    "detail": null,
+                    "entry_id": null,
+                    "label": {
+                      "checked_against": null,
+                      "inscriptions": [],
+                      "kind": "reconstructed"
+                    },
+                    "score": 99998,
+                    "source": "unknown",
+                    "text": "hīldįz"
+                  },
+                  {
+                    "assumptions": [
+                      "eld.length",
+                      "eld.geminate",
+                      "gem.gemination"
+                    ],
+                    "detail": null,
+                    "entry_id": null,
+                    "label": {
+                      "checked_against": null,
+                      "inscriptions": [],
+                      "kind": "reconstructed"
+                    },
+                    "score": 99998,
+                    "source": "unknown",
+                    "text": "hīlldiz"
+                  },
+                  {
+                    "assumptions": [
+                      "eld.nasal-vowel"
+                    ],
+                    "detail": null,
+                    "entry_id": null,
+                    "label": {
+                      "checked_against": null,
+                      "inscriptions": [],
+                      "kind": "reconstructed"
+                    },
+                    "score": 99998,
+                    "source": "unknown",
+                    "text": "hįldiz"
+                  },
+                  {
+                    "assumptions": [
+                      "eld.length",
+                      "eld.nasal-vowel"
+                    ],
+                    "detail": null,
+                    "entry_id": null,
+                    "label": {
+                      "checked_against": null,
+                      "inscriptions": [],
+                      "kind": "reconstructed"
+                    },
+                    "score": 99998,
+                    "source": "unknown",
+                    "text": "hį̄ldiz"
+                  },
+                  {
+                    "assumptions": [
+                      "eld.geminate",
+                      "gem.gemination"
+                    ],
+                    "detail": null,
+                    "entry_id": null,
+                    "label": {
+                      "checked_against": null,
+                      "inscriptions": [],
+                      "kind": "reconstructed"
+                    },
+                    "score": 99997,
+                    "source": "unknown",
+                    "text": "hilddiz"
+                  },
+                  {
+                    "assumptions": [
+                      "eld.length",
+                      "eld.nasal-vowel",
+                      "eld.geminate",
+                      "gem.gemination"
+                    ],
+                    "detail": null,
+                    "entry_id": null,
+                    "label": {
+                      "checked_against": null,
+                      "inscriptions": [],
+                      "kind": "reconstructed"
+                    },
+                    "score": 99997,
+                    "source": "unknown",
+                    "text": "hildį̄zz"
+                  }
+                ],
+                "rune_key": "elder-futhark.early@1:hildiz",
+                "runes": "ᚺᛁᛚᛞᛁᛉ",
+                "transliteration": "hildiz",
+                "truncated": true
+              }
+            ]
+          },
+          "wurda": "0.1.0"
+        },
+        "exit_code": 0
+      }
+    },
+    {
+      "id": "cli/translit-hildiz",
+      "op": "cli.run",
+      "request": {
+        "argv": [
+          "--json",
+          "translit",
+          "ᚺᛁᛚᛞᛁᛉ"
+        ]
+      },
+      "response": {
+        "envelope": {
+          "command": "translit",
+          "error": null,
+          "format": 1,
+          "ok": true,
+          "result": {
+            "output": "hildiz",
+            "reverse": false,
+            "rule_pack_version": "2026.12.6",
+            "script": "elder-futhark"
+          },
+          "wurda": "0.1.0"
+        },
+        "exit_code": 0
+      }
+    },
+    {
+      "id": "cli/scripts",
+      "op": "cli.run",
+      "request": {
+        "argv": [
+          "--json",
+          "scripts"
+        ]
+      },
+      "response": {
+        "envelope": {
+          "command": "scripts",
+          "error": null,
+          "format": 1,
+          "ok": true,
+          "result": [
+            {
+              "id": "elder-futhark",
+              "letters": [
+                {
+                  "aett": 1,
+                  "char": "ᚠ",
+                  "disputed": false,
+                  "id": "elder.fehu",
+                  "sounds": [
+                    "f"
+                  ],
+                  "translit": "f"
+                },
+                {
+                  "aett": 1,
+                  "char": "ᚢ",
+                  "disputed": false,
+                  "id": "elder.uruz",
+                  "sounds": [
+                    "u"
+                  ],
+                  "translit": "u"
+                },
+                {
+                  "aett": 1,
+                  "char": "ᚦ",
+                  "disputed": false,
+                  "id": "elder.thurisaz",
+                  "sounds": [
+                    "θ"
+                  ],
+                  "translit": "þ"
+                },
+                {
+                  "aett": 1,
+                  "char": "ᚨ",
+                  "disputed": false,
+                  "id": "elder.ansuz",
+                  "sounds": [
+                    "a"
+                  ],
+                  "translit": "a"
+                },
+                {
+                  "aett": 1,
+                  "char": "ᚱ",
+                  "disputed": false,
+                  "id": "elder.raido",
+                  "sounds": [
+                    "r"
+                  ],
+                  "translit": "r"
+                },
+                {
+                  "aett": 1,
+                  "char": "ᚲ",
+                  "disputed": false,
+                  "id": "elder.kaunan",
+                  "sounds": [
+                    "k"
+                  ],
+                  "translit": "k"
+                },
+                {
+                  "aett": 1,
+                  "char": "ᚷ",
+                  "disputed": false,
+                  "id": "elder.gebo",
+                  "sounds": [
+                    "g"
+                  ],
+                  "translit": "g"
+                },
+                {
+                  "aett": 1,
+                  "char": "ᚹ",
+                  "disputed": false,
+                  "id": "elder.wunjo",
+                  "sounds": [
+                    "w"
+                  ],
+                  "translit": "w"
+                },
+                {
+                  "aett": 2,
+                  "char": "ᚺ",
+                  "disputed": false,
+                  "id": "elder.hagalaz",
+                  "sounds": [
+                    "x"
+                  ],
+                  "translit": "h"
+                },
+                {
+                  "aett": 2,
+                  "char": "ᚾ",
+                  "disputed": false,
+                  "id": "elder.naudiz",
+                  "sounds": [
+                    "n"
+                  ],
+                  "translit": "n"
+                },
+                {
+                  "aett": 2,
+                  "char": "ᛁ",
+                  "disputed": false,
+                  "id": "elder.isaz",
+                  "sounds": [
+                    "i"
+                  ],
+                  "translit": "i"
+                },
+                {
+                  "aett": 2,
+                  "char": "ᛃ",
+                  "disputed": false,
+                  "id": "elder.jera",
+                  "sounds": [
+                    "j"
+                  ],
+                  "translit": "j"
+                },
+                {
+                  "aett": 2,
+                  "char": "ᛇ",
+                  "disputed": true,
+                  "id": "elder.eihwaz",
+                  "sounds": [],
+                  "translit": "ï"
+                },
+                {
+                  "aett": 2,
+                  "char": "ᛈ",
+                  "disputed": false,
+                  "id": "elder.pertho",
+                  "sounds": [
+                    "p"
+                  ],
+                  "translit": "p"
+                },
+                {
+                  "aett": 2,
+                  "char": "ᛉ",
+                  "disputed": false,
+                  "id": "elder.algiz",
+                  "sounds": [
+                    "z"
+                  ],
+                  "translit": "z"
+                },
+                {
+                  "aett": 2,
+                  "char": "ᛊ",
+                  "disputed": false,
+                  "id": "elder.sowilo",
+                  "sounds": [
+                    "s"
+                  ],
+                  "translit": "s"
+                },
+                {
+                  "aett": 3,
+                  "char": "ᛏ",
+                  "disputed": false,
+                  "id": "elder.tiwaz",
+                  "sounds": [
+                    "t"
+                  ],
+                  "translit": "t"
+                },
+                {
+                  "aett": 3,
+                  "char": "ᛒ",
+                  "disputed": false,
+                  "id": "elder.berkanan",
+                  "sounds": [
+                    "b"
+                  ],
+                  "translit": "b"
+                },
+                {
+                  "aett": 3,
+                  "char": "ᛖ",
+                  "disputed": false,
+                  "id": "elder.ehwaz",
+                  "sounds": [
+                    "e",
+                    "ɛ"
+                  ],
+                  "translit": "e"
+                },
+                {
+                  "aett": 3,
+                  "char": "ᛗ",
+                  "disputed": false,
+                  "id": "elder.mannaz",
+                  "sounds": [
+                    "m"
+                  ],
+                  "translit": "m"
+                },
+                {
+                  "aett": 3,
+                  "char": "ᛚ",
+                  "disputed": false,
+                  "id": "elder.laguz",
+                  "sounds": [
+                    "l"
+                  ],
+                  "translit": "l"
+                },
+                {
+                  "aett": 3,
+                  "char": "ᛜ",
+                  "disputed": false,
+                  "id": "elder.ingwaz",
+                  "sounds": [
+                    "ŋ"
+                  ],
+                  "translit": "ŋ"
+                },
+                {
+                  "aett": 3,
+                  "char": "ᛟ",
+                  "disputed": false,
+                  "id": "elder.othala",
+                  "sounds": [
+                    "o"
+                  ],
+                  "translit": "o"
+                },
+                {
+                  "aett": 3,
+                  "char": "ᛞ",
+                  "disputed": false,
+                  "id": "elder.dagaz",
+                  "sounds": [
+                    "d"
+                  ],
+                  "translit": "d"
+                }
+              ],
+              "name": "Elder Futhark",
+              "row_orders": {
+                "kylver": [
+                  "elder.fehu",
+                  "elder.uruz",
+                  "elder.thurisaz",
+                  "elder.ansuz",
+                  "elder.raido",
+                  "elder.kaunan",
+                  "elder.gebo",
+                  "elder.wunjo",
+                  "elder.hagalaz",
+                  "elder.naudiz",
+                  "elder.isaz",
+                  "elder.jera",
+                  "elder.pertho",
+                  "elder.eihwaz",
+                  "elder.algiz",
+                  "elder.sowilo",
+                  "elder.tiwaz",
+                  "elder.berkanan",
+                  "elder.ehwaz",
+                  "elder.mannaz",
+                  "elder.laguz",
+                  "elder.ingwaz",
+                  "elder.dagaz",
+                  "elder.othala"
+                ],
+                "standard": [
+                  "elder.fehu",
+                  "elder.uruz",
+                  "elder.thurisaz",
+                  "elder.ansuz",
+                  "elder.raido",
+                  "elder.kaunan",
+                  "elder.gebo",
+                  "elder.wunjo",
+                  "elder.hagalaz",
+                  "elder.naudiz",
+                  "elder.isaz",
+                  "elder.jera",
+                  "elder.eihwaz",
+                  "elder.pertho",
+                  "elder.algiz",
+                  "elder.sowilo",
+                  "elder.tiwaz",
+                  "elder.berkanan",
+                  "elder.ehwaz",
+                  "elder.mannaz",
+                  "elder.laguz",
+                  "elder.ingwaz",
+                  "elder.othala",
+                  "elder.dagaz"
+                ]
+              },
+              "rule_pack_version": "2026.12.6"
+            }
+          ],
+          "wurda": "0.1.0"
+        },
+        "exit_code": 0
+      }
+    },
+    {
+      "id": "cli/profiles",
+      "op": "cli.run",
+      "request": {
+        "argv": [
+          "--json",
+          "profiles"
+        ]
+      },
+      "response": {
+        "envelope": {
+          "command": "profiles",
+          "error": null,
+          "format": 1,
+          "ok": true,
+          "result": {
+            "orthography": [
+              {
+                "id": "elder-futhark.early",
+                "sources": [
+                  "jhsl-2015-0004",
+                  "rundata"
+                ],
+                "target": "elder-futhark",
+                "version": "1.0.0"
+              }
+            ],
+            "pairings": [
+              {
+                "basis": {
+                  "kind": "convention",
+                  "text": "Proto-Germanic is reconstructed and was never written in runes. The oldest runic inscriptions are in early Northwest Germanic. This rendering writes the Proto-Germanic sounds with the sound values of the Elder Futhark and the spelling habits of inscriptions from the 2nd to the 5th century. It does not apply the sound changes that separate those inscriptions from Proto-Germanic, so a word can look different on a real object: Proto-Germanic *hurną, horna on the Gallehus horn.",
+                  "text_id": "basis.gem-pro.elder-futhark"
+                },
+                "default_direction": "ltr",
+                "default_max_alternatives": 4,
+                "default_separator": "none",
+                "id": "gem-pro.elder-futhark",
+                "orthography": {
+                  "id": "elder-futhark.early",
+                  "version": "1.0.0"
+                },
+                "phonology": {
+                  "id": "gem-pro.wiktionary",
+                  "version": "1.0.0"
+                },
+                "transliteration": {
+                  "id": "elder-futhark.standard",
+                  "version": "1.0.0"
+                }
+              }
+            ],
+            "phonology": [
+              {
+                "id": "gem-pro.wiktionary",
+                "sources": [
+                  "wiktionary-gem-pro"
+                ],
+                "target": "gem-pro",
+                "version": "1.0.0"
+              }
+            ],
+            "rule_pack_version": "2026.12.6",
+            "transliteration": [
+              {
+                "id": "elder-futhark.standard",
+                "sources": [],
+                "target": "elder-futhark",
+                "version": "1.0.0"
+              }
+            ]
+          },
+          "wurda": "0.1.0"
+        },
+        "exit_code": 0
       }
     },
     {
       "id": "cli/info",
-      "op": "cli.info",
-      "request": {},
+      "op": "cli.run",
+      "request": {
+        "argv": [
+          "--json",
+          "--pack",
+          "fixture.wpk",
+          "info"
+        ]
+      },
       "response": {
-        "command": "info",
-        "error": null,
-        "format": 1,
-        "ok": true,
-        "result": {
-          "alphabet_rule_pack_version": "2026.12.6",
-          "alphabet_version": "0.1.0",
-          "attribution": [
-            "English Wiktionary contributors via kaikki.org (wiktextract; Tatu Ylonen, LREC 2022) and Wurda contributors, CC BY-SA 4.0"
-          ],
-          "lexicon_version": "0.1.0",
-          "licences": [
-            "CC BY-SA 4.0"
-          ],
-          "morphology_table_pack_version": "2026.12.7",
-          "morphology_version": "0.1.0",
-          "packs": [
-            {
-              "alphabet_rule_pack": "2026.12.6",
-              "attribution": "English Wiktionary contributors via kaikki.org (wiktextract; Tatu Ylonen, LREC 2022) and Wurda contributors, CC BY-SA 4.0",
-              "builder_version": "0.1.0",
-              "counts": {
-                "descendants": 33930,
-                "entries": 29,
-                "etymology_links": 48,
-                "forms": 644,
-                "names": 0,
-                "redirects": 0,
-                "senses": 40
-              },
-              "data_version": "2026.10.01-1",
-              "format_major": 1,
-              "format_minor": 0,
-              "languages": [
-                "gem-pro"
-              ],
-              "licence": "CC BY-SA 4.0",
-              "morphology_table_pack": "2026.12.7",
-              "orthography_majors": {
-                "gem-pro.elder-futhark": 1
-              },
-              "sources": [
-                {
-                  "attribution": "English Wiktionary contributors via kaikki.org (wiktextract; Tatu Ylonen, LREC 2022), CC BY-SA 4.0",
-                  "id": "enwiktionary-2026-10-01",
-                  "licence": "CC BY-SA 4.0",
-                  "name": "English Wiktionary via kaikki.org (wiktextract)",
-                  "url": "https://kaikki.org/dictionary/raw-wiktextract-data.jsonl.gz"
-                }
-              ]
-            }
-          ],
-          "sdk_version": "0.1.0",
-          "warnings": []
+        "envelope": {
+          "command": "info",
+          "error": null,
+          "format": 1,
+          "ok": true,
+          "result": {
+            "alphabet_rule_pack_version": "2026.12.6",
+            "alphabet_version": "0.1.0",
+            "attribution": [
+              "English Wiktionary contributors via kaikki.org (wiktextract; Tatu Ylonen, LREC 2022) and Wurda contributors, CC BY-SA 4.0"
+            ],
+            "lexicon_version": "0.1.0",
+            "licences": [
+              "CC BY-SA 4.0"
+            ],
+            "morphology_table_pack_version": "2026.12.7",
+            "morphology_version": "0.1.0",
+            "packs": [
+              {
+                "alphabet_rule_pack": "2026.12.6",
+                "attribution": "English Wiktionary contributors via kaikki.org (wiktextract; Tatu Ylonen, LREC 2022) and Wurda contributors, CC BY-SA 4.0",
+                "builder_version": "0.1.0",
+                "counts": {
+                  "descendants": 33930,
+                  "entries": 29,
+                  "etymology_links": 48,
+                  "forms": 644,
+                  "names": 0,
+                  "redirects": 0,
+                  "senses": 40
+                },
+                "data_version": "2026.10.01-1",
+                "format_major": 1,
+                "format_minor": 0,
+                "languages": [
+                  "gem-pro"
+                ],
+                "licence": "CC BY-SA 4.0",
+                "morphology_table_pack": "2026.12.7",
+                "orthography_majors": {
+                  "gem-pro.elder-futhark": 1
+                },
+                "sources": [
+                  {
+                    "attribution": "English Wiktionary contributors via kaikki.org (wiktextract; Tatu Ylonen, LREC 2022), CC BY-SA 4.0",
+                    "id": "enwiktionary-2026-10-01",
+                    "licence": "CC BY-SA 4.0",
+                    "name": "English Wiktionary via kaikki.org (wiktextract)",
+                    "url": "https://kaikki.org/dictionary/raw-wiktextract-data.jsonl.gz"
+                  }
+                ]
+              }
+            ],
+            "sdk_version": "0.1.0",
+            "warnings": []
+          },
+          "wurda": "0.1.0"
         },
-        "wurda": "0.1.0"
+        "exit_code": 0
+      }
+    },
+    {
+      "id": "cli/data-extract",
+      "op": "cli.run",
+      "request": {
+        "argv": [
+          "--json",
+          "data",
+          "extract",
+          "--dump",
+          "fixture/gem-pro-subset.jsonl.gz",
+          "--out",
+          "out/extracted.jsonl.zst"
+        ]
+      },
+      "response": {
+        "envelope": {
+          "command": "data extract",
+          "error": null,
+          "format": 1,
+          "ok": true,
+          "result": {
+            "extract_content_sha256": "22c803d4b7f36e7aed25f5e2e2d46823dc5518d00b966d1753abe1753b402e6a",
+            "extract_sha256": "16e720a265dbb08871c3f6e23a34b93a4a047047e9d8bbf4bc8bba9eb788d9ed",
+            "language": "gem-pro",
+            "matched_records": 29,
+            "output": "out/extracted.jsonl.zst",
+            "total_read": 29
+          },
+          "wurda": "0.1.0"
+        },
+        "exit_code": 0
+      }
+    },
+    {
+      "id": "cli/data-install",
+      "op": "cli.run",
+      "request": {
+        "argv": [
+          "--json",
+          "--data",
+          "out/data_dir",
+          "data",
+          "install",
+          "fixture.wpk"
+        ]
+      },
+      "response": {
+        "envelope": {
+          "command": "data install",
+          "error": null,
+          "format": 1,
+          "ok": true,
+          "result": {
+            "data_version": "2026.10.01-1",
+            "languages": [
+              "gem-pro"
+            ],
+            "path": "out/data_dir/fixture.wpk",
+            "replaced": [],
+            "sha256": "cb8ccc5f228ecf524fabe1f90a6016560a3ee3f08d888eff0727ee0360cd8ea0",
+            "signed": false
+          },
+          "wurda": "0.1.0"
+        },
+        "exit_code": 0
+      }
+    },
+    {
+      "id": "cli/build-lexicon",
+      "op": "cli.run",
+      "request": {
+        "argv": [
+          "--json",
+          "build",
+          "lexicon",
+          "--config",
+          "fixture/config/build.toml",
+          "--preview",
+          "--data-version",
+          "2026.10.01-1",
+          "--build-date",
+          "2026-10-30",
+          "--out",
+          "out/build"
+        ]
+      },
+      "response": {
+        "envelope": {
+          "command": "build lexicon",
+          "error": null,
+          "format": 1,
+          "ok": true,
+          "result": {
+            "blocking_errors": 3,
+            "data_version": "2026.10.01-1",
+            "entries": 29,
+            "forms": 644,
+            "id_map_path": null,
+            "language": "gem-pro",
+            "manifest_path": "out/build/manifest.json",
+            "mode": "preview",
+            "pack_path": "out/build/wurda-lexicon-gem-pro-2026.10.01-1.wpk",
+            "pack_sha256": "cb8ccc5f228ecf524fabe1f90a6016560a3ee3f08d888eff0727ee0360cd8ea0",
+            "report_json_path": "out/build/report.json",
+            "report_md_path": "out/build/report.md",
+            "senses": 40,
+            "sha256sums_path": "out/build/SHA256SUMS"
+          },
+          "wurda": "0.1.0"
+        },
+        "exit_code": 0
+      }
+    },
+    {
+      "id": "cli/validate-config",
+      "op": "cli.run",
+      "request": {
+        "argv": [
+          "--json",
+          "validate",
+          "config",
+          "fixture"
+        ]
+      },
+      "response": {
+        "envelope": {
+          "command": "validate",
+          "error": null,
+          "format": 1,
+          "ok": true,
+          "result": {
+            "checked": [
+              "config (fixture/config/build.toml)",
+              "id map (fixture/ids/gem-pro.tsv)"
+            ],
+            "path": "fixture"
+          },
+          "wurda": "0.1.0"
+        },
+        "exit_code": 0
+      }
+    },
+    {
+      "id": "cli/diff",
+      "op": "cli.run",
+      "request": {
+        "argv": [
+          "--json",
+          "diff",
+          "fixture.wpk",
+          "fixture.wpk"
+        ]
+      },
+      "response": {
+        "envelope": {
+          "command": "diff",
+          "error": null,
+          "format": 1,
+          "ok": true,
+          "result": {
+            "accepted_form_differences": 0,
+            "alphabet_rule_pack": "2026.12.6",
+            "ambiguous_records": [],
+            "changed_fields": [],
+            "counts": {
+              "added_entries": 0,
+              "changed_entries": 0,
+              "entries": 29,
+              "forms": 644,
+              "names": 0,
+              "redirects": 0,
+              "removed_entries": 0,
+              "senses": 40
+            },
+            "data_version": "2026.10.01-1",
+            "diagnostic_counts": {},
+            "diagnostics": [],
+            "error_counts": {},
+            "errors": [],
+            "form_differences": [],
+            "needs_override_review": [],
+            "new_ids": [],
+            "pending_records": [],
+            "previous_data_version": "2026.10.01-1",
+            "redirected_ids": [],
+            "removed_ids": [],
+            "retired_ids": [],
+            "source_date_updates": [],
+            "spelling_changes": [],
+            "stale_changes": [],
+            "suffix_only_wiktionary_cells": [],
+            "uncompared_verb_slots": [],
+            "unmapped_classes": [],
+            "unmapped_records": [],
+            "unmapped_wiktionary_tags": {},
+            "unmatched_ids": [],
+            "unreviewed_changes": [],
+            "unsourced_changes": [],
+            "without_class": []
+          },
+          "wurda": "0.1.0"
+        },
+        "exit_code": 0
+      }
+    },
+    {
+      "id": "cli/sign",
+      "op": "cli.run",
+      "request": {
+        "argv": [
+          "--json",
+          "sign",
+          "out/artifact.txt",
+          "--key",
+          "keys/test.key"
+        ],
+        "stdin": "pw\n"
+      },
+      "response": {
+        "envelope": {
+          "command": "sign",
+          "error": null,
+          "format": 1,
+          "ok": true,
+          "result": {
+            "signed": [
+              {
+                "file": "out/artifact.txt",
+                "signature": "out/artifact.txt.minisig"
+              }
+            ]
+          },
+          "wurda": "0.1.0"
+        },
+        "exit_code": 0
+      }
+    },
+    {
+      "id": "cli/verify-signed",
+      "op": "cli.run",
+      "request": {
+        "argv": [
+          "--json",
+          "verify",
+          "signed_vec/minisign-test-data.txt",
+          "--pubkey",
+          "signed_vec/minisign-test.pub"
+        ]
+      },
+      "response": {
+        "envelope": {
+          "command": "verify",
+          "error": null,
+          "format": 1,
+          "ok": true,
+          "result": {
+            "file": "signed_vec/minisign-test-data.txt",
+            "kind": "file",
+            "signature": "signed_vec/minisign-test-data.txt.minisig",
+            "skipped_packs": [],
+            "trusted_comment": "timestamp:1556193335\tfile:test",
+            "unsigned": false,
+            "verified_packs": []
+          },
+          "wurda": "0.1.0"
+        },
+        "exit_code": 0
+      }
+    },
+    {
+      "id": "cli/verify-unsigned",
+      "op": "cli.run",
+      "request": {
+        "argv": [
+          "--json",
+          "verify",
+          "--unsigned",
+          "fixture.wpk"
+        ]
+      },
+      "response": {
+        "envelope": {
+          "command": "verify",
+          "error": null,
+          "format": 1,
+          "ok": true,
+          "result": {
+            "file": "fixture.wpk",
+            "kind": "pack",
+            "signature": null,
+            "skipped_packs": [],
+            "trusted_comment": null,
+            "unsigned": true,
+            "verified_packs": []
+          },
+          "wurda": "0.1.0"
+        },
+        "exit_code": 0
+      }
+    },
+    {
+      "id": "cli/vectors-generate",
+      "op": "cli.run",
+      "request": {
+        "argv": [
+          "--json",
+          "vectors",
+          "generate",
+          "mini_cases.json",
+          "--out",
+          "mini_vecs"
+        ]
+      },
+      "response": {
+        "envelope": {
+          "command": "vectors generate",
+          "error": null,
+          "format": 1,
+          "ok": true,
+          "result": {
+            "cases": 1,
+            "files": [
+              "mini_vecs/alphabet.json"
+            ],
+            "suites": 1
+          },
+          "wurda": "0.1.0"
+        },
+        "exit_code": 0
+      }
+    },
+    {
+      "id": "cli/vectors-check",
+      "op": "cli.run",
+      "request": {
+        "argv": [
+          "--json",
+          "vectors",
+          "check",
+          "mini_vecs"
+        ]
+      },
+      "response": {
+        "envelope": {
+          "command": "vectors check",
+          "error": null,
+          "format": 1,
+          "ok": true,
+          "result": {
+            "cases": 1,
+            "files": [
+              "mini_vecs/alphabet.json"
+            ],
+            "suites": 1
+          },
+          "wurda": "0.1.0"
+        },
+        "exit_code": 0
       }
     }
   ]
