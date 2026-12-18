@@ -74,7 +74,7 @@ fail_on_unexplained_form_differences = false
 
     fs::write(
         repo_dir.join("reviewers.yaml"),
-        "reviewers:\n  andskur:\n    name: Andrew\n    role: maintainer\n",
+        "reviewers:\n  andskur:\n    name: Maintainer\n    role: maintainer\n",
     )
     .expect("write reviewers");
     fs::write(
