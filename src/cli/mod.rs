@@ -6,6 +6,8 @@ mod dict;
 mod loader;
 mod output;
 mod runes;
+#[cfg(feature = "authoring")]
+mod signing;
 
 use std::io::Write;
 use std::path::PathBuf;
@@ -19,6 +21,8 @@ use self::authoring::{BuildArgs, DataArgs, DiffArgs, ValidateArgs};
 use self::dict::{AnalyseArgs, EntryArgs, FormsArgs, SearchArgs};
 use self::output::print_json_error;
 use self::runes::{ReadArgs, TranslitArgs, WriteArgs};
+#[cfg(feature = "authoring")]
+use self::signing::{SignArgs, VerifyArgs};
 
 /// Terminal color preference.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
@@ -101,6 +105,12 @@ pub enum Commands {
     /// Compare two lexicon packs and print a Markdown or JSON diff report.
     #[cfg(feature = "authoring")]
     Diff(DiffArgs),
+    /// Sign a pack or manifest with an encrypted minisign key.
+    #[cfg(feature = "authoring")]
+    Sign(SignArgs),
+    /// Verify a pack or manifest signature and hashes.
+    #[cfg(feature = "authoring")]
+    Verify(VerifyArgs),
 }
 
 impl Commands {
@@ -129,6 +139,10 @@ impl Commands {
             Self::Validate(_) => "validate",
             #[cfg(feature = "authoring")]
             Self::Diff(_) => "diff",
+            #[cfg(feature = "authoring")]
+            Self::Sign(_) => "sign",
+            #[cfg(feature = "authoring")]
+            Self::Verify(_) => "verify",
         }
     }
 }
@@ -342,6 +356,10 @@ fn infer_command_from_args() -> Option<&'static str> {
             "validate" => return Some("validate"),
             #[cfg(feature = "authoring")]
             "diff" => return Some("diff"),
+            #[cfg(feature = "authoring")]
+            "sign" => return Some("sign"),
+            #[cfg(feature = "authoring")]
+            "verify" => return Some("verify"),
             _ => {}
         }
     }
@@ -355,6 +373,8 @@ fn dispatch(cli: &Cli) -> Result<(), CliError> {
         Commands::Build(args) => return authoring::run_build_cmd(cli, args),
         Commands::Validate(args) => return authoring::run_validate(cli, args),
         Commands::Diff(args) => return authoring::run_diff(cli, args),
+        Commands::Sign(args) => return signing::run_sign(cli, args),
+        Commands::Verify(args) => return signing::run_verify(cli, args),
         _ => {}
     }
 
@@ -382,8 +402,11 @@ fn dispatch(cli: &Cli) -> Result<(), CliError> {
         Commands::Profiles => runes::run_profiles(&core, cli),
         Commands::Info => runes::run_info(&core, cli),
         #[cfg(feature = "authoring")]
-        Commands::Data(_) | Commands::Build(_) | Commands::Validate(_) | Commands::Diff(_) => {
-            Ok(())
-        }
+        Commands::Data(_)
+        | Commands::Build(_)
+        | Commands::Validate(_)
+        | Commands::Diff(_)
+        | Commands::Sign(_)
+        | Commands::Verify(_) => Ok(()),
     }
 }

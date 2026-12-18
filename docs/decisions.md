@@ -154,3 +154,13 @@ Component-specific implementation and data decisions live in each engine reposit
   4. **Command strings & error mapping:** Emit full subcommand names (`"data extract"`, `"data install"`, `"build lexicon"`, `"validate"`, `"diff"`) in `--json` envelopes, unpack full descendant trees (`descendants_tree_bounded(usize::MAX)`) in `diff`, and add `ErrorCode::PackHash` (`exit 6` for extract/pack hash mismatches), `ErrorCode::BuildFailed` (`exit 5`), and `ErrorCode::ValidationFailed` (`exit 5`), while missing files return path-specific exit `4` messages. Tracked on `SF-426`.
 - **Reason:** Keeps the input data repository read-only during builds, keeps data-directory upgrades atomic, guarantees complete `diff` comparisons on entries with `> 256` descendants, and separates missing files, hash failures, and build/validation failures cleanly.
 - **Spec section:** SDK spec (CLI, Authoring commands, Exit codes, Security), SF-388, SF-426
+
+## 2026-12-18: Signing and verification CLI conventions (SF-388 Part 2)
+
+- **Question:** Exact guards, passphrase prompt behavior, target types, and error codes for `wurda sign` and `wurda verify`.
+- **Options:** Read passphrase from env/flag vs TTY prompt with piped stdin fallback for tests; check only signature vs verify `.wpk` section hashes and `manifest.json` payloads on `verify`.
+- **Choice:**
+  1. **`wurda sign` preconditions & prompt:** Refuse BEFORE opening `--key` when `CI` is set and non-empty or when any ancestor of `--key` contains `.git` (exit `6` via `signature`), never accept passphrases via CLI flag or env var, prompt via `rpassword::prompt_password("Key passphrase: ")` on TTY or one trimmed line from stdin when piped, and write `<FILE>.minisig` atomically via temp-file rename (`command: "sign"`).
+  2. **`wurda verify` targets & fallback:** Accept `--pubkey <FILE>` or fall back to `BUILTIN_RELEASE_PUBKEY` (exit `6` when neither is present), always verify `<FILE>.minisig`, verify `.wpk` section SHA-256 hashes when `<FILE>` is a `.wpk` pack, and when `<FILE>` is a `manifest.json` verify schema, hashes, pack signatures, and any sibling pack file present (`exit 6` on failure, `exit 4` on missing input/pubkey files, `command: "verify"`). Tracked on `SF-426`.
+- **Reason:** Enforces release key isolation from CI and git repositories while keeping non-interactive stdin testing deterministic and full release verification one command deep.
+- **Spec section:** SDK spec (CLI, Security, Exit codes), docs/signing.md, SF-388, SF-426

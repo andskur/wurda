@@ -9,11 +9,13 @@ repository = "https://github.com/andskur/wurda"
 [features]
 default = []
 cli = ["dep:clap", "dep:directories", "dep:serde_json"]
-authoring = ["cli", "wurda-alphabet/authoring", "wurda-morphology/authoring", "dep:wurda-lexicon-builder"]
+authoring = ["cli", "wurda-alphabet/authoring", "wurda-morphology/authoring", "dep:wurda-lexicon-builder", "dep:minisign", "dep:rpassword"]
 
 [dependencies]
 clap = { version = "4.5", features = ["derive"], optional = true }
 directories = { version = "6.0", optional = true }
+minisign = { version = "0.8", optional = true }
+rpassword = { version = "7", optional = true }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = { version = "1.0", optional = true }
 wurda-alphabet = { version = "0.1.0", path = "../wurda-alphabet" }
@@ -40,6 +42,10 @@ required-features = ["cli"]
 
 [[test]]
 name = "cli_build"
+required-features = ["authoring"]
+
+[[test]]
+name = "cli_sign"
 required-features = ["authoring"]
 
 [lints.rust]
