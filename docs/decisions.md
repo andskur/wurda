@@ -272,3 +272,13 @@ Component-specific implementation and data decisions live in each engine reposit
 - **Reason:** Avoids inventing unattested forms, keeps query and candidate prosody extraction symmetric, prevents empty-coda noise in `--half` rhyme results, and defines unambiguous edge-case behaviour ahead of SF-457 and SF-458.
 - **Spec section:** [docs/prosody.md](prosody.md) (Normalisation Table, Rhyme Rules, Flags Summary, Shared Search Behaviour)
 - **PR:** SF-456 (wurda)
+
+---
+
+### Weekly `deps-update.yml` workflow for `Cargo.lock` while using sibling path overrides
+
+- **Date:** 2026-12-18
+- **Decision:** Add `.github/workflows/deps-update.yml` (weekly Monday `06:00 UTC` schedule + `workflow_dispatch`) in `wurda` and `wurda-lexicon` to check out pinned sibling SHAs from `.github/workflows/ci.yml`, run `cargo update --workspace` and `cargo outdated --workspace --root-deps-only --exit-code 0`, open or update a `chore(deps): weekly cargo update` PR on `deps/cargo-update`, and dispatch `ci.yml` (plus `budgets.yml` in `wurda`) on that branch.
+- **Required status checks note:** PRs created with `GITHUB_TOKEN` do not trigger `pull_request` workflows. If GitHub branch protection does not accept `workflow_dispatch` runs as required PR status checks when a `deps/cargo-update` PR is opened, the maintainer can either close and reopen the PR manually to trigger `pull_request`, or (after maintainer approval) store a dedicated fine-grained PAT with only `contents: write` and `pull-requests: write` scoped to `andskur/wurda` and `andskur/wurda-lexicon` as an Actions secret.
+- **Exit path:** Once the engine crates resolve from crates.io, drop the `path = "../…"` overrides, restore the root `cargo` block in `.github/dependabot.yml` of wurda and wurda-lexicon, and delete `deps-update.yml`.
+- **Spec section:** CI, Release flow

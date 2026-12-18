@@ -48,6 +48,7 @@ Follow `wurda-lexicon-data/docs/release-checklist.md`:
    - `wurda-morphology` `0.1.0` (commit `b5c0bd341cb14ff15b9c8aaf7032fae7e81b07f4` or newer `main`)
    - `wurda-lexicon` `0.1.0` (commit `2ec2be8e1a6e224c960db3342ec46ee4abca5fd9` or newer `main`)
 2. In `wurda/Cargo.toml` (lines `21-24`) and `wurda/Cargo.toml` `[dev-dependencies]` (line `30`), remove `path = "../..."` so `wurda-alphabet`, `wurda-morphology`, `wurda-lexicon`, and `wurda-lexicon-builder` resolve from `crates.io` `0.1.0` (and keep `benches/wasm-probe/Cargo.toml` resolving `wurda` locally via `path = "../.."`).
+   - Once the engine crates resolve from crates.io, drop the `path = "../…"` overrides, restore the root `cargo` block in `.github/dependabot.yml` of wurda and wurda-lexicon, and delete `deps-update.yml`.
 3. Run `cargo update` to refresh `Cargo.lock` and `benches/wasm-probe/Cargo.lock`, confirm `cargo deny --all-features check advisories licenses bans sources`, `cargo test --all-features`, `dist plan`, and CI (`CI` + `Budgets`) all pass on `main`.
 4. Confirm `CHANGELOG.md` and `docs/release-notes-v0.1.md` accurately reflect the final shipped SHA, public key status, and `2026.10.01-1` data release URL.
 
