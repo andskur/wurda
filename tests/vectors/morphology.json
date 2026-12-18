@@ -10713,7 +10713,7 @@
                   }
                 }
               ],
-              "source": "Copy of adj.a per docs/spec.md (0 Wiktionary wa-stem tags; *garwaz is tagged a-stem; keep-or-drop parked on SF-426)",
+              "source": "Copy of adj.a per docs/spec.md (0 Wiktionary wa-stem tags; *garwaz is tagged a-stem; keep-or-drop pending spec review)",
               "stem": {
                 "Strip": {
                   "strip": "az"
@@ -38967,7 +38967,7 @@
                   }
                 }
               ],
-              "source": "wiktionary:gem-conj-wk3 (Pres Sub and 1s Pass Ind unknown '?' on Wiktionary; keep omitted vs old app Pres Sub parked on SF-426)",
+              "source": "wiktionary:gem-conj-wk3 (Pres Sub and 1s Pass Ind unknown '?' on Wiktionary; keep omitted vs old app Pres Sub pending spec review)",
               "stem": {
                 "Strip": {
                   "strip": "āną"
@@ -40371,7 +40371,7 @@
                   }
                 }
               ],
-              "source": "wiktionary:gem-conj-wk3-j (e.g. hugjaną, sagjaną; spec alignment parked on SF-426)",
+              "source": "wiktionary:gem-conj-wk3-j (e.g. hugjaną, sagjaną; spec alignment pending spec review)",
               "stem": {
                 "Strip": {
                   "strip": "janą"
@@ -41755,7 +41755,7 @@
                   }
                 }
               ],
-              "source": "wiktionary:gem-conj-wk4 (short -a- in plural/dual and defective Past Part; spec alignment parked on SF-426)",
+              "source": "wiktionary:gem-conj-wk4 (short -a- in plural/dual and defective Past Part; spec alignment pending spec review)",
               "stem": {
                 "Strip": {
                   "strip": "naną"

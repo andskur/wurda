@@ -8,7 +8,7 @@ This document records the target budgets from [docs/architecture.md](architectur
 | --- | --- | --- | --- |
 | Linked `wasm32` size (engines + `Core`, no `.wpk` data) | `< 500 KB` (`500,000 B`) gzipped | `gzip -9 < 500,000 B` on `wurda-wasm-probe` (`--no-default-features`, `opt-level = "z"`, LTO, panic abort, stripped) | **PASS:** `991,334 B` raw, `374,377 B` gzip `-9` locally (`990,934 B` raw / `374,388 B` gzip `-9` on CI) |
 | Fixture lexicon `.wpk` size (29 entries, 644 forms) | Builder regression guard | `<= 8,388,608 B` (`8 MiB`) | **PASS:** `6,437,336 B` (`6.14 MiB`) |
-| Full `2026-10-01` Proto-Germanic `.wpk` size (5,764 entries) | `< 5 MB` (`5,000,000 B`) with all forms | Fails if `WURDA_FULL_PGMC_PACK > 5,000,000 B` when supplied locally | **GAP (v0.1 format):** `115,443,224 B` (`115.4 MB`, tracked under `SF-381` / `SF-426`) |
+| Full `2026-10-01` Proto-Germanic `.wpk` size (5,764 entries) | `< 5 MB` (`5,000,000 B`) with all forms | Fails if `WURDA_FULL_PGMC_PACK > 5,000,000 B` when supplied locally | **GAP (v0.1 format):** `115,443,224 B` (`115.4 MB`, deferred to pack format v2) |
 | `Pack::open` (lexicon pack open) | `< 20 ms` (`20,000 us`) | Fixture: `mean <= 5,000 us`, `p95 <= 10,000 us` | **PASS on fixture:** `1,575.89 us` mean; **GAP on full pack:** `51` to `57 ms` |
 | CLI start to first output | `< 100 ms` with Proto-Germanic pack | `wurda --version` & `wurda --pack fixture info` `mean/p95 <= 100,000 us` | **PASS on fixture:** `3.08 ms` / `13.13 ms` mean; **GAP on full pack:** `0.17` to `0.57 s` (`237 MB` RSS) |
 | `Core::paradigm` | `< 100 us` | `mean <= 200 us`, `p95 <= 300 us` (`2x`/`3x` CI headroom) | **PASS:** `6.93 us` mean (`7.58 us` p95) |
@@ -36,7 +36,7 @@ Measured numbers (Rust `1.100.1`):
 
 The deterministic 29-entry, 644-form fixture `.wpk` built from `tests/fixture/` measures `6,437,336 B` (`6.14 MiB`) and is guarded in CI (`tests/budgets.rs` and `examples/budget_bench.rs`) at `<= 8,388,608 B` (`8 MiB`) against builder regressions.
 
-Both the fixture pack and the full `2026-10-01` Proto-Germanic `.wpk` (`115,443,224 B` / `115.4 MB` for `5,764` entries in `SF-381`/`SF-384`) exceed the proposed `5 MB` (`5,000,000 B`) target because pack format v1 stores repeated inline `Etym` / descendant tree metadata per descendant node. Passing `WURDA_FULL_PGMC_PACK=/path/to/pack.wpk` to `budget_bench` strictly fails (`exit 1`) if size exceeds `5,000,000 B`. Pack format v2 deduplication and compression are tracked on Linear `SF-426` and `SF-381`.
+Both the fixture pack and the full `2026-10-01` Proto-Germanic `.wpk` (`115,443,224 B` / `115.4 MB` for `5,764` entries in the v0.1 preview build) exceed the proposed `5 MB` (`5,000,000 B`) target because pack format v1 stores repeated inline `Etym` / descendant tree metadata per descendant node. Passing `WURDA_FULL_PGMC_PACK=/path/to/pack.wpk` to `budget_bench` strictly fails (`exit 1`) if size exceeds `5,000,000 B`. Pack format v2 deduplication and compression are planned post-v0.1.
 
 ## 3. Startup and Per-Operation Timings (`budget_bench --release`)
 

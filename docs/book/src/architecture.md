@@ -1,6 +1,6 @@
 # Architecture
 
-Wurda separates pure linguistic computation from host I/O and release tooling:
+See [High-Level Architecture](https://github.com/andskur/wurda/blob/main/docs/architecture.md) for the full design, v0.1 as-built status, known pack format v1 budget gaps, and remaining open points. In summary, Wurda separates pure linguistic computation from host I/O and release tooling:
 
 1. **Engines (`wurda-alphabet`, `wurda-morphology`, `wurda-lexicon`)**:
    - Compiled-in rule/table data by default, or byte buffers handed in at runtime.
@@ -24,7 +24,7 @@ Wurda separates pure linguistic computation from host I/O and release tooling:
 
 ## Sibling Repository Documentation
 
-This mdBook covers the `wurda` SDK facade, CLI, installation, and licensing. Aggregating documentation from the sibling repositories' `docs/` directories into one published site is queued as a follow-up (`SF-390` / `SF-347`); until then, see each sibling repository directly:
+This mdBook covers the `wurda` SDK facade, CLI, installation, and licensing. Aggregating documentation from the sibling repositories' `docs/` directories into one published site is queued as a follow-up; until then, see each sibling repository directly:
 
 - `wurda-alphabet`: `docs/spec.md` and `docs/decisions.md` in `wurda-alphabet`
 - `wurda-morphology`: `docs/spec.md`, `docs/class-census.md`, `docs/comparison-report.md`, and `docs/decisions.md` in `wurda-morphology`

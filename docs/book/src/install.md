@@ -9,9 +9,9 @@ git clone https://github.com/andskur/wurda.git
 git clone https://github.com/andskur/wurda-alphabet.git
 git clone https://github.com/andskur/wurda-morphology.git
 git clone https://github.com/andskur/wurda-lexicon.git
-git -C wurda-alphabet checkout 539cc7295d43af4bd7610d5bcca28a0fd496071e
-git -C wurda-morphology checkout 29e5be5102a86804d335657afd60b340fa93b598
-git -C wurda-lexicon checkout d7705b1bdb0864a44a8cdd2f7d6dd04321ae7a63
+git -C wurda-alphabet checkout 104ac0aae72ce5aff0e0e916c8a1f69216842a21
+git -C wurda-morphology checkout 3b0eb0fa41a7d38abfc2a3b9b908d47039a62db2
+git -C wurda-lexicon checkout 77bb2d417a0cab2224e284891d040a6274ca1235
 cd wurda
 
 # Build the user CLI (`search`, `entry`, `forms`, `analyse`, `write`, `read`, `translit`, `scripts`, `profiles`, `info`)
@@ -51,7 +51,7 @@ Runic and metadata commands (`write` on text, `translit`, `scripts`, `profiles`,
 
 ### Signature Verification Status in v0.1 Pre-Releases
 
-Production release public-key embedding (`BUILTIN_RELEASE_PUBKEY`) is currently `None` pending final key rotation (`SF-353`). Therefore:
+Production release public-key embedding (`BUILTIN_RELEASE_PUBKEY`) is currently `None` pending final key rotation before the v0.1 release. Therefore:
 
 - If a `.minisig` signature file sits next to a `.wpk` in `--data` or is passed to `wurda data install`, the CLI refuses to load or install it (exit code `6`) because no built-in key is embedded to verify it yet.
 - For signed artifacts today, verify explicitly with `wurda verify <FILE> --pubkey <FILE>`.

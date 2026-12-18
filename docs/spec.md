@@ -5,11 +5,11 @@
 
 ---
 
-Wurda SDK layer and the `wurda` CLI. Specification, draft, 17 December 2026. Epic [SF-339](https://linear.app/felag/issue/SF-339), release epic [SF-360](https://linear.app/felag/issue/SF-360), spec task [SF-346](https://linear.app/felag/issue/SF-346). Parent: [Wurda: high-level architecture, 17 December 2026](architecture.md).
+Wurda SDK layer and the `wurda` CLI specification. Parent: [Wurda: high-level architecture](architecture.md).
 
 # Summary
 
-The `wurda` crate is the only part of Wurda that combines the engines, and the only part apps, the website and the CLI talk to. Its `Core` object opens from packs and rule data given as bytes, so it stays free of I/O and runs the same way natively and in wasm. `Core` answers search, entry, paradigm, analyse, write, read and transliterate, and later attestations, names and pack updates. It wires Alphabet's `Lexicon` interface to the Lexicon reader, uses the pack's form index before the Morphology analyser, adds the attested or reconstructed label, enforces input limits and turns every engine error into one typed error set with stable codes. Its request and response types are plain data and are the contract: the CLI prints them as JSON with `--json`, the conformance vectors store them, and the bindings in MS3 expose the same shapes in TypeScript, Swift and Kotlin. The `wurda` CLI is the first surface: dictionary and runes commands for everyone, data commands for Andrew and the experts (extract, build, validate, diff, sign, verify) and the conformance vector tools. Items marked *proposed* are not yet agreed.
+The `wurda` crate is the only part of Wurda that combines the engines, and the only part apps, the website and the CLI talk to. Its `Core` object opens from packs and rule data given as bytes, so it stays free of I/O and runs the same way natively and in wasm. `Core` answers search, entry, paradigm, analyse, write, read and transliterate, and later attestations, names and pack updates. It wires Alphabet's `Lexicon` interface to the Lexicon reader, uses the pack's form index before the Morphology analyser, adds the attested or reconstructed label, enforces input limits and turns every engine error into one typed error set with stable codes. Its request and response types are plain data and are the contract: the CLI prints them as JSON with `--json`, the conformance vectors store them, and the bindings in MS3 expose the same shapes in TypeScript, Swift and Kotlin. The `wurda` CLI is the first surface: dictionary and runes commands for everyone, data commands for the maintainer and the experts (extract, build, validate, diff, sign, verify) and the conformance vector tools. Items marked *proposed* are not yet agreed.
 
 # Requirements
 
@@ -429,8 +429,8 @@ Features: `cli` (clap, directories, minisign, terminal output), `authoring` (the
 
 ## Delivery
 
-- Crate `wurda` on [crates.io](http://crates.io); Andrew publishes.
-- CLI binaries for macOS (arm64 and x86\_64), Linux (x86\_64 and arm64) and Windows (x86\_64), built by cargo-dist on the v0.1 tag, with shell and PowerShell installers, as GitHub release assets. Andrew pushes the tag.
+- Crate `wurda` on [crates.io](http://crates.io); the maintainer publishes.
+- CLI binaries for macOS (arm64 and x86\_64), Linux (x86\_64 and arm64) and Windows (x86\_64), built by cargo-dist on the v0.1 tag, with shell and PowerShell installers, as GitHub release assets. The maintainer pushes the tag.
 - A Homebrew tap later, if people ask (*proposed*).
 - The CLI makes no network calls in v0.1; packs are downloaded from the data repo's releases and installed with `wurda data install`.
 
@@ -439,7 +439,7 @@ Features: `cli` (clap, directories, minisign, terminal output), `authoring` (the
 - The library has no I/O. The CLI reads only the files and directories it is given or its data directory.
 - Every limit is checked before any engine work.
 - Packs from the data directory are verified against signatures and hashes; a failed check stops the command with exit code 6.
-- `wurda sign` never reads a key from the repository, asks for the key password every time, and refuses to run in CI (*proposed*). The private key stays on Andrew's machine.
+- `wurda sign` never reads a key from the repository, asks for the key password every time, and refuses to run in CI (*proposed*). The private key stays on the release signer's machine.
 - No telemetry and no personal data.
 
 # Testing and acceptance
@@ -458,19 +458,19 @@ Features: `cli` (clap, directories, minisign, terminal output), `authoring` (the
 
 # Timeline
 
-Tasks under SF-339 and SF-360.
+Milestones in order:
 
-| Task | Scope | Gate |
+| Stage | Scope | Gate |
 | --- | --- | --- |
-| [SF-385](https://linear.app/felag/issue/SF-385) | Core, adapter, labels, errors, limits | Unit tests pass; wasm32 builds |
-| [SF-386](https://linear.app/felag/issue/SF-386) | CLI search, entry, forms, analyse | Examples above match on the real pack |
-| [SF-387](https://linear.app/felag/issue/SF-387) | CLI write, read, translit, scripts, profiles | Same |
-| [SF-388](https://linear.app/felag/issue/SF-388) | CLI build, validate, diff, sign, verify, data extract and install | A release can be built, diffed, signed and verified from the CLI |
-| [SF-389](https://linear.app/felag/issue/SF-389) | JSON envelope, schemas, conformance vectors | Vectors pass on every CI platform |
-| [SF-390](https://linear.app/felag/issue/SF-390) | Docs: READMEs, docs site, CLI guide | Every command documented with an example |
-| [SF-391](https://linear.app/felag/issue/SF-391) | Size and speed budgets in CI | Budgets measured and enforced |
-| [SF-392](https://linear.app/felag/issue/SF-392) | v0.1 release-ready; Andrew pushes the tag | CLI installs on three systems |
-| [SF-393](https://linear.app/felag/issue/SF-393) | Launch write-up and posts | Andrew has posted |
+| SDK core | Core, adapter, labels, errors, limits | Unit tests pass; wasm32 builds |
+| User CLI (lookup) | CLI search, entry, forms, analyse | Examples above match on the real pack |
+| User CLI (runic) | CLI write, read, translit, scripts, profiles | Same |
+| Authoring CLI | CLI build, validate, diff, sign, verify, data extract and install | A release can be built, diffed, signed and verified from the CLI |
+| Conformance | JSON envelope, schemas, conformance vectors | Vectors pass on every CI platform |
+| Documentation | READMEs, docs site, CLI guide | Every command documented with an example |
+| Budgets | Size and speed budgets in CI | Budgets measured and enforced |
+| Release | v0.1 release-ready; the maintainer pushes the tag | CLI installs on three systems |
+| Launch | Launch write-up and posts | Maintainer publishes release announcement |
 
 # Open points
 
