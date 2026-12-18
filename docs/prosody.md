@@ -102,7 +102,7 @@ Two matching modes and one relaxation flag apply:
 
 - Searches scan lexicon lemmas only, never inflected forms (for example, inflected forms of `*harjaz` do not produce separate hits).
 - Affix entries (lemmas starting or ending with `-`, or POS `prefix`/`suffix`) are excluded from results (for example `*-ǫ̂`, `gem-pro/o-6`, and `*-āną`, `gem-pro/ana-2`, never appear as hits); affix queries such as `*-āną` return an `invalid_input` error.
-- The query word itself (same folded lemma or matching headword) is excluded from the returned hits (for example `harjaz` never returns `*harjaz`, `gem-pro/harjaz-1`, in its own results).
+- The query word itself (same exact normalised lemma) is excluded from the returned hits (for example `harjaz` never returns `*harjaz`, `gem-pro/harjaz-1`, in its own results, while length-distinct words such as `*weraz` and `*wēraz` do not exclude each other).
 - Queries do not have to exist in the lexicon pack (for example `*hlewagastiz`, which is absent from the `2026-10-01` pack, still resolves to stave `h-` and matches `*harjaz` and `*hildiz`). If a query is present in the pack, its part of speech determines the prefix rule (verb prefix rules apply if any matching non-affix entry for that lemma has `pos = verb`).
 - Results are sorted alphabetically by folded lemma (`wurda_lexicon::fold_term`), then by stable `entry_id`.
 - Responses report `total` (total matching hits before truncation) and `truncated` (for example `true` when `harjaz` with default `--limit 50` exceeds 50 matching entries), and every hit carries the `reconstructed` epistemic label until inscriptions are linked.

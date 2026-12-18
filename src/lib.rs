@@ -9,22 +9,24 @@ pub mod errors;
 pub mod labels;
 pub mod limits;
 mod ops;
+mod prosody_ops;
 pub mod types;
 
 pub use crate::core::Core;
 pub use crate::errors::{ErrorCode, ErrorDetails, ErrorSpan, WurdaError};
 pub use crate::labels::{InscriptionRef, Label, LabelKind};
 pub use crate::types::{
-    AlternativeInfo, AnalyseRequest, AnalyseResponse, AnalysisHit, AnalysisSource, Attestation,
-    BasisInfo, BasisKind, CandidateSourceKind, CoreConfig, CoreInfo, DescendantInfo, Direction,
-    EntryDetail, EntryEtymologySummary, EntryGloss, EntryRequest, EntryResponse, EntrySense,
-    EntrySummary, EtymologyLinkInfo, EtymologyRelation, EtymologyResponse, EtymologyStepInfo,
-    FormOrigin, Gender, GlyphInfo, InstalledPack, LetterSummary, NameRequest, NameResponse,
-    PackCountsSummary, PackSourceSummary, PackSummary, PairingRefInfo, PairingSummary,
-    ParadigmForm, ParadigmResponse, ParadigmRow, Pos, ProfileRefInfo, ProfileSummary,
-    ProfilesResponse, ReadCandidate, ReadRequest, ReadResponse, ReadWord, ReviewInfo, ReviewStatus,
-    RuleToggleInfo, ScriptSummary, SearchHit, SearchMatchKind, SearchMode, SearchRequest,
-    SearchResponse, Separator, SourceInfo, TraceStage, TraceStepInfo, TranslitRequest,
+    AlliterateRequest, AlliterateResponse, AlternativeInfo, AnalyseRequest, AnalyseResponse,
+    AnalysisHit, AnalysisSource, Attestation, BasisInfo, BasisKind, CandidateSourceKind,
+    CoreConfig, CoreInfo, DescendantInfo, Direction, EntryDetail, EntryEtymologySummary,
+    EntryGloss, EntryRequest, EntryResponse, EntrySense, EntrySummary, EtymologyLinkInfo,
+    EtymologyRelation, EtymologyResponse, EtymologyStepInfo, FormOrigin, Gender, GlyphInfo,
+    InstalledPack, LetterSummary, NameRequest, NameResponse, PackCountsSummary, PackSourceSummary,
+    PackSummary, PairingRefInfo, PairingSummary, ParadigmForm, ParadigmResponse, ParadigmRow, Pos,
+    ProfileRefInfo, ProfileSummary, ProfilesResponse, ProsodyHit, ReadCandidate, ReadRequest,
+    ReadResponse, ReadWord, ReviewInfo, ReviewStatus, RhymeKindInfo, RhymeRequest, RhymeResponse,
+    RimeInfo, RuleToggleInfo, ScriptSummary, SearchHit, SearchMatchKind, SearchMode, SearchRequest,
+    SearchResponse, Separator, SourceInfo, StaveInfo, TraceStage, TraceStepInfo, TranslitRequest,
     TranslitResponse, UpdatePlan, WarningInfo, WarningKind, WriteRequest, WriteResponse,
 };
 

@@ -42,16 +42,18 @@ You can also run packless runic and metadata commands (`write`, `translit`, `scr
 
 ## Building from source
 
-During pre-release development, `Cargo.toml` references the sibling engine crates via relative path dependencies (`../wurda-alphabet`, `../wurda-morphology`, `../wurda-lexicon`). Clone all four repositories into the same parent directory and check out the sibling commits pinned in [ci.yml](.github/workflows/ci.yml):
+During pre-release development, `Cargo.toml` references the sibling engine crates via relative path dependencies (`../wurda-alphabet`, `../wurda-morphology`, `../wurda-lexicon`, `../wurda-prosody`). Clone all five repositories into the same parent directory and check out the sibling commits pinned in [ci.yml](.github/workflows/ci.yml):
 
 ```sh
 git clone https://github.com/andskur/wurda.git
 git clone https://github.com/andskur/wurda-alphabet.git
 git clone https://github.com/andskur/wurda-morphology.git
 git clone https://github.com/andskur/wurda-lexicon.git
+git clone https://github.com/andskur/wurda-prosody.git
 git -C wurda-alphabet checkout 42e0f0626bdbb77fb8cfcdc4acdabec7fa03d798
 git -C wurda-morphology checkout b5c0bd341cb14ff15b9c8aaf7032fae7e81b07f4
 git -C wurda-lexicon checkout 2ec2be8e1a6e224c960db3342ec46ee4abca5fd9
+git -C wurda-prosody checkout c992d82be8368415471eccdd827a7e6fc602a2af
 cd wurda
 cargo build --features cli
 ```
@@ -73,7 +75,7 @@ cargo test --workspace --all-features
 
 ## Repositories and Features
 
-Wurda is organized across six repositories:
+Wurda is organized across seven repositories:
 
 | Repository | Role | Licence |
 | --- | --- | --- |
@@ -81,6 +83,7 @@ Wurda is organized across six repositories:
 | `wurda-alphabet` | Historical script, phonology, orthography, transliteration, and runic reading engine | MPL-2.0 |
 | `wurda-morphology` | Paradigm generation and morphological analysis engine | MPL-2.0 |
 | `wurda-lexicon` | Binary `.wpk` pack reader, release manifest verifier, and pack builder | MPL-2.0 |
+| `wurda-prosody` | Alliteration and internal rhyme (prosody) engine | MPL-2.0 |
 | `wurda-lexicon-data` | Pinned Wiktionary extract configuration, permanent entry IDs, and curated YAML layer | CC BY-SA 4.0 |
 | `wurda-ci` | Shared GitHub Actions workflows | MPL-2.0 |
 

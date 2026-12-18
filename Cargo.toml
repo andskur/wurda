@@ -9,7 +9,7 @@ repository = "https://github.com/andskur/wurda"
 [features]
 default = []
 cli = ["dep:clap", "dep:directories", "dep:serde_json"]
-authoring = ["cli", "wurda-alphabet/authoring", "wurda-morphology/authoring", "dep:wurda-lexicon-builder", "dep:minisign", "dep:rpassword", "dep:zeroize"]
+authoring = ["cli", "wurda-alphabet/authoring", "wurda-morphology/authoring", "wurda-prosody/authoring", "dep:wurda-lexicon-builder", "dep:minisign", "dep:rpassword", "dep:zeroize"]
 
 [dependencies]
 clap = { version = "4.5", features = ["derive"], optional = true }
@@ -22,6 +22,7 @@ wurda-alphabet = { version = "0.1.0", path = "../wurda-alphabet" }
 wurda-lexicon = { version = "0.1.0", path = "../wurda-lexicon/crates/wurda-lexicon" }
 wurda-lexicon-builder = { version = "0.1.0", path = "../wurda-lexicon/crates/wurda-lexicon-builder", optional = true }
 wurda-morphology = { version = "0.1.0", path = "../wurda-morphology" }
+wurda-prosody = { version = "0.1.0", path = "../wurda-prosody" }
 zeroize = { version = "=1.9.2", optional = true }
 
 [dev-dependencies]

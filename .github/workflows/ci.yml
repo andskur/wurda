@@ -17,11 +17,13 @@ jobs:
   ci:
     uses: andskur/wurda-ci/.github/workflows/rust-ci.yml@97df496bdfb74bf51fddba7985879f854dae3af8
     with:
-      checkout-siblings: "wurda-alphabet wurda-morphology wurda-lexicon"
+      checkout-siblings: "wurda-alphabet wurda-morphology wurda-lexicon wurda-prosody"
       alphabet-ref: "42e0f0626bdbb77fb8cfcdc4acdabec7fa03d798"
       morphology-ref: "b5c0bd341cb14ff15b9c8aaf7032fae7e81b07f4"
       lexicon-ref: "2ec2be8e1a6e224c960db3342ec46ee4abca5fd9"
+      prosody-ref: "c992d82be8368415471eccdd827a7e6fc602a2af"
     secrets:
       WURDA_ALPHABET_READ_KEY: ${{ secrets.WURDA_ALPHABET_READ_KEY }}
       WURDA_MORPHOLOGY_READ_KEY: ${{ secrets.WURDA_MORPHOLOGY_READ_KEY }}
       WURDA_LEXICON_READ_KEY: ${{ secrets.WURDA_LEXICON_READ_KEY }}
+      WURDA_PROSODY_READ_KEY: ${{ secrets.WURDA_PROSODY_READ_KEY }}

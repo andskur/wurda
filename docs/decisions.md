@@ -273,6 +273,17 @@ Component-specific implementation and data decisions live in each engine reposit
 - **Spec section:** [docs/prosody.md](prosody.md) (Normalisation Table, Rhyme Rules, Flags Summary, Shared Search Behaviour)
 - **PR:** https://github.com/andskur/wurda/pull/21
 
+## 2026-12-18: SDK `is_lemma` lookup via `Pack::by_lemma` and `CoreInfo` additive fields
+
+- **Question:** How `Core::alliterate` and `Core::rhyme` back `wurda_prosody::Prosody::stressed_part`'s `is_lemma` callback without changing the `.wpk` v1 pack format, and whether `Core::info()` adds prosody version fields to JSON output.
+- **Options:** Build a fresh normalised `HashSet` per call vs pass `Pack::by_lemma` (folded FST lookup); keep `CoreInfo` unchanged vs add `prosody_version` and `prosody_rule_pack_version`.
+- **Choice:**
+  1. Back `is_lemma` and query verb-POS detection with `Pack::by_lemma` filtered to non-affix entries whose `Prosody::normalise(language, &r.lemma)` matches the target exactly (preserving diacritics and vowel length). This enforces the exact-normalised contract in `docs/prosody.md` so length-distinct lemmas do not collide (preventing false skips such as `fraisaną` against `īsāną`, `gauraz` against `ūraz`, `galaubô` against `laubō`, and `garūnô` against `rūnō`), and exclude the query word itself by exact normalised lemma rather than folded lemma (so `weraz` keeps `wēraz`). `normalise` runs only on rare `by_lemma` fold hits, keeping linear scans well under the 50 ms release budget on the 5,764-entry pack.
+  2. Add `prosody_version` and `prosody_rule_pack_version` to `CoreInfo`, `schemas/cli/envelope.schema.json` (`InfoResult`), and regenerate `tests/vectors/{sdk,cli}.json`, while keeping `wurda info` human stdout unchanged.
+- **Reason:** Matches the approved diacritic-preserving prefix and exact-lemma rules without building a separate lemma set or altering the frozen `.wpk` v1 format, keeps existing CLI human output stable, and exposes prosody rule-pack versioning to SDK and JSON consumers.
+- **Spec section:** [docs/prosody.md](prosody.md), [docs/budgets.md](budgets.md)
+- **PR:** https://github.com/andskur/wurda/pull/25
+
 ---
 
 ### Weekly `deps-update.yml` workflow for `Cargo.lock` while using sibling path overrides

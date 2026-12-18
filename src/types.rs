@@ -36,6 +36,8 @@ pub struct CoreConfig {
     pub alphabet_rules: Option<Arc<[u8]>>,
     /// Optional custom Morphology table pack (`WURDATP\0`), replacing the built-in pack.
     pub morphology_tables: Option<Arc<[u8]>>,
+    /// Optional custom Prosody rule pack (`WURDAPP\0`), replacing the built-in pack.
+    pub prosody_rules: Option<Arc<[u8]>>,
     /// Whether to run section SHA-256 and FST verification when opening packs.
     pub verify_packs: bool,
 }
@@ -47,6 +49,7 @@ impl CoreConfig {
             packs,
             alphabet_rules: None,
             morphology_tables: None,
+            prosody_rules: None,
             verify_packs: true,
         }
     }
@@ -128,6 +131,10 @@ pub struct CoreInfo {
     pub morphology_version: String,
     /// Loaded Morphology table pack content version.
     pub morphology_table_pack_version: String,
+    /// Prosody engine crate version.
+    pub prosody_version: String,
+    /// Loaded Prosody rule pack content version.
+    pub prosody_rule_pack_version: String,
     /// Lexicon reader crate version.
     pub lexicon_version: String,
     /// Summaries of all loaded lexicon packs.
@@ -1095,4 +1102,166 @@ pub struct UpdatePlan {
 pub struct InstalledPack {
     /// Installed pack data version.
     pub data_version: String,
+}
+
+/// Request for [`crate::Core::alliterate`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AlliterateRequest {
+    /// Query word (does not need to exist in the lexicon).
+    pub word: String,
+    /// Optional target language code (defaults to `gem-pro`).
+    pub language: Option<String>,
+    /// Optional UD part-of-speech filter (empty matches all parts of speech).
+    pub pos: Vec<Pos>,
+    /// Maximum hits returned (`0` uses default `50`; max `1000`).
+    pub limit: u16,
+    /// Whether unstressed prefixes are skipped on query and candidates.
+    pub prefix_skip: bool,
+    /// Whether vowel staves must match the same base vowel or diphthong.
+    pub same_vowel: bool,
+    /// Whether Old Norse initial-`j` loss applies before vowels.
+    pub norse: bool,
+}
+
+impl AlliterateRequest {
+    /// Creates a default alliteration request for `word`.
+    pub fn new(word: impl Into<String>) -> Self {
+        Self {
+            word: word.into(),
+            language: None,
+            pos: Vec::new(),
+            limit: crate::limits::DEFAULT_PROSODY_LIMIT,
+            prefix_skip: true,
+            same_vowel: false,
+            norse: false,
+        }
+    }
+}
+
+/// Request for [`crate::Core::rhyme`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RhymeRequest {
+    /// Query word (does not need to exist in the lexicon).
+    pub word: String,
+    /// Optional target language code (defaults to `gem-pro`).
+    pub language: Option<String>,
+    /// Optional UD part-of-speech filter (empty matches all parts of speech).
+    pub pos: Vec<Pos>,
+    /// Maximum hits returned (`0` uses default `50`; max `1000`).
+    pub limit: u16,
+    /// Whether unstressed prefixes are skipped on query and candidates.
+    pub prefix_skip: bool,
+    /// Whether to match *skothending* (half rhyme) instead of *aðalhending* (full rhyme).
+    pub half: bool,
+    /// Whether to ignore vowel length/circumflex and compare only the first coda consonant.
+    pub loose: bool,
+}
+
+impl RhymeRequest {
+    /// Creates a default full-rhyme request for `word`.
+    pub fn new(word: impl Into<String>) -> Self {
+        Self {
+            word: word.into(),
+            language: None,
+            pos: Vec::new(),
+            limit: crate::limits::DEFAULT_PROSODY_LIMIT,
+            prefix_skip: true,
+            half: false,
+            loose: false,
+        }
+    }
+}
+
+/// Extracted alliteration stave descriptor returned by [`crate::Core::alliterate`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", content = "value", rename_all = "snake_case")]
+pub enum StaveInfo {
+    /// Vowel or diphthong stave with diacritics stripped.
+    Vowel(String),
+    /// Single consonant, mapped cluster stave, or self-alliterating cluster.
+    Consonant(String),
+}
+
+/// Extracted rhyme nucleus and coda returned by [`crate::Core::rhyme`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RimeInfo {
+    /// Stressed vowel or diphthong nucleus.
+    pub nucleus: String,
+    /// Post-vocalic consonant coda.
+    pub coda: String,
+}
+
+/// Skaldic internal rhyme (*hending*) mode.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RhymeKindInfo {
+    /// *Aðalhending*: same nucleus and same coda.
+    Full,
+    /// *Skothending*: same non-empty coda and different nucleus.
+    Half,
+}
+
+/// One lexicon hit returned by [`crate::Core::alliterate`] or [`crate::Core::rhyme`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ProsodyHit {
+    /// Stable entry identifier.
+    pub entry_id: String,
+    /// Language code of the entry.
+    pub language: String,
+    /// Headword lemma string.
+    pub lemma: String,
+    /// Universal Dependencies part of speech.
+    pub pos: Pos,
+    /// Grammatical gender, if recorded.
+    pub gender: Option<Gender>,
+    /// Inflection class identifier, if recorded.
+    pub class: Option<String>,
+    /// Unstressed prefix skipped on this candidate, if any.
+    pub skipped_prefix: Option<String>,
+    /// Preview of the first English gloss.
+    pub gloss_preview: String,
+    /// Epistemic status label.
+    pub label: Label,
+}
+
+/// Response returned by [`crate::Core::alliterate`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AlliterateResponse {
+    /// Language code searched.
+    pub language: String,
+    /// Normalised stressed remainder of the query word.
+    pub stressed: String,
+    /// Unstressed prefix skipped on the query word, if any.
+    pub skipped_prefix: Option<String>,
+    /// Extracted stave used for matching.
+    pub stave: StaveInfo,
+    /// Matched lexicon entries sorted by folded lemma then entry ID.
+    pub hits: Vec<ProsodyHit>,
+    /// Total matching entries before limit truncation.
+    pub total: usize,
+    /// Whether `hits` was truncated by `limit`.
+    pub truncated: bool,
+}
+
+/// Response returned by [`crate::Core::rhyme`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RhymeResponse {
+    /// Language code searched.
+    pub language: String,
+    /// Normalised stressed remainder of the query word.
+    pub stressed: String,
+    /// Unstressed prefix skipped on the query word, if any.
+    pub skipped_prefix: Option<String>,
+    /// Extracted rime used for matching.
+    pub rime: RimeInfo,
+    /// Rhyme mode (`full` or `half`).
+    pub kind: RhymeKindInfo,
+    /// Whether loose matching was enabled.
+    pub loose: bool,
+    /// Matched lexicon entries sorted by folded lemma then entry ID.
+    pub hits: Vec<ProsodyHit>,
+    /// Total matching entries before limit truncation.
+    pub total: usize,
+    /// Whether `hits` was truncated by `limit`.
+    pub truncated: bool,
 }

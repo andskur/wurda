@@ -726,14 +726,16 @@
     "InfoResult": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["sdk_version", "alphabet_version", "morphology_version", "lexicon_version", "alphabet_rule_pack_version", "morphology_table_pack_version", "packs", "warnings", "licences", "attribution"],
+      "required": ["sdk_version", "alphabet_version", "morphology_version", "prosody_version", "lexicon_version", "alphabet_rule_pack_version", "morphology_table_pack_version", "prosody_rule_pack_version", "packs", "warnings", "licences", "attribution"],
       "properties": {
         "sdk_version": { "type": "string" },
         "alphabet_version": { "type": "string" },
         "morphology_version": { "type": "string" },
+        "prosody_version": { "type": "string" },
         "lexicon_version": { "type": "string" },
         "alphabet_rule_pack_version": { "type": "string" },
         "morphology_table_pack_version": { "type": "string" },
+        "prosody_rule_pack_version": { "type": "string" },
         "packs": { "type": "array", "items": { "$ref": "#/$defs/PackSummary" } },
         "warnings": { "type": "array", "items": { "type": "string" } },
         "licences": { "type": "array", "items": { "type": "string" } },
