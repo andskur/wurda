@@ -5,7 +5,7 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
-use jsonschema::{Draft, JSONSchema};
+use jsonschema::Validator;
 use minisign::KeyPair;
 use serde_json::{Value, json};
 use wurda_lexicon_builder::{IdMap, ImportConfig, import_jsonl, parse_entry_id};
@@ -21,27 +21,27 @@ fn vectors_dir() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/vectors")
 }
 
-fn schema_validator() -> JSONSchema {
+fn schema_validator() -> Validator {
     let schema_path =
         Path::new(env!("CARGO_MANIFEST_DIR")).join("schemas/cli/envelope.schema.json");
     let raw = fs::read_to_string(&schema_path).expect("read envelope.schema.json");
     let schema: Value = serde_json::from_str(&raw).expect("parse envelope.schema.json");
-    JSONSchema::options()
-        .with_draft(Draft::Draft202012)
-        .compile(&schema)
-        .expect("compile envelope.schema.json")
+    jsonschema::draft202012::new(&schema).expect("compile envelope.schema.json")
 }
 
-fn assert_matches_schema(validator: &JSONSchema, instance: &Value, label: &str) {
-    if let Err(errors) = validator.validate(instance) {
-        let msgs: Vec<String> = errors
-            .map(|e| format!("{e} at {}", e.instance_path))
-            .collect();
-        panic!("schema validation failed for {label}: {}", msgs.join("; "));
-    }
+fn assert_matches_schema(validator: &Validator, instance: &Value, label: &str) {
+    let msgs: Vec<String> = validator
+        .iter_errors(instance)
+        .map(|e| format!("{e} at {}", e.instance_path()))
+        .collect();
+    assert!(
+        msgs.is_empty(),
+        "schema validation failed for {label}: {}",
+        msgs.join("; ")
+    );
 }
 
-fn assert_rejects_schema(validator: &JSONSchema, instance: &Value, label: &str) {
+fn assert_rejects_schema(validator: &Validator, instance: &Value, label: &str) {
     assert!(
         validator.validate(instance).is_err(),
         "expected schema validation to reject invalid payload '{label}'"
@@ -635,6 +635,23 @@ fn stored_conformance_vectors_check_drift_and_schemas() {
             }
         }),
         "error details extra key",
+    );
+}
+
+#[test]
+fn cli_envelope_schema_reports_error_path_on_invalid_payload() {
+    let validator = schema_validator();
+    let invalid = json!({
+        "format": 1, "wurda": "0.1.0", "command": "search", "ok": true, "error": null,
+        "result": { "hits": [1], "truncated": false }
+    });
+    let err = validator
+        .validate(&invalid)
+        .expect_err("invalid search hit must fail schema validation");
+    assert_eq!(
+        err.instance_path().as_str(),
+        "/result/hits/0",
+        "expected useful error path for invalid hit, got: {err}"
     );
 }
 

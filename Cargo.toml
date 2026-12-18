@@ -25,7 +25,7 @@ wurda-morphology = { version = "0.1.0", path = "../wurda-morphology" }
 zeroize = { version = "=1.9.2", optional = true }
 
 [dev-dependencies]
-jsonschema = { version = "0.18", default-features = false, features = ["draft202012"] }
+jsonschema = { version = "0.66", default-features = false }
 serde_json = "1.0"
 wurda-lexicon-builder = { version = "0.1.0", path = "../wurda-lexicon/crates/wurda-lexicon-builder", features = ["test-signing"] }
 

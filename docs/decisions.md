@@ -226,6 +226,15 @@ Component-specific implementation and data decisions live in each engine reposit
 
 ---
 
+### Upgrade `jsonschema` to `0.66` and allow `MIT-0` in `deny.toml` (supersedes `2026-12-17` pin to `0.18`)
+
+- **Date:** 2026-12-18
+- **Decision:** Upgrade `jsonschema` across all four Rust repositories (`wurda-alphabet`, `wurda-morphology`, `wurda-lexicon`, and `wurda`) to the latest stable `0.66.1` (`version = "0.66"`, `default-features = false`), migrate callers to `jsonschema::draft202012::new` / `iter_errors` / `instance_path()`, and add `"MIT-0"` to `[licenses] allow` in `deny.toml`.
+- **Reason:** Draft 2020-12 is built into `0.66` (no `draft202012` feature flag needed), and keeping `default-features = false` ensures `resolve-http`, `resolve-file`, `tls-aws-lc-rs`, and `idna` stay disabled so schema validation remains local-only. Transitive `borrow-or-share` (via `referencing` -> `fluent-uri`) uses `MIT-0`, which is OSI-approved and more permissive than `MIT`. Supersedes the `2026-12-17` pin to `0.18` and removes the temporary `jsonschema >= 0.19.0` Dependabot ignores in `wurda-alphabet` and `wurda-morphology`.
+- **Spec section:** CI, Authoring schema validation
+
+---
+
 ## 2026-12-18: Prosody as a fourth pure engine (`wurda-prosody`) with rule data and linear lexicon scan
 
 - **Question:** How to structure the alliteration and rhyme finder (Epic 13, SF-455), store language rules, resolve unstressed prefixes without boundary markers, and scan the lexicon without altering `.wpk` v1.

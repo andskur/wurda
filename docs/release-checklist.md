@@ -44,9 +44,9 @@ Follow `wurda-lexicon-data/docs/release-checklist.md`:
 **Important:** `.github/workflows/release.yml` checks out only `andskur/wurda`, so `cargo-dist` builds on tag push will fail unless sibling path dependencies in `wurda/Cargo.toml` are replaced by published crates on `crates.io`.
 
 1. Reserve crate names (`cargo owner` / `crates.io` checks) and publish in strict dependency order from clean `main` commits matching the pinned SHAs:
-   - `wurda-alphabet` `0.1.0` (commit `b60271c6193228fd8e4b7c0722e47984758d7bc6` or newer `main`)
-   - `wurda-morphology` `0.1.0` (commit `d84bc510b8a6d4b687106140385aa56f09c1c6ba` or newer `main`)
-   - `wurda-lexicon` `0.1.0` (commit `89c842b713a82c76c90b1e3759f0e6e2551a7cdd` or newer `main`)
+   - `wurda-alphabet` `0.1.0` (commit `42e0f0626bdbb77fb8cfcdc4acdabec7fa03d798` or newer `main`)
+   - `wurda-morphology` `0.1.0` (commit `b5c0bd341cb14ff15b9c8aaf7032fae7e81b07f4` or newer `main`)
+   - `wurda-lexicon` `0.1.0` (commit `2ec2be8e1a6e224c960db3342ec46ee4abca5fd9` or newer `main`)
 2. In `wurda/Cargo.toml` (lines `21-24`) and `wurda/Cargo.toml` `[dev-dependencies]` (line `30`), remove `path = "../..."` so `wurda-alphabet`, `wurda-morphology`, `wurda-lexicon`, and `wurda-lexicon-builder` resolve from `crates.io` `0.1.0` (and keep `benches/wasm-probe/Cargo.toml` resolving `wurda` locally via `path = "../.."`).
 3. Run `cargo update` to refresh `Cargo.lock` and `benches/wasm-probe/Cargo.lock`, confirm `cargo deny --all-features check advisories licenses bans sources`, `cargo test --all-features`, `dist plan`, and CI (`CI` + `Budgets`) all pass on `main`.
 4. Confirm `CHANGELOG.md` and `docs/release-notes-v0.1.md` accurately reflect the final shipped SHA, public key status, and `2026.10.01-1` data release URL.
