@@ -1,0 +1,18 @@
+[package]
+name = "wurda-wasm-probe"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+wurda = { path = "../..", default-features = false }
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = "symbols"

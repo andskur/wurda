@@ -1,0 +1,61 @@
+name: Budgets
+
+on:
+  pull_request:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  budgets:
+    name: Size and Speed Budgets
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: wurda
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          path: wurda
+
+      - name: Checkout pinned sibling repositories
+        uses: andskur/wurda-ci/.github/actions/checkout-siblings@a597275872ee16d328671014e26817f1cc8e2e0b
+        with:
+          checkout-siblings: "wurda-alphabet wurda-morphology wurda-lexicon"
+          alphabet-ref: "539cc7295d43af4bd7610d5bcca28a0fd496071e"
+          morphology-ref: "29e5be5102a86804d335657afd60b340fa93b598"
+          lexicon-ref: "d7705b1bdb0864a44a8cdd2f7d6dd04321ae7a63"
+          alphabet-key: ${{ secrets.WURDA_ALPHABET_READ_KEY }}
+          morphology-key: ${{ secrets.WURDA_MORPHOLOGY_READ_KEY }}
+          lexicon-key: ${{ secrets.WURDA_LEXICON_READ_KEY }}
+
+      - name: Read toolchain pin
+        id: pin
+        run: |
+          channel=$(sed -nE 's/^[[:space:]]*channel[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' rust-toolchain.toml | head -n 1)
+          test -n "$channel"
+          echo "channel=$channel" >> "$GITHUB_OUTPUT"
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: ${{ steps.pin.outputs.channel }}
+          components: rustfmt,clippy
+          targets: wasm32-unknown-unknown
+
+      - name: Check wasm-probe formatting and clippy
+        run: |
+          cargo fmt --manifest-path benches/wasm-probe/Cargo.toml -- --check
+          cargo clippy --manifest-path benches/wasm-probe/Cargo.toml --target-dir target --locked --target wasm32-unknown-unknown -- -D warnings
+
+      - name: Build linked wasm32 release probe
+        run: |
+          cargo build --manifest-path benches/wasm-probe/Cargo.toml --target-dir target --locked --release --target wasm32-unknown-unknown
+
+      - name: Verify wasm32, pack size, and release lookup budgets
+        run: |
+          cargo run --release --all-features --example budget_bench -- --require-wasm
