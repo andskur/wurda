@@ -1,0 +1,792 @@
+//! Authoring and release-maintenance subcommands: `data`, `build`, `validate`, `diff`.
+
+use std::collections::BTreeMap;
+use std::fmt::Display;
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+
+use clap::{Args, Subcommand, ValueEnum};
+use serde_json::json;
+use wurda::ErrorCode;
+use wurda_alphabet::Alphabet;
+use wurda_alphabet::authoring::{compile_rule_pack_from_dir, parse_pack};
+use wurda_lexicon::{
+    Fact, Pack, PackError, ResolvedDescendant, ResolvedReview, ResolvedSource, ReviewRecord,
+    SourceRef, sha256_hex,
+};
+use wurda_lexicon_builder::{
+    BuildConfig, BuildError, BuildMode, BuildReport, BuildRequest, DataRepoLayout, DescendantInput,
+    EntryInput, EtymologyInput, EtymologyLinkInput, FactInput, FormInput, FormOverrideInput,
+    GlossInput, IdMap, ReviewInput, ReviewersFile, SenseInput, SourceInput, WorksFile,
+    extract_gz_to_zst, load_curated_dir, run_build, sha256_file, validate_language_tag,
+};
+use wurda_morphology::authoring::compile_data_dir;
+
+use super::loader::{BUILTIN_RELEASE_PUBKEY, resolve_data_dir, verify_pack_signature};
+use super::output::print_json_ok;
+use super::{Cli, CliError, write_stdout_line};
+
+#[derive(Debug, Args)]
+pub struct DataArgs {
+    #[command(subcommand)]
+    pub command: DataCommands,
+}
+
+#[derive(Debug, Subcommand)]
+pub enum DataCommands {
+    /// Filter a raw wiktextract .jsonl.gz dump into a deterministic .jsonl.zst extract.
+    Extract(DataExtractArgs),
+    /// Verify a .wpk pack (and .minisig if present) and install it into the data directory.
+    Install(DataInstallArgs),
+}
+
+#[derive(Debug, Args)]
+pub struct DataExtractArgs {
+    #[arg(long, value_name = "FILE")]
+    pub dump: PathBuf,
+    #[arg(long, value_name = "CODE")]
+    pub lang: Option<String>,
+    #[arg(long, value_name = "FILE")]
+    pub out: PathBuf,
+}
+
+#[derive(Debug, Args)]
+pub struct DataInstallArgs {
+    pub file: PathBuf,
+}
+
+#[derive(Debug, Args)]
+pub struct BuildArgs {
+    #[command(subcommand)]
+    pub command: BuildCommands,
+}
+
+#[derive(Debug, Subcommand)]
+pub enum BuildCommands {
+    /// Build a lexicon pack, exports, draft manifest, SHA256SUMS, and diff report.
+    Lexicon(BuildLexiconArgs),
+}
+
+#[derive(Debug, Args)]
+pub struct BuildLexiconArgs {
+    #[arg(long, value_name = "FILE", default_value = "config/build.toml")]
+    pub config: PathBuf,
+    #[arg(long, conflicts_with = "preview")]
+    pub release: bool,
+    #[arg(long, conflicts_with = "release")]
+    pub preview: bool,
+    #[arg(long, value_name = "DIR")]
+    pub out: PathBuf,
+    #[arg(long, value_name = "FILE")]
+    pub extract: Option<PathBuf>,
+    #[arg(long, value_name = "VERSION")]
+    pub data_version: Option<String>,
+    #[arg(long, value_name = "DATE")]
+    pub build_date: Option<String>,
+    #[arg(long, value_name = "FILE")]
+    pub prev_pack: Option<PathBuf>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
+pub enum ValidateScope {
+    Rules,
+    Tables,
+    Curated,
+    Config,
+    All,
+}
+
+#[derive(Debug, Args)]
+pub struct ValidateArgs {
+    #[arg(value_enum, default_value_t = ValidateScope::All)]
+    pub scope: ValidateScope,
+    #[arg(default_value = ".", value_name = "PATH")]
+    pub path: PathBuf,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
+pub enum DiffFormat {
+    Md,
+    Json,
+}
+
+#[derive(Debug, Args)]
+pub struct DiffArgs {
+    pub old: PathBuf,
+    pub new: PathBuf,
+    #[arg(long, value_enum, default_value_t = DiffFormat::Md)]
+    pub format: DiffFormat,
+}
+
+fn data_err(ctx: &str) -> impl FnOnce(std::io::Error) -> CliError + '_ {
+    move |err| CliError::data(format!("{ctx}: {err}"))
+}
+
+fn build_err<E: Display>(code: &'static str) -> impl FnOnce(E) -> CliError {
+    move |err| CliError::build(code, err.to_string())
+}
+
+fn write_lines(lines: &[String]) -> Result<(), CliError> {
+    lines.iter().try_for_each(|l| write_stdout_line(l))
+}
+
+pub fn run_data(cli: &Cli, args: &DataArgs) -> Result<(), CliError> {
+    match &args.command {
+        DataCommands::Extract(a) => run_data_extract(cli, a),
+        DataCommands::Install(a) => run_data_install(cli, a),
+    }
+}
+
+fn run_data_extract(cli: &Cli, args: &DataExtractArgs) -> Result<(), CliError> {
+    let lang = args
+        .lang
+        .as_deref()
+        .or(cli.lang.as_deref())
+        .unwrap_or("gem-pro");
+    validate_language_tag(lang)
+        .map_err(|msg| CliError::with_id(3, ErrorCode::UnknownLanguage, msg, lang))?;
+    if !args.dump.is_file() {
+        return Err(CliError::data(format!(
+            "dump file not found: '{}'",
+            args.dump.display()
+        )));
+    }
+    if let Some(parent) = args.out.parent().filter(|p| !p.as_os_str().is_empty()) {
+        fs::create_dir_all(parent).map_err(data_err("failed creating output directory"))?;
+    }
+    let summary = extract_gz_to_zst(&args.dump, &args.out, lang).map_err(|err| match err {
+        wurda_lexicon_builder::ExtractError::Io(e) => {
+            CliError::data(format!("extract I/O error: {e}"))
+        }
+        other => CliError::build("extract_error", other.to_string()),
+    })?;
+    let out_str = args.out.display().to_string();
+    if cli.json {
+        return print_json_ok(
+            "data",
+            &json!({
+                "language": lang, "output": out_str, "total_read": summary.extract.total_read,
+                "matched_records": summary.extract.matched_records,
+                "extract_sha256": summary.compressed_sha256_hex,
+                "extract_content_sha256": summary.extract.sha256_hex,
+            }),
+        );
+    }
+    write_lines(&[
+        format!("output: {out_str}"),
+        format!("language: {lang}"),
+        format!(
+            "records: {} matched (of {} lines)",
+            summary.extract.matched_records, summary.extract.total_read
+        ),
+        format!("extract_sha256: {}", summary.compressed_sha256_hex),
+        format!("extract_content_sha256: {}", summary.extract.sha256_hex),
+    ])
+}
+
+fn run_data_install(cli: &Cli, args: &DataInstallArgs) -> Result<(), CliError> {
+    let file_name = args
+        .file
+        .file_name()
+        .and_then(|n| n.to_str())
+        .filter(|n| n.ends_with(".wpk"))
+        .ok_or_else(|| {
+            CliError::with_id(
+                3,
+                ErrorCode::InvalidInput,
+                format!("expected a .wpk pack file, got '{}'", args.file.display()),
+                args.file.display().to_string(),
+            )
+        })?;
+    let bytes = fs::read(&args.file).map_err(data_err("failed to read pack"))?;
+    let mut sig_os = args.file.as_os_str().to_os_string();
+    sig_os.push(".minisig");
+    let has_sig = PathBuf::from(sig_os).is_file();
+    verify_pack_signature(&args.file, &bytes, BUILTIN_RELEASE_PUBKEY, cli.quiet)?;
+
+    let sha256 = sha256_hex(&bytes);
+    let pack = open_verified_bytes(bytes)?;
+    let (dest_dir, _) = resolve_data_dir(cli)?;
+    fs::create_dir_all(&dest_dir).map_err(data_err("failed creating data directory"))?;
+    let dest = dest_dir.join(file_name);
+    let tmp = dest_dir.join(format!(".{file_name}.tmp.{}", std::process::id()));
+    fs::copy(&args.file, &tmp)
+        .and_then(|_| fs::rename(&tmp, &dest))
+        .map_err(|err| {
+            let _ = fs::remove_file(&tmp);
+            CliError::data(format!("failed installing pack: {err}"))
+        })?;
+
+    let dest_str = dest.display().to_string();
+    let meta = pack.meta();
+    if cli.json {
+        return print_json_ok(
+            "data",
+            &json!({
+                "data_version": meta.data_version, "languages": meta.languages,
+                "path": dest_str, "sha256": sha256, "signed": has_sig,
+            }),
+        );
+    }
+    write_stdout_line(&format!(
+        "Installed {} ({}) -> {dest_str}",
+        meta.data_version,
+        meta.languages.join(",")
+    ))?;
+    if !cli.quiet {
+        write_stdout_line(&format!("sha256: {sha256}"))?;
+    }
+    Ok(())
+}
+
+pub fn run_build_cmd(cli: &Cli, args: &BuildArgs) -> Result<(), CliError> {
+    let BuildCommands::Lexicon(args) = &args.command;
+    let cfg = BuildConfig::from_path(&args.config).map_err(build_err("invalid_config"))?;
+    let repo_root = repo_root_from_config(&args.config);
+    let language = select_build_language(cli.lang.as_deref(), &cfg)?;
+    let data_version = args
+        .data_version
+        .clone()
+        .unwrap_or_else(|| format!("{}-1", cfg.source.dump_date.replace('-', ".")));
+    let build_date = args
+        .build_date
+        .clone()
+        .unwrap_or_else(|| cfg.source.extracted.clone());
+    let extract_path =
+        resolve_extract_path(args.extract.as_deref(), &repo_root, &cfg.source.extract);
+    let prev_bytes = args
+        .prev_pack
+        .as_ref()
+        .map(|p| fs::read(p).map_err(data_err("failed reading --prev-pack")))
+        .transpose()?;
+
+    let mode = if args.release {
+        BuildMode::Release
+    } else {
+        BuildMode::Preview
+    };
+    let mut repo = DataRepoLayout::from_root(&repo_root, &language);
+    repo.config_path = args.config.clone();
+
+    let out = run_build(&BuildRequest {
+        language: &language,
+        data_version: &data_version,
+        build_date: &build_date,
+        mode,
+        repo: &repo,
+        extract_path: &extract_path,
+        output_dir: &args.out,
+        previous_pack_bytes: prev_bytes.as_deref(),
+        download_base_url: None,
+        alphabet: None,
+        morphology: None,
+    })
+    .map_err(|err| match err {
+        BuildError::ReleaseBlocked(r) => CliError::build(
+            r.errors
+                .first()
+                .map_or("validation_error", |d| d.code.as_str()),
+            format!(
+                "release build blocked with {} error(s); see {}",
+                r.errors.len(),
+                args.out.join("report.md").display()
+            ),
+        ),
+        other => CliError::build(other.code(), other.to_string()),
+    })?;
+
+    if mode == BuildMode::Release
+        && let Some(id_map) = &out.updated_id_map
+    {
+        if let Some(parent) = repo
+            .id_map_path
+            .parent()
+            .filter(|p| !p.as_os_str().is_empty())
+        {
+            fs::create_dir_all(parent).map_err(data_err("failed creating id map dir"))?;
+        }
+        id_map
+            .write_path(&repo.id_map_path)
+            .map_err(build_err("id_map_error"))?;
+    }
+
+    let sums_path = write_sha256sums(
+        &args.out,
+        &[
+            &out.pack_path,
+            &out.sqlite_zst_path,
+            &out.jsonl_zst_path,
+            &out.manifest_path,
+        ],
+    )?;
+    let mode_str = if mode == BuildMode::Release {
+        "release"
+    } else {
+        "preview"
+    };
+    if cli.json {
+        return print_json_ok(
+            "build",
+            &json!({
+                "mode": mode_str, "data_version": data_version, "language": language,
+                "pack_path": out.pack_path.display().to_string(), "pack_sha256": out.pack_sha256,
+                "manifest_path": out.manifest_path.display().to_string(),
+                "sha256sums_path": sums_path.display().to_string(),
+                "report_json_path": out.report_json_path.display().to_string(),
+                "report_md_path": out.report_md_path.display().to_string(),
+                "entries": out.report.counts.entries, "senses": out.report.counts.senses,
+                "forms": out.report.counts.forms, "blocking_errors": out.report.errors.len(),
+            }),
+        );
+    }
+    write_lines(&[
+        format!("Built {data_version} ({language}, {mode_str})"),
+        format!("pack: {}", out.pack_path.display()),
+        format!("sha256: {}", out.pack_sha256),
+        format!("manifest: {}", out.manifest_path.display()),
+        format!("SHA256SUMS: {}", sums_path.display()),
+        format!(
+            "counts: {} entries, {} senses, {} forms, {} blocking errors",
+            out.report.counts.entries,
+            out.report.counts.senses,
+            out.report.counts.forms,
+            out.report.errors.len()
+        ),
+    ])
+}
+
+pub fn run_validate(cli: &Cli, args: &ValidateArgs) -> Result<(), CliError> {
+    let mut checked = Vec::new();
+    let rules_dir = if args.path.join("pack.toml").is_file() {
+        args.path.clone()
+    } else {
+        args.path.join("data")
+    };
+    let tables_dir = if args.path.join("manifest.toml").is_file() {
+        args.path.clone()
+    } else {
+        args.path.join("data")
+    };
+    match args.scope {
+        ValidateScope::Rules => checked.push(validate_rules_dir(&rules_dir)?),
+        ValidateScope::Tables => checked.push(validate_tables_dir(&tables_dir)?),
+        ValidateScope::Config => validate_config_path(&args.path, &mut checked)?,
+        ValidateScope::Curated => validate_curated_root(&args.path, &mut checked)?,
+        ValidateScope::All => {
+            if rules_dir.join("pack.toml").is_file() {
+                checked.push(validate_rules_dir(&rules_dir)?);
+            }
+            if tables_dir.join("manifest.toml").is_file() && tables_dir.join("tags.toml").is_file()
+            {
+                checked.push(validate_tables_dir(&tables_dir)?);
+            }
+            if args.path.is_file() || args.path.join("config/build.toml").is_file() {
+                validate_config_path(&args.path, &mut checked)?;
+            }
+            if args.path.join("curated").is_dir() || args.path.join("reviewers.yaml").is_file() {
+                validate_curated_root(&args.path, &mut checked)?;
+            }
+            if checked.is_empty() {
+                return Err(CliError::build(
+                    "validation_error",
+                    format!(
+                        "no rules, tables, config, or curated files found at '{}'",
+                        args.path.display()
+                    ),
+                ));
+            }
+        }
+    }
+    if cli.json {
+        return print_json_ok(
+            "validate",
+            &json!({ "path": args.path.display().to_string(), "checked": checked }),
+        );
+    }
+    for item in &checked {
+        write_stdout_line(&format!("ok: {item}"))?;
+    }
+    Ok(())
+}
+
+pub fn run_diff(cli: &Cli, args: &DiffArgs) -> Result<(), CliError> {
+    let old_pack =
+        open_verified_bytes(fs::read(&args.old).map_err(data_err("failed to read old pack"))?)?;
+    let new_pack =
+        open_verified_bytes(fs::read(&args.new).map_err(data_err("failed to read new pack"))?)?;
+    let entries = unpack_entries(&new_pack).map_err(|e| CliError::from_sdk(e.into()))?;
+    let mut report = BuildReport {
+        data_version: new_pack.meta().data_version.clone(),
+        alphabet_rule_pack: new_pack.meta().alphabet_rule_pack.clone(),
+        ..BuildReport::default()
+    };
+    report
+        .compute_diff(
+            &entries,
+            &BTreeMap::new(),
+            &[],
+            Some(&old_pack),
+            Some(Alphabet::builtin()),
+        )
+        .map_err(|e| CliError::from_sdk(e.into()))?;
+
+    if cli.json {
+        return print_json_ok("diff", &report);
+    }
+    if args.format == DiffFormat::Json {
+        let json = serde_json::to_string_pretty(&report)
+            .map_err(|e| CliError::data(format!("JSON failed: {e}")))?;
+        return write_stdout_line(&json);
+    }
+    report.to_markdown().lines().try_for_each(write_stdout_line)
+}
+
+fn repo_root_from_config(cfg_path: &Path) -> PathBuf {
+    let parent = cfg_path.parent().unwrap_or_else(|| Path::new("."));
+    let root = if parent.file_name().and_then(|n| n.to_str()) == Some("config") {
+        parent.parent().unwrap_or_else(|| Path::new("."))
+    } else {
+        parent
+    };
+    if root.as_os_str().is_empty() {
+        PathBuf::from(".")
+    } else {
+        root.to_path_buf()
+    }
+}
+
+fn select_build_language(explicit: Option<&str>, cfg: &BuildConfig) -> Result<String, CliError> {
+    if let Some(lang) = explicit {
+        return cfg
+            .language
+            .contains_key(lang)
+            .then(|| lang.to_owned())
+            .ok_or_else(|| {
+                CliError::with_id(
+                    3,
+                    ErrorCode::UnknownLanguage,
+                    format!("language '{lang}' not configured in build.toml"),
+                    lang,
+                )
+            });
+    }
+    if cfg.language.len() == 1
+        && let Some(only) = cfg.language.keys().next()
+    {
+        return Ok(only.clone());
+    }
+    cfg.language
+        .contains_key("gem-pro")
+        .then(|| "gem-pro".to_owned())
+        .ok_or_else(|| {
+            CliError::build(
+                "invalid_config",
+                "multiple languages configured in build.toml; pass --lang CODE",
+            )
+        })
+}
+
+fn resolve_extract_path(override_path: Option<&Path>, repo_root: &Path, name: &str) -> PathBuf {
+    if let Some(p) = override_path {
+        return p.to_path_buf();
+    }
+    let direct = repo_root.join(name);
+    if direct.is_file() {
+        return direct;
+    }
+    let in_extracts = repo_root.join("extracts").join(name);
+    if in_extracts.is_file() {
+        in_extracts
+    } else {
+        direct
+    }
+}
+
+fn write_sha256sums(out_dir: &Path, files: &[&PathBuf]) -> Result<PathBuf, CliError> {
+    let mut lines = Vec::with_capacity(files.len());
+    for path in files {
+        let name = path
+            .file_name()
+            .and_then(|n| n.to_str())
+            .unwrap_or("artifact");
+        lines.push(format!(
+            "{}  {name}",
+            sha256_file(path).map_err(|e| CliError::data(format!("hashing failed: {e}")))?
+        ));
+    }
+    let sums = out_dir.join("SHA256SUMS");
+    fs::write(&sums, format!("{}\n", lines.join("\n")))
+        .map_err(data_err("failed writing SHA256SUMS"))?;
+    Ok(sums)
+}
+
+fn validate_rules_dir(dir: &Path) -> Result<String, CliError> {
+    let pack_toml =
+        fs::read_to_string(dir.join("pack.toml")).map_err(build_err("validation_error"))?;
+    let meta = parse_pack("pack.toml", &pack_toml).map_err(build_err("validation_error"))?;
+    compile_rule_pack_from_dir(dir, &meta.content_version)
+        .map_err(build_err("validation_error"))?;
+    Ok(format!(
+        "rules {} ({})",
+        meta.content_version,
+        dir.display()
+    ))
+}
+
+fn validate_tables_dir(dir: &Path) -> Result<String, CliError> {
+    compile_data_dir(dir).map_err(build_err("validation_error"))?;
+    Ok(format!("tables ({})", dir.display()))
+}
+
+fn validate_config_path(path: &Path, checked: &mut Vec<String>) -> Result<(), CliError> {
+    let cfg_path = if path.is_file() {
+        path.to_path_buf()
+    } else {
+        path.join("config/build.toml")
+    };
+    let cfg = BuildConfig::from_path(&cfg_path).map_err(build_err("validation_error"))?;
+    checked.push(format!("config ({})", cfg_path.display()));
+    let repo_root = repo_root_from_config(&cfg_path);
+    for lang in cfg.language.keys() {
+        let id_path = repo_root.join("ids").join(format!("{lang}.tsv"));
+        if id_path.is_file() {
+            IdMap::from_path(&id_path).map_err(build_err("validation_error"))?;
+            checked.push(format!("id map ({})", id_path.display()));
+        }
+    }
+    Ok(())
+}
+
+fn validate_curated_root(path: &Path, checked: &mut Vec<String>) -> Result<(), CliError> {
+    let reviewers = path.join("reviewers.yaml");
+    if reviewers.is_file() {
+        ReviewersFile::from_path(&reviewers).map_err(build_err("validation_error"))?;
+        checked.push(format!("reviewers ({})", reviewers.display()));
+    }
+    let works = path.join("sources/works.yaml");
+    if works.is_file() {
+        WorksFile::from_path(&works).map_err(build_err("validation_error"))?;
+        checked.push(format!("works ({})", works.display()));
+    }
+    let base = if path.join("curated").is_dir() {
+        path.join("curated")
+    } else {
+        path.to_path_buf()
+    };
+    if base.is_dir() {
+        let mut dirs: Vec<PathBuf> = fs::read_dir(&base)
+            .map_err(build_err("validation_error"))?
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(build_err("validation_error"))?
+            .into_iter()
+            .map(|e| e.path())
+            .filter(|p| {
+                p.is_dir()
+                    && p.file_name()
+                        .and_then(|n| n.to_str())
+                        .is_some_and(|n| validate_language_tag(n).is_ok())
+            })
+            .collect();
+        dirs.sort();
+        for dir in dirs {
+            let lang = dir.file_name().and_then(|n| n.to_str()).unwrap_or_default();
+            let files = load_curated_dir(&dir, lang).map_err(build_err("validation_error"))?;
+            checked.push(format!("curated {lang} ({} file(s))", files.len()));
+        }
+    }
+    if checked.is_empty() {
+        return Err(CliError::build(
+            "validation_error",
+            format!("no curated data found at '{}'", path.display()),
+        ));
+    }
+    Ok(())
+}
+
+fn open_verified_bytes(bytes: Vec<u8>) -> Result<Pack, CliError> {
+    let arc: Arc<[u8]> = Arc::from(bytes);
+    Pack::verify_bytes(&arc).map_err(|e| CliError::from_sdk(e.into()))?;
+    Pack::open(arc).map_err(|e| CliError::from_sdk(e.into()))
+}
+
+fn resolve_sr(
+    pack: &Pack,
+    src: &SourceRef,
+    rev: &ReviewRecord,
+) -> Result<(SourceInput, ReviewInput), PackError> {
+    Ok((
+        map_source(pack.resolve_source(src)?),
+        map_review(pack.resolve_review(rev)?),
+    ))
+}
+
+fn opt_fact<T, U>(
+    pack: &Pack,
+    fact: Option<&Fact<T>>,
+    f: impl FnOnce(&T) -> U,
+) -> Result<Option<FactInput<U>>, PackError> {
+    fact.map(|item| {
+        let (source, review) = resolve_sr(pack, &item.source, &item.review)?;
+        Ok(FactInput {
+            value: f(&item.value),
+            source,
+            review,
+        })
+    })
+    .transpose()
+}
+
+fn unpack_entries(pack: &Pack) -> Result<Vec<EntryInput>, PackError> {
+    (0..pack.entry_count())
+        .map(|idx| {
+            let rec = pack
+                .entry_by_index(idx)
+                .ok_or_else(|| PackError::Archive(format!("missing entry {idx}")))?
+                .to_owned()?;
+            let forms_rec = pack
+                .forms_by_index(idx)
+                .ok_or_else(|| PackError::Archive(format!("missing forms {idx}")))?
+                .to_owned()?;
+            let etym_rec = pack
+                .etymology_by_index(idx)
+                .ok_or_else(|| PackError::Archive(format!("missing etymology {idx}")))?;
+            let etym_owned = etym_rec.to_owned()?;
+            let pstr = |id| pack.string(id).unwrap_or_default().to_owned();
+
+            let sources = rec
+                .sources
+                .iter()
+                .map(|s| Ok(map_source(pack.resolve_source(s)?)))
+                .collect::<Result<Vec<_>, PackError>>()?;
+            let senses = rec
+                .senses
+                .iter()
+                .map(|s| {
+                    let glosses = s
+                        .glosses
+                        .iter()
+                        .map(|g| {
+                            let (source, review) = resolve_sr(pack, &g.source, &g.review)?;
+                            Ok(GlossInput {
+                                lang: pstr(g.lang),
+                                text: g.text.clone(),
+                                source,
+                                review,
+                            })
+                        })
+                        .collect::<Result<Vec<_>, PackError>>()?;
+                    Ok(SenseInput {
+                        id: s.id.clone(),
+                        glosses,
+                        tags: s.tags.iter().map(|t| pstr(*t)).collect(),
+                    })
+                })
+                .collect::<Result<Vec<_>, PackError>>()?;
+            let overrides = rec
+                .overrides
+                .iter()
+                .map(|ov| {
+                    let (source, review) = resolve_sr(pack, &ov.source, &ov.review)?;
+                    Ok(FormOverrideInput {
+                        kind: ov.kind,
+                        slot: pstr(ov.slot),
+                        form: ov.form.clone(),
+                        source,
+                        review,
+                    })
+                })
+                .collect::<Result<Vec<_>, PackError>>()?;
+            let links = etym_owned
+                .links
+                .iter()
+                .map(|l| {
+                    let (source, review) = resolve_sr(pack, &l.source, &l.review)?;
+                    Ok(EtymologyLinkInput {
+                        relation: l.relation,
+                        lang: pstr(l.lang),
+                        term: l.term.clone(),
+                        gloss: l.gloss.clone(),
+                        target_id: l.target_id.clone(),
+                        source,
+                        review,
+                    })
+                })
+                .collect::<Result<Vec<_>, PackError>>()?;
+            let forms = forms_rec
+                .rows
+                .into_iter()
+                .map(|r| FormInput {
+                    slot: pstr(r.slot),
+                    form: r.form,
+                    origin: r.origin,
+                    rune_keys: Vec::new(),
+                })
+                .collect();
+
+            Ok(EntryInput {
+                id: rec.id,
+                lang: pstr(rec.lang),
+                lemma: rec.lemma,
+                pos: rec.pos,
+                affix: rec.affix,
+                gender: opt_fact(pack, rec.gender.as_ref(), |v| *v)?,
+                class: opt_fact(pack, rec.class.as_ref(), |c| pstr(*c))?,
+                stems: opt_fact(pack, rec.stems.as_ref(), Clone::clone)?,
+                overrides,
+                senses,
+                name: None,
+                wiktionary_forms: Vec::new(),
+                rune_keys: rec.rune_keys,
+                sources,
+                review: map_review(pack.resolve_review(&rec.review)?),
+                forms,
+                etymology: EtymologyInput {
+                    text: etym_owned.text,
+                    links,
+                    descendants: etym_rec
+                        .descendants_tree()?
+                        .into_iter()
+                        .map(map_descendant)
+                        .collect(),
+                },
+            })
+        })
+        .collect()
+}
+
+fn map_source(src: ResolvedSource) -> SourceInput {
+    match src {
+        ResolvedSource::Wiktionary {
+            page,
+            url,
+            dump_date,
+        } => SourceInput::Wiktionary {
+            page,
+            url,
+            dump_date,
+        },
+        ResolvedSource::Work { work, locator } => SourceInput::Work { work, locator },
+        ResolvedSource::Inscription { inscription } => SourceInput::Inscription { inscription },
+    }
+}
+
+fn map_review(rev: ResolvedReview) -> ReviewInput {
+    ReviewInput {
+        status: rev.status,
+        by: rev.by,
+        date: rev.date,
+    }
+}
+
+fn map_descendant(node: ResolvedDescendant) -> DescendantInput {
+    DescendantInput {
+        lang: node.lang,
+        term: node.term,
+        target_id: node.target_id,
+        uncertain: node.uncertain,
+        source: map_source(node.source),
+        review: map_review(node.review),
+        children: node.children.into_iter().map(map_descendant).collect(),
+    }
+}

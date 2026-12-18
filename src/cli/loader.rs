@@ -11,7 +11,7 @@ use wurda_lexicon::ReleasePublicKey;
 
 use super::{Cli, CliError, Commands};
 
-const BUILTIN_RELEASE_PUBKEY: Option<&str> = None;
+pub(crate) const BUILTIN_RELEASE_PUBKEY: Option<&str> = None;
 
 pub fn load_core(cli: &Cli) -> Result<Core, CliError> {
     let (paths, from_data_dir) = resolve_pack_paths(cli)?;
@@ -114,10 +114,12 @@ fn allows_packless(cli: &Cli) -> bool {
         Commands::Search(_) | Commands::Entry(_) | Commands::Forms(_) | Commands::Analyse(_) => {
             false
         }
+        #[cfg(feature = "authoring")]
+        Commands::Data(_) | Commands::Build(_) | Commands::Validate(_) | Commands::Diff(_) => false,
     }
 }
 
-fn resolve_data_dir(cli: &Cli) -> Result<(PathBuf, bool), CliError> {
+pub(crate) fn resolve_data_dir(cli: &Cli) -> Result<(PathBuf, bool), CliError> {
     if let Some(dir) = &cli.data {
         return Ok((dir.clone(), true));
     }
@@ -135,7 +137,7 @@ fn resolve_data_dir(cli: &Cli) -> Result<(PathBuf, bool), CliError> {
         })
 }
 
-fn verify_pack_signature(
+pub(crate) fn verify_pack_signature(
     pack_path: &Path,
     pack_bytes: &[u8],
     pubkey_raw: Option<&str>,
