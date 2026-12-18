@@ -4,7 +4,7 @@ Wurda, the open core for old Germanic languages and their scripts. High-level ar
 
 # Summary
 
-Wurda is the open core: three Rust engines, two open datasets and one SDK that together power dictionaries, runic writing and reading, and inscription browsing for old Germanic languages. Proto-Germanic comes first, written in Elder Futhark; Old Norse and Younger Futhark follow. The Alphabet engine writes, transliterates and reads historical scripts from rule files, the Morphology engine inflects and analyses words and builds names, and the Lexicon reader searches a signed data pack built from Wiktionary and a reviewed curated layer. The Inscriptions corpus links real objects to dictionary entries, so every word and name is labelled attested or reconstructed. The engines are pure Rust with no network or file access, so one SDK runs the same code on the server, in the browser and on iOS and Android. The first build is the three engines and the CLI; the Swift, Kotlin and wasm packages follow on the same code. There is no HTTP API for now; one can sit on top of the SDK later if a server-side consumer appears. The apps stay closed. Code is MPL-2.0, lexicon data CC BY-SA, and data from Rundata ODbL in its own package. The name comes from Proto-Germanic \*wurdą, "word". Decisions made during v0.1 implementation are recorded in [the decision log](decisions.md), and items still undecided are listed in [Open points](#open-points).
+Wurda is the open core: four Rust engines, two open datasets and one SDK that together power dictionaries, runic writing and reading, prosody matching, and inscription browsing for old Germanic languages. Proto-Germanic comes first, written in Elder Futhark; Old Norse and Younger Futhark follow. The Alphabet engine writes, transliterates and reads historical scripts from rule files, the Morphology engine inflects and analyses words and builds names, the Lexicon reader searches a signed data pack built from Wiktionary and a reviewed curated layer, and the Prosody engine computes stressed syllables, staves, and rimes for alliteration and internal rhyme from per-language rule files. The Inscriptions corpus links real objects to dictionary entries, so every word and name is labelled attested or reconstructed. The engines are pure Rust with no network or file access, so one SDK runs the same code on the server, in the browser and on iOS and Android. The first build is the engines and the CLI; the Swift, Kotlin and wasm packages follow on the same code. There is no HTTP API for now; one can sit on top of the SDK later if a server-side consumer appears. The apps stay closed. Code is MPL-2.0, lexicon data CC BY-SA, and data from Rundata ODbL in its own package. The name comes from Proto-Germanic \*wurdą, "word". Decisions made during v0.1 implementation are recorded in [the decision log](decisions.md), and items still undecided are listed in [Open points](#open-points).
 
 ## Status (v0.1, as built)
 
@@ -14,6 +14,7 @@ Milestone 0 and Milestone 1 are complete and under pre-release verification acro
   - `wurda-alphabet`: Elder Futhark script and sound rules, the `gem-pro.elder-futhark` profile, writing/reading/transliteration, compiled `WURDARP\0` rule pack, and golden/conformance tests.
   - `wurda-morphology`: Proto-Germanic paradigm tables (nouns, adjectives, verbs, pronouns), junction rules, generator and analyser, compiled `WURDATP\0` table pack, Wiktionary comparison checks, and conformance tests.
   - `wurda-lexicon`: `WURDAPK\0` format v1 builder and zero-`unsafe` reader, `rkyv` records, FST search/form/gloss indexes, and Ed25519 minisign manifest verification (`BUILTIN_RELEASE_PUBKEY` awaits final offline key rotation).
+  - `wurda-prosody` (in progress, Epic 13 / SF-455): Fourth engine ([docs/prosody.md](prosody.md)), planned to provide pure alliteration (stave) and skaldic rhyme (hending) rules as per-language TOML data compiled into `WURDAPP\0` rule packs, combined by the SDK with the Lexicon pack without changing the pack format (repository skeleton in SF-461).
   - `wurda-lexicon-data`: Pinned `2026-10-01` Wiktextract build config, `ids/gem-pro.tsv`, and 193 curated YAML files (`v2026.10.01-1-draft` preview built; awaiting final expert review and signature).
   - `wurda`: Pure-Rust `Core` SDK (`default = []`, `#![forbid(unsafe_code)]`, `wasm32` probe `374,388 B` gzip `-9` on CI), 19-command `wurda` CLI (`cli` and `authoring` features), Draft 2020-12 JSON envelope schema, 56 conformance vector cases, `mdBook` documentation, and CI size/speed budget gates.
   - `wurda-ci`: Shared GitHub Actions workflows for Rust CI, `wasm32`, `cargo-deny`, lexicon data validation, and `release-plz` PR automation.
@@ -59,10 +60,10 @@ Milestone 0 and Milestone 1 are complete and under pre-release verification acro
 
 | Layer | Component | Technology | Licence |
 | --- | --- | --- | --- |
-| Engines | Alphabet, Morphology, Lexicon reader | Rust stable, no I/O in the engines | MPL-2.0 |
+| Engines | Alphabet, Morphology, Lexicon reader, Prosody | Rust stable, no I/O in the engines | MPL-2.0 |
 | Data format | Packs | Own binary format: header, zero-copy records (rkyv), FST indexes (fst crate); SQLite only as an export | MPL-2.0 |
 | Builders | Lexicon and inscriptions builders | Rust CLI, serde over kaikki JSONL | MPL-2.0 |
-| Rules | Scripts, profiles, paradigm tables | TOML files compiled into packs and checked against JSON Schema ([decisions.md](decisions.md)) | MPL-2.0 |
+| Rules | Scripts, profiles, paradigm tables, prosody rules | TOML files compiled into packs and checked against JSON Schema ([decisions.md](decisions.md)) | MPL-2.0 |
 | Lexicon data | Curated layer | YAML files in git, one file per entry, reviewed through pull requests | CC BY-SA 4.0 |
 | Inscriptions data | Corpus | YAML files in git (deferred to MS2; see [Open points](#open-points)) | ODbL (open for MS2 corpus) |
 | Upstream | Wiktionary | Pinned [kaikki.org](http://kaikki.org) dump | CC BY-SA 4.0 |
@@ -84,6 +85,7 @@ flowchart LR
     IN[Inscription data]
     PF[Script and profile files]
     PT[Paradigm tables]
+    PRR[Prosody rule files]
   end
   subgraph Build
     LB[Lexicon builder]
@@ -94,6 +96,7 @@ flowchart LR
     LR[Lexicon reader]
     MO[Morphology engine]
     AL[Alphabet engine]
+    PR[Prosody engine]
   end
   SDK[SDK]
   subgraph Surfaces
@@ -111,10 +114,12 @@ flowchart LR
   LB --> REL
   IB --> REL
   PF --> AL
+  PRR --> PR
   REL --> SDK
   LR --> SDK
   MO --> SDK
   AL --> SDK
+  PR --> SDK
   SDK --> APPS
   SDK --> WEB
   SDK --> CLI
@@ -213,6 +218,14 @@ Opens a pack, looks entries up by ID, searches (folded prefix, up to two typos, 
 ### Data
 
 The curated layer: corrections and additions, name element data, review records and the ID map. Builder config and release notes. CC BY-SA.
+
+## Prosody engine
+
+Planned design from Epic 13 (SF-455; see [docs/prosody.md](prosody.md)) for computing stressed syllables, alliterative staves, and syllable rimes for skaldic internal rhyme. Lives in its own repository (`wurda-prosody`) next to Alphabet, Morphology, and Lexicon, with zero dependencies on the other engines.
+
+- **Pure functions and per-language rule data:** Normalisation tables, vowels, diphthongs, vowel length maps, `h`/`kw` and `sp`/`st`/`sk` cluster rules, verb and non-verb unstressed prefixes, and Norse initial-`j` behaviour will live in `data/<lang>.toml` and compile into a `WURDAPP\0` built-in rule pack via `build.rs`, following the `wurda-alphabet` pattern.
+- **Unstressed prefix lookup via callback:** Because lexicon lemmas do not store morpheme boundaries, `Prosody::stressed_part` (planned in SF-457) accepts an `is_lemma` closure. The SDK (planned in SF-458) will pass a lookup backed by `Pack::by_lemma` so prefixes are stripped only when the remainder is at least 3 base letters long and is itself a lemma in the pack.
+- **No Lexicon pack format change:** `Core::alliterate` and `Core::rhyme` (planned in SF-458) will scan the loaded Lexicon pack's lemmas linearly using `Pack::entry_count` and `Pack::entry_by_index`, filtering out affixes and non-matching parts of speech before formatting returned hits.
 
 ## Inscriptions
 
@@ -508,6 +521,7 @@ Multi-repo (decided) on the personal GitHub account `andskur`, because every com
 | `wurda-alphabet` | Engine, script and profile files, golden tests | MPL-2.0 | Yes |
 | `wurda-morphology` | Engine, paradigm tables | MPL-2.0 | Yes |
 | `wurda-lexicon` | Pack format, reader, builder | MPL-2.0 | Yes |
+| `wurda-prosody` | Alliteration and rhyme (prosody) engine, per-language rule data | MPL-2.0 | Yes |
 | `wurda-lexicon-data` | Curated layer, ID map, builder config, release notes | CC BY-SA 4.0 | Yes |
 | `wurda-inscriptions` | Corpus, inscriptions builder (deferred to MS2) | ODbL (open for MS2 corpus) | Yes |
 | `wurda` | Facade and CLI now; bindings and the Swift package manifest later | MPL-2.0 | No, integration |
