@@ -528,11 +528,12 @@ fn core_open_errors_cloning_and_threads() {
     assert_eq!(err.code, ErrorCode::Pack);
     assert_eq!(err.details.pack_code.as_deref(), Some("pack_hash"));
 
-    // Reject corrupt rule pack / table pack.
+    // Reject corrupt rule pack / table pack / prosody pack.
     let err = Core::open(CoreConfig {
         packs: vec![],
         alphabet_rules: Some(Arc::from(b"bad-rule-pack".as_slice())),
         morphology_tables: None,
+        prosody_rules: None,
         verify_packs: false,
     })
     .expect_err("bad rule pack");
@@ -542,10 +543,21 @@ fn core_open_errors_cloning_and_threads() {
         packs: vec![],
         alphabet_rules: None,
         morphology_tables: Some(Arc::from(b"bad-table-pack".as_slice())),
+        prosody_rules: None,
         verify_packs: false,
     })
     .expect_err("bad table pack");
     assert_eq!(err.code, ErrorCode::TablePack);
+
+    let err = Core::open(CoreConfig {
+        packs: vec![],
+        alphabet_rules: None,
+        morphology_tables: None,
+        prosody_rules: Some(Arc::from(b"bad-prosody-pack".as_slice())),
+        verify_packs: false,
+    })
+    .expect_err("bad prosody pack");
+    assert_eq!(err.code, ErrorCode::RulePack);
 }
 
 #[test]

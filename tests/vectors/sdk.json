@@ -7817,6 +7817,8 @@
               ]
             }
           ],
+          "prosody_rule_pack_version": "2026.12.2",
+          "prosody_version": "0.1.0",
           "sdk_version": "0.1.0",
           "warnings": []
         }

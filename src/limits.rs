@@ -37,6 +37,12 @@ pub const MAX_READ_CANDIDATES: u8 = 50;
 pub const MAX_ANALYSE_CHARS: usize = 48;
 /// Maximum input length for `transliterate` in scalar values.
 pub const MAX_TRANSLIT_CHARS: usize = MAX_READ_CHARS;
+/// Maximum query word length for `alliterate` and `rhyme` in scalar values.
+pub const MAX_PROSODY_QUERY_CHARS: usize = 64;
+/// Default maximum prosody hits returned when `limit == 0`.
+pub const DEFAULT_PROSODY_LIMIT: u16 = 50;
+/// Hard maximum prosody hits allowed per request.
+pub const MAX_PROSODY_LIMIT: u16 = 1000;
 
 /// Returns `true` when `s` matches `<lang>/<slug>-<n>`.
 #[doc(hidden)]

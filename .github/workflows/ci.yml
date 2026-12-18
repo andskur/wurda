@@ -15,13 +15,15 @@ permissions:
 
 jobs:
   ci:
-    uses: andskur/wurda-ci/.github/workflows/rust-ci.yml@97d4b9f9a5f283606e75d38b583b8a2b90b20b1d
+    uses: andskur/wurda-ci/.github/workflows/rust-ci.yml@c6073033ca6799527c0ebd69d49b1e73b7b72c51
     with:
-      checkout-siblings: "wurda-alphabet wurda-morphology wurda-lexicon"
+      checkout-siblings: "wurda-alphabet wurda-morphology wurda-lexicon wurda-prosody"
       alphabet-ref: "42e0f0626bdbb77fb8cfcdc4acdabec7fa03d798"
       morphology-ref: "b5c0bd341cb14ff15b9c8aaf7032fae7e81b07f4"
       lexicon-ref: "2ec2be8e1a6e224c960db3342ec46ee4abca5fd9"
+      prosody-ref: "c992d82be8368415471eccdd827a7e6fc602a2af"
     secrets:
       WURDA_ALPHABET_READ_KEY: ${{ secrets.WURDA_ALPHABET_READ_KEY }}
       WURDA_MORPHOLOGY_READ_KEY: ${{ secrets.WURDA_MORPHOLOGY_READ_KEY }}
       WURDA_LEXICON_READ_KEY: ${{ secrets.WURDA_LEXICON_READ_KEY }}
+      WURDA_PROSODY_READ_KEY: ${{ secrets.WURDA_PROSODY_READ_KEY }}

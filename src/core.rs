@@ -6,24 +6,28 @@ use std::sync::Arc;
 use wurda_alphabet::{Alphabet, PairingInfo, ScriptInfo};
 use wurda_lexicon::Pack;
 use wurda_morphology::Morphology;
+use wurda_prosody::Prosody;
 
 use crate::adapter::LoadedPack;
 use crate::errors::WurdaError;
 use crate::limits::{DEFAULT_PAIRING, DEFAULT_SCRIPT};
 use crate::ops;
+use crate::prosody_ops;
 use crate::types::{
-    AnalyseRequest, AnalyseResponse, Attestation, BasisInfo, CoreConfig, CoreInfo, EntryRequest,
-    EntryResponse, EtymologyResponse, InstalledPack, LetterSummary, NameRequest, NameResponse,
-    PackCountsSummary, PackSourceSummary, PackSummary, PairingRefInfo, PairingSummary,
-    ParadigmResponse, ProfileRefInfo, ProfileSummary, ProfilesResponse, ReadRequest, ReadResponse,
-    ScriptSummary, SearchRequest, SearchResponse, TranslitRequest, TranslitResponse, UpdatePlan,
-    WriteRequest, WriteResponse,
+    AlliterateRequest, AlliterateResponse, AnalyseRequest, AnalyseResponse, Attestation, BasisInfo,
+    CoreConfig, CoreInfo, EntryRequest, EntryResponse, EtymologyResponse, InstalledPack,
+    LetterSummary, NameRequest, NameResponse, PackCountsSummary, PackSourceSummary, PackSummary,
+    PairingRefInfo, PairingSummary, ParadigmResponse, ProfileRefInfo, ProfileSummary,
+    ProfilesResponse, ReadRequest, ReadResponse, RhymeRequest, RhymeResponse, ScriptSummary,
+    SearchRequest, SearchResponse, TranslitRequest, TranslitResponse, UpdatePlan, WriteRequest,
+    WriteResponse,
 };
 
 #[derive(Debug)]
 pub(crate) struct CoreInner {
     pub(crate) alphabet: Alphabet,
     pub(crate) morphology: Morphology,
+    pub(crate) prosody: Prosody,
     pub(crate) packs: Vec<LoadedPack>,
     pub(crate) lang_to_pack: BTreeMap<String, usize>,
     pub(crate) warnings: Vec<String>,
@@ -45,6 +49,10 @@ impl Core {
         let morphology = match config.morphology_tables {
             Some(bytes) => Morphology::from_table_pack(&bytes)?,
             None => Morphology::builtin().clone(),
+        };
+        let prosody = match config.prosody_rules {
+            Some(bytes) => Prosody::from_rule_pack(&bytes)?,
+            None => Prosody::builtin().clone(),
         };
 
         let mut packs = Vec::with_capacity(config.packs.len());
@@ -102,6 +110,7 @@ impl Core {
             inner: Arc::new(CoreInner {
                 alphabet,
                 morphology,
+                prosody,
                 packs,
                 lang_to_pack,
                 warnings,
@@ -109,12 +118,13 @@ impl Core {
         })
     }
 
-    /// Opens a `Core` using the built-in Alphabet and Morphology packs.
+    /// Opens a `Core` using the built-in Alphabet, Morphology, and Prosody packs.
     pub fn open_builtin(packs: Vec<Arc<[u8]>>, verify_packs: bool) -> Result<Self, WurdaError> {
         Self::open(CoreConfig {
             packs,
             alphabet_rules: None,
             morphology_tables: None,
+            prosody_rules: None,
             verify_packs,
         })
     }
@@ -182,6 +192,8 @@ impl Core {
             alphabet_rule_pack_version: self.inner.alphabet.rule_pack_version().to_owned(),
             morphology_version: wurda_morphology::version().to_owned(),
             morphology_table_pack_version: self.inner.morphology.table_pack_version().to_owned(),
+            prosody_version: wurda_prosody::version().to_owned(),
+            prosody_rule_pack_version: self.inner.prosody.rule_pack_version().to_owned(),
             lexicon_version: wurda_lexicon::version().to_owned(),
             packs: pack_summaries,
             licences: licence_set.into_iter().collect(),
@@ -228,6 +240,16 @@ impl Core {
     /// Transliterates between runes and Latin script notation.
     pub fn transliterate(&self, req: &TranslitRequest) -> Result<TranslitResponse, WurdaError> {
         ops::transliterate(&self.inner, req)
+    }
+
+    /// Finds lexicon lemmas that alliterate with `req.word`.
+    pub fn alliterate(&self, req: &AlliterateRequest) -> Result<AlliterateResponse, WurdaError> {
+        prosody_ops::alliterate(&self.inner, req)
+    }
+
+    /// Finds lexicon lemmas that rhyme (*aðalhending* or *skothending*) with `req.word`.
+    pub fn rhyme(&self, req: &RhymeRequest) -> Result<RhymeResponse, WurdaError> {
+        prosody_ops::rhyme(&self.inner, req)
     }
 
     /// Lists all scripts in the loaded Alphabet rule pack.

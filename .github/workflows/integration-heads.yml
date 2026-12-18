@@ -55,6 +55,15 @@ jobs:
           ssh-key: ${{ secrets.WURDA_LEXICON_READ_KEY }}
           persist-credentials: false
 
+      - name: Checkout wurda-prosody main
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: andskur/wurda-prosody
+          ref: main
+          path: wurda-prosody
+          ssh-key: ${{ secrets.WURDA_PROSODY_READ_KEY }}
+          persist-credentials: false
+
       - name: Record sibling main SHAs
         id: shas
         run: |
@@ -62,6 +71,7 @@ jobs:
             echo "alphabet=$(git -C ../wurda-alphabet rev-parse HEAD)"
             echo "morphology=$(git -C ../wurda-morphology rev-parse HEAD)"
             echo "lexicon=$(git -C ../wurda-lexicon rev-parse HEAD)"
+            echo "prosody=$(git -C ../wurda-prosody rev-parse HEAD)"
           } >> "$GITHUB_OUTPUT"
 
       - name: Read toolchain pin
@@ -114,6 +124,7 @@ jobs:
           ALPHABET_SHA: ${{ steps.shas.outputs.alphabet }}
           MORPHOLOGY_SHA: ${{ steps.shas.outputs.morphology }}
           LEXICON_SHA: ${{ steps.shas.outputs.lexicon }}
+          PROSODY_SHA: ${{ steps.shas.outputs.prosody }}
         run: |
           TITLE="Nightly integration at heads failed"
           BODY=$(cat <<EOF
@@ -124,6 +135,7 @@ jobs:
           - \`wurda-alphabet\`: \`${ALPHABET_SHA}\`
           - \`wurda-morphology\`: \`${MORPHOLOGY_SHA}\`
           - \`wurda-lexicon\`: \`${LEXICON_SHA}\`
+          - \`wurda-prosody\`: \`${PROSODY_SHA}\`
           EOF
           )
           EXISTING=$(gh issue list -R "${{ github.repository }}" --state open --search '"Nightly integration at heads failed" in:title' --json number,title --jq '[.[] | select(.title == "Nightly integration at heads failed")][0].number // empty')

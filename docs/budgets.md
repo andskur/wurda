@@ -6,7 +6,7 @@ This document records the target budgets from [docs/architecture.md](architectur
 
 | Area | Spec / Architecture Target (*proposed*) | CI Enforced Gate (`budgets.yml`) | Current Measured Status |
 | --- | --- | --- | --- |
-| Linked `wasm32` size (engines + `Core`, no `.wpk` data) | `< 500 KB` (`500,000 B`) gzipped | `gzip -9 < 500,000 B` on `wurda-wasm-probe` (`--no-default-features`, `opt-level = "z"`, LTO, panic abort, stripped) | **PASS:** `991,334 B` raw, `374,377 B` gzip `-9` locally (`990,934 B` raw / `374,388 B` gzip `-9` on CI) |
+| Linked `wasm32` size (engines + `Core`, no `.wpk` data) | `< 500 KB` (`500,000 B`) gzipped | `gzip -9 < 500,000 B` on `wurda-wasm-probe` (`--no-default-features`, `opt-level = "z"`, LTO, panic abort, stripped) | **PASS:** `1,072,993 B` raw, `401,356 B` gzip `-9` locally (with all four engines including `wurda-prosody`) |
 | Fixture lexicon `.wpk` size (29 entries, 644 forms) | Builder regression guard | `<= 8,388,608 B` (`8 MiB`) | **PASS:** `6,437,336 B` (`6.14 MiB`) |
 | Full `2026-10-01` Proto-Germanic `.wpk` size (5,764 entries) | `< 5 MB` (`5,000,000 B`) with all forms | Fails if `WURDA_FULL_PGMC_PACK > 5,000,000 B` when supplied locally | **GAP (v0.1 format):** `115,443,224 B` (`115.4 MB`, deferred to pack format v2) |
 | `Pack::open` (lexicon pack open) | `< 20 ms` (`20,000 us`) | Fixture: `mean <= 5,000 us`, `p95 <= 10,000 us` | **PASS on fixture:** `1,575.89 us` mean; **GAP on full pack:** `51` to `57 ms` |
@@ -17,6 +17,7 @@ This document records the target budgets from [docs/architecture.md](architectur
 | `Core::write` (traced, 4 alts) | Tracked deviation over `50 us` | `mean <= 300 us`, `p95 <= 500 us` | **PASS (tracked deviation):** `80.10 us` mean (`116.67 us` p95) |
 | `Core::read` (8 runes + lexicon, `ᚠᛟᚱᛁᛃᚨᚾᚨ`) | `<= 2 ms` (`2,000 us`) | `mean <= 4,000 us`, `p95 <= 6,000 us` (`2x`/`3x` CI headroom) | **PASS:** `1,876.28 us` mean (`2,356.83 us` p95) on fixture |
 | `Core::search` & `Core::entry` (synthetic 4,000-entry pack) | `< 10 ms` (`10,000 us`) on mid-range phone | `mean <= 10,000 us`, `p95 <= 10,000 us` (`<= 500/1,000 us` on fixture) | **PASS:** `3.92` to `185.82 us` mean on 4,000 entries (`629` to `797 us` reference search on full pack) |
+| `Core::alliterate` & `Core::rhyme` (full `2026-10-01` pack, 5,764 entries) | `< 50 ms` release scan (SF-458) | Manual release benchmark (`tests/prosody_sdk.rs`, `#[ignore]`) | **PASS:** `15.61` to `18.69 ms` mean (`16.63` to `20.39 ms` p95) |
 
 ## 1. Linked `wasm32-unknown-unknown` Size
 
@@ -28,8 +29,8 @@ cargo build --manifest-path benches/wasm-probe/Cargo.toml --target-dir target --
 
 Measured numbers (Rust `1.100.1`):
 
-- Local Apple Silicon: `991,334 B` raw, `374,377 B` `gzip -9` (`125,623 B` below the `500,000 B` decimal `500 KB` gate).
-- CI (`ubuntu-latest`): `990,934 B` raw, `374,388 B` `gzip -9`.
+- Local Apple Silicon (with all four engines including `wurda-prosody`, SF-458): `1,072,993 B` raw, `401,356 B` `gzip -9` (`98,644 B` below the `500,000 B` decimal `500 KB` gate).
+- Prior three-engine baseline (pre-SF-458): `991,334 B` raw, `374,377 B` `gzip -9` locally (`990,934 B` raw / `374,388 B` `gzip -9` on CI).
 - With `Core::open_builtin` (including compiled-in Alphabet and Morphology packs, measured in probe testing): `990,848 B` raw, `374,048 B` `gzip -9`.
 
 ## 2. Lexicon Pack Size and Full-Pack Gap
@@ -89,3 +90,7 @@ Measured against the local uncompacted full `2026-10-01` PGmc pack (`115.4 MB` /
 - `Core::search` (`"sword"`, `"swerdx"`, `"thurasiz"`): `629` to `797 us` (within `< 10 ms`)
 - `Core::entry`: `143 us` (within `< 10 ms`)
 - `Core::read` (10 runes: `1.25 ms` mean; 11 runes: `1.51 ms` mean, `2.03 ms` p95)
+- `Core::alliterate("harjaz")` (605 matches): `15.61 ms` mean, `16.63 ms` p95 (under `< 50 ms` SF-458 budget)
+- `Core::rhyme("harjaz")` (full, 27 matches): `16.41 ms` mean, `18.50 ms` p95
+- `Core::rhyme("harjaz", half: true)` (6 matches): `16.29 ms` mean, `18.27 ms` p95
+- `Core::rhyme("harjaz", loose: true)` (251 matches): `18.69 ms` mean, `20.39 ms` p95

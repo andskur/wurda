@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 use wurda_alphabet::AlphabetError;
 use wurda_lexicon::PackError;
 use wurda_morphology::MorphError;
+use wurda_prosody::ProsodyError;
 
 /// Stable machine-readable SDK error codes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
@@ -411,5 +412,23 @@ impl From<MorphError> for WurdaError {
 impl From<PackError> for WurdaError {
     fn from(err: PackError) -> Self {
         Self::from_pack_error(err, None)
+    }
+}
+
+impl From<ProsodyError> for WurdaError {
+    fn from(err: ProsodyError) -> Self {
+        let message = err.to_string();
+        match err {
+            ProsodyError::UnknownLanguage { id } => Self::unknown_language(&id),
+            ProsodyError::RulePack { detail } => Self::new(
+                ErrorCode::RulePack,
+                message,
+                ErrorDetails {
+                    detail: Some(detail),
+                    ..ErrorDetails::default()
+                },
+            ),
+            _ => Self::new(ErrorCode::RulePack, message, ErrorDetails::default()),
+        }
     }
 }

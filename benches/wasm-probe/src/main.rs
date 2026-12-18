@@ -4,8 +4,8 @@ use std::hint::black_box;
 use std::sync::Arc;
 
 use wurda::{
-    AnalyseRequest, Core, CoreConfig, EntryRequest, ReadRequest, SearchMode, SearchRequest,
-    TranslitRequest, WriteRequest,
+    AlliterateRequest, AnalyseRequest, Core, CoreConfig, EntryRequest, ReadRequest, RhymeRequest,
+    SearchMode, SearchRequest, TranslitRequest, WriteRequest,
 };
 
 fn exercise(core: &Core) {
@@ -49,12 +49,15 @@ fn exercise(core: &Core) {
         script: Some("elder-futhark".into()),
         reverse: false,
     })));
+    let _ = black_box(core.alliterate(black_box(&AlliterateRequest::new("harjaz"))));
+    let _ = black_box(core.rhyme(black_box(&RhymeRequest::new("harjaz"))));
 }
 
 fn main() {
     let mut cfg = CoreConfig::new(black_box(Vec::<Arc<[u8]>>::new()));
     cfg.alphabet_rules = black_box(Some(Arc::from(Vec::<u8>::new())));
     cfg.morphology_tables = black_box(Some(Arc::from(Vec::<u8>::new())));
+    cfg.prosody_rules = black_box(Some(Arc::from(Vec::<u8>::new())));
     if let Ok(core) = Core::open(cfg) {
         exercise(&core);
     }
