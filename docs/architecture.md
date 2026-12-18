@@ -14,7 +14,7 @@ Milestone 0 and Milestone 1 are complete and under pre-release verification acro
   - `wurda-alphabet`: Elder Futhark script and sound rules, the `gem-pro.elder-futhark` profile, writing/reading/transliteration, compiled `WURDARP\0` rule pack, and golden/conformance tests.
   - `wurda-morphology`: Proto-Germanic paradigm tables (nouns, adjectives, verbs, pronouns), junction rules, generator and analyser, compiled `WURDATP\0` table pack, Wiktionary comparison checks, and conformance tests.
   - `wurda-lexicon`: `WURDAPK\0` format v1 builder and zero-`unsafe` reader, `rkyv` records, FST search/form/gloss indexes, and Ed25519 minisign manifest verification (`BUILTIN_RELEASE_PUBKEY` awaits final offline key rotation).
-  - `wurda-prosody` (in progress, Epic 13 / SF-455): Fourth engine ([docs/prosody.md](prosody.md)), planned to provide pure alliteration (stave) and skaldic rhyme (hending) rules as per-language TOML data compiled into `WURDAPP\0` rule packs, combined by the SDK with the Lexicon pack without changing the pack format (repository skeleton in SF-461).
+  - `wurda-prosody` (in progress): Fourth engine ([docs/prosody.md](prosody.md)), planned to provide pure alliteration (stave) and skaldic rhyme (hending) rules as per-language TOML data compiled into `WURDAPP\0` rule packs, combined by the SDK with the Lexicon pack without changing the pack format.
   - `wurda-lexicon-data`: Pinned `2026-10-01` Wiktextract build config, `ids/gem-pro.tsv`, and 193 curated YAML files (`v2026.10.01-1-draft` preview built; awaiting final expert review and signature).
   - `wurda`: Pure-Rust `Core` SDK (`default = []`, `#![forbid(unsafe_code)]`, `wasm32` probe `374,388 B` gzip `-9` on CI), 19-command `wurda` CLI (`cli` and `authoring` features), Draft 2020-12 JSON envelope schema, 56 conformance vector cases, `mdBook` documentation, and CI size/speed budget gates.
   - `wurda-ci`: Shared GitHub Actions workflows for Rust CI, `wasm32`, `cargo-deny`, lexicon data validation, and `release-plz` PR automation.
@@ -221,11 +221,11 @@ The curated layer: corrections and additions, name element data, review records 
 
 ## Prosody engine
 
-Planned design from Epic 13 (SF-455; see [docs/prosody.md](prosody.md)) for computing stressed syllables, alliterative staves, and syllable rimes for skaldic internal rhyme. Lives in its own repository (`wurda-prosody`) next to Alphabet, Morphology, and Lexicon, with zero dependencies on the other engines.
+Planned design (see [docs/prosody.md](prosody.md)) for computing stressed syllables, alliterative staves, and syllable rimes for skaldic internal rhyme. Lives in its own repository (`wurda-prosody`) next to Alphabet, Morphology, and Lexicon, with zero dependencies on the other engines.
 
 - **Pure functions and per-language rule data:** Normalisation tables, vowels, diphthongs, vowel length maps, `h`/`kw` and `sp`/`st`/`sk` cluster rules, verb and non-verb unstressed prefixes, and Norse initial-`j` behaviour will live in `data/<lang>.toml` and compile into a `WURDAPP\0` built-in rule pack via `build.rs`, following the `wurda-alphabet` pattern.
-- **Unstressed prefix lookup via callback:** Because lexicon lemmas do not store morpheme boundaries, `Prosody::stressed_part` (planned in SF-457) accepts an `is_lemma` closure. The SDK (planned in SF-458) will pass a lookup backed by `Pack::by_lemma` so prefixes are stripped only when the remainder is at least 3 base letters long and is itself a lemma in the pack.
-- **No Lexicon pack format change:** `Core::alliterate` and `Core::rhyme` (planned in SF-458) will scan the loaded Lexicon pack's lemmas linearly using `Pack::entry_count` and `Pack::entry_by_index`, filtering out affixes and non-matching parts of speech before formatting returned hits.
+- **Unstressed prefix lookup via callback:** Because lexicon lemmas do not store morpheme boundaries, `Prosody::stressed_part` accepts an `is_lemma` closure. The SDK will pass a lookup backed by `Pack::by_lemma` so prefixes are stripped only when the remainder is at least 3 base letters long and is itself a lemma in the pack.
+- **No Lexicon pack format change:** `Core::alliterate` and `Core::rhyme` will scan the loaded Lexicon pack's lemmas linearly using `Pack::entry_count` and `Pack::entry_by_index`, filtering out affixes and non-matching parts of speech before formatting returned hits.
 
 ## Inscriptions
 

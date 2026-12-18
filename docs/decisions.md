@@ -237,7 +237,7 @@ Component-specific implementation and data decisions live in each engine reposit
 
 ## 2026-12-18: Prosody as a fourth pure engine (`wurda-prosody`) with rule data and linear lexicon scan
 
-- **Question:** How to structure the alliteration and rhyme finder (Epic 13, SF-455), store language rules, resolve unstressed prefixes without boundary markers, and scan the lexicon without altering `.wpk` v1.
+- **Question:** How to structure the alliteration and rhyme finder, store language rules, resolve unstressed prefixes without boundary markers, and scan the lexicon without altering `.wpk` v1.
 - **Options:**
   1. Place prosody inside `wurda-morphology` vs create a separate fourth engine repository `wurda-prosody`.
   2. Hardcode Proto-Germanic rules in Rust vs store rules as per-language TOML data compiled into a built-in rule pack (`WURDAPP\0`).
@@ -250,11 +250,11 @@ Component-specific implementation and data decisions live in each engine reposit
   4. **Linear scan with no pack format change:** `Core::alliterate` and `Core::rhyme` scan `pack.entry_count()` entries via `entry_by_index`, skipping affixes and POS mismatches before resolving gender/class/gloss only for returned hits.
 - **Reason:** Keeps `wurda-prosody` pure, deterministic, I/O-free, dependency-free of other engines, and wasm32-ready, while leaving the frozen `.wpk` v1 format intact.
 - **Spec section:** [docs/prosody.md](prosody.md), [docs/architecture.md](architecture.md) (Prosody engine)
-- **PR:** SF-456 (wurda)
+- **PR:** https://github.com/andskur/wurda/pull/21
 
 ## 2026-12-18: Prosody edge cases (empty codas, affix queries, prefix-skip scope, same-vowel diphthongs, subscript `₂`, and verified headwords)
 
-- **Question:** How to handle open syllables under `--half` (skothending), affix queries, `--no-prefix-skip` scope, diphthongs under `--same-vowel`, subscript `₂` in `*hē₂r`, and five prose example forms from SF-455 that differ from headwords in the `2026-10-01` Wiktionary extract.
+- **Question:** How to handle open syllables under `--half` (skothending), affix queries, `--no-prefix-skip` scope, diphthongs under `--same-vowel`, subscript `₂` in `*hē₂r`, and five prose example forms from the original design notes that differ from headwords in the `2026-10-01` Wiktionary extract.
 - **Options:**
   1. Allow empty codas to match under `--half` vs require a non-empty matching coda.
   2. Accept affix queries (returning empty results) vs reject affix queries with `invalid_input`.
@@ -267,11 +267,11 @@ Component-specific implementation and data decisions live in each engine reposit
   3. **Apply `--no-prefix-skip` to both query and candidates:** Disabling prefix skipping (`prefix_skip: false`) keeps the unstripped onset for both the query word and every scanned entry so queries like `gahauzijaną --no-prefix-skip` search `g-` rather than `h-`.
   4. **Treat diphthongs as distinct nuclei under `--same-vowel`:** Under `--same-vowel`, `Stave::Vowel("ai")` matches only `Stave::Vowel("ai")`, not `Stave::Vowel("a")`, keeping diphthong nuclei consistent between stave narrowing and rime matching.
   5. **Strip subscript `₂` (`\u{2082}`) in prosody normalisation:** Both `*hē₂r` and `*Wē₂landuz` in the `2026-10-01` extract use `ē₂`, so stripping `₂` normalises it cleanly to `ē` (and `e` for stave).
-  6. **Use verified `2026-10-01` Wiktionary headwords in docs and golden fixtures:** Five shorthand forms cited in SF-455/SF-457 prose correspond to these actual headwords in the `2026-10-01` extract and draft pack: `*stīganą` (`gem-pro/stigana-1`, for `stīgijaną`), `*hataz` (`gem-pro/hataz-1`, for `hatizą`), `*harduz` (`gem-pro/harduz-1`, for `hardaz`), `*gardaz` (`gem-pro/gardaz-1`, for `garþaz`), and `*barną` (`gem-pro/barna-1`, for `barnaz`). Lexicon docs and golden fixtures will use only the verified pack forms, while SF-457 unit tests in `wurda-prosody` will test both sets and SF-460 golden tests will verify behaviour against the real pack headwords.
+  6. **Use verified `2026-10-01` Wiktionary headwords in docs and golden fixtures:** Five shorthand forms cited in the original design notes correspond to these actual headwords in the `2026-10-01` extract and draft pack: `*stīganą` (`gem-pro/stigana-1`, for `stīgijaną`), `*hataz` (`gem-pro/hataz-1`, for `hatizą`), `*harduz` (`gem-pro/harduz-1`, for `hardaz`), `*gardaz` (`gem-pro/gardaz-1`, for `garþaz`), and `*barną` (`gem-pro/barna-1`, for `barnaz`). Lexicon docs and golden fixtures will use only the verified pack forms, while `wurda-prosody` unit tests will test both sets and the SDK golden tests will verify behaviour against the real pack headwords.
   7. **Preserve diacritics during prefix matching and keep ogoneks under `--loose`:** Unstressed prefixes are matched against the normalised lemma with diacritics preserved (so `*gāną` does not match `ga-`, whereas `*ananą` matches `ana-` and is blocked by `min_remainder_len = 3`), and `--loose` rhyme strips only vowel length and circumflex marks while retaining nasal ogoneks (`ǭ -> ǫ`, whereas stave comparison strips all diacritics including ogoneks).
-- **Reason:** Avoids inventing unattested forms, keeps query and candidate prosody extraction symmetric, prevents empty-coda noise in `--half` rhyme results, and defines unambiguous edge-case behaviour ahead of SF-457 and SF-458.
+- **Reason:** Avoids inventing unattested forms, keeps query and candidate prosody extraction symmetric, prevents empty-coda noise in `--half` rhyme results, and defines unambiguous edge-case behaviour ahead of the engine and SDK work.
 - **Spec section:** [docs/prosody.md](prosody.md) (Normalisation Table, Rhyme Rules, Flags Summary, Shared Search Behaviour)
-- **PR:** SF-456 (wurda)
+- **PR:** https://github.com/andskur/wurda/pull/21
 
 ## 2026-12-18: SDK `is_lemma` lookup via `Pack::by_lemma` and `CoreInfo` additive fields
 
