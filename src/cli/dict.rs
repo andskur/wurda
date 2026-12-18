@@ -103,15 +103,19 @@ pub fn run_entry(core: &Core, cli: &Cli, args: &EntryArgs) -> Result<(), CliErro
     }
 }
 
-pub fn run_forms(core: &Core, cli: &Cli, args: &FormsArgs) -> Result<(), CliError> {
-    let trimmed = args.id_or_lemma.trim();
+pub(crate) fn resolve_forms_paradigm(
+    core: &Core,
+    id_or_lemma: &str,
+    lang: Option<&str>,
+) -> Result<wurda::ParadigmResponse, CliError> {
+    let trimmed = id_or_lemma.trim();
     let entry_id = if is_entry_id(trimmed) {
         trimmed.to_owned()
     } else {
-        let lang = cli.lang.as_deref().unwrap_or("gem-pro").to_owned();
+        let lang = lang.unwrap_or("gem-pro").to_owned();
         let res = core
             .entry(&EntryRequest {
-                id_or_lemma: args.id_or_lemma.clone(),
+                id_or_lemma: id_or_lemma.to_owned(),
                 language: Some(lang),
                 with_runes: false,
             })
@@ -140,7 +144,11 @@ pub fn run_forms(core: &Core, cli: &Cli, args: &FormsArgs) -> Result<(), CliErro
         }
     };
 
-    let paradigm = core.paradigm(&entry_id).map_err(CliError::from_sdk)?;
+    core.paradigm(&entry_id).map_err(CliError::from_sdk)
+}
+
+pub fn run_forms(core: &Core, cli: &Cli, args: &FormsArgs) -> Result<(), CliError> {
+    let paradigm = resolve_forms_paradigm(core, &args.id_or_lemma, cli.lang.as_deref())?;
     if cli.json {
         print_json_ok("forms", &paradigm)
     } else {

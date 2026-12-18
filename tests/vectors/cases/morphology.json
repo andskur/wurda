@@ -1,0 +1,113 @@
+{
+  "suite": "morphology",
+  "cases": [
+    {
+      "id": "morphology.classes/gem-pro",
+      "op": "morphology.classes",
+      "request": {
+        "language": "gem-pro"
+      }
+    },
+    {
+      "id": "morphology.generate/swerda",
+      "op": "morphology.generate",
+      "request": {
+        "language": "gem-pro",
+        "lemma": "swerdą",
+        "class": "noun.a.n",
+        "gender": "Neut"
+      }
+    },
+    {
+      "id": "morphology.generate/hildiz",
+      "op": "morphology.generate",
+      "request": {
+        "language": "gem-pro",
+        "lemma": "hildiz",
+        "class": "noun.i.f",
+        "gender": "Fem"
+      }
+    },
+    {
+      "id": "morphology.generate/berana",
+      "op": "morphology.generate",
+      "request": {
+        "language": "gem-pro",
+        "lemma": "beraną",
+        "class": "verb.st.4",
+        "gender": null
+      }
+    },
+    {
+      "id": "morphology.generate/berana-stems",
+      "op": "morphology.generate",
+      "request": {
+        "language": "gem-pro",
+        "lemma": "beraną",
+        "class": "verb.st.4",
+        "gender": null,
+        "stems": {
+          "present": "ber",
+          "past_sing": "bar",
+          "past_plur": "bēr",
+          "past_participle": "bur"
+        },
+        "overrides": [
+          {
+            "Add": {
+              "slot": "VerbForm=Inf",
+              "form": "beranų"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "morphology.generate/forijana",
+      "op": "morphology.generate",
+      "request": {
+        "language": "gem-pro",
+        "lemma": "fōrijaną",
+        "class": "verb.wk.1",
+        "gender": null
+      }
+    },
+    {
+      "id": "morphology.generate/godaz",
+      "op": "morphology.generate",
+      "request": {
+        "language": "gem-pro",
+        "lemma": "gōdaz",
+        "class": "adj.a",
+        "gender": null
+      }
+    },
+    {
+      "id": "morphology.analyse/swerdamaz",
+      "op": "morphology.analyse",
+      "request": {
+        "language": "gem-pro",
+        "form": "swerdamaz",
+        "max": 10
+      }
+    },
+    {
+      "id": "morphology.analyse/swirdis",
+      "op": "morphology.analyse",
+      "request": {
+        "language": "gem-pro",
+        "form": "swirdis",
+        "max": 20
+      }
+    },
+    {
+      "id": "morphology.analyse/hildiz",
+      "op": "morphology.analyse",
+      "request": {
+        "language": "gem-pro",
+        "form": "hildīz",
+        "max": 10
+      }
+    }
+  ]
+}

@@ -1,0 +1,201 @@
+{
+  "suite": "cli",
+  "cases": [
+    {
+      "id": "cli/search-sword",
+      "op": "cli.run",
+      "request": {
+        "argv": ["--json", "--pack", "fixture.wpk", "search", "sword"]
+      }
+    },
+    {
+      "id": "cli/entry-hildiz",
+      "op": "cli.run",
+      "request": {
+        "argv": ["--json", "--pack", "fixture.wpk", "entry", "hildiz"]
+      }
+    },
+    {
+      "id": "cli/entry-not-found",
+      "op": "cli.run",
+      "request": {
+        "argv": ["--json", "--pack", "fixture.wpk", "entry", "gem-pro/unknown-1"]
+      }
+    },
+    {
+      "id": "cli/forms-swerda",
+      "op": "cli.run",
+      "request": {
+        "argv": ["--json", "--pack", "fixture.wpk", "forms", "swerdą"]
+      }
+    },
+    {
+      "id": "cli/forms-ambiguous-ab",
+      "op": "cli.run",
+      "request": {
+        "argv": ["--json", "--pack", "fixture.wpk", "forms", "ab"]
+      }
+    },
+    {
+      "id": "cli/analyse-swerdamaz",
+      "op": "cli.run",
+      "request": {
+        "argv": ["--json", "--pack", "fixture.wpk", "analyse", "swerdamaz"]
+      }
+    },
+    {
+      "id": "cli/write-hildiz",
+      "op": "cli.run",
+      "request": {
+        "argv": ["--json", "--pack", "fixture.wpk", "write", "hildiz"]
+      }
+    },
+    {
+      "id": "cli/write-usage-error",
+      "op": "cli.run",
+      "request": {
+        "argv": ["--json", "write", "--alternatives", "99", "hildiz"]
+      }
+    },
+    {
+      "id": "cli/read-hildiz",
+      "op": "cli.run",
+      "request": {
+        "argv": ["--json", "--pack", "fixture.wpk", "read", "ᚺᛁᛚᛞᛁᛉ"]
+      }
+    },
+    {
+      "id": "cli/translit-hildiz",
+      "op": "cli.run",
+      "request": {
+        "argv": ["--json", "translit", "ᚺᛁᛚᛞᛁᛉ"]
+      }
+    },
+    {
+      "id": "cli/scripts",
+      "op": "cli.run",
+      "request": {
+        "argv": ["--json", "scripts"]
+      }
+    },
+    {
+      "id": "cli/profiles",
+      "op": "cli.run",
+      "request": {
+        "argv": ["--json", "profiles"]
+      }
+    },
+    {
+      "id": "cli/info",
+      "op": "cli.run",
+      "request": {
+        "argv": ["--json", "--pack", "fixture.wpk", "info"]
+      }
+    },
+    {
+      "id": "cli/data-extract",
+      "op": "cli.run",
+      "request": {
+        "argv": [
+          "--json",
+          "data",
+          "extract",
+          "--dump",
+          "fixture/gem-pro-subset.jsonl.gz",
+          "--out",
+          "out/extracted.jsonl.zst"
+        ]
+      }
+    },
+    {
+      "id": "cli/data-install",
+      "op": "cli.run",
+      "request": {
+        "argv": ["--json", "--data", "out/data_dir", "data", "install", "fixture.wpk"]
+      }
+    },
+    {
+      "id": "cli/build-lexicon",
+      "op": "cli.run",
+      "request": {
+        "argv": [
+          "--json",
+          "build",
+          "lexicon",
+          "--config",
+          "fixture/config/build.toml",
+          "--preview",
+          "--data-version",
+          "2026.10.01-1",
+          "--build-date",
+          "2026-10-30",
+          "--out",
+          "out/build"
+        ]
+      }
+    },
+    {
+      "id": "cli/validate-config",
+      "op": "cli.run",
+      "request": {
+        "argv": ["--json", "validate", "config", "fixture"]
+      }
+    },
+    {
+      "id": "cli/diff",
+      "op": "cli.run",
+      "request": {
+        "argv": ["--json", "diff", "fixture.wpk", "fixture.wpk"]
+      }
+    },
+    {
+      "id": "cli/sign",
+      "op": "cli.run",
+      "request": {
+        "argv": ["--json", "sign", "out/artifact.txt", "--key", "keys/test.key"],
+        "stdin": "pw\n"
+      }
+    },
+    {
+      "id": "cli/verify-signed-artifact",
+      "op": "cli.run",
+      "request": {
+        "argv": ["--json", "verify", "--pubkey", "keys/test.pub", "out/artifact.txt"]
+      }
+    },
+    {
+      "id": "cli/verify-signed",
+      "op": "cli.run",
+      "request": {
+        "argv": [
+          "--json",
+          "verify",
+          "signed_vec/minisign-test-data.txt",
+          "--pubkey",
+          "signed_vec/minisign-test.pub"
+        ]
+      }
+    },
+    {
+      "id": "cli/verify-unsigned",
+      "op": "cli.run",
+      "request": {
+        "argv": ["--json", "verify", "--unsigned", "fixture.wpk"]
+      }
+    },
+    {
+      "id": "cli/vectors-generate",
+      "op": "cli.run",
+      "request": {
+        "argv": ["--json", "vectors", "generate", "mini_cases.json", "--out", "mini_vecs"]
+      }
+    },
+    {
+      "id": "cli/vectors-check",
+      "op": "cli.run",
+      "request": {
+        "argv": ["--json", "vectors", "check", "mini_vecs_chk"]
+      }
+    }
+  ]
+}

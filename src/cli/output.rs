@@ -3,6 +3,7 @@
 use std::collections::BTreeMap;
 use std::env;
 use std::io::IsTerminal;
+use std::path::Path;
 
 use serde::Serialize;
 use wurda::{
@@ -23,6 +24,14 @@ struct JsonEnvelope<'a, T: Serialize> {
     ok: bool,
     result: Option<T>,
     error: Option<&'a WurdaError>,
+}
+
+pub(crate) fn json_path(path: &Path) -> String {
+    json_path_str(&path.to_string_lossy())
+}
+
+pub(crate) fn json_path_str(raw: &str) -> String {
+    raw.replace('\\', "/")
 }
 
 pub fn print_json_ok<T: Serialize>(command: &str, result: &T) -> Result<(), CliError> {
@@ -985,5 +994,22 @@ pub fn human_slot(slot: &str) -> String {
         slot.to_owned()
     } else {
         words.join(" ")
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::json_path_str;
+
+    #[test]
+    fn json_path_normalizes_backslashes_to_forward_slashes() {
+        assert_eq!(
+            json_path_str(r"out\build\manifest.json"),
+            "out/build/manifest.json"
+        );
+        assert_eq!(
+            json_path_str("out/build/manifest.json"),
+            "out/build/manifest.json"
+        );
     }
 }

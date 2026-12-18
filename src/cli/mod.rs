@@ -8,6 +8,8 @@ mod output;
 mod runes;
 #[cfg(feature = "authoring")]
 mod signing;
+#[cfg(feature = "authoring")]
+mod vectors;
 
 use std::io::Write;
 use std::path::PathBuf;
@@ -23,6 +25,8 @@ use self::output::print_json_error;
 use self::runes::{ReadArgs, TranslitArgs, WriteArgs};
 #[cfg(feature = "authoring")]
 use self::signing::{SignArgs, VerifyArgs};
+#[cfg(feature = "authoring")]
+use self::vectors::VectorsArgs;
 
 /// Terminal color preference.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
@@ -111,6 +115,9 @@ pub enum Commands {
     /// Verify a pack or manifest signature and hashes.
     #[cfg(feature = "authoring")]
     Verify(VerifyArgs),
+    /// Generate or verify deterministic conformance vectors.
+    #[cfg(feature = "authoring")]
+    Vectors(VectorsArgs),
 }
 
 impl Commands {
@@ -143,6 +150,11 @@ impl Commands {
             Self::Sign(_) => "sign",
             #[cfg(feature = "authoring")]
             Self::Verify(_) => "verify",
+            #[cfg(feature = "authoring")]
+            Self::Vectors(v) => match &v.command {
+                vectors::VectorsCommands::Generate(_) => "vectors generate",
+                vectors::VectorsCommands::Check(_) => "vectors check",
+            },
         }
     }
 }
@@ -360,6 +372,16 @@ fn infer_command_from_args() -> Option<&'static str> {
             "sign" => return Some("sign"),
             #[cfg(feature = "authoring")]
             "verify" => return Some("verify"),
+            #[cfg(feature = "authoring")]
+            "vectors" => {
+                if std::env::args().skip(2).any(|a| a == "generate") {
+                    return Some("vectors generate");
+                }
+                if std::env::args().skip(2).any(|a| a == "check") {
+                    return Some("vectors check");
+                }
+                return Some("vectors");
+            }
             _ => {}
         }
     }
@@ -375,6 +397,7 @@ fn dispatch(cli: &Cli) -> Result<(), CliError> {
         Commands::Diff(args) => return authoring::run_diff(cli, args),
         Commands::Sign(args) => return signing::run_sign(cli, args),
         Commands::Verify(args) => return signing::run_verify(cli, args),
+        Commands::Vectors(args) => return vectors::run_vectors(cli, args),
         _ => {}
     }
 
@@ -407,6 +430,7 @@ fn dispatch(cli: &Cli) -> Result<(), CliError> {
         | Commands::Validate(_)
         | Commands::Diff(_)
         | Commands::Sign(_)
-        | Commands::Verify(_) => Ok(()),
+        | Commands::Verify(_)
+        | Commands::Vectors(_) => Ok(()),
     }
 }

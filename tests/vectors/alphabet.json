@@ -1,0 +1,543 @@
+{
+  "vector_format": 1,
+  "suite": "alphabet",
+  "wurda": "0.1.0",
+  "inputs": {
+    "alphabet_rules": "2026.12.6",
+    "morphology_tables": "2026.12.7",
+    "packs": []
+  },
+  "cases": [
+    {
+      "id": "alphabet.write/hundaz",
+      "op": "alphabet.write",
+      "request": {
+        "direction": null,
+        "max_alternatives": 4,
+        "pairing": "gem-pro.elder-futhark",
+        "separator": null,
+        "text_or_id": "hundaz",
+        "trace": true
+      },
+      "response": {
+        "ok": true,
+        "result": {
+          "alternatives": [
+            {
+              "text": "ᚺᚢᚾᛞᚨᛉ",
+              "toggled": [
+                {
+                  "active": true,
+                  "rule": "eld.nasal-stop-written"
+                }
+              ],
+              "transliteration": "hundaz"
+            }
+          ],
+          "basis": {
+            "kind": "convention",
+            "text": "Proto-Germanic is reconstructed and was never written in runes. The oldest runic inscriptions are in early Northwest Germanic. This rendering writes the Proto-Germanic sounds with the sound values of the Elder Futhark and the spelling habits of inscriptions from the 2nd to the 5th century. It does not apply the sound changes that separate those inscriptions from Proto-Germanic, so a word can look different on a real object: Proto-Germanic *hurną, horna on the Gallehus horn.",
+            "text_id": "basis.gem-pro.elder-futhark"
+          },
+          "direction": "ltr",
+          "entry_id": null,
+          "glyphs": [
+            {
+              "char": "ᚺ",
+              "input_span": {
+                "end": 1,
+                "start": 0
+              },
+              "letter": "elder.hagalaz",
+              "variant": null
+            },
+            {
+              "char": "ᚢ",
+              "input_span": {
+                "end": 2,
+                "start": 1
+              },
+              "letter": "elder.uruz",
+              "variant": null
+            },
+            {
+              "char": "ᛞ",
+              "input_span": {
+                "end": 4,
+                "start": 3
+              },
+              "letter": "elder.dagaz",
+              "variant": null
+            },
+            {
+              "char": "ᚨ",
+              "input_span": {
+                "end": 5,
+                "start": 4
+              },
+              "letter": "elder.ansuz",
+              "variant": null
+            },
+            {
+              "char": "ᛉ",
+              "input_span": {
+                "end": 6,
+                "start": 5
+              },
+              "letter": "elder.algiz",
+              "variant": null
+            }
+          ],
+          "label": {
+            "checked_against": null,
+            "inscriptions": [],
+            "kind": "reconstructed"
+          },
+          "pairing": {
+            "id": "gem-pro.elder-futhark",
+            "orthography": {
+              "id": "elder-futhark.early",
+              "version": "1.0.0"
+            },
+            "phonology": {
+              "id": "gem-pro.wiktionary",
+              "version": "1.0.0"
+            },
+            "transliteration": {
+              "id": "elder-futhark.standard",
+              "version": "1.0.0"
+            }
+          },
+          "rule_pack_version": "2026.12.6",
+          "text": "ᚺᚢᛞᚨᛉ",
+          "trace": [
+            {
+              "after": "x u n d a z",
+              "before": "hundaz",
+              "note": "sounds from hundaz",
+              "rule": "segment",
+              "span": {
+                "end": 6,
+                "start": 0
+              },
+              "stage": "segment"
+            },
+            {
+              "after": "",
+              "before": "n",
+              "note": "A nasal directly before a stop is not written.",
+              "rule": "eld.nasal-stop",
+              "span": {
+                "end": 3,
+                "start": 2
+              },
+              "stage": "cluster"
+            },
+            {
+              "after": "elder.algiz",
+              "before": "z",
+              "note": "z is written ᛉ; it never starts a word.",
+              "rule": "eld.z",
+              "span": {
+                "end": 6,
+                "start": 5
+              },
+              "stage": "letter"
+            },
+            {
+              "after": "elder.hagalaz",
+              "before": "x",
+              "note": "Every remaining sound maps to its rune by the script letter table.",
+              "rule": "eld.letters",
+              "span": {
+                "end": 1,
+                "start": 0
+              },
+              "stage": "letter"
+            },
+            {
+              "after": "elder.uruz",
+              "before": "u",
+              "note": "Every remaining sound maps to its rune by the script letter table.",
+              "rule": "eld.letters",
+              "span": {
+                "end": 2,
+                "start": 1
+              },
+              "stage": "letter"
+            },
+            {
+              "after": "elder.dagaz",
+              "before": "d",
+              "note": "Every remaining sound maps to its rune by the script letter table.",
+              "rule": "eld.letters",
+              "span": {
+                "end": 4,
+                "start": 3
+              },
+              "stage": "letter"
+            },
+            {
+              "after": "elder.ansuz",
+              "before": "a",
+              "note": "Every remaining sound maps to its rune by the script letter table.",
+              "rule": "eld.letters",
+              "span": {
+                "end": 5,
+                "start": 4
+              },
+              "stage": "letter"
+            }
+          ],
+          "transliteration": "hudaz",
+          "warnings": []
+        }
+      }
+    },
+    {
+      "id": "alphabet.write/hildiz",
+      "op": "alphabet.write",
+      "request": {
+        "direction": null,
+        "max_alternatives": 4,
+        "pairing": "gem-pro.elder-futhark",
+        "separator": null,
+        "text_or_id": "hildiz",
+        "trace": false
+      },
+      "response": {
+        "ok": true,
+        "result": {
+          "alternatives": [],
+          "basis": {
+            "kind": "convention",
+            "text": "Proto-Germanic is reconstructed and was never written in runes. The oldest runic inscriptions are in early Northwest Germanic. This rendering writes the Proto-Germanic sounds with the sound values of the Elder Futhark and the spelling habits of inscriptions from the 2nd to the 5th century. It does not apply the sound changes that separate those inscriptions from Proto-Germanic, so a word can look different on a real object: Proto-Germanic *hurną, horna on the Gallehus horn.",
+            "text_id": "basis.gem-pro.elder-futhark"
+          },
+          "direction": "ltr",
+          "entry_id": null,
+          "glyphs": [
+            {
+              "char": "ᚺ",
+              "input_span": {
+                "end": 1,
+                "start": 0
+              },
+              "letter": "elder.hagalaz",
+              "variant": null
+            },
+            {
+              "char": "ᛁ",
+              "input_span": {
+                "end": 2,
+                "start": 1
+              },
+              "letter": "elder.isaz",
+              "variant": null
+            },
+            {
+              "char": "ᛚ",
+              "input_span": {
+                "end": 3,
+                "start": 2
+              },
+              "letter": "elder.laguz",
+              "variant": null
+            },
+            {
+              "char": "ᛞ",
+              "input_span": {
+                "end": 4,
+                "start": 3
+              },
+              "letter": "elder.dagaz",
+              "variant": null
+            },
+            {
+              "char": "ᛁ",
+              "input_span": {
+                "end": 5,
+                "start": 4
+              },
+              "letter": "elder.isaz",
+              "variant": null
+            },
+            {
+              "char": "ᛉ",
+              "input_span": {
+                "end": 6,
+                "start": 5
+              },
+              "letter": "elder.algiz",
+              "variant": null
+            }
+          ],
+          "label": {
+            "checked_against": null,
+            "inscriptions": [],
+            "kind": "reconstructed"
+          },
+          "pairing": {
+            "id": "gem-pro.elder-futhark",
+            "orthography": {
+              "id": "elder-futhark.early",
+              "version": "1.0.0"
+            },
+            "phonology": {
+              "id": "gem-pro.wiktionary",
+              "version": "1.0.0"
+            },
+            "transliteration": {
+              "id": "elder-futhark.standard",
+              "version": "1.0.0"
+            }
+          },
+          "rule_pack_version": "2026.12.6",
+          "text": "ᚺᛁᛚᛞᛁᛉ",
+          "trace": [],
+          "transliteration": "hildiz",
+          "warnings": []
+        }
+      }
+    },
+    {
+      "id": "alphabet.read/hildiz",
+      "op": "alphabet.read",
+      "request": {
+        "max_candidates": 10,
+        "pairing": "gem-pro.elder-futhark",
+        "runes": "ᚺᛁᛚᛞᛁᛉ"
+      },
+      "response": {
+        "ok": true,
+        "result": {
+          "label": {
+            "checked_against": null,
+            "inscriptions": [],
+            "kind": "reconstructed"
+          },
+          "pairing": {
+            "id": "gem-pro.elder-futhark",
+            "orthography": {
+              "id": "elder-futhark.early",
+              "version": "1.0.0"
+            },
+            "phonology": {
+              "id": "gem-pro.wiktionary",
+              "version": "1.0.0"
+            },
+            "transliteration": {
+              "id": "elder-futhark.standard",
+              "version": "1.0.0"
+            }
+          },
+          "rule_pack_version": "2026.12.6",
+          "transliteration": "hildiz",
+          "warnings": [],
+          "words": [
+            {
+              "candidates": [
+                {
+                  "assumptions": [],
+                  "detail": null,
+                  "entry_id": null,
+                  "label": {
+                    "checked_against": null,
+                    "inscriptions": [],
+                    "kind": "reconstructed"
+                  },
+                  "score": 100000,
+                  "source": "unknown",
+                  "text": "hildiz"
+                },
+                {
+                  "assumptions": [
+                    "eld.geminate",
+                    "gem.gemination"
+                  ],
+                  "detail": null,
+                  "entry_id": null,
+                  "label": {
+                    "checked_against": null,
+                    "inscriptions": [],
+                    "kind": "reconstructed"
+                  },
+                  "score": 99999,
+                  "source": "unknown",
+                  "text": "hildizz"
+                },
+                {
+                  "assumptions": [
+                    "eld.length"
+                  ],
+                  "detail": null,
+                  "entry_id": null,
+                  "label": {
+                    "checked_against": null,
+                    "inscriptions": [],
+                    "kind": "reconstructed"
+                  },
+                  "score": 99999,
+                  "source": "unknown",
+                  "text": "hildīz"
+                },
+                {
+                  "assumptions": [
+                    "eld.nasal-vowel"
+                  ],
+                  "detail": null,
+                  "entry_id": null,
+                  "label": {
+                    "checked_against": null,
+                    "inscriptions": [],
+                    "kind": "reconstructed"
+                  },
+                  "score": 99999,
+                  "source": "unknown",
+                  "text": "hildįz"
+                },
+                {
+                  "assumptions": [
+                    "eld.geminate",
+                    "gem.gemination"
+                  ],
+                  "detail": null,
+                  "entry_id": null,
+                  "label": {
+                    "checked_against": null,
+                    "inscriptions": [],
+                    "kind": "reconstructed"
+                  },
+                  "score": 99999,
+                  "source": "unknown",
+                  "text": "hilldiz"
+                },
+                {
+                  "assumptions": [
+                    "eld.length"
+                  ],
+                  "detail": null,
+                  "entry_id": null,
+                  "label": {
+                    "checked_against": null,
+                    "inscriptions": [],
+                    "kind": "reconstructed"
+                  },
+                  "score": 99999,
+                  "source": "unknown",
+                  "text": "hīldiz"
+                },
+                {
+                  "assumptions": [
+                    "eld.length",
+                    "eld.geminate",
+                    "gem.gemination"
+                  ],
+                  "detail": null,
+                  "entry_id": null,
+                  "label": {
+                    "checked_against": null,
+                    "inscriptions": [],
+                    "kind": "reconstructed"
+                  },
+                  "score": 99998,
+                  "source": "unknown",
+                  "text": "hildīzz"
+                },
+                {
+                  "assumptions": [
+                    "eld.nasal-vowel",
+                    "eld.geminate",
+                    "gem.gemination"
+                  ],
+                  "detail": null,
+                  "entry_id": null,
+                  "label": {
+                    "checked_against": null,
+                    "inscriptions": [],
+                    "kind": "reconstructed"
+                  },
+                  "score": 99998,
+                  "source": "unknown",
+                  "text": "hildįzz"
+                },
+                {
+                  "assumptions": [
+                    "eld.length",
+                    "eld.nasal-vowel"
+                  ],
+                  "detail": null,
+                  "entry_id": null,
+                  "label": {
+                    "checked_against": null,
+                    "inscriptions": [],
+                    "kind": "reconstructed"
+                  },
+                  "score": 99998,
+                  "source": "unknown",
+                  "text": "hildį̄z"
+                },
+                {
+                  "assumptions": [
+                    "eld.geminate",
+                    "gem.gemination"
+                  ],
+                  "detail": null,
+                  "entry_id": null,
+                  "label": {
+                    "checked_against": null,
+                    "inscriptions": [],
+                    "kind": "reconstructed"
+                  },
+                  "score": 99998,
+                  "source": "unknown",
+                  "text": "hilldizz"
+                }
+              ],
+              "rune_key": "elder-futhark.early@1:hildiz",
+              "runes": "ᚺᛁᛚᛞᛁᛉ",
+              "transliteration": "hildiz",
+              "truncated": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "alphabet.transliterate/forward",
+      "op": "alphabet.transliterate",
+      "request": {
+        "reverse": false,
+        "script": "elder-futhark",
+        "text": "ᚺᛁᛚᛞᛁᛉ"
+      },
+      "response": {
+        "ok": true,
+        "result": {
+          "output": "hildiz",
+          "reverse": false,
+          "rule_pack_version": "2026.12.6",
+          "script": "elder-futhark"
+        }
+      }
+    },
+    {
+      "id": "alphabet.transliterate/reverse",
+      "op": "alphabet.transliterate",
+      "request": {
+        "reverse": true,
+        "script": "elder-futhark",
+        "text": "hildiz"
+      },
+      "response": {
+        "ok": true,
+        "result": {
+          "output": "ᚺᛁᛚᛞᛁᛉ",
+          "reverse": true,
+          "rule_pack_version": "2026.12.6",
+          "script": "elder-futhark"
+        }
+      }
+    }
+  ]
+}

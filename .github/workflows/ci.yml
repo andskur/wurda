@@ -17,6 +17,7 @@ jobs:
       alphabet-ref: "539cc7295d43af4bd7610d5bcca28a0fd496071e"
       morphology-ref: "29e5be5102a86804d335657afd60b340fa93b598"
       lexicon-ref: "d7705b1bdb0864a44a8cdd2f7d6dd04321ae7a63"
+      conformance-command: "cargo test --test conformance_vectors --all-features"
     secrets:
       WURDA_ALPHABET_READ_KEY: ${{ secrets.WURDA_ALPHABET_READ_KEY }}
       WURDA_MORPHOLOGY_READ_KEY: ${{ secrets.WURDA_MORPHOLOGY_READ_KEY }}

@@ -27,7 +27,7 @@ use wurda_morphology::authoring::compile_data_dir;
 use wurda_morphology::tags::Slot;
 
 use super::loader::{BUILTIN_RELEASE_PUBKEY, resolve_data_dir, verify_pack_signature_action};
-use super::output::print_json_ok;
+use super::output::{json_path, print_json_ok};
 use super::{Cli, CliError, write_stdout_line};
 
 #[derive(Debug, Args)]
@@ -175,7 +175,7 @@ fn run_data_extract(cli: &Cli, args: &DataExtractArgs) -> Result<(), CliError> {
         )),
         other => CliError::build("extract_error", other.to_string()),
     })?;
-    let out_str = args.out.display().to_string();
+    let out_str = json_path(&args.out);
     if cli.json {
         return print_json_ok(
             "data extract",
@@ -255,7 +255,7 @@ fn run_data_install(cli: &Cli, args: &DataInstallArgs) -> Result<(), CliError> {
     }
 
     let replaced = remove_same_language_packs(&dest_dir, &dest, &meta.languages)?;
-    let dest_str = dest.display().to_string();
+    let dest_str = json_path(&dest);
     if cli.json {
         return print_json_ok(
             "data install",
@@ -438,12 +438,12 @@ pub fn run_build_cmd(cli: &Cli, args: &BuildArgs) -> Result<(), CliError> {
             "build lexicon",
             &json!({
                 "mode": mode_str, "data_version": data_version, "language": language,
-                "pack_path": out.pack_path.display().to_string(), "pack_sha256": out.pack_sha256,
-                "manifest_path": out.manifest_path.display().to_string(),
-                "sha256sums_path": sums_path.display().to_string(),
-                "id_map_path": id_map_out_path.as_ref().map(|p| p.display().to_string()),
-                "report_json_path": out.report_json_path.display().to_string(),
-                "report_md_path": out.report_md_path.display().to_string(),
+                "pack_path": json_path(&out.pack_path), "pack_sha256": out.pack_sha256,
+                "manifest_path": json_path(&out.manifest_path),
+                "sha256sums_path": json_path(&sums_path),
+                "id_map_path": id_map_out_path.as_deref().map(json_path),
+                "report_json_path": json_path(&out.report_json_path),
+                "report_md_path": json_path(&out.report_md_path),
                 "entries": out.report.counts.entries, "senses": out.report.counts.senses,
                 "forms": out.report.counts.forms, "blocking_errors": out.report.errors.len(),
             }),
@@ -539,7 +539,7 @@ pub fn run_validate(cli: &Cli, args: &ValidateArgs) -> Result<(), CliError> {
     if cli.json {
         return print_json_ok(
             "validate",
-            &json!({ "path": path.display().to_string(), "checked": checked }),
+            &json!({ "path": json_path(&path), "checked": checked }),
         );
     }
     for item in &checked {
@@ -665,13 +665,13 @@ fn validate_rules_dir(dir: &Path) -> Result<String, CliError> {
     Ok(format!(
         "rules {} ({})",
         meta.content_version,
-        dir.display()
+        json_path(dir)
     ))
 }
 
 fn validate_tables_dir(dir: &Path) -> Result<String, CliError> {
     compile_data_dir(dir).map_err(val_err(dir))?;
-    Ok(format!("tables ({})", dir.display()))
+    Ok(format!("tables ({})", json_path(dir)))
 }
 
 fn validate_config_path(path: &Path, checked: &mut Vec<String>) -> Result<(), CliError> {
@@ -681,13 +681,13 @@ fn validate_config_path(path: &Path, checked: &mut Vec<String>) -> Result<(), Cl
         path.join("config/build.toml")
     };
     let cfg = BuildConfig::from_path(&cfg_path).map_err(val_err(&cfg_path))?;
-    checked.push(format!("config ({})", cfg_path.display()));
+    checked.push(format!("config ({})", json_path(&cfg_path)));
     let repo_root = repo_root_from_config(&cfg_path);
     for lang in cfg.language.keys() {
         let id_path = repo_root.join("ids").join(format!("{lang}.tsv"));
         if id_path.is_file() {
             IdMap::from_path(&id_path).map_err(val_err(&id_path))?;
-            checked.push(format!("id map ({})", id_path.display()));
+            checked.push(format!("id map ({})", json_path(&id_path)));
         }
     }
     Ok(())
@@ -702,7 +702,7 @@ fn validate_curated_root(path: &Path, checked: &mut Vec<String>) -> Result<(), C
     let reviewers_path = repo_root.join("reviewers.yaml");
     let reviewers = if reviewers_path.is_file() {
         let rf = ReviewersFile::from_path(&reviewers_path).map_err(val_err(&reviewers_path))?;
-        checked.push(format!("reviewers ({})", reviewers_path.display()));
+        checked.push(format!("reviewers ({})", json_path(&reviewers_path)));
         Some(rf)
     } else {
         None
@@ -710,7 +710,7 @@ fn validate_curated_root(path: &Path, checked: &mut Vec<String>) -> Result<(), C
     let works_path = repo_root.join("sources/works.yaml");
     let works = if works_path.is_file() {
         let wf = WorksFile::from_path(&works_path).map_err(val_err(&works_path))?;
-        checked.push(format!("works ({})", works_path.display()));
+        checked.push(format!("works ({})", json_path(&works_path)));
         Some(wf)
     } else {
         None

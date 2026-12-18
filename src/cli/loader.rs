@@ -115,6 +115,8 @@ fn allows_packless(cli: &Cli) -> bool {
             false
         }
         #[cfg(feature = "authoring")]
+        Commands::Vectors(_) => true,
+        #[cfg(feature = "authoring")]
         Commands::Data(_)
         | Commands::Build(_)
         | Commands::Validate(_)
