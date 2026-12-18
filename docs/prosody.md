@@ -1,6 +1,6 @@
 # Wurda Prosody Rules
 
-Specification of the alliteration and internal rhyme rules implemented by the `wurda-prosody` engine and exposed through `wurda` (`Core::alliterate`, `Core::rhyme`, `wurda alliterate`, and `wurda rhyme`). Every rule follows the design agreed for Epic 13 (SF-455), and every Proto-Germanic example comes from the pinned English Wiktionary `2026-10-01` Wiktextract dataset (`kaikki.org`) via `wurda-lexicon-data`.
+Specification of the alliteration and internal rhyme rules to be implemented by the `wurda-prosody` engine (SF-457) and exposed through `wurda` (`Core::alliterate`, `Core::rhyme`, `wurda alliterate`, and `wurda rhyme`, SF-458 and SF-459). Every rule follows the design agreed for Epic 13 (SF-455), and every Proto-Germanic example comes from the pinned English Wiktionary `2026-10-01` Wiktextract dataset (`kaikki.org`) via `wurda-lexicon-data`.
 
 ## Verse Devices
 
@@ -18,7 +18,7 @@ Germanic primary word stress falls on the root syllable, which is the first syll
 Lexicon lemmas do not store explicit morpheme boundary markers. To avoid stripping part of a simple root (such as `*gastiz`, where `*stiz` is not a word), the engine skips a prefix only when all of the following hold:
 
 1. Prefix skipping is enabled (default; disabled by `--no-prefix-skip` / `prefix_skip: false`).
-2. The lemma (after leading `*` removal and normalisation) starts with a prefix listed for its part of speech.
+2. The lemma (after leading `*` removal and normalisation, with diacritics preserved) starts with a prefix listed for its part of speech. Because prefix matching preserves diacritics, a long-vowel stem such as `*gāną` does not match `ga-`.
 3. The remaining string after the prefix is at least `min_remainder_len = 3` base letters long (combining diacritics are not counted toward the 3-letter minimum).
 4. The remaining string is itself a non-affix lemma present in the same lexicon pack (via `is_lemma`).
 
@@ -28,14 +28,14 @@ Prefixes are tested longest-first so longer forms such as `anda-` match before `
 
 | Word class | Unstressed prefixes | Verified lexicon example (skipped) | Non-skipped contrast |
 | --- | --- | --- | --- |
-| Verb (`Pos::Verb`) | `anda`, `and`, `ana`, `fra`, `ga`, `bi`, `uz`, `at` | `*gahauzijaną` (`gem-pro/gahauzijana-1`, "to listen, hear") skips `ga-` to `*hauzijaną` (`gem-pro/hauzijana-1`, "to hear"); `*fraberaną` (`gem-pro/fraberana-1`, "to hold back or keep away (from); restrain or refrain (oneself) from") skips `fra-` to `*beraną` (`gem-pro/berana-1`, "to carry, to bear"); `*bibindaną` (`gem-pro/bibindana-1`, "to bind in or about") skips `bi-` to `*bindaną` (`gem-pro/bindana-1`, "to bind, to tie"); `*uzberaną` (`gem-pro/uzberana-1`, "to bear off, away") skips `uz-` to `*beraną`; `*andabindaną` (`gem-pro/andabindana-1`, "to unbind, loosen, set free") skips `anda-` to `*bindaną`; `*anabeudaną` (`gem-pro/anabeudana-1`, "to command, to order, to instruct") skips `ana-` to `*beudaną` (`gem-pro/beudana-1`); `*atberaną` (`gem-pro/atberana-1`, "to bear to, bring forward") skips `at-` to `*beraną` | `*gāną` (`gem-pro/gana-1`, "to go, walk") has remainder `ną` (< 3 letters) and is not skipped |
+| Verb (`Pos::Verb`) | `anda`, `and`, `ana`, `fra`, `ga`, `bi`, `uz`, `at` | `*gahauzijaną` (`gem-pro/gahauzijana-1`, "to listen, hear") skips `ga-` to `*hauzijaną` (`gem-pro/hauzijana-1`, "to hear"); `*fraberaną` (`gem-pro/fraberana-1`, "to hold back or keep away (from); restrain or refrain (oneself) from") skips `fra-` to `*beraną` (`gem-pro/berana-1`, "to carry, to bear"); `*bibindaną` (`gem-pro/bibindana-1`, "to bind in or about") skips `bi-` to `*bindaną` (`gem-pro/bindana-1`, "to bind, to tie"); `*uzberaną` (`gem-pro/uzberana-1`, "to bear off, away") skips `uz-` to `*beraną`; `*andabindaną` (`gem-pro/andabindana-1`, "to unbind, loosen, set free") skips `anda-` to `*bindaną`; `*anabeudaną` (`gem-pro/anabeudana-1`, "to command, to order, to instruct") skips `ana-` to `*beudaną` (`gem-pro/beudana-1`); `*atberaną` (`gem-pro/atberana-1`, "to bear to, bring forward") skips `at-` to `*beraną` | `*ananą` (`gem-pro/anana-1`, "to breathe") starts with `ana-` but has remainder `ną` (< 3 base letters) and is not skipped; `*gāną` (`gem-pro/gana-1`, "to go, walk") does not match `ga-` because diacritics are preserved during prefix matching |
 | All other parts of speech | `ga` only | `*gaburþiz` (`gem-pro/gaburthiz-1`, noun, "birth, the act of giving birth") skips `ga-` to `*burþiz` (`gem-pro/burthiz-1`, noun, "bearing, carrying") | `*gastiz` (`gem-pro/gastiz-1`, noun, "stranger, guest") stays on `g` because `stiz` is not a lemma; nominal compounds in `anda-` or `fra-` carry initial stress on the prefix and stay unskipped |
 
 Note on `and-` vs `anda-`: `and-` is retained in the verb prefix list because it is specified in Epic 13 (SF-455). No verb in the `2026-10-01` pack triggers `and-`, because every `and-` verb whose remainder is a pack lemma begins with `anda-` (`*andabindaną`, `*andagaldijaną`, `*andasakaną`, `*andastandaną`, `*andaswarjaną`).
 
 ## Normalisation Table
 
-Before extracting the stressed syllable, stave, or rime, input strings undergo Unicode NFC normalisation, lowercasing, optional leading `*` stripping, and the character substitutions below. Diacritics (macrons, ogoneks, circumflexes) are preserved during rime extraction and stripped only when forming the stave for alliteration (and when `--loose` is set for rhyme).
+Before extracting the stressed syllable, stave, or rime, input strings undergo Unicode NFC normalisation, lowercasing, optional leading `*` stripping, and the character substitutions below. Diacritics (macrons, ogoneks, circumflexes) are preserved during prefix matching and default rime extraction; all diacritics (length, circumflex, and nasal ogonek) are stripped when forming the stave for alliteration; and under `--loose` rhyme, only vowel length and circumflex marks are stripped while nasal ogonek distinctions are kept.
 
 | Input | Normalised form | Reason |
 | --- | --- | --- |
@@ -49,7 +49,7 @@ Before extracting the stressed syllable, stave, or rime, input strings undergo U
 Vowels and diphthongs in `gem-pro`:
 
 - Base vowels (after diacritic stripping): `a`, `e`, `i`, `o`, `u`.
-- Length and nasalisation marks stripped under stave comparison and `--loose` rhyme: `ā -> a`, `ē -> e`, `ī -> i`, `ō -> o`, `ū -> u`, `ê -> e`, `ô -> o`, `ǭ -> ǫ`, `ą̄ -> ą`, `į̄ -> į`, `ų̄ -> ų`, `ǫ̂ -> ǫ` (and for stave comparison, ogoneks are stripped as well so `ą -> a`, `į -> i`, `ų -> u`, `ǫ -> o`).
+- Length and circumflex marks stripped under `--loose` rhyme (preserving nasal ogonek distinctions): `ā -> a`, `ē -> e`, `ī -> i`, `ō -> o`, `ū -> u`, `ê -> e`, `ô -> o`, `ǭ -> ǫ`, `ą̄ -> ą`, `į̄ -> į`, `ų̄ -> ų`, `ǫ̂ -> ǫ`. For stave comparison (alliteration), nasal ogoneks are stripped as well (`ą -> a`, `į -> i`, `ų -> u`, `ǫ -> o`).
 - Diphthongs treated as single vowel nuclei: `ai`, `au`, `eu`, `iu`.
 
 ## Alliteration (Stave) Rules
@@ -83,7 +83,7 @@ Two matching modes and one relaxation flag apply:
 2. **Skothending (`--half`, half rhyme):** The coda must match identically and be non-empty, while the nucleus must differ.
    - `*harjaz` (`-arj-`, coda `rj`) matches `*hurjaz` (`gem-pro/hurjaz-1`, "burning coal"), `*burjaną` (`gem-pro/burjana-1`, "to lift up; levy"), `*spurjaną` (`gem-pro/spurjana-1`, "to feel, touch"), and `*sturjô` (`gem-pro/sturjo-1`, "sturgeon").
    - Open monosyllabic words with an empty coda (such as `*þū`, `gem-pro/thu-1`, "you (singular), thou" vs `*sa`, `gem-pro/sa-1`, "that") do not match under `--half` because there are no post-vocalic consonants to share.
-3. **Loose matching (`--loose`):** Strips vowel length/circumflex marks (retaining nasal/diphthong distinctions as short counterparts) and keeps only the first consonant of the coda before comparing.
+3. **Loose matching (`--loose`):** Strips vowel length and circumflex marks only (keeping nasal ogonek and diphthong distinctions as short counterparts) and keeps only the first consonant of the coda before comparing.
    - Under `--loose`, `*harjaz` reduces to `-ar-` and also matches single-`r` or cluster-`rC` words such as `*harduz` (`gem-pro/harduz-1`, "hard"), `*gardaz` (`gem-pro/gardaz-1`, "enclosure"), and `*barną` (`gem-pro/barna-1`, "child").
 
 ## Flags Summary
