@@ -243,14 +243,22 @@ Component-specific implementation and data decisions live in each engine reposit
 - **Spec section:** [docs/prosody.md](prosody.md), [docs/architecture.md](architecture.md) (Prosody engine)
 - **PR:** SF-456 (wurda)
 
-## 2026-12-18: Prosody edge cases (empty codas in skothending, subscript `₂`, and verified Wiktionary headwords)
+## 2026-12-18: Prosody edge cases (empty codas, affix queries, prefix-skip scope, same-vowel diphthongs, subscript `₂`, and verified headwords)
 
-- **Question:** How to handle open syllables under `--half` (skothending), subscript `₂` in `*hē₂r`, and five prose example forms from SF-455 that differ from headwords in the `2026-10-01` Wiktionary extract.
-- **Options:** Allow empty codas to match under `--half` vs require a non-empty matching coda; leave `₂` unnormalised vs strip `₂` during prosody normalisation; invent missing headwords vs substitute verified `2026-10-01` pack headwords in lexicon documentation and golden fixtures.
+- **Question:** How to handle open syllables under `--half` (skothending), affix queries, `--no-prefix-skip` scope, diphthongs under `--same-vowel`, subscript `₂` in `*hē₂r`, and five prose example forms from SF-455 that differ from headwords in the `2026-10-01` Wiktionary extract.
+- **Options:**
+  1. Allow empty codas to match under `--half` vs require a non-empty matching coda.
+  2. Accept affix queries (returning empty results) vs reject affix queries with `invalid_input`.
+  3. Apply `--no-prefix-skip` only to candidates vs apply it symmetrically to both the query and candidate entries.
+  4. Under `--same-vowel`, match a diphthong against its first vowel (`ai` == `a`) vs treat each diphthong (`ai`, `au`, `eu`, `iu`) as its own vowel nucleus distinct from single vowels.
+  5. Leave `₂` unnormalised vs strip `₂` during prosody normalisation; invent missing headwords vs substitute verified `2026-10-01` pack headwords in lexicon documentation and golden fixtures.
 - **Choice:**
   1. **Require non-empty coda in `skothending` (`--half`):** Under `--half`, two rimes match only when `a.coda == b.coda && !a.coda.is_empty() && a.nucleus != b.nucleus`, because skaldic skothending requires matching post-vocalic consonants.
-  2. **Strip subscript `₂` (`\u{2082}`) in prosody normalisation:** Both `*hē₂r` and `*Wē₂landuz` in the `2026-10-01` extract use `ē₂`, so stripping `₂` normalises it cleanly to `ē` (and `e` for stave).
-  3. **Use verified `2026-10-01` Wiktionary headwords in docs and golden fixtures:** Five shorthand forms cited in SF-455/SF-457 prose correspond to these actual headwords in the `2026-10-01` extract and draft pack: `*stīganą` (`gem-pro/stigana-1`, for `stīgijaną`), `*hataz` (`gem-pro/hataz-1`, for `hatizą`), `*harduz` (`gem-pro/harduz-1`, for `hardaz`), `*gardaz` (`gem-pro/gardaz-1`, for `garþaz`), and `*barną` (`gem-pro/barna-1`, for `barnaz`). Lexicon docs and golden fixtures use only the verified pack forms, while `wurda-prosody` string unit tests cover both sets.
-- **Reason:** Avoids inventing unattested forms, prevents empty-coda noise in `--half` rhyme results, and handles all 5,760 real Proto-Germanic headwords deterministically.
-- **Spec section:** [docs/prosody.md](prosody.md) (Normalisation Table, Rhyme Rules)
+  2. **Reject affix queries with `invalid_input`:** While lexicon scans skip affix entries, passing an affix query (`-*` or `*-`) to `Core::alliterate` / `Core::rhyme` fails with `ErrorCode::InvalidInput` (`stressed_part` returns `Ok(None)`), matching `analyse` rejecting empty/affix-only input.
+  3. **Apply `--no-prefix-skip` to both query and candidates:** Disabling prefix skipping (`prefix_skip: false`) keeps the unstripped onset for both the query word and every scanned entry so queries like `gahauzijaną --no-prefix-skip` search `g-` rather than `h-`.
+  4. **Treat diphthongs as distinct nuclei under `--same-vowel`:** Under `--same-vowel`, `Stave::Vowel("ai")` matches only `Stave::Vowel("ai")`, not `Stave::Vowel("a")`, keeping diphthong nuclei consistent between stave narrowing and rime matching.
+  5. **Strip subscript `₂` (`\u{2082}`) in prosody normalisation:** Both `*hē₂r` and `*Wē₂landuz` in the `2026-10-01` extract use `ē₂`, so stripping `₂` normalises it cleanly to `ē` (and `e` for stave).
+  6. **Use verified `2026-10-01` Wiktionary headwords in docs and golden fixtures:** Five shorthand forms cited in SF-455/SF-457 prose correspond to these actual headwords in the `2026-10-01` extract and draft pack: `*stīganą` (`gem-pro/stigana-1`, for `stīgijaną`), `*hataz` (`gem-pro/hataz-1`, for `hatizą`), `*harduz` (`gem-pro/harduz-1`, for `hardaz`), `*gardaz` (`gem-pro/gardaz-1`, for `garþaz`), and `*barną` (`gem-pro/barna-1`, for `barnaz`). Lexicon docs and golden fixtures will use only the verified pack forms, while SF-457 unit tests in `wurda-prosody` will test both sets and SF-460 golden tests will verify behaviour against the real pack headwords.
+- **Reason:** Avoids inventing unattested forms, keeps query and candidate prosody extraction symmetric, prevents empty-coda noise in `--half` rhyme results, and defines unambiguous edge-case behaviour ahead of SF-457 and SF-458.
+- **Spec section:** [docs/prosody.md](prosody.md) (Normalisation Table, Rhyme Rules, Flags Summary, Shared Search Behaviour)
 - **PR:** SF-456 (wurda)

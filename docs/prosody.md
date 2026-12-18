@@ -31,7 +31,7 @@ Prefixes are tested longest-first so longer forms such as `anda-` match before `
 | Verb (`Pos::Verb`) | `anda`, `and`, `ana`, `fra`, `ga`, `bi`, `uz`, `at` | `*gahauzijaną` (`gem-pro/gahauzijana-1`, "to listen, hear") skips `ga-` to `*hauzijaną` (`gem-pro/hauzijana-1`, "to hear"); `*fraberaną` (`gem-pro/fraberana-1`, "to hold back or keep away (from); restrain or refrain (oneself) from") skips `fra-` to `*beraną` (`gem-pro/berana-1`, "to carry, to bear"); `*bibindaną` (`gem-pro/bibindana-1`, "to bind in or about") skips `bi-` to `*bindaną` (`gem-pro/bindana-1`, "to bind, to tie"); `*uzberaną` (`gem-pro/uzberana-1`, "to bear off, away") skips `uz-` to `*beraną`; `*andabindaną` (`gem-pro/andabindana-1`, "to unbind, loosen, set free") skips `anda-` to `*bindaną`; `*anabeudaną` (`gem-pro/anabeudana-1`, "to command, to order, to instruct") skips `ana-` to `*beudaną` (`gem-pro/beudana-1`); `*atberaną` (`gem-pro/atberana-1`, "to bear to, bring forward") skips `at-` to `*beraną` | `*gāną` (`gem-pro/gana-1`, "to go, walk") has remainder `ną` (< 3 letters) and is not skipped |
 | All other parts of speech | `ga` only | `*gaburþiz` (`gem-pro/gaburthiz-1`, noun, "birth, the act of giving birth") skips `ga-` to `*burþiz` (`gem-pro/burthiz-1`, noun, "bearing, carrying") | `*gastiz` (`gem-pro/gastiz-1`, noun, "stranger, guest") stays on `g` because `stiz` is not a lemma; nominal compounds in `anda-` or `fra-` carry initial stress on the prefix and stay unskipped |
 
-Note on `and-` vs `anda-`: Proto-Germanic preserves the full form `*anda-` before consonants in verbs such as `*andaswarjaną` (`gem-pro/andaswarjana-1`, "to answer") and `*andabindaną` (`gem-pro/andabindana-1`), while `and-` is retained in the verb prefix list per specification for shorter or vowel-initial stems.
+Note on `and-` vs `anda-`: `and-` is retained in the verb prefix list because it is specified in Epic 13 (SF-455). No verb in the `2026-10-01` pack triggers `and-`, because every `and-` verb whose remainder is a pack lemma begins with `anda-` (`*andabindaną`, `*andagaldijaną`, `*andasakaną`, `*andastandaną`, `*andaswarjaną`).
 
 ## Normalisation Table
 
@@ -58,7 +58,7 @@ The stave is derived from the onset (or initial vowel) of the stressed syllable 
 
 1. **Single consonant identity:** A consonant alliterates only with the same consonant (for example `*warjaz`, `gem-pro/warjaz-1`, "defender" with `*wīgaz`, `gem-pro/wigaz-1`, "fighting").
 2. **`h`-clusters and `kw`:** Initial `hw`, `hl`, `hr`, and `hn` carry stave `h`; initial `kw` carries stave `k`.
-   - `*harjaz` (`gem-pro/harjaz-1`, "army") alliterates with `*hildiz` (`gem-pro/hildiz-1`, "battle, fight"), `*hrabnaz` (`gem-pro/hrabnaz-1`, "raven"), `*hlaibaz` (`gem-pro/hlaibaz-1`, "bread"), `*hwītaz` (`gem-pro/hwitaz-1`, "white"), and `*hnīganą` (`gem-pro/hnigana-1`, "alternative form of *hnīwaną").
+   - `*harjaz` (`gem-pro/harjaz-1`, "army") alliterates with `*hildiz` (`gem-pro/hildiz-1`, "battle, fight"), `*hrabnaz` (`gem-pro/hrabnaz-1`, "raven"), `*hlaibaz` (`gem-pro/hlaibaz-1`, "bread"), `*hwītaz` (`gem-pro/hwitaz-1`, "white"), and `*hnīwaną` (`gem-pro/hniwana-1`, "to bow").
    - `*kwenǭ` (`gem-pro/kweno-1`, "woman") carries stave `k` and alliterates with `*karjaną` (`gem-pro/karjana-1`, "to scratch, scrape").
 3. **Self-alliterating `s`-clusters (`sp`, `st`, `sk`):** Words beginning with `sp`, `st`, or `sk` alliterate only with the exact same two-consonant cluster, never with plain `s` or with each other.
    - `*stainaz` (`gem-pro/stainaz-1`, "stone") alliterates with `*stīganą` (`gem-pro/stigana-1`, "to go up; climb, ascend"), and does not alliterate with `*swerdą` (`gem-pro/swerda-1`, "sword"), `*spadô` (`gem-pro/spado-1`, "spade"), or `*skalō` (`gem-pro/skalo-1`, "shell, husk").
@@ -88,31 +88,31 @@ Two matching modes and one relaxation flag apply:
 
 ## Flags Summary
 
-| Command | Flag | Effect |
-| --- | --- | --- |
-| Both | `--pos <POS>` | Repeatable or comma-separated UD part-of-speech filter (`noun`, `verb`, `adj`, `adv`, `propn`, `pron`, `det`, `num`, `adp`, `cconj`, `part`, `intj`, `x`) |
-| Both | `--limit <N>` | Maximum hits returned (default `50`, maximum `1000`) |
-| Both | `--no-prefix-skip` | Disable unstressed prefix skipping for both the query and candidate entries |
-| `alliterate` | `--same-vowel` | Require vowel staves to match the same base vowel or diphthong |
-| `alliterate` | `--norse` | Treat initial `j` before a vowel as lost (alliterating with vowels) |
-| `rhyme` | `--half` | Match skothending (same non-empty coda, different nucleus) instead of aðalhending |
-| `rhyme` | `--loose` | Ignore vowel length/circumflex and compare only the first consonant of the coda |
+| Command | Flag | Effect | Verified lexicon example |
+| --- | --- | --- | --- |
+| Both | `--pos <POS>` | Repeatable or comma-separated UD part-of-speech filter (`noun`, `verb`, `adj`, `adv`, `propn`, `pron`, `det`, `num`, `adp`, `cconj`, `part`, `intj`, `x`) | `harjaz --pos verb` keeps verbs such as `*hauzijaną` (`gem-pro/hauzijana-1`) and `*gahauzijaną` (`gem-pro/gahauzijana-1`) and excludes nouns such as `*hildiz` (`gem-pro/hildiz-1`) |
+| Both | `--limit <N>` | Maximum hits returned (default `50`, maximum `1000`) | `harjaz --limit 5` returns the first 5 hits in folded alphabetical order, while `total` reports the full match count and `truncated` is `true` when `total > 5` |
+| Both | `--no-prefix-skip` | Disable unstressed prefix skipping for both the query and candidate entries | With `--no-prefix-skip`, `*gahauzijaną` (`gem-pro/gahauzijana-1`) keeps onset `g` and drops out of the `h` list for `*harjaz` (and querying `*gahauzijaną` searches `g` words such as `*gastiz`, `gem-pro/gastiz-1`) |
+| `alliterate` | `--same-vowel` | Require vowel staves to match the same base vowel or diphthong | `*arjaz` (`gem-pro/arjaz-1`, `a`) no longer matches `*ebnaz` (`gem-pro/ebnaz-1`, `e`) or `*aihtiz` (`gem-pro/aihtiz-1`, `ai`) |
+| `alliterate` | `--norse` | Treat initial `j` before a vowel as lost (alliterating with vowels) | `*jērą` (`gem-pro/jera-1`, `ē`) alliterates with vowel-initial words such as `*arjaz` (`gem-pro/arjaz-1`) and `*ebnaz` (`gem-pro/ebnaz-1`) |
+| `rhyme` | `--half` | Match skothending (same non-empty coda, different nucleus) instead of aðalhending | `*harjaz` (`-arj-`) matches `*hurjaz` (`gem-pro/hurjaz-1`), `*burjaną` (`gem-pro/burjana-1`), `*spurjaną` (`gem-pro/spurjana-1`), and `*sturjô` (`gem-pro/sturjo-1`) |
+| `rhyme` | `--loose` | Ignore vowel length/circumflex and compare only the first consonant of the coda | `*harjaz` (`-ar-`) also matches `*harduz` (`gem-pro/harduz-1`), `*gardaz` (`gem-pro/gardaz-1`), and `*barną` (`gem-pro/barna-1`) |
 
 ## Shared Search Behaviour
 
-- Searches scan lexicon lemmas only, never inflected forms.
-- Affix entries (lemmas starting or ending with `-`, or POS `prefix`/`suffix`) are excluded from results; affix queries return an `invalid_input` error.
-- The query word itself (same folded lemma or matching headword) is excluded from the returned hits.
-- Queries do not have to exist in the lexicon pack. If a query is present in the pack, its part of speech determines the prefix rule (verb prefix rules apply if any matching non-affix entry for that lemma has `pos = verb`).
+- Searches scan lexicon lemmas only, never inflected forms (for example, inflected forms of `*harjaz` do not produce separate hits).
+- Affix entries (lemmas starting or ending with `-`, or POS `prefix`/`suffix`) are excluded from results (for example `*-ǫ̂`, `gem-pro/o-6`, and `*-āną`, `gem-pro/ana-2`, never appear as hits); affix queries such as `*-āną` return an `invalid_input` error.
+- The query word itself (same folded lemma or matching headword) is excluded from the returned hits (for example `harjaz` never returns `*harjaz`, `gem-pro/harjaz-1`, in its own results).
+- Queries do not have to exist in the lexicon pack (for example `*hlewagastiz`, which is absent from the `2026-10-01` pack, still resolves to stave `h-` and matches `*harjaz` and `*hildiz`). If a query is present in the pack, its part of speech determines the prefix rule (verb prefix rules apply if any matching non-affix entry for that lemma has `pos = verb`).
 - Results are sorted alphabetically by folded lemma (`wurda_lexicon::fold_term`), then by stable `entry_id`.
-- Responses report `total` (total matching hits before truncation) and `truncated`, and every hit carries the `reconstructed` epistemic label until inscriptions are linked.
+- Responses report `total` (total matching hits before truncation) and `truncated` (for example `true` when `harjaz` with default `--limit 50` exceeds 50 matching entries), and every hit carries the `reconstructed` epistemic label until inscriptions are linked.
 
 ## Sources
 
-All linguistic rules above follow standard Germanic and Old Norse metrical scholarship, stated here in original wording without copied text:
+All linguistic rules above follow standard Germanic and Old Norse metrical scholarship and the Epic 13 (SF-455) design, stated here in original wording without copied text:
 
-1. **Eduard Sievers, *Altgermanische Metrik* (Halle: Max Niemeyer, 1893):** Codifies the alliterative long line in old Germanic verse, establishing root-initial syllable stress, unstressed verbal prefixes versus stressed nominal compounds, consonantal identity, `sp`/`st`/`sk` cluster invariance, `hw`/`hl`/`hr`/`hn` alliterating on `h`, and unrestricted vocalic alliteration.
-2. **Snorri Sturluson, *Háttatal* (c. 1220, *Prose Edda*):** Defines the skaldic internal rhyme types *aðalhending* (full rhyme sharing vowel and post-vocalic consonants) and *skothending* (half rhyme sharing post-vocalic consonants after differing vowels), alongside *stuðlar* and *höfuðstafr* alliteration.
-3. **Kari Ellen Gade, *The Structure of Old Norse Dróttkvætt Poetry* (Ithaca: Cornell University Press, 1995):** Analyses the phonological boundaries of stressed-syllable hending (including syllable rime structure, vowel length, and consonantal clusters) and the Old Norse loss of initial *j-* placing *j*-initial words in vocalic alliteration.
-4. **Don Ringe, *From Proto-Indo-European to Proto-Germanic* (2nd ed., Oxford University Press, 2017):** Documents Proto-Germanic syllable structure, vowel/diphthong inventory, and unstressed verbal prefixes versus stressed nominal prefixes.
+1. **Eduard Sievers, *Altgermanische Metrik* (Halle: Max Niemeyer, 1893):** Foundational comparative grammar of old Germanic alliterative verse, describing primary root-syllable stress, consonantal alliteration, invariance of `sp`/`st`/`sk` clusters, and unrestricted vocalic alliteration; the specific Proto-Germanic prefix list and `hw`/`hl`/`hr`/`hn`/`kw` stave rules follow the Epic 13 specification (SF-455).
+2. **Snorri Sturluson, *Háttatal* (c. 1220, *Prose Edda*):** Medieval Icelandic treatise on skaldic metres, defining *stuðlar* and *höfuðstafr* (alliteration) and distinguishing *aðalhending* (full internal rhyme) from *skothending* (half internal rhyme).
+3. **Kari Ellen Gade, *The Structure of Old Norse Dróttkvætt Poetry* (Ithaca: Cornell University Press, 1995):** Modern metrical study of *dróttkvætt* syllable structure, quantity, and *hending* conventions; the `--norse` initial-*j* rule follows the Epic 13 specification (SF-455), reflecting the historical Old Norse loss of initial *j-* (yielding vowel-initial forms such as Old Norse *ár* beside Proto-Germanic `*jērą`).
+4. **Don Ringe, *From Proto-Indo-European to Proto-Germanic* (2nd ed., Oxford University Press, 2017):** Standard phonological and morphological reference for the Proto-Germanic vowel, diphthong, and consonant inventory; the specific unstressed prefix set and lexicon-backed prefix-skipping rule follow the Epic 13 specification (SF-455).
 5. **English Wiktionary via kaikki.org (`wiktextract`, dump `2026-10-01`, CC BY-SA 4.0):** Source for every Proto-Germanic lemma, part of speech, inflection class, and gloss cited above.
