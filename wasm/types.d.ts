@@ -218,11 +218,11 @@ export interface EntryDetail {
   label: Label;
 }
 
-export interface EntryResult {
+export type EntryResult = {
   found: EntryDetail;
 } | {
   ambiguous: EntrySummary[];
-}
+};
 
 export interface ParadigmForm {
   form: string;
