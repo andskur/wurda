@@ -6,9 +6,14 @@ The format follows Keep a Changelog (`https://keepachangelog.com/en/1.1.0/`), an
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-19
+
+Engine crates (`wurda-alphabet`, `wurda-morphology`, `wurda-lexicon`, `wurda-lexicon-builder`, `wurda-prosody`) remain at `0.1.0`, and the signed Proto-Germanic data pack remains `2026.10.01-1` (key ID `92C302CDDA0F3753`). The `wasm/` (`wurda-wasm`) crate is `publish = false` and stays unpublished.
+
 ### Added
 
-- `wurda entry --tree` and `--depth <N>` (`N >= 1`, requires `--tree`): replace the flat first-level `Descendants:` line with a merged box-drawing descendant tree showing language code, English name (from the vendored `2026-10-01` Wiktionary extract table, falling back to the code alone when unknown), terms in their stored script without transliteration, and ` (uncertain)` markers. Siblings with identical language, uncertainty flag, and merged subtrees are combined bottom-up with duplicate terms removed in data order. Cut branches show `… N more` with the hidden merged line count. Non-`--tree` output and `--json` output are unchanged.
+- `wurda entry --tree` and `--depth <N>` (`N >= 1`, requires `--tree`): replace the flat first-level `Descendants:` line with a merged box-drawing descendant tree showing language code, English name (from the vendored `src/cli/language-names.tsv` table copied from `wurda-lexicon-data` PR 18 / `2026-10-01` Wiktionary extract, falling back to the code alone when unknown), terms in their stored script without transliteration, and ` (uncertain)` markers. Siblings with identical language, uncertainty flag, and merged subtrees are combined bottom-up with duplicate terms removed in data order. Cut branches show `… N more` with the hidden merged line count. Non-`--tree` output and `--json` output are unchanged.
+- Extracted shared JSON envelope (`wurda::envelope`, `ENVELOPE_FORMAT`, `JsonEnvelope`) and release verification (`wurda::release`, `BUILTIN_RELEASE_PUBKEY`, `ReleaseVerification`, `verify_release_pack`) out of the CLI module for WebAssembly bindings, added the unpublished `wasm/` (`wurda-wasm`) crate (`publish = false`), added `schemas/cli/requests.schema.json` and schema-generated TypeScript definitions (`wasm/types.d.ts`), and added the `wasm-bindings` CI job with a Node.js smoke test.
 
 ### Changed
 
@@ -40,3 +45,7 @@ Status: Initial `0.1.0` release. Engine crates (`wurda-alphabet`, `wurda-morphol
 - **Release Automation and CI Budgets (`.github/workflows/ci.yml`, `.github/workflows/budgets.yml`, `benches/wasm-probe/`, `examples/budget_bench.rs`):**
   - Linked `wasm32` size gate (`< 500,000 B` gzip `-9`), deterministic fixture `.wpk` regression gate (`<= 8 MiB`), CLI startup gate (`< 100 ms`), per-operation latency gates, and 4,000-entry synthetic scale search/entry gate (`< 10 ms`).
   - `release-plz.toml` and `dist-workspace.toml` configured for 5 release targets (`aarch64-apple-darwin`, `x86_64-apple-darwin`, `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu`, `x86_64-pc-windows-msvc`) with `publish = false`, `git_tag_enable = false`, `git_release_enable = false`, `pr-run-mode = "skip"`, and `publish-jobs = []`.
+
+[Unreleased]: https://github.com/andskur/wurda/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/andskur/wurda/compare/v0.1.0...v0.1.1
+[0.1.0]: https://github.com/andskur/wurda/releases/tag/v0.1.0

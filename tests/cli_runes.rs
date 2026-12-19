@@ -199,13 +199,14 @@ fn cli_runes_human_and_json_commands() {
     assert_eq!(info_out.status.code(), Some(0));
     assert_eq!(
         String::from_utf8_lossy(&info_out.stdout),
-        concat!(
-            "wurda 0.1.0 (alphabet 0.1.0, morphology 0.1.0, lexicon 0.1.0)\n",
-            "Rule/table packs: alphabet rules 2026.12.6, morphology tables 2026.12.7\n",
-            "Packs\n",
-            "  2026.12.17-1   gem-pro   5 entries, 5 senses, 40 forms   CC BY-SA 4.0\n",
-            "Licences: CC BY-SA 4.0\n",
-            "Attribution: Wiktionary via kaikki.org, CC BY-SA 4.0\n",
+        format!(
+            "wurda {} (alphabet 0.1.0, morphology 0.1.0, lexicon 0.1.0)\n\
+             Rule/table packs: alphabet rules 2026.12.6, morphology tables 2026.12.7\n\
+             Packs\n  \
+               2026.12.17-1   gem-pro   5 entries, 5 senses, 40 forms   CC BY-SA 4.0\n\
+             Licences: CC BY-SA 4.0\n\
+             Attribution: Wiktionary via kaikki.org, CC BY-SA 4.0\n",
+            wurda::version()
         )
     );
 

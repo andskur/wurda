@@ -53,7 +53,7 @@ fn cli_dict_human_and_json_commands() {
     assert_eq!(out_json.status.code(), Some(0));
     let v = parse_json(&out_json);
     assert_eq!(v["format"], 1);
-    assert_eq!(v["wurda"], "0.1.0");
+    assert_eq!(v["wurda"], wurda::version());
     assert_eq!(v["command"], "search");
     assert_eq!(v["ok"], true);
     assert!(v["error"].is_null());
@@ -229,7 +229,7 @@ fn cli_data_dirs_signatures_errors_and_broken_pipe() {
     assert_eq!(usage_json.status.code(), Some(2));
     let ujv = parse_json(&usage_json);
     assert_eq!(ujv["format"], 1);
-    assert_eq!(ujv["wurda"], "0.1.0");
+    assert_eq!(ujv["wurda"], wurda::version());
     assert_eq!(ujv["command"], "search");
     assert_eq!(ujv["ok"], false);
     assert!(ujv["result"].is_null());
@@ -277,29 +277,32 @@ fn cli_data_dirs_signatures_errors_and_broken_pipe() {
     assert_eq!(nf.status.code(), Some(3));
     assert_eq!(
         String::from_utf8_lossy(&nf.stdout),
-        "{\n  \
-           \"format\": 1,\n  \
-           \"wurda\": \"0.1.0\",\n  \
-           \"command\": \"entry\",\n  \
-           \"ok\": false,\n  \
-           \"result\": null,\n  \
-           \"error\": {\n    \
-             \"code\": \"not_found\",\n    \
-             \"message\": \"entry 'gem-pro/missing-1' not found\",\n    \
-             \"details\": {\n      \
-               \"pack_code\": null,\n      \
-               \"field\": null,\n      \
-               \"limit\": null,\n      \
-               \"id\": \"gem-pro/missing-1\",\n      \
-               \"character\": null,\n      \
-               \"sound\": null,\n      \
-               \"profile\": null,\n      \
-               \"span\": null,\n      \
-               \"candidates\": null,\n      \
-               \"detail\": null\n    \
-             }\n  \
-           }\n\
-         }\n"
+        format!(
+            "{{\n  \
+               \"format\": 1,\n  \
+               \"wurda\": \"{}\",\n  \
+               \"command\": \"entry\",\n  \
+               \"ok\": false,\n  \
+               \"result\": null,\n  \
+               \"error\": {{\n    \
+                 \"code\": \"not_found\",\n    \
+                 \"message\": \"entry 'gem-pro/missing-1' not found\",\n    \
+                 \"details\": {{\n      \
+                   \"pack_code\": null,\n      \
+                   \"field\": null,\n      \
+                   \"limit\": null,\n      \
+                   \"id\": \"gem-pro/missing-1\",\n      \
+                   \"character\": null,\n      \
+                   \"sound\": null,\n      \
+                   \"profile\": null,\n      \
+                   \"span\": null,\n      \
+                   \"candidates\": null,\n      \
+                   \"detail\": null\n    \
+                 }}\n  \
+               }}\n\
+             }}\n",
+            wurda::version()
+        )
     );
 
     // Exit 4: missing data dir, empty data dir, and bad magic.

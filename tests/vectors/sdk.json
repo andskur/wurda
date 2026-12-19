@@ -1,7 +1,7 @@
 {
   "vector_format": 1,
   "suite": "sdk",
-  "wurda": "0.1.0",
+  "wurda": "0.1.1",
   "inputs": {
     "alphabet_rules": "2026.12.6",
     "morphology_tables": "2026.12.7",
@@ -8038,7 +8038,7 @@
           ],
           "prosody_rule_pack_version": "2026.12.2",
           "prosody_version": "0.1.0",
-          "sdk_version": "0.1.0",
+          "sdk_version": "0.1.1",
           "warnings": []
         }
       }
