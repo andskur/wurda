@@ -184,6 +184,8 @@ struct RawToken {
     span: RawSpan,
     normalised: Option<String>,
     links: Vec<RawTokenLink>,
+    #[serde(default)]
+    unlinked_reason: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -404,59 +406,77 @@ pub fn run_build_inscriptions(cli: &Cli, args: &BuildInscriptionsArgs) -> Result
             }
 
             let mut rune_key = None;
-            let raw_has_lacuna = tok.raw.contains('-')
+            let is_exempt = tok.raw.contains('-')
                 || tok.raw.contains('?')
                 || tok.raw.contains("...")
-                || tok.raw.contains('{');
-            if let Some(norm) = &tok.normalised {
-                if raw_has_lacuna {
-                    unconvertible_tokens.push(TranslitIssue {
-                        id: rec.id.clone(),
-                        signum: rec.signum.clone(),
-                        token_index: tok.index,
-                        raw: tok.raw.clone(),
-                        normalised: Some(norm.clone()),
-                        reason: "lacuna_or_uncertain".to_owned(),
-                    });
-                } else {
-                    match alphabet.from_transliteration_lenient(DEFAULT_SCRIPT, norm) {
-                        Ok(runes) => match alphabet.transliterate(DEFAULT_SCRIPT, &runes) {
-                            Ok(roundtrip) => {
-                                let rk = RuneKey::from_parts(
-                                    DEFAULT_ORTHOGRAPHY,
-                                    &ortho_major.to_string(),
-                                    &roundtrip,
-                                );
-                                rune_key = Some(rk.as_str().to_owned());
-                            }
-                            Err(e) => unconvertible_tokens.push(TranslitIssue {
-                                id: rec.id.clone(),
-                                signum: rec.signum.clone(),
-                                token_index: tok.index,
-                                raw: tok.raw.clone(),
-                                normalised: Some(norm.clone()),
-                                reason: e.to_string(),
-                            }),
-                        },
-                        Err(e) => unconvertible_tokens.push(TranslitIssue {
-                            id: rec.id.clone(),
-                            signum: rec.signum.clone(),
-                            token_index: tok.index,
-                            raw: tok.raw.clone(),
-                            normalised: Some(norm.clone()),
-                            reason: e.to_string(),
-                        }),
-                    }
-                }
-            } else {
+                || tok.raw.contains('{')
+                || tok.raw.contains('}')
+                || matches!(
+                    tok.unlinked_reason.as_deref(),
+                    Some("lacuna" | "uncertain_reading" | "latin_script" | "non_lexical")
+                );
+            if is_exempt {
                 unconvertible_tokens.push(TranslitIssue {
                     id: rec.id.clone(),
                     signum: rec.signum.clone(),
                     token_index: tok.index,
                     raw: tok.raw.clone(),
-                    normalised: None,
-                    reason: "no_normalised_form".to_owned(),
+                    normalised: tok.normalised.clone(),
+                    reason: tok
+                        .unlinked_reason
+                        .clone()
+                        .unwrap_or_else(|| "lacuna_or_uncertain".to_owned()),
                 });
+            } else {
+                let Some(norm) = tok.normalised.as_deref().filter(|s| !s.is_empty()) else {
+                    errors.push(format!(
+                        "{}: token[{}]: clean token '{}' is missing normalised transliteration",
+                        path.display(),
+                        tok.index,
+                        tok.raw
+                    ));
+                    continue;
+                };
+                match validate_raw_token_variants(alphabet, &tok.raw) {
+                    Ok(()) => {}
+                    Err(msg) => {
+                        errors.push(format!(
+                            "{}: token[{}]: raw transliteration '{}' failed Alphabet check: {msg}",
+                            path.display(),
+                            tok.index,
+                            tok.raw
+                        ));
+                        continue;
+                    }
+                }
+                match alphabet.from_transliteration(DEFAULT_SCRIPT, norm) {
+                    Ok(runes) => match alphabet.transliterate(DEFAULT_SCRIPT, &runes) {
+                        Ok(roundtrip) => {
+                            let rk = RuneKey::from_parts(
+                                DEFAULT_ORTHOGRAPHY,
+                                &ortho_major.to_string(),
+                                &roundtrip,
+                            );
+                            rune_key = Some(rk.as_str().to_owned());
+                        }
+                        Err(e) => {
+                            errors.push(format!(
+                                "{}: token[{}]: transliteration round-trip failed for '{norm}': {e}",
+                                path.display(),
+                                tok.index
+                            ));
+                            continue;
+                        }
+                    },
+                    Err(e) => {
+                        errors.push(format!(
+                            "{}: token[{}]: normalised transliteration '{norm}' failed Alphabet check: {e}",
+                            path.display(),
+                            tok.index
+                        ));
+                        continue;
+                    }
+                }
             }
 
             let mut accepted_links = Vec::new();
@@ -769,6 +789,58 @@ pub fn run_build_inscriptions(cli: &Cli, args: &BuildInscriptionsArgs) -> Result
         report.stripped_proposed,
         report.unconvertible_tokens.len()
     ))?;
+    Ok(())
+}
+
+fn validate_raw_token_variants(alphabet: &Alphabet, raw: &str) -> Result<(), String> {
+    let mut checked_any = false;
+    for part in raw.split('/') {
+        let mut cleaned = String::with_capacity(part.len());
+        for ch in part.chars() {
+            if matches!(
+                ch,
+                '(' | ')'
+                    | '['
+                    | ']'
+                    | '<'
+                    | '>'
+                    | '^'
+                    | '|'
+                    | '¶'
+                    | '·'
+                    | ':'
+                    | '×'
+                    | '¤'
+                    | '\''
+                    | '+'
+                    | '÷'
+            ) {
+                continue;
+            }
+            match ch {
+                'A' => cleaned.push('a'),
+                'R' => cleaned.push('z'),
+                'ñ' => cleaned.push('ŋ'),
+                'B' | 'D' | 'E' | 'F' | 'G' | 'H' | 'I' | 'J' | 'K' | 'L' | 'M' | 'N' | 'O'
+                | 'P' | 'S' | 'T' | 'U' | 'W' | 'Z' => {
+                    for lc in ch.to_lowercase() {
+                        cleaned.push(lc);
+                    }
+                }
+                other => cleaned.push(other),
+            }
+        }
+        if cleaned.is_empty() {
+            continue;
+        }
+        checked_any = true;
+        alphabet
+            .from_transliteration(DEFAULT_SCRIPT, &cleaned)
+            .map_err(|e| format!("variant '{cleaned}': {e}"))?;
+    }
+    if !checked_any {
+        return Err("no transliteration characters remain after stripping markup".to_owned());
+    }
     Ok(())
 }
 

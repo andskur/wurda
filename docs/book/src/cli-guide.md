@@ -372,7 +372,7 @@ Validate an inscriptions corpus repository against its Draft 2020-12 JSON Schema
 wurda build inscriptions --corpus inscriptions-repo --lexicon fixture.wpk --out dist-inscriptions --data-version 2026.12.19-1
 ```
 
-Fails with exit `5` (`build_failed`) if any inscription fails schema validation, references an unknown or retired lexicon entry ID, or cites an unknown reviewer.
+Fails with exit `5` (`build_failed`) if any inscription fails schema validation, references an unknown or retired lexicon entry ID, cites an unknown reviewer, or contains a clean token whose raw or normalised transliteration fails strict Elder Futhark conversion. Tokens marked with lacuna, uncertainty, Latin-script, or non-lexical markers are reported in `report.json` and `report.md` without failing the build.
 
 ### `wurda validate`
 

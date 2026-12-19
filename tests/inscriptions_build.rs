@@ -395,4 +395,71 @@ fn build_inscriptions_fails_on_unknown_entry_and_broken_schema() {
     );
     assert_eq!(r2.status.code(), Some(5));
     assert_eq!(parse_json(&r2)["error"]["code"], "build_failed");
+
+    let bad_translit_corpus = tmp.path().join("bad-translit");
+    write_corpus(&bad_translit_corpus, "gem-pro/swerda-1", false);
+    let dr_path = bad_translit_corpus.join("inscriptions/dr-207.json");
+    let mut rec: Value =
+        serde_json::from_slice(&fs::read(&dr_path).expect("read dr-207")).expect("parse dr-207");
+    rec["inscription"]["transliteration"] = json!("harxja -?");
+    rec["inscription"]["sections"][0]["lines"][0]["text"] = json!("harxja -?");
+    rec["tokens"][0]["raw"] = json!("harxja");
+    rec["tokens"][0]["span"] = json!({ "start": 0, "end": 6 });
+    rec["tokens"][0]["normalised"] = json!("harxja");
+    rec["tokens"][1]["span"] = json!({ "start": 7, "end": 9 });
+    fs::write(&dr_path, serde_json::to_string_pretty(&rec).expect("json")).expect("write dr-207");
+    let r3 = run_cli(
+        &[
+            "--json",
+            "build",
+            "inscriptions",
+            "--corpus",
+            bad_translit_corpus.to_str().expect("utf8"),
+            "--lexicon",
+            lex_wpk.to_str().expect("utf8"),
+            "--out",
+            tmp.path().join("out-bad-translit").to_str().expect("utf8"),
+            "--data-version",
+            "2026.12.19-1",
+        ],
+        &[],
+    );
+    assert_eq!(r3.status.code(), Some(5));
+    assert_eq!(parse_json(&r3)["error"]["code"], "build_failed");
+
+    // A corrupt raw transliteration must fail even when `normalised` looks clean.
+    let bad_raw_corpus = tmp.path().join("bad-raw-translit");
+    write_corpus(&bad_raw_corpus, "gem-pro/swerda-1", false);
+    let raw_dr_path = bad_raw_corpus.join("inscriptions/dr-207.json");
+    let mut raw_rec: Value =
+        serde_json::from_slice(&fs::read(&raw_dr_path).expect("read dr-207")).expect("parse");
+    raw_rec["inscription"]["transliteration"] = json!("harxja -?");
+    raw_rec["inscription"]["sections"][0]["lines"][0]["text"] = json!("harxja -?");
+    raw_rec["tokens"][0]["raw"] = json!("harxja");
+    raw_rec["tokens"][0]["span"] = json!({ "start": 0, "end": 6 });
+    raw_rec["tokens"][0]["normalised"] = json!("harja");
+    raw_rec["tokens"][1]["span"] = json!({ "start": 7, "end": 9 });
+    fs::write(
+        &raw_dr_path,
+        serde_json::to_string_pretty(&raw_rec).expect("json"),
+    )
+    .expect("write dr-207");
+    let r4 = run_cli(
+        &[
+            "--json",
+            "build",
+            "inscriptions",
+            "--corpus",
+            bad_raw_corpus.to_str().expect("utf8"),
+            "--lexicon",
+            lex_wpk.to_str().expect("utf8"),
+            "--out",
+            tmp.path().join("out-bad-raw").to_str().expect("utf8"),
+            "--data-version",
+            "2026.12.19-1",
+        ],
+        &[],
+    );
+    assert_eq!(r4.status.code(), Some(5));
+    assert_eq!(parse_json(&r4)["error"]["code"], "build_failed");
 }
