@@ -455,7 +455,7 @@
     "pos": "det",
     "affix": null,
     "gender": null,
-    "class": "pron.full",
+    "class": null,
     "gloss": "that",
     "source": {
       "kind": "wiktionary",
@@ -590,7 +590,7 @@
     "pos": "pron",
     "affix": null,
     "gender": null,
-    "class": "pron.full",
+    "class": null,
     "gloss": "you (singular), thou",
     "source": {
       "kind": "wiktionary",
