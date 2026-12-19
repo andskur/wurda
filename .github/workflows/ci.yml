@@ -20,7 +20,7 @@ jobs:
       checkout-siblings: "wurda-alphabet wurda-morphology wurda-lexicon wurda-prosody"
       alphabet-ref: "42e0f0626bdbb77fb8cfcdc4acdabec7fa03d798"
       morphology-ref: "b5c0bd341cb14ff15b9c8aaf7032fae7e81b07f4"
-      lexicon-ref: "2ec2be8e1a6e224c960db3342ec46ee4abca5fd9"
+      lexicon-ref: "518d7b8a7b71d2400a3bc8f22574472910cd23bf"
       prosody-ref: "21716b14251a293beb67f2455ea4e056d0f295af"
     secrets:
       WURDA_ALPHABET_READ_KEY: ${{ secrets.WURDA_ALPHABET_READ_KEY }}

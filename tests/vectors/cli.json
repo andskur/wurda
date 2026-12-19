@@ -2794,7 +2794,7 @@
                   "senses": 40
                 },
                 "data_version": "2026.10.01-1",
-                "format_major": 1,
+                "format_major": 2,
                 "format_minor": 0,
                 "languages": [
                   "gem-pro"
@@ -2884,7 +2884,7 @@
             ],
             "path": "out/data_dir/fixture.wpk",
             "replaced": [],
-            "sha256": "cb8ccc5f228ecf524fabe1f90a6016560a3ee3f08d888eff0727ee0360cd8ea0",
+            "sha256": "2ddb37429c2ef4941b4504ebd9f7e733ed1c2c1992ce89e847d6be8ead0ece41",
             "signed": false
           },
           "wurda": "0.1.0"
@@ -2927,7 +2927,7 @@
             "manifest_path": "out/build/manifest.json",
             "mode": "preview",
             "pack_path": "out/build/wurda-lexicon-gem-pro-2026.10.01-1.wpk",
-            "pack_sha256": "cb8ccc5f228ecf524fabe1f90a6016560a3ee3f08d888eff0727ee0360cd8ea0",
+            "pack_sha256": "2ddb37429c2ef4941b4504ebd9f7e733ed1c2c1992ce89e847d6be8ead0ece41",
             "report_json_path": "out/build/report.json",
             "report_md_path": "out/build/report.md",
             "senses": 40,

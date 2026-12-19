@@ -8015,7 +8015,7 @@
                 "senses": 40
               },
               "data_version": "2026.10.01-1",
-              "format_major": 1,
+              "format_major": 2,
               "format_minor": 0,
               "languages": [
                 "gem-pro"
