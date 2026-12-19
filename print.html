@@ -1,0 +1,729 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>Wurda Documentation</title>
+        <meta name="robots" content="noindex">
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="favicon-8114d1fc.png">
+        <link rel="stylesheet" href="css/variables-8adf115d.css">
+        <link rel="stylesheet" href="css/general-e96d0476.css">
+        <link rel="stylesheet" href="css/chrome-d279d366.css">
+        <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "searchindex-5814ee57.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="toc-27dc109e.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Wurda Documentation</h1>
+
+                    <div class="right-buttons">
+                        <a href="print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <h1 id="wurda-documentation"><a class="header" href="#wurda-documentation">Wurda Documentation</a></h1>
+<p>Wurda is an open-core toolkit for working with old Germanic languages and historical runic scripts. It combines four pure-Rust engines (<code>wurda-alphabet</code>, <code>wurda-morphology</code>, <code>wurda-lexicon</code>, and <code>wurda-prosody</code>) behind a single SDK facade (<code>Core</code>) and the <code>wurda</code> command-line tool.</p>
+<p>In v0.1, Wurda supports Proto-Germanic (<code>gem-pro</code>) paired with Elder Futhark (<code>elder-futhark</code>).</p>
+<h2 id="attested-vs-reconstructed-labels"><a class="header" href="#attested-vs-reconstructed-labels">Attested vs. Reconstructed Labels</a></h2>
+<p>Proto-Germanic itself is a linguistic reconstruction and was never written directly in runes; the earliest runic inscriptions are early Northwest Germanic. Every dictionary entry, inflected form, runic rendering, and reading candidate returned by Wurda carries a structured <code>Label</code>:</p>
+<ul>
+<li><code>reconstructed</code>: No corpus inscription attestation has been checked against this item (<code>inscriptions: []</code>, <code>checked_against: null</code>). All v0.1 outputs carry <code>reconstructed</code>.</li>
+<li><code>attested</code>: Linked to one or more reviewed inscription readings (planned for Milestone 2 when the inscriptions engine and corpus land).</li>
+</ul>
+<p>Because Proto-Germanic words have no direct runic attestations, <code>wurda write</code> applies a transparent spelling convention based on Elder Futhark inscriptions of the 2nd to 5th centuries and prints the exact <code>Basis:</code> alongside every step in its rule <code>Trace</code>.</p>
+<h2 id="source-and-review-policy"><a class="header" href="#source-and-review-policy">Source and Review Policy</a></h2>
+<p>Every lexicon fact carries an explicit source citation (<code>wiktionary</code>, scholarly <code>work</code>, or <code>inscription</code>) and a review status (<code>imported</code>, <code>reviewed</code>, or <code>verified</code>). Unsigned preview packs may contain <code>imported</code> records, while release builds (<code>wurda build lexicon --release</code>) enforce full sourcing and reviewer sign-off for curated entries.</p>
+<h2 id="where-to-start"><a class="header" href="#where-to-start">Where to Start</a></h2>
+<ul>
+<li><a href="#installation-and-data-packs">Installation and Data Packs</a>: compile <code>wurda</code>, verify <code>wasm32</code>, and load or build a <code>.wpk</code> lexicon pack.</li>
+<li><a href="#cli-guide">CLI Guide</a>: examples and exit codes for all 21 commands plus <code>--json</code>.</li>
+<li><a href="#sdk-reference-core">SDK Reference</a>: embedding <code>Core</code> directly from Rust.</li>
+</ul>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="installation-and-data-packs"><a class="header" href="#installation-and-data-packs">Installation and Data Packs</a></h1>
+<h2 id="building-from-source"><a class="header" href="#building-from-source">Building from Source</a></h2>
+<p>Engine dependencies resolve from <code>crates.io</code>:</p>
+<pre><code class="language-sh">git clone https://github.com/andskur/wurda.git
+cd wurda
+
+# Build the user CLI (`search`, `entry`, `forms`, `analyse`, `alliterate`, `rhyme`, `write`, `read`, `translit`, `scripts`, `profiles`, `info`)
+cargo build --release --features cli
+
+# Build the full CLI including authoring, signing, and conformance subcommands
+cargo build --release --features authoring
+</code></pre>
+<p>Built binaries are written to <code>target/release/wurda</code>.</p>
+<h2 id="library-only-and-webassembly-usage"><a class="header" href="#library-only-and-webassembly-usage">Library-Only and WebAssembly Usage</a></h2>
+<p>With default features (<code>default = []</code>), <code>wurda</code> compiles only the pure-Rust SDK library with zero CLI, terminal, filesystem, network, or clock dependencies:</p>
+<pre><code class="language-sh">cargo check --no-default-features --target wasm32-unknown-unknown
+</code></pre>
+<p>Pass pack and rule-pack bytes directly into <code>Core::open</code> or <code>Core::open_builtin</code> via <code>CoreConfig</code>.</p>
+<h2 id="obtaining-and-loading-data-packs-wpk"><a class="header" href="#obtaining-and-loading-data-packs-wpk">Obtaining and Loading Data Packs (<code>.wpk</code>)</a></h2>
+<p>The <code>wurda</code> CLI makes no network calls in v0.1.</p>
+<h3 id="pack-discovery-order"><a class="header" href="#pack-discovery-order">Pack Discovery Order</a></h3>
+<ol>
+<li><code>--pack &lt;FILE&gt;</code> (repeatable): loads the exact <code>.wpk</code> file(s) given on the command line and bypasses directory scanning.</li>
+<li><code>--data &lt;DIR&gt;</code>: scans the specified directory for <code>.wpk</code> files in deterministic sorted order.</li>
+<li><code>WURDA_DATA</code>: environment variable pointing to a data directory when <code>--data</code> is omitted.</li>
+<li>Platform default data directory:
+<ul>
+<li>Linux: <code>~/.local/share/wurda</code></li>
+<li>macOS: <code>~/Library/Application Support/wurda</code></li>
+<li>Windows: <code>%APPDATA%\wurda</code></li>
+</ul>
+</li>
+</ol>
+<p>Runic and metadata commands (<code>write</code> on text, <code>translit</code>, <code>scripts</code>, <code>profiles</code>, <code>info</code>, and <code>read --pairing none</code>) also work without any installed pack using the rules compiled into <code>wurda-alphabet</code> and <code>wurda-morphology</code>.</p>
+<h3 id="signature-verification"><a class="header" href="#signature-verification">Signature Verification</a></h3>
+<p>The v0.1 production Ed25519 release public key (Key ID <code>92C302CDDA0F3753</code>, see <a href="https://github.com/andskur/wurda/blob/main/docs/wurda-release.pub">docs/wurda-release.pub</a>) is embedded in the CLI as <code>BUILTIN_RELEASE_PUBKEY</code>:</p>
+<ul>
+<li>Packs and release manifests accompanied by a <code>.minisig</code> signature are verified automatically against the embedded release key without passing <code>--pubkey</code>.</li>
+<li>Any pack with a <code>.minisig</code> that fails verification against the embedded key is rejected with exit code <code>6</code>.</li>
+<li>For non-release keys (such as local test keys), pass <code>wurda verify &lt;FILE&gt; --pubkey &lt;FILE&gt;</code>.</li>
+<li>Unsigned development or preview <code>.wpk</code> packs (with no sibling <code>.minisig</code>) load and install with an informational warning on stderr (suppressed by <code>-q</code> / <code>--quiet</code>).</li>
+</ul>
+<h3 id="obtaining-a-pack-or-building-a-preview-pack"><a class="header" href="#obtaining-a-pack-or-building-a-preview-pack">Obtaining a Pack or Building a Preview Pack</a></h3>
+<p>Download the signed Proto-Germanic lexicon pack from <a href="https://github.com/andskur/wurda-lexicon-data/releases/tag/2026.10.01-1"><code>2026.10.01-1</code></a> in <code>wurda-lexicon-data</code> (<code>4,713,081 B</code> format <code>2.0</code> <code>.wpk</code>, verified automatically against the embedded key <code>92C302CDDA0F3753</code>), or build a local preview pack from <code>tests/fixture/</code> (or your own <code>wurda-lexicon-data</code> checkout) with <code>wurda build lexicon --preview</code>.</p>
+<p>Once you have a built or draft <code>.wpk</code> file:</p>
+<pre><code class="language-sh">wurda data install path/to/wurda-lexicon-gem-pro-2026.10.01-1.wpk
+</code></pre>
+<p>To build a local preview pack from the included test fixture subset (<code>tests/fixture/</code>):</p>
+<ol>
+<li>Compress <code>tests/fixture/gem-pro-subset.jsonl</code> via <code>wurda data extract</code> (from a <code>.jsonl.gz</code>) or standard <code>zstd</code>.</li>
+<li>Update <code>extract_sha256</code> in a working copy of <code>tests/fixture/config/build.toml</code> to match the compressed <code>.jsonl.zst</code> SHA-256.</li>
+<li>Run <code>wurda build lexicon --config path/to/build.toml --preview --data-version 2026.10.01-1 --build-date 2026-10-30 --out dist/</code>.</li>
+<li>This produces <code>dist/wurda-lexicon-gem-pro-2026.10.01-1.wpk</code>; install it with <code>wurda data install</code> or pass <code>--pack dist/wurda-lexicon-gem-pro-2026.10.01-1.wpk</code>.</li>
+</ol>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="cli-guide"><a class="header" href="#cli-guide">CLI Guide</a></h1>
+<p>The <code>wurda</code> binary provides dictionary lookup, morphology, runic rendering/reading, and (when built with <code>--features authoring</code>) data-pipeline, signing, and conformance vector tools.</p>
+<h2 id="global-options"><a class="header" href="#global-options">Global Options</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Option</th><th>Default</th><th>Meaning</th></tr>
+</thead>
+<tbody>
+<tr><td><code>--json</code></td><td>off</td><td>Print the canonical JSON envelope (<code>format: 1</code>) instead of human output</td></tr>
+<tr><td><code>--data &lt;DIR&gt;</code></td><td><code>WURDA_DATA</code>, else platform data dir</td><td>Directory scanned for <code>.wpk</code> pack files</td></tr>
+<tr><td><code>--pack &lt;FILE&gt;</code></td><td>none</td><td>Load explicit <code>.wpk</code> pack file(s); repeatable; overrides <code>--data</code></td></tr>
+<tr><td><code>--lang &lt;CODE&gt;</code></td><td><code>gem-pro</code></td><td>Target language code</td></tr>
+<tr><td><code>--pairing &lt;ID&gt;</code></td><td>language default (<code>gem-pro.elder-futhark</code>)</td><td>Orthography pairing for <code>write</code>, <code>read</code>, <code>translit</code> (<code>none</code> for translit-only <code>read</code>)</td></tr>
+<tr><td><code>--color &lt;WHEN&gt;</code></td><td><code>auto</code></td><td>Control ANSI terminal color (<code>auto</code>, <code>always</code>, <code>never</code>)</td></tr>
+<tr><td><code>-q</code>, <code>--quiet</code></td><td>off</td><td>Suppress informational summaries and stderr warnings</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="json-output-envelope"><a class="header" href="#json-output-envelope">JSON Output Envelope</a></h2>
+<p>With <code>--json</code>, every command emits one JSON object matching <a href="https://github.com/andskur/wurda/blob/main/schemas/cli/envelope.schema.json">envelope.schema.json</a>.</p>
+<pre><code class="language-sh">wurda --json --pack fixture.wpk analyse swerdamaz
+</code></pre>
+<p>Example output:</p>
+<pre><code class="language-json">{
+  "format": 1,
+  "wurda": "0.1.0",
+  "command": "analyse",
+  "ok": true,
+  "result": {
+    "form": "swerdamaz",
+    "analyses": [
+      {
+        "entry_id": "gem-pro/swerda-1",
+        "lemma": "swerdą",
+        "class": "noun.a.n",
+        "slot": "Case=Dat|Number=Plur",
+        "source": "pack",
+        "score": 1000000,
+        "undone_rules": [],
+        "label": {
+          "kind": "reconstructed",
+          "inscriptions": [],
+          "checked_against": null
+        }
+      }
+    ]
+  },
+  "error": null
+}
+</code></pre>
+<p>On failure, <code>ok</code> is <code>false</code>, <code>result</code> is <code>null</code>, and <code>error</code> holds <code>{ "code", "message", "details" }</code>. Even <code>clap</code> usage errors emit a valid JSON envelope when <code>--json</code> is passed.</p>
+<h2 id="exit-codes"><a class="header" href="#exit-codes">Exit Codes</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Code</th><th>Meaning</th></tr>
+</thead>
+<tbody>
+<tr><td><code>0</code></td><td>Success (including empty <code>search</code> or <code>analyse</code> results, or <code>BrokenPipe</code>)</td></tr>
+<tr><td><code>2</code></td><td>CLI usage error or out-of-range flag value</td></tr>
+<tr><td><code>3</code></td><td>Input or lookup error (<code>invalid_input</code>, <code>input_too_long</code>, <code>not_found</code>, <code>retired</code>, unknown language/pairing/script/character, unmapped input/sound, <code>lemma_class_mismatch</code>, <code>missing_stems</code>)</td></tr>
+<tr><td><code>4</code></td><td>Data or missing-file error (<code>pack</code>, <code>rule_pack</code>, <code>table_pack</code>, <code>duplicate_language</code>, <code>not_available</code>, missing pack dir or input file)</td></tr>
+<tr><td><code>5</code></td><td>Build or validation failure (<code>build_failed</code>, <code>validation_failed</code>, including conformance vector drift)</td></tr>
+<tr><td><code>6</code></td><td>Cryptographic signature, manifest, or hash verification failure (<code>signature</code>, <code>manifest</code>, <code>incompatible</code>, <code>pack_hash</code>)</td></tr>
+</tbody>
+</table>
+</div>
+<hr>
+<h2 id="user-commands---features-cli"><a class="header" href="#user-commands---features-cli">User Commands (<code>--features cli</code>)</a></h2>
+<p>Examples below use <code>fixture.wpk</code> to stand for a built or installed <code>.wpk</code> pack such as <code>dist/wurda-lexicon-gem-pro-2026.10.01-1.wpk</code> (see <a href="#obtaining-a-pack-or-building-a-preview-pack">Obtaining a Pack or Building a Preview Pack</a>).</p>
+<h3 id="wurda-search"><a class="header" href="#wurda-search"><code>wurda search</code></a></h3>
+<p>Search headwords, inflected forms, and English glosses.</p>
+<pre><code class="language-sh">wurda --pack fixture.wpk search sword --limit 3
+wurda --pack fixture.wpk search sword --mode gloss --no-typos
+</code></pre>
+<p>Example output:</p>
+<pre><code class="language-txt">*swerdą    gem-pro/swerda-1    noun, neuter, a-stem       sword   reconstructed
+*mēkijaz   gem-pro/mekijaz-1   noun, masculine, ja-stem   sword   reconstructed
+*wibraz    gem-pro/wibraz-1    noun, masculine, a-stem    sword   reconstructed
+3 results (truncated). Data: English Wiktionary contributors via kaikki.org (wiktextract; Tatu Ylonen, LREC 2022) and Wurda contributors, CC BY-SA 4.0
+</code></pre>
+<p>Options: <code>--mode auto|headword|gloss</code>, <code>--limit &lt;N&gt;</code>, <code>--no-typos</code>.</p>
+<h3 id="wurda-entry"><a class="header" href="#wurda-entry"><code>wurda entry</code></a></h3>
+<p>Show full details for an entry by stable ID (<code>gem-pro/swerda-1</code>) or headword lemma (<code>hildiz</code>). Ambiguous lemmas list candidate IDs cleanly.</p>
+<pre><code class="language-sh">wurda --pack fixture.wpk entry gem-pro/hildiz-1
+wurda --pack fixture.wpk entry ab --no-runes
+</code></pre>
+<p>Options: <code>--no-runes</code>. Exits <code>3</code> (<code>not_found</code>) when no matching entry exists.</p>
+<h3 id="wurda-forms"><a class="header" href="#wurda-forms"><code>wurda forms</code></a></h3>
+<p>Print the full inflectional paradigm table for an entry ID or unambiguous lemma.</p>
+<pre><code class="language-sh">wurda --pack fixture.wpk forms swerdą
+wurda --pack fixture.wpk forms gem-pro/swerda-1
+</code></pre>
+<p>Example output:</p>
+<pre><code class="language-txt">*swerdą, noun, neuter, a-stem (gem-pro/swerda-1)
+
+               Singular           Plural
+Nominative     swerdą             swerdō
+Vocative       swerdą             swerdō
+Accusative     swerdą             swerdō
+Genitive       swerdas, swirdis   swerdǫ̂
+Dative         swerdai            swerdamaz
+Instrumental   swerdō             swerdamiz
+</code></pre>
+<p>If given an ambiguous lemma (such as <code>ab</code>), <code>wurda forms</code> exits <code>3</code> and populates structured candidate IDs in <code>error.details.candidates</code>.</p>
+<h3 id="wurda-analyse"><a class="header" href="#wurda-analyse"><code>wurda analyse</code></a></h3>
+<p>Analyse an inflected surface form into ranked entry/slot analyses (<code>from the pack</code>, <code>from the analyser</code>, or <code>guess</code>).</p>
+<pre><code class="language-sh">wurda --pack fixture.wpk analyse swerdamaz
+</code></pre>
+<p>Example output:</p>
+<pre><code class="language-txt">*swerdą   gem-pro/swerda-1   dative plural (Case=Dat|Number=Plur)   from the pack
+</code></pre>
+<h3 id="wurda-alliterate"><a class="header" href="#wurda-alliterate"><code>wurda alliterate</code></a></h3>
+<p>Find lexicon lemmas that alliterate (share the initial stave of the stressed syllable) with a word. The query word does not need to be in the lexicon. Unstressed prefixes (<code>ga-</code> for all word classes; <code>ga-</code>, <code>bi-</code>, <code>fra-</code>, <code>uz-</code>, <code>and-</code>, <code>anda-</code>, <code>ana-</code>, <code>at-</code> for verbs) are skipped when the remainder is at least 3 base letters and exists as a non-affix lemma in the same pack.</p>
+<pre><code class="language-sh">wurda --pack fixture.wpk alliterate harjaz
+wurda --pack fixture.wpk alliterate harjaz --pos noun --limit 2
+</code></pre>
+<p>Example output for <code>wurda --pack fixture.wpk alliterate harjaz</code>:</p>
+<pre><code class="language-txt">Stave h- (harjaz)
+*heruz    gem-pro/heruz-1    noun, masculine, u-stem   sword, dagger   reconstructed
+*hildiz   gem-pro/hildiz-1   noun, feminine, i-stem    battle, fight   reconstructed
+*hundaz   gem-pro/hundaz-1   noun, masculine, a-stem   dog             reconstructed
+3 results. Data: English Wiktionary contributors via kaikki.org (wiktextract; Tatu Ylonen, LREC 2022) and Wurda contributors, CC BY-SA 4.0
+</code></pre>
+<p>Options: <code>--pos &lt;POS&gt;</code> (repeatable or comma-separated), <code>--limit &lt;N&gt;</code> (default <code>50</code>, max <code>1000</code>), <code>--same-vowel</code>, <code>--norse</code>, <code>--no-prefix-skip</code>, <code>--same-root</code>. Same-root hits are hidden by default and counted in the summary line (<code>&lt;N&gt; same-root hidden, --same-root to show</code>).</p>
+<h3 id="wurda-rhyme"><a class="header" href="#wurda-rhyme"><code>wurda rhyme</code></a></h3>
+<p>Find lexicon lemmas that share skaldic internal rhyme (<em>hending</em>) with a word: <em>aðalhending</em> (full rhyme, same vowel nucleus and following consonants) by default, or <em>skothending</em> (half rhyme, same non-empty consonants and different nucleus) with <code>--half</code>.</p>
+<pre><code class="language-sh">wurda --pack fixture.wpk rhyme beraną
+wurda --pack fixture.wpk rhyme beraną --half
+</code></pre>
+<p>Example output for <code>wurda --pack fixture.wpk rhyme beraną</code>:</p>
+<pre><code class="language-txt">Rhyme -er- (aðalhending)
+*heruz     gem-pro/heruz-1     noun, masculine, u-stem   sword, dagger   reconstructed
+*sweraną   gem-pro/swerana-1   verb, strong class 4      to hurt         reconstructed
+2 results. Data: English Wiktionary contributors via kaikki.org (wiktextract; Tatu Ylonen, LREC 2022) and Wurda contributors, CC BY-SA 4.0
+</code></pre>
+<p>Options: <code>--pos &lt;POS&gt;</code> (repeatable or comma-separated), <code>--limit &lt;N&gt;</code> (default <code>50</code>, max <code>1000</code>), <code>--half</code>, <code>--loose</code>, <code>--no-prefix-skip</code>, <code>--same-root</code>. Same-root hits are hidden by default and counted in the summary line (<code>&lt;N&gt; same-root hidden, --same-root to show</code>). On the full Proto-Germanic pack, <code>wurda rhyme harjaz</code> matches <code>-arj-</code> words such as <code>*warjaz</code>, <code>*farjaną</code>, <code>*karjaną</code>, <code>*swarjaną</code>, <code>*arjaz</code>, and <code>*hwarjaz</code>, and <code>wurda rhyme harjaz --half</code> matches <code>-rj-</code> words such as <code>*hurjaz</code>, <code>*burjaną</code>, <code>*spurjaną</code>, and <code>*sturjô</code>.</p>
+<h3 id="wurda-write"><a class="header" href="#wurda-write"><code>wurda write</code></a></h3>
+<p>Render phonological text or an entry ID in runes, showing rewrite <code>Trace</code> steps, <code>Alternative</code> toggled rules, <code>Basis:</code>, and epistemic <code>Label</code>. Works packless on plain text.</p>
+<pre><code class="language-sh">wurda write hundaz
+wurda --pack fixture.wpk write gem-pro/mekijas-agjo-1 --separator dot --alternatives 2 --no-trace
+</code></pre>
+<p>Example output:</p>
+<pre><code class="language-txt">ᚺᚢᛞᚨᛉ   hudaz   reconstructed, no inscriptions checked yet
+
+Trace
+  x u n d a z      sounds from hundaz
+  eld.nasal-stop   n before d is not written
+  eld.z            z is written ᛉ; it never starts a word
+  ᚺ ᚢ ᛞ ᚨ ᛉ        letters
+
+Alternative
+  ᚺᚢᚾᛞᚨᛉ   hundaz   with the nasal written (eld.nasal-stop-written)
+
+Basis: Proto-Germanic in Elder Futhark, a convention based on inscriptions of the 2nd to 5th century. Pairing gem-pro.elder-futhark, profiles 1.0.0.
+</code></pre>
+<p>Options: <code>--separator none|space|dot|double|cross</code>, <code>--direction ltr|rtl|boustrophedon</code>, <code>--alternatives &lt;N&gt;</code> (<code>0..=16</code>), <code>--no-trace</code>.</p>
+<h3 id="wurda-read"><a class="header" href="#wurda-read"><code>wurda read</code></a></h3>
+<p>Transliterate runes and rank candidate readings using the loaded lexicon’s rune-key index. Pass <code>--pairing none</code> for packless transliteration-only mode.</p>
+<pre><code class="language-sh">wurda --pack fixture.wpk read ᚺᛁᛚᛞᛁᛉ
+wurda --pairing none read ᚺᛁᛚᛞᛁᛉ
+</code></pre>
+<p>Example output:</p>
+<pre><code class="language-txt">hildiz
+  *hildiz   gem-pro/hildiz-1   nominative singular                                     rune key
+  *hildīz   gem-pro/hildiz-1   nominative plural, vocative plural, genitive singular   rune key
+  (18 unverified expansions hidden; pass --all to show)
+</code></pre>
+<p>Options: <code>--max &lt;N&gt;</code> (<code>0..=50</code>), <code>--all</code>.</p>
+<h3 id="wurda-translit"><a class="header" href="#wurda-translit"><code>wurda translit</code></a></h3>
+<p>Perform direct script-level transliteration (runes to Latin by default, or Latin to runes with <code>--reverse</code>). Works packless.</p>
+<pre><code class="language-sh">wurda translit ᚺᛁᛚᛞᛁᛉ
+wurda translit hildiz --reverse
+</code></pre>
+<p>Example output for <code>wurda translit ᚺᛁᛚᛞᛁᛉ</code>:</p>
+<pre><code class="language-txt">hildiz
+</code></pre>
+<h3 id="wurda-scripts"><a class="header" href="#wurda-scripts"><code>wurda scripts</code></a></h3>
+<p>List available historical scripts with letter counts, Unicode ranges, rule-pack version, and row orders. Works packless.</p>
+<pre><code class="language-sh">wurda scripts
+</code></pre>
+<p>Example output:</p>
+<pre><code class="language-txt">elder-futhark   Elder Futhark   24 letters (U+16A0..U+16DF)   rule pack 2026.12.6; rows: kylver, standard
+</code></pre>
+<h3 id="wurda-profiles"><a class="header" href="#wurda-profiles"><code>wurda profiles</code></a></h3>
+<p>List available phonology, orthography, transliteration profiles, and language-to-script pairings. Works packless.</p>
+<pre><code class="language-sh">wurda profiles
+</code></pre>
+<p>Example output:</p>
+<pre><code class="language-txt">Rule pack: 2026.12.6
+
+Pairings
+  gem-pro.elder-futhark   phon=gem-pro.wiktionary, orth=elder-futhark.early, translit=elder-futhark.standard   dir=ltr, sep=none   basis=convention (basis.gem-pro.elder-futhark)
+
+Phonology profiles
+  gem-pro.wiktionary   1.0.0   gem-pro   wiktionary-gem-pro
+
+Orthography profiles
+  elder-futhark.early   1.0.0   elder-futhark   jhsl-2015-0004, rundata
+
+Transliteration profiles
+  elder-futhark.standard   1.0.0   elder-futhark   -
+</code></pre>
+<h3 id="wurda-info"><a class="header" href="#wurda-info"><code>wurda info</code></a></h3>
+<p>Display SDK/engine crate versions, rule/table pack versions, loaded <code>.wpk</code> pack summaries, licences, and attribution. Works packless or with packs loaded.</p>
+<pre><code class="language-sh">wurda --pack fixture.wpk info
+</code></pre>
+<p>Example output:</p>
+<pre><code class="language-txt">wurda 0.1.0 (alphabet 0.1.0, morphology 0.1.0, lexicon 0.1.0)
+Rule/table packs: alphabet rules 2026.12.6, morphology tables 2026.12.7
+Packs
+  2026.10.01-1   gem-pro   29 entries, 40 senses, 644 forms   CC BY-SA 4.0
+Licences: CC BY-SA 4.0
+Attribution: English Wiktionary contributors via kaikki.org (wiktextract; Tatu Ylonen, LREC 2022) and Wurda contributors, CC BY-SA 4.0
+</code></pre>
+<hr>
+<h2 id="authoring-and-release-commands---features-authoring"><a class="header" href="#authoring-and-release-commands---features-authoring">Authoring and Release Commands (<code>--features authoring</code>)</a></h2>
+<h3 id="wurda-data-extract"><a class="header" href="#wurda-data-extract"><code>wurda data extract</code></a></h3>
+<p>Filter a raw wiktextract <code>.jsonl.gz</code> dump into a deterministic <code>.jsonl.zst</code> language extract and print both <code>extract_sha256</code> and <code>extract_content_sha256</code> for <code>config/build.toml</code>.</p>
+<pre><code class="language-sh">wurda data extract --dump raw-wiktextract.jsonl.gz --lang gem-pro --out gem-pro-2026-10-01.jsonl.zst
+</code></pre>
+<h3 id="wurda-data-install"><a class="header" href="#wurda-data-install"><code>wurda data install</code></a></h3>
+<p>Verify a <code>.wpk</code> pack’s bytes and section hashes (and <code>.minisig</code> if present) and atomically install it into <code>--data</code> / <code>WURDA_DATA</code> / platform data directory, removing older same-language <code>.wpk</code> packs.</p>
+<pre><code class="language-sh">wurda --data /tmp/wurda-data data install dist/wurda-lexicon-gem-pro-2026.10.01-1.wpk
+</code></pre>
+<p>When a <code>.minisig</code> file sits next to the <code>.wpk</code>, it is verified against the embedded <code>BUILTIN_RELEASE_PUBKEY</code> (rejecting invalid signatures with exit <code>6</code>). Unsigned packs install with a stderr warning.</p>
+<h3 id="wurda-build-lexicon"><a class="header" href="#wurda-build-lexicon"><code>wurda build lexicon</code></a></h3>
+<p>Build <code>.wpk</code>, <code>.sqlite</code>, <code>.sqlite.zst</code>, <code>.jsonl</code>, <code>.jsonl.zst</code>, <code>manifest.json</code>, <code>report.json</code>, <code>report.md</code>, <code>SHA256SUMS</code>, and (on <code>--release</code>) <code>&lt;out&gt;/ids/&lt;lang&gt;.tsv</code> from a data repository without mutating the input repository.</p>
+<pre><code class="language-sh">wurda build lexicon --config repo/config/build.toml --preview --data-version 2026.10.01-1 --build-date 2026-10-30 --out dist
+wurda build lexicon --config repo/config/build.toml --release --prev-pack prev/gem-pro.wpk --out dist
+</code></pre>
+<p>Fails with exit <code>5</code> (<code>build_failed</code>) if <code>--release</code> encounters unreviewed curated changes or unexplained blocking errors, and exits <code>6</code> (<code>pack_hash</code>) if the extract SHA-256 disagrees with <code>build.toml</code>.</p>
+<h3 id="wurda-validate"><a class="header" href="#wurda-validate"><code>wurda validate</code></a></h3>
+<p>Validate Alphabet rule files (<code>rules</code>), Morphology paradigm tables (<code>tables</code>), curated YAML and cross-references (<code>curated</code>), build configuration and ID maps (<code>config</code>), or <code>all</code> in a single run.</p>
+<pre><code class="language-sh">wurda validate config repo
+wurda validate all repo
+</code></pre>
+<p>Exits <code>5</code> (<code>validation_failed</code>) on schema or cross-reference errors.</p>
+<h3 id="wurda-diff"><a class="header" href="#wurda-diff"><code>wurda diff</code></a></h3>
+<p>Compare two <code>.wpk</code> packs across full unbounded entry and descendant trees and print a Markdown or JSON diff report.</p>
+<pre><code class="language-sh">wurda diff old/gem-pro.wpk new/gem-pro.wpk --format md
+wurda diff old/gem-pro.wpk new/gem-pro.wpk --format json
+</code></pre>
+<h3 id="wurda-sign"><a class="header" href="#wurda-sign"><code>wurda sign</code></a></h3>
+<p>Sign artifacts (<code>&lt;FILE&gt;.minisig</code>) using an encrypted Ed25519 minisign secret key.</p>
+<pre><code class="language-sh">wurda sign dist/wurda-lexicon-gem-pro-2026.10.01-1.wpk dist/manifest.json --key /path/to/release.key
+</code></pre>
+<p>Guards: refuses before opening <code>--key</code> when <code>CI</code> is set, when <code>--key</code> lies inside any git repository (including worktrees, bare repos, <code>../</code> escapes, and symlinks), or when <code>--key</code> matches any target <code>&lt;FILE&gt;</code> or <code>&lt;FILE&gt;.minisig</code> destination (<code>exit 6</code>). Prompts for the key passphrase interactively without echoing. See <a href="https://github.com/andskur/wurda/blob/main/docs/signing.md">Release Signing</a> for offline release key procedures.</p>
+<h3 id="wurda-verify"><a class="header" href="#wurda-verify"><code>wurda verify</code></a></h3>
+<p>Verify <code>&lt;FILE&gt;.minisig</code>, <code>.wpk</code> section SHA-256 hashes, and <code>manifest.json</code> payloads (plus present sibling packs).</p>
+<pre><code class="language-sh">wurda verify dist/manifest.json --pubkey /path/to/release.pub --require-packs
+wurda verify --unsigned dist/wurda-lexicon-gem-pro-2026.10.01-1.wpk
+</code></pre>
+<p>Options: <code>--pubkey &lt;FILE&gt;</code>, <code>--unsigned</code> (pre-sign hash and schema check without <code>.minisig</code>), <code>--require-packs</code> (exit <code>6</code> if any manifest pack is absent on disk). Without <code>--pubkey</code> and <code>--unsigned</code>, verification uses the embedded <code>BUILTIN_RELEASE_PUBKEY</code> (Key ID <code>92C302CDDA0F3753</code>).</p>
+<h3 id="wurda-vectors-generate"><a class="header" href="#wurda-vectors-generate"><code>wurda vectors generate</code></a></h3>
+<p>Execute conformance vector cases files (<code>alphabet</code>, <code>morphology</code>, <code>sdk</code>, <code>cli</code>) deterministically and write complete pretty-printed JSON suites (<code>vector_format: 1</code>).</p>
+<pre><code class="language-sh">wurda --pack fixture.wpk vectors generate tests/vectors/cases --out tests/vectors
+</code></pre>
+<h3 id="wurda-vectors-check"><a class="header" href="#wurda-vectors-check"><code>wurda vectors check</code></a></h3>
+<p>Re-run stored vector suites and compare serialized output byte-for-byte against disk, verifying case alignment against <code>--cases</code> (defaulting to <code>&lt;DIR&gt;/cases</code>). Exits <code>5</code> (<code>validation_failed</code>) on any drift or missing/mismatched cases.</p>
+<pre><code class="language-sh">wurda --pack fixture.wpk vectors check tests/vectors
+wurda --pack fixture.wpk vectors check tests/vectors --cases tests/vectors/cases
+</code></pre>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="sdk-reference-core"><a class="header" href="#sdk-reference-core">SDK Reference (<code>Core</code>)</a></h1>
+<p>The <code>wurda</code> library exposes a single immutable, thread-safe (<code>Send + Sync</code>) facade type, <code>Core</code>, backed by <code>Arc&lt;CoreInner&gt;</code> and plain serde-serializable request and response types.</p>
+<h2 id="opening-core"><a class="header" href="#opening-core">Opening <code>Core</code></a></h2>
+<ul>
+<li><code>Core::open(config: CoreConfig) -&gt; Result&lt;Core, WurdaError&gt;</code>: opens <code>Core</code> from caller-supplied lexicon pack byte buffers (<code>Vec&lt;Arc&lt;[u8]&gt;&gt;</code>), optional custom <code>alphabet_rules</code> (<code>WURDARP\0</code>), <code>morphology_tables</code> (<code>WURDATP\0</code>), and <code>prosody_rules</code> (<code>WURDAPP\0</code>) bytes, and <code>verify_packs: bool</code> (defaults to <code>true</code> via <code>CoreConfig::new(packs)</code>).</li>
+<li><code>Core::open_builtin(packs: Vec&lt;Arc&lt;[u8]&gt;&gt;, verify_packs: bool) -&gt; Result&lt;Core, WurdaError&gt;</code>: convenience constructor using compiled-in Alphabet, Morphology, and Prosody packs.</li>
+</ul>
+<p>Every operation returns deterministic integer scores and fixed ordering with no floats, I/O, clock access, or <code>unsafe</code> code.</p>
+<h2 id="operations"><a class="header" href="#operations">Operations</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Method</th><th>Request / Args</th><th>Response</th></tr>
+</thead>
+<tbody>
+<tr><td><code>info(&amp;self)</code></td><td>none</td><td><code>CoreInfo</code></td></tr>
+<tr><td><code>search(&amp;self, req)</code></td><td><code>&amp;SearchRequest</code></td><td><code>Result&lt;SearchResponse, WurdaError&gt;</code></td></tr>
+<tr><td><code>entry(&amp;self, req)</code></td><td><code>&amp;EntryRequest</code></td><td><code>Result&lt;EntryResponse, WurdaError&gt;</code></td></tr>
+<tr><td><code>etymology(&amp;self, id, max_depth)</code></td><td><code>&amp;str, u8</code></td><td><code>Result&lt;EtymologyResponse, WurdaError&gt;</code></td></tr>
+<tr><td><code>paradigm(&amp;self, id)</code></td><td><code>&amp;str</code></td><td><code>Result&lt;ParadigmResponse, WurdaError&gt;</code></td></tr>
+<tr><td><code>analyse(&amp;self, req)</code></td><td><code>&amp;AnalyseRequest</code></td><td><code>Result&lt;AnalyseResponse, WurdaError&gt;</code></td></tr>
+<tr><td><code>alliterate(&amp;self, req)</code></td><td><code>&amp;AlliterateRequest</code></td><td><code>Result&lt;AlliterateResponse, WurdaError&gt;</code></td></tr>
+<tr><td><code>rhyme(&amp;self, req)</code></td><td><code>&amp;RhymeRequest</code></td><td><code>Result&lt;RhymeResponse, WurdaError&gt;</code></td></tr>
+<tr><td><code>write(&amp;self, req)</code></td><td><code>&amp;WriteRequest</code></td><td><code>Result&lt;WriteResponse, WurdaError&gt;</code></td></tr>
+<tr><td><code>read(&amp;self, req)</code></td><td><code>&amp;ReadRequest</code></td><td><code>Result&lt;ReadResponse, WurdaError&gt;</code></td></tr>
+<tr><td><code>transliterate(&amp;self, req)</code></td><td><code>&amp;TranslitRequest</code></td><td><code>Result&lt;TranslitResponse, WurdaError&gt;</code></td></tr>
+<tr><td><code>scripts(&amp;self)</code></td><td>none</td><td><code>Vec&lt;ScriptSummary&gt;</code></td></tr>
+<tr><td><code>pairings(&amp;self)</code></td><td>none</td><td><code>Vec&lt;PairingSummary&gt;</code></td></tr>
+<tr><td><code>profiles(&amp;self)</code></td><td>none</td><td><code>ProfilesResponse</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Milestone 2 and Milestone 3 placeholders (<code>attestations</code>, <code>build_name</code>, <code>check_manifest</code>, <code>install_pack</code>) currently return <code>ErrorCode::NotAvailable</code>.</p>
+<h2 id="input-limits"><a class="header" href="#input-limits">Input Limits</a></h2>
+<p>All input limits are enforced before calling the underlying engines (<code>src/limits.rs</code>):</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Constant</th><th>Value</th><th>Meaning</th></tr>
+</thead>
+<tbody>
+<tr><td><code>MAX_SEARCH_QUERY_CHARS</code></td><td><code>64</code></td><td>Maximum characters in a search query</td></tr>
+<tr><td><code>DEFAULT_SEARCH_LIMIT</code> / <code>MAX_SEARCH_LIMIT</code></td><td><code>20</code> / <code>100</code></td><td>Default and maximum search hits</td></tr>
+<tr><td><code>MAX_ID_OR_LEMMA_CHARS</code></td><td><code>128</code></td><td>Maximum characters in an entry ID or lemma</td></tr>
+<tr><td><code>MAX_WRITE_CHARS</code> / <code>MAX_WRITE_WORDS</code></td><td><code>256</code> / <code>32</code></td><td>Maximum characters and space-delimited words for <code>write</code></td></tr>
+<tr><td><code>MAX_ALTERNATIVES</code></td><td><code>16</code></td><td>Maximum alternative spellings for <code>write</code></td></tr>
+<tr><td><code>MAX_READ_WORDS</code> / <code>MAX_RUNES_PER_WORD</code></td><td><code>16</code> / <code>64</code></td><td>Maximum runic words and runes per word for <code>read</code></td></tr>
+<tr><td><code>DEFAULT_READ_CANDIDATES</code> / <code>MAX_READ_CANDIDATES</code></td><td><code>20</code> / <code>50</code></td><td>Default and maximum candidate readings per word</td></tr>
+<tr><td><code>MAX_ANALYSE_CHARS</code></td><td><code>48</code></td><td>Maximum surface form characters for <code>analyse</code></td></tr>
+<tr><td><code>MAX_TRANSLIT_CHARS</code></td><td><code>1088</code></td><td>Maximum characters for <code>transliterate</code> (<code>MAX_READ_WORDS * (MAX_RUNES_PER_WORD + 4)</code>)</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="epistemic-labels"><a class="header" href="#epistemic-labels">Epistemic Labels</a></h2>
+<p>Every <code>SearchHit</code>, <code>EntryDetail</code>, <code>EntrySummary</code>, <code>ParadigmForm</code>, <code>ParadigmResponse</code>, <code>AnalysisHit</code>, <code>WriteResponse</code>, <code>ReadCandidate</code>, and <code>ReadResponse</code> includes a <code>Label</code>:</p>
+<pre><code class="language-json">{
+  "kind": "reconstructed",
+  "inscriptions": [],
+  "checked_against": null
+}
+</code></pre>
+<h2 id="typed-error-codes-errorcode"><a class="header" href="#typed-error-codes-errorcode">Typed Error Codes (<code>ErrorCode</code>)</a></h2>
+<p>Errors carry a snake_case <code>ErrorCode</code>, a plain-English <code>message</code>, and structured <code>ErrorDetails</code> (with explicit <code>null</code> for unused fields):</p>
+<ul>
+<li>Input and lookup (<code>exit 3</code> in CLI): <code>invalid_input</code>, <code>input_too_long</code>, <code>not_found</code>, <code>retired</code>, <code>unknown_language</code>, <code>unknown_pairing</code>, <code>unknown_script</code>, <code>unmapped_input</code>, <code>unmapped_sound</code>, <code>unknown_character</code>, <code>lemma_class_mismatch</code>, <code>missing_stems</code>.</li>
+<li>Data and availability (<code>exit 4</code> in CLI): <code>pack</code>, <code>rule_pack</code>, <code>table_pack</code>, <code>duplicate_language</code>, <code>not_available</code>.</li>
+<li>Authoring (<code>exit 5</code> in CLI): <code>build_failed</code>, <code>validation_failed</code>.</li>
+<li>Signatures and hashes (<code>exit 6</code> in CLI): <code>signature</code>, <code>manifest</code>, <code>incompatible</code>, <code>pack_hash</code> (and <code>pack</code> when <code>details.pack_code == "pack_hash"</code>).</li>
+</ul>
+<p>See <a href="#cli-guide">CLI Guide</a> and <a href="https://github.com/andskur/wurda/blob/main/schemas/cli/envelope.schema.json">envelope.schema.json</a> for JSON serialization details.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="architecture"><a class="header" href="#architecture">Architecture</a></h1>
+<p>See <a href="https://github.com/andskur/wurda/blob/main/docs/architecture.md">High-Level Architecture</a> for the full design, v0.1 as-built status, format 2.0 budget results, and remaining open points. In summary, Wurda separates pure linguistic computation from host I/O and release tooling:</p>
+<ol>
+<li><strong>Engines (<code>wurda-alphabet</code>, <code>wurda-morphology</code>, <code>wurda-lexicon</code>, <code>wurda-prosody</code>)</strong>:
+<ul>
+<li>Compiled-in rule/table data by default, or byte buffers handed in at runtime.</li>
+<li>Zero filesystem, network, clock, randomness, or <code>unsafe</code> access.</li>
+<li>Deterministic integer scoring and stable output ordering across platforms.</li>
+</ul>
+</li>
+<li><strong>SDK Facade (<code>wurda::Core</code>)</strong>:
+<ul>
+<li>Owns loaded lexicon packs, Alphabet, Morphology, and Prosody behind an immutable <code>Arc&lt;CoreInner&gt;</code>.</li>
+<li>Connects <code>wurda_alphabet::Lexicon</code> to <code>wurda_lexicon::Pack</code> via <code>PackLexiconAdapter</code> so runic reading ranks exact inscription/lemma/form hits above unverified guesses.</li>
+<li>Merges syncretic morphological slots on lemma/form hits, enforces input limits upfront, attaches <code>Label</code>s, and maps all engine errors into <code>WurdaError</code>.</li>
+</ul>
+</li>
+<li><strong>Command-Line Interface (<code>wurda</code>, feature <code>cli</code> / <code>authoring</code>)</strong>:
+<ul>
+<li>Discovers and verifies <code>.wpk</code> packs from <code>--pack</code>, <code>--data</code>, <code>WURDA_DATA</code>, or the platform data folder.</li>
+<li>Formats human terminal tables/traces or the canonical <code>--json</code> envelope validated by <a href="https://github.com/andskur/wurda/blob/main/schemas/cli/envelope.schema.json">envelope.schema.json</a>.</li>
+<li>Provides authoring, release signing/verification, and byte-exact conformance vector tools behind <code>authoring</code>.</li>
+</ul>
+</li>
+</ol>
+<h2 id="further-design-documents"><a class="header" href="#further-design-documents">Further Design Documents</a></h2>
+<ul>
+<li><a href="https://github.com/andskur/wurda/blob/main/docs/architecture.md">High-Level Architecture</a>: system diagram, milestones, and engine responsibilities.</li>
+<li><a href="https://github.com/andskur/wurda/blob/main/docs/spec.md">SDK and CLI Specification</a>: detailed API surface, CLI behavior, and conformance vector format.</li>
+<li><a href="https://github.com/andskur/wurda/blob/main/docs/prosody.md">Prosody Design</a>: alliteration and skaldic rhyme rules.</li>
+<li><a href="https://github.com/andskur/wurda/blob/main/docs/signing.md">Release Signing</a>: offline key handling, draft release workflow, and <code>next_key</code> rotation.</li>
+<li><a href="https://github.com/andskur/wurda/blob/main/docs/decisions.md">Decision Log</a>: architectural and CLI conformance decisions recorded during development.</li>
+</ul>
+<h2 id="sibling-repository-documentation"><a class="header" href="#sibling-repository-documentation">Sibling Repository Documentation</a></h2>
+<p>This mdBook covers the <code>wurda</code> SDK facade, CLI, installation, and licensing. Aggregating documentation from the sibling repositories’ <code>docs/</code> directories into one published site is queued as a follow-up; until then, see each sibling repository directly:</p>
+<ul>
+<li><code>wurda-alphabet</code>: <code>docs/spec.md</code> and <code>docs/decisions.md</code> in <code>wurda-alphabet</code></li>
+<li><code>wurda-morphology</code>: <code>docs/spec.md</code>, <code>docs/class-census.md</code>, <code>docs/comparison-report.md</code>, and <code>docs/decisions.md</code> in <code>wurda-morphology</code></li>
+<li><code>wurda-lexicon</code>: <code>docs/spec.md</code> and <code>docs/decisions.md</code> in <code>wurda-lexicon</code></li>
+<li><code>wurda-prosody</code>: <code>docs/spec.md</code> and <code>docs/decisions.md</code> in <code>wurda-prosody</code></li>
+<li><code>wurda-lexicon-data</code>: <code>README.md</code>, <code>CONTRIBUTING.md</code>, <code>docs/decisions.md</code>, and <code>docs/release-checklist.md</code> in <code>wurda-lexicon-data</code></li>
+</ul>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="attribution-and-licences"><a class="header" href="#attribution-and-licences">Attribution and Licences</a></h1>
+<p>Wurda keeps source code licensing separate from linguistic dataset licensing and carries upstream attribution inside built <code>.wpk</code> packs, exports, and <code>wurda info</code>.</p>
+<h2 id="software-code-mpl-20"><a class="header" href="#software-code-mpl-20">Software Code (<code>MPL-2.0</code>)</a></h2>
+<p>All Rust source code, schemas, and tooling in <code>wurda</code>, <code>wurda-alphabet</code>, <code>wurda-morphology</code>, <code>wurda-lexicon</code>, and <code>wurda-ci</code> are licensed under the <strong>Mozilla Public License, version 2.0</strong> (<a href="https://github.com/andskur/wurda/blob/main/LICENSE">LICENSE</a>).</p>
+<h2 id="lexicon-data-and-fixture-subset-cc-by-sa-40"><a class="header" href="#lexicon-data-and-fixture-subset-cc-by-sa-40">Lexicon Data and Fixture Subset (<code>CC BY-SA 4.0</code>)</a></h2>
+<p>Lexicon packs built from <code>wurda-lexicon-data</code> and the verification fixture in <code>tests/fixture/</code> are derived from:</p>
+<ul>
+<li><strong>English Wiktionary</strong> (<code>https://en.wiktionary.org/</code>) by Wiktionary contributors, extracted via pinned <strong><a href="https://kaikki.org/dictionary/">kaikki.org</a></strong> JSONL dumps using <strong><code>wiktextract</code></strong> (Tatu Ylonen, LREC 2022).</li>
+<li>The committed test fixture (<code>tests/fixture/gem-pro-subset.jsonl</code> and <code>tests/fixture/ids/gem-pro.tsv</code>) is a small 29-entry verbatim subset from the pinned <code>2026-10-01</code> extract, licensed under <strong>CC BY-SA 4.0</strong> (see <a href="https://github.com/andskur/wurda/blob/main/tests/fixture/LICENSE">tests/fixture/LICENSE</a> and <a href="https://github.com/andskur/wurda/blob/main/tests/fixture/ATTRIBUTION.md">tests/fixture/ATTRIBUTION.md</a>).</li>
+<li>Full <code>wurda-lexicon-data</code> releases combine the pinned Wiktionary extract with a reviewed YAML curated layer under CC BY-SA 4.0.</li>
+</ul>
+<p>Because Wiktionary material is licensed under <strong>CC BY-SA 4.0</strong>, modified or redistributed lexicon packs and derived dataset files must retain attribution and ShareAlike terms under CC BY-SA 4.0, while the surrounding <code>wurda</code> code remains <code>MPL-2.0</code>.</p>
+<h2 id="morphological-reference-material-mit"><a class="header" href="#morphological-reference-material-mit">Morphological Reference Material (<code>MIT</code>)</a></h2>
+<p>Morphological tables and curated lexicon entries incorporate forms and paradigm logic from <strong>ProtoGermanicDictionary</strong> by Andrey Skurlatov (<a href="https://github.com/andskur/ProtoGermanicDictionary/tree/6879580a97fd882f0593ff50e8986458472231ce">commit <code>6879580</code></a>, <code>MIT</code> License, <a href="https://github.com/andskur/ProtoGermanicDictionary/blob/6879580a97fd882f0593ff50e8986458472231ce/LICENSE">LICENSE</a>):</p>
+<ul>
+<li><strong>Compiled into the <code>wurda</code> library and CLI binary:</strong> <code>wurda-morphology</code> tables embedded in <code>builtin.wurdatp</code> cite <code>ProtoGermanicDictionary@6879580</code> in <code>data/gem-pro/adjectives.toml</code> (8 citations), <code>data/gem-pro/pronouns.toml</code> (1 citation), and <code>data/gem-pro/verbs.toml</code> (1 citation).</li>
+<li><strong>Curated lexicon data:</strong> <code>wurda-lexicon-data</code> entries citing source key <code>pgd</code> incorporate paradigm overrides from the same commit.</li>
+</ul>
+<p>Downstream redistributors of the compiled <code>wurda</code> binary or tables must preserve the following MIT License notice:</p>
+<pre><code class="language-txt">MIT License
+
+Copyright (c) 2024 Andrey Skurlatov
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+</code></pre>
+<h2 id="runic-rule-and-corpus-editions-wurda-alphabet"><a class="header" href="#runic-rule-and-corpus-editions-wurda-alphabet">Runic Rule and Corpus Editions (<code>wurda-alphabet</code>)</a></h2>
+<p>Alphabet script, phonology, and orthography definitions in <code>wurda-alphabet</code> cite standard runological editions (<code>wurda-alphabet/data/sources.toml</code>), including:</p>
+<ul>
+<li><strong><a href="https://www.runforum.nordiska.uu.se/srd/">Scandinavian Runic-text Database (Rundata)</a></strong>, Uppsala University.</li>
+<li><strong>Wolfgang Krause and Herbert Jankuhn</strong>, <em>Die Runeninschriften im älteren Futhark</em>, Vandenhoeck &amp; Ruprecht, Göttingen, 1966.</li>
+</ul>
+<p>Planned Milestone 2 inscription corpus packages from Rundata (<code>wurda-inscriptions</code>, marked <em>proposed</em> in the high-level architecture) are intended to carry separate <code>ODbL</code> (<em>proposed</em>) corpus licensing, independent from Rust code and Wiktionary lexicon data.</p>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="elasticlunr-ef4e11c1.min.js"></script>
+        <script src="mark-09e88c2c.min.js"></script>
+        <script src="searcher-09f2665d.js"></script>
+
+        <script src="clipboard-1626706a.min.js"></script>
+        <script src="highlight-abc7f01d.js"></script>
+        <script src="book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+
+        <script>
+        window.addEventListener('load', function() {
+            window.setTimeout(window.print, 100);
+        });
+        </script>
+
+
+    </div>
+    </body>
+</html>
