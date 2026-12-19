@@ -11,6 +11,39 @@ use wurda::{
     TranslitRequest, WriteRequest, WurdaError, verify_release_pack,
 };
 
+#[wasm_bindgen(typescript_custom_section)]
+const TS_TYPES: &'static str = r#"
+import type {
+  AlliterateRequest,
+  AlliterateResult,
+  AnalyseRequest,
+  AnalyseResult,
+  EntryRequest,
+  EntryResult,
+  Envelope,
+  EtymologyRequest,
+  EtymologyResult,
+  InfoResult,
+  PairingSummary,
+  ParadigmRequest,
+  ParadigmResult,
+  ProfilesResult,
+  ReadRequest,
+  ReadResult,
+  RhymeRequest,
+  RhymeResult,
+  ScriptSummary,
+  SearchRequest,
+  SearchResult,
+  TranslitRequest,
+  TranslitResult,
+  VerifyReleaseResult,
+  WriteRequest,
+  WriteResult,
+} from "./types.js";
+export type * from "./types.js";
+"#;
+
 const DEFAULT_ETYMOLOGY_DEPTH: u8 = 4;
 const DEFAULT_WRITE_ALTERNATIVES: u8 = 4;
 
@@ -185,27 +218,35 @@ impl Wurda {
     }
 
     /// Returns engine versions, loaded packs, licences, attribution, and warnings.
+    #[wasm_bindgen(unchecked_return_type = "Envelope<InfoResult, \"info\">")]
     pub fn info(&self) -> Result<JsValue, JsValue> {
         envelope_ok("info", &self.core.info())
     }
 
     /// Lists all scripts in the loaded Alphabet rule pack.
+    #[wasm_bindgen(unchecked_return_type = "Envelope<ScriptSummary[], \"scripts\">")]
     pub fn scripts(&self) -> Result<JsValue, JsValue> {
         envelope_ok("scripts", &self.core.scripts())
     }
 
     /// Lists all language-to-script pairings in the loaded Alphabet rule pack.
+    #[wasm_bindgen(unchecked_return_type = "Envelope<PairingSummary[], \"pairings\">")]
     pub fn pairings(&self) -> Result<JsValue, JsValue> {
         envelope_ok("pairings", &self.core.pairings())
     }
 
     /// Lists pairings alongside phonology, orthography, and transliteration profiles.
+    #[wasm_bindgen(unchecked_return_type = "Envelope<ProfilesResult, \"profiles\">")]
     pub fn profiles(&self) -> Result<JsValue, JsValue> {
         envelope_ok("profiles", &self.core.profiles())
     }
 
     /// Searches headwords, inflected forms, and English glosses.
-    pub fn search(&self, req: JsValue) -> Result<JsValue, JsValue> {
+    #[wasm_bindgen(unchecked_return_type = "Envelope<SearchResult, \"search\">")]
+    pub fn search(
+        &self,
+        #[wasm_bindgen(unchecked_param_type = "SearchRequest")] req: JsValue,
+    ) -> Result<JsValue, JsValue> {
         run_json("search", req, |input: SearchInput| {
             self.core.search(&SearchRequest {
                 query: input.query,
@@ -218,7 +259,11 @@ impl Wurda {
     }
 
     /// Looks up an entry by stable ID or headword lemma.
-    pub fn entry(&self, req: JsValue) -> Result<JsValue, JsValue> {
+    #[wasm_bindgen(unchecked_return_type = "Envelope<EntryResult, \"entry\">")]
+    pub fn entry(
+        &self,
+        #[wasm_bindgen(unchecked_param_type = "EntryRequest")] req: JsValue,
+    ) -> Result<JsValue, JsValue> {
         run_json("entry", req, |input: EntryInput| {
             self.core.entry(&EntryRequest {
                 id_or_lemma: input.id_or_lemma,
@@ -229,14 +274,22 @@ impl Wurda {
     }
 
     /// Walks bounded etymology, cognate, and descendant links from an entry ID.
-    pub fn etymology(&self, req: JsValue) -> Result<JsValue, JsValue> {
+    #[wasm_bindgen(unchecked_return_type = "Envelope<EtymologyResult, \"etymology\">")]
+    pub fn etymology(
+        &self,
+        #[wasm_bindgen(unchecked_param_type = "EtymologyRequest")] req: JsValue,
+    ) -> Result<JsValue, JsValue> {
         run_json("etymology", req, |input: EtymologyInput| {
             self.core.etymology(&input.id, input.max_depth)
         })
     }
 
     /// Returns stored paradigm forms in slot order for an entry ID.
-    pub fn paradigm(&self, req: JsValue) -> Result<JsValue, JsValue> {
+    #[wasm_bindgen(unchecked_return_type = "Envelope<ParadigmResult, \"forms\">")]
+    pub fn paradigm(
+        &self,
+        #[wasm_bindgen(unchecked_param_type = "ParadigmRequest | string")] req: JsValue,
+    ) -> Result<JsValue, JsValue> {
         run_json("forms", req, |input: ParadigmInput| {
             let id = match input {
                 ParadigmInput::Id(id) => id,
@@ -247,7 +300,11 @@ impl Wurda {
     }
 
     /// Analyses an inflected form using the pack form index first, then Morphology.
-    pub fn analyse(&self, req: JsValue) -> Result<JsValue, JsValue> {
+    #[wasm_bindgen(unchecked_return_type = "Envelope<AnalyseResult, \"analyse\">")]
+    pub fn analyse(
+        &self,
+        #[wasm_bindgen(unchecked_param_type = "AnalyseRequest")] req: JsValue,
+    ) -> Result<JsValue, JsValue> {
         run_json("analyse", req, |input: AnalyseInput| {
             self.core.analyse(&AnalyseRequest {
                 form: input.form,
@@ -257,7 +314,11 @@ impl Wurda {
     }
 
     /// Renders text or a lexicon entry ID into runes with alternatives and trace.
-    pub fn write(&self, req: JsValue) -> Result<JsValue, JsValue> {
+    #[wasm_bindgen(unchecked_return_type = "Envelope<WriteResult, \"write\">")]
+    pub fn write(
+        &self,
+        #[wasm_bindgen(unchecked_param_type = "WriteRequest")] req: JsValue,
+    ) -> Result<JsValue, JsValue> {
         run_json("write", req, |input: WriteInput| {
             self.core.write(&WriteRequest {
                 text_or_id: input.text_or_id,
@@ -271,7 +332,11 @@ impl Wurda {
     }
 
     /// Reads runes into transliteration and ranked candidate readings.
-    pub fn read(&self, req: JsValue) -> Result<JsValue, JsValue> {
+    #[wasm_bindgen(unchecked_return_type = "Envelope<ReadResult, \"read\">")]
+    pub fn read(
+        &self,
+        #[wasm_bindgen(unchecked_param_type = "ReadRequest")] req: JsValue,
+    ) -> Result<JsValue, JsValue> {
         run_json("read", req, |input: ReadInput| {
             self.core.read(&ReadRequest {
                 runes: input.runes,
@@ -282,7 +347,11 @@ impl Wurda {
     }
 
     /// Transliterates between runes and Latin script notation.
-    pub fn transliterate(&self, req: JsValue) -> Result<JsValue, JsValue> {
+    #[wasm_bindgen(unchecked_return_type = "Envelope<TranslitResult, \"translit\">")]
+    pub fn transliterate(
+        &self,
+        #[wasm_bindgen(unchecked_param_type = "TranslitRequest")] req: JsValue,
+    ) -> Result<JsValue, JsValue> {
         run_json("translit", req, |input: TranslitInput| {
             self.core.transliterate(&TranslitRequest {
                 text: input.text,
@@ -293,7 +362,11 @@ impl Wurda {
     }
 
     /// Finds lexicon lemmas that alliterate with the query word.
-    pub fn alliterate(&self, req: JsValue) -> Result<JsValue, JsValue> {
+    #[wasm_bindgen(unchecked_return_type = "Envelope<AlliterateResult, \"alliterate\">")]
+    pub fn alliterate(
+        &self,
+        #[wasm_bindgen(unchecked_param_type = "AlliterateRequest")] req: JsValue,
+    ) -> Result<JsValue, JsValue> {
         run_json("alliterate", req, |input: AlliterateInput| {
             self.core.alliterate(&AlliterateRequest {
                 word: input.word,
@@ -309,7 +382,11 @@ impl Wurda {
     }
 
     /// Finds lexicon lemmas that rhyme with the query word.
-    pub fn rhyme(&self, req: JsValue) -> Result<JsValue, JsValue> {
+    #[wasm_bindgen(unchecked_return_type = "Envelope<RhymeResult, \"rhyme\">")]
+    pub fn rhyme(
+        &self,
+        #[wasm_bindgen(unchecked_param_type = "RhymeRequest")] req: JsValue,
+    ) -> Result<JsValue, JsValue> {
         run_json("rhyme", req, |input: RhymeInput| {
             self.core.rhyme(&RhymeRequest {
                 word: input.word,
@@ -327,7 +404,10 @@ impl Wurda {
 
 /// Verifies a release manifest, its `.minisig`, a `.wpk` pack, and its `.minisig`
 /// against the built-in Ed25519 release public key.
-#[wasm_bindgen(js_name = "verifyRelease")]
+#[wasm_bindgen(
+    js_name = "verifyRelease",
+    unchecked_return_type = "Envelope<VerifyReleaseResult, \"verify_release\">"
+)]
 pub fn verify_release(
     manifest: &[u8],
     manifest_sig: &str,

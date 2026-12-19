@@ -1,0 +1,678 @@
+// GENERATED FILE - DO NOT EDIT.
+// Run `node wasm/scripts/generate-types.mjs` after editing schemas/cli/*.schema.json.
+
+export type WurdaCommand = "search" | "entry" | "forms" | "analyse" | "alliterate" | "rhyme" | "write" | "read" | "translit" | "scripts" | "pairings" | "profiles" | "info" | "etymology" | "verify_release" | "data" | "data extract" | "data install" | "build" | "build lexicon" | "validate" | "diff" | "sign" | "verify" | "vectors" | "vectors generate" | "vectors check" | "wurda";
+
+export interface EnvelopeOk<T, C extends WurdaCommand = WurdaCommand> {
+  format: 1;
+  wurda: string;
+  command: C;
+  ok: true;
+  result: T;
+  error: null;
+}
+
+export interface EnvelopeErr<C extends WurdaCommand = WurdaCommand> {
+  format: 1;
+  wurda: string;
+  command: C;
+  ok: false;
+  result: null;
+  error: WurdaError;
+}
+
+export type Envelope<T, C extends WurdaCommand = WurdaCommand> = EnvelopeOk<T, C> | EnvelopeErr<C>;
+
+// --- Response types from schemas/cli/envelope.schema.json ---
+
+export type ErrorCode = "invalid_input" | "input_too_long" | "not_found" | "retired" | "unknown_language" | "unknown_pairing" | "unknown_script" | "unmapped_input" | "unmapped_sound" | "unknown_character" | "lemma_class_mismatch" | "missing_stems" | "pack" | "rule_pack" | "table_pack" | "duplicate_language" | "not_available" | "signature" | "manifest" | "incompatible" | "pack_hash" | "build_failed" | "validation_failed";
+
+export interface Span {
+  start: number;
+  end: number;
+}
+
+export interface ErrorDetails {
+  pack_code: string | null;
+  field: string | null;
+  limit: number | null;
+  id: string | null;
+  character: string | null;
+  sound: string | null;
+  profile: string | null;
+  span: null | Span;
+  candidates: null | string[];
+  detail: string | null;
+}
+
+export interface WurdaError {
+  code: ErrorCode;
+  message: string;
+  details: ErrorDetails;
+}
+
+export interface InscriptionRef {
+  id: string;
+  reading_id: string | null;
+}
+
+export interface Label {
+  kind: "reconstructed" | "attested" | "mixed";
+  inscriptions: (string | InscriptionRef)[];
+  checked_against: string | null;
+}
+
+export interface SourceInfo {
+  kind: string;
+  page?: string | null;
+  url?: string | null;
+  dump_date?: string | null;
+  work?: string | null;
+  locator?: string | null;
+  citation?: string | null;
+  inscription?: string | null;
+}
+
+export interface ReviewInfo {
+  status: string;
+  by: string | null;
+  date: string | null;
+}
+
+export interface SearchMatchKind {
+  kind: "headword" | "headword_exact" | "headword_prefix" | "headword_typo" | "gloss" | "form";
+  edits?: number;
+  sense?: string;
+  slot?: string;
+}
+
+export interface SearchHit {
+  entry_id: string;
+  language: string;
+  lemma: string;
+  pos: string;
+  gender: string | null;
+  class: string | null;
+  gloss_preview: string;
+  matched: SearchMatchKind;
+  score: number;
+  label: Label;
+}
+
+export interface SearchResult {
+  hits: SearchHit[];
+  truncated: boolean;
+}
+
+export interface StaveInfo {
+  kind: "vowel" | "consonant";
+  value: string;
+}
+
+export interface RimeInfo {
+  nucleus: string;
+  coda: string;
+}
+
+export type RhymeKindInfo = "full" | "half";
+
+export interface ProsodyHit {
+  entry_id: string;
+  language: string;
+  lemma: string;
+  pos: string;
+  gender: string | null;
+  class: string | null;
+  skipped_prefix: string | null;
+  gloss_preview: string;
+  label: Label;
+}
+
+export interface AlliterateResult {
+  language: string;
+  stressed: string;
+  skipped_prefix: string | null;
+  stave: StaveInfo;
+  hits: ProsodyHit[];
+  total: number;
+  truncated: boolean;
+  same_root_hidden: number;
+}
+
+export interface RhymeResult {
+  language: string;
+  stressed: string;
+  skipped_prefix: string | null;
+  rime: RimeInfo;
+  kind: RhymeKindInfo;
+  loose: boolean;
+  hits: ProsodyHit[];
+  total: number;
+  truncated: boolean;
+  same_root_hidden: number;
+}
+
+export interface EntrySummary {
+  id: string;
+  language: string;
+  lemma: string;
+  pos: string;
+  gender: string | null;
+  class: string | null;
+  gloss_preview: string;
+  label: Label;
+}
+
+export interface GlossItem {
+  lang: string;
+  text: string;
+  source: SourceInfo;
+  review: ReviewInfo;
+}
+
+export interface SenseItem {
+  id: string;
+  glosses: GlossItem[];
+  tags: string[];
+}
+
+export interface EtymologyLink {
+  relation: string;
+  lang: string;
+  term: string | null;
+  gloss: string | null;
+  target_id: string | null;
+  source: SourceInfo;
+  review: ReviewInfo;
+}
+
+export interface DescendantNode {
+  lang: string;
+  term: string;
+  target_id: string | null;
+  uncertain: boolean;
+  source: SourceInfo;
+  review: ReviewInfo;
+  children: DescendantNode[];
+}
+
+export interface EntryEtymology {
+  text: string | null;
+  links: EtymologyLink[];
+  descendants: DescendantNode[];
+}
+
+export interface EntryDetail {
+  id: string;
+  language: string;
+  lemma: string;
+  pos: string;
+  affix: string | null;
+  gender: string | null;
+  class: string | null;
+  senses: SenseItem[];
+  sources: SourceInfo[];
+  review: ReviewInfo;
+  etymology: EntryEtymology;
+  runes: null | WriteResult;
+  label: Label;
+}
+
+export interface EntryResult {
+  found: EntryDetail;
+} | {
+  ambiguous: EntrySummary[];
+}
+
+export interface ParadigmForm {
+  form: string;
+  origin: string;
+  rune_keys: string[];
+  label: Label;
+}
+
+export interface ParadigmRow {
+  slot: string;
+  forms: ParadigmForm[];
+}
+
+export interface ParadigmResult {
+  entry_id: string;
+  language: string;
+  lemma: string;
+  pos: string;
+  gender: string | null;
+  class: string | null;
+  rows: ParadigmRow[];
+  label: Label;
+}
+
+export interface AnalysisHit {
+  entry_id: string | null;
+  lemma: string;
+  class: string | null;
+  slot: string;
+  source: string;
+  score: number;
+  undone_rules: string[];
+  label: Label;
+}
+
+export interface AnalyseResult {
+  form: string;
+  analyses: AnalysisHit[];
+}
+
+export interface GlyphItem {
+  char: string | null;
+  letter: string | null;
+  variant: string | null;
+  input_span: Span;
+}
+
+export interface TraceStep {
+  stage: string;
+  rule: string;
+  before: string;
+  after: string;
+  span: Span;
+  note: string | null;
+}
+
+export interface RuleToggle {
+  rule: string;
+  active: boolean;
+}
+
+export interface WriteAlternative {
+  text: string;
+  transliteration: string;
+  toggled: RuleToggle[];
+}
+
+export interface WarningInfo {
+  kind: string;
+  message: string;
+  subject: string | null;
+  span: null | Span;
+}
+
+export interface ProfileRef {
+  id: string;
+  version: string;
+}
+
+export interface PairingRef {
+  id: string;
+  phonology: ProfileRef;
+  orthography: ProfileRef;
+  transliteration: ProfileRef;
+}
+
+export interface BasisRef {
+  kind: string;
+  text_id: string;
+  text: string;
+}
+
+export interface WriteResult {
+  text: string;
+  transliteration: string;
+  direction: string;
+  glyphs: GlyphItem[];
+  trace: TraceStep[];
+  alternatives: WriteAlternative[];
+  warnings: WarningInfo[];
+  pairing: PairingRef;
+  basis: BasisRef;
+  rule_pack_version: string;
+  entry_id: string | null;
+  label: Label;
+}
+
+export interface ReadCandidate {
+  text: string;
+  entry_id: string | null;
+  detail: string | null;
+  source: string;
+  score: number;
+  assumptions: string[];
+  label: Label;
+}
+
+export interface ReadWord {
+  runes: string;
+  transliteration: string;
+  rune_key: string;
+  candidates: ReadCandidate[];
+  truncated: boolean;
+}
+
+export interface ReadResult {
+  transliteration: string;
+  words: ReadWord[];
+  warnings: WarningInfo[];
+  pairing: null | PairingRef;
+  rule_pack_version: string;
+  label: Label;
+}
+
+export interface TranslitResult {
+  script: string;
+  output: string;
+  reverse: boolean;
+  rule_pack_version: string;
+}
+
+export interface ScriptLetter {
+  id: string;
+  char: string | null;
+  translit: string;
+  aett: number | null;
+  sounds: string[];
+  disputed: boolean;
+}
+
+export interface ScriptSummary {
+  id: string;
+  name: string;
+  rule_pack_version: string;
+  letters: ScriptLetter[];
+  row_orders: Record<string, string[]>;
+}
+
+export interface ProfileSummary {
+  id: string;
+  version: string;
+  target: string;
+  sources: string[];
+}
+
+export interface PairingSummary {
+  id: string;
+  phonology: ProfileRef;
+  orthography: ProfileRef;
+  transliteration: ProfileRef;
+  default_separator: string;
+  default_direction: string;
+  default_max_alternatives: number;
+  basis: BasisRef;
+}
+
+export interface ProfilesResult {
+  rule_pack_version: string;
+  phonology: ProfileSummary[];
+  orthography: ProfileSummary[];
+  transliteration: ProfileSummary[];
+  pairings: PairingSummary[];
+}
+
+export interface PackCountsSummary {
+  entries: number;
+  senses: number;
+  forms: number;
+  names: number;
+  redirects: number;
+  etymology_links: number;
+  descendants: number;
+}
+
+export interface PackSourceSummary {
+  id: string;
+  name: string;
+  licence: string;
+  url: string;
+  attribution: string;
+}
+
+export interface PackSummary {
+  data_version: string;
+  format_major: number;
+  format_minor: number;
+  languages: string[];
+  licence: string;
+  attribution: string;
+  builder_version: string;
+  alphabet_rule_pack: string | null;
+  morphology_table_pack: string | null;
+  orthography_majors: Record<string, number>;
+  counts: PackCountsSummary;
+  sources: PackSourceSummary[];
+}
+
+export interface InfoResult {
+  sdk_version: string;
+  alphabet_version: string;
+  morphology_version: string;
+  prosody_version: string;
+  lexicon_version: string;
+  alphabet_rule_pack_version: string;
+  morphology_table_pack_version: string;
+  prosody_rule_pack_version: string;
+  packs: PackSummary[];
+  warnings: string[];
+  licences: string[];
+  attribution: string[];
+}
+
+export interface DataExtractResult {
+  language: string;
+  output: string;
+  total_read: number;
+  matched_records: number;
+  extract_sha256: string;
+  extract_content_sha256: string;
+}
+
+export interface DataInstallResult {
+  data_version: string;
+  languages: string[];
+  path: string;
+  sha256: string;
+  signed: boolean;
+  replaced: string[];
+}
+
+export interface BuildLexiconResult {
+  mode: string;
+  data_version: string;
+  language: string;
+  pack_path: string;
+  pack_sha256: string;
+  manifest_path: string;
+  sha256sums_path: string;
+  id_map_path: string | null;
+  report_json_path: string;
+  report_md_path: string;
+  entries: number;
+  senses: number;
+  forms: number;
+  blocking_errors: number;
+}
+
+export interface ValidateResult {
+  path: string;
+  checked: string[];
+}
+
+export interface DiffCounts {
+  entries: number;
+  senses: number;
+  forms: number;
+  names: number;
+  redirects: number;
+  added_entries: number;
+  removed_entries: number;
+  changed_entries: number;
+}
+
+export interface DiffResult {
+  data_version: string;
+  previous_data_version?: string | null;
+  alphabet_rule_pack?: string | null;
+  counts: DiffCounts;
+  new_ids: string[];
+  removed_ids: string[];
+  retired_ids: string[];
+  redirected_ids?: string[][];
+  unmatched_ids?: string[];
+  pending_records?: string[];
+  ambiguous_records?: string[];
+  unmapped_records?: Record<string, unknown>[];
+  without_class?: string[];
+  unmapped_classes?: string[][];
+  needs_override_review?: string[];
+  stale_changes?: string[];
+  unreviewed_changes?: string[];
+  unsourced_changes?: string[];
+  accepted_form_differences?: number;
+  form_differences?: Record<string, unknown>[];
+  spelling_changes?: Record<string, unknown>[];
+  changed_fields?: Record<string, unknown>[];
+  diagnostics?: Record<string, unknown>[];
+  diagnostic_counts?: Record<string, number>;
+  errors?: Record<string, unknown>[];
+  error_counts?: Record<string, number>;
+  source_date_updates?: Record<string, unknown>[];
+  suffix_only_wiktionary_cells?: string[];
+  uncompared_verb_slots?: string[];
+  unmapped_wiktionary_tags?: Record<string, number>;
+}
+
+export interface SignItem {
+  file: string;
+  signature: string;
+}
+
+export interface SignResult {
+  signed: SignItem[];
+}
+
+export interface VerifyResult {
+  file: string;
+  signature: string | null;
+  kind: string;
+  unsigned: boolean;
+  trusted_comment: string | null;
+  verified_packs: string[];
+  skipped_packs: string[];
+}
+
+export interface VectorsSummaryResult {
+  suites: number;
+  cases: number;
+  files: string[];
+}
+
+export interface EtymologyStep {
+  entry: EntrySummary;
+  depth: number;
+  via_relation: string | null;
+  text: string | null;
+  links: EtymologyLink[];
+  descendants: DescendantNode[];
+}
+
+export interface EtymologyResult {
+  root: EntrySummary;
+  steps: EtymologyStep[];
+  cognates: EtymologyLink[];
+  descendants: DescendantNode[];
+  truncated: boolean;
+  cycle_detected: boolean;
+  label: Label;
+}
+
+export interface VerifyReleaseResult {
+  data_version: string;
+  min_sdk: string;
+  pack_name: string;
+  language: string;
+  format: string;
+  size: number;
+  sha256: string;
+  manifest_trusted_comment: string;
+  pack_trusted_comment: string;
+  public_key: string;
+}
+
+// --- Request types from schemas/cli/requests.schema.json ---
+
+export type SearchMode = "auto" | "headword" | "gloss";
+
+export type Pos = "noun" | "propn" | "verb" | "adj" | "adv" | "pron" | "det" | "num" | "adp" | "cconj" | "part" | "intj" | "x";
+
+export type Separator = "none" | "space" | "single-dot" | "double-dot" | "cross";
+
+export type Direction = "ltr" | "rtl" | "boustrophedon";
+
+export interface SearchRequest {
+  query: string;
+  language?: string | null;
+  mode?: SearchMode;
+  limit?: number;
+  typos?: boolean;
+}
+
+export interface EntryRequest {
+  id_or_lemma: string;
+  language?: string | null;
+  with_runes?: boolean;
+}
+
+export interface EtymologyRequest {
+  id: string;
+  max_depth?: number;
+}
+
+export interface ParadigmRequest {
+  id: string;
+}
+
+export interface AnalyseRequest {
+  form: string;
+  language?: string | null;
+}
+
+export interface WriteRequest {
+  text_or_id: string;
+  pairing?: string | null;
+  separator?: null | Separator;
+  direction?: null | Direction;
+  max_alternatives?: number;
+  trace?: boolean;
+}
+
+export interface ReadRequest {
+  runes: string;
+  pairing?: string | null;
+  max_candidates?: number;
+}
+
+export interface TranslitRequest {
+  text: string;
+  script?: string | null;
+  reverse?: boolean;
+}
+
+export interface AlliterateRequest {
+  word: string;
+  language?: string | null;
+  pos?: Pos[];
+  limit?: number;
+  prefix_skip?: boolean;
+  same_vowel?: boolean;
+  norse?: boolean;
+  same_root?: boolean;
+}
+
+export interface RhymeRequest {
+  word: string;
+  language?: string | null;
+  pos?: Pos[];
+  limit?: number;
+  prefix_skip?: boolean;
+  half?: boolean;
+  loose?: boolean;
+  same_root?: boolean;
+}

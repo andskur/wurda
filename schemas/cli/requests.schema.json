@@ -1,0 +1,135 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://wurda.org/schemas/cli/requests.schema.json",
+  "title": "Wurda Bindings Request Types",
+  "description": "JSON request objects accepted by wurda-wasm methods, mirroring the Rust request structs in wurda::types.",
+  "$defs": {
+    "SearchMode": {
+      "type": "string",
+      "enum": ["auto", "headword", "gloss"]
+    },
+    "Pos": {
+      "type": "string",
+      "enum": ["noun", "propn", "verb", "adj", "adv", "pron", "det", "num", "adp", "cconj", "part", "intj", "x"]
+    },
+    "Separator": {
+      "type": "string",
+      "enum": ["none", "space", "single-dot", "double-dot", "cross"]
+    },
+    "Direction": {
+      "type": "string",
+      "enum": ["ltr", "rtl", "boustrophedon"]
+    },
+    "SearchRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["query"],
+      "properties": {
+        "query": { "type": "string" },
+        "language": { "type": ["string", "null"] },
+        "mode": { "$ref": "#/$defs/SearchMode" },
+        "limit": { "type": "integer", "minimum": 0 },
+        "typos": { "type": "boolean" }
+      }
+    },
+    "EntryRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id_or_lemma"],
+      "properties": {
+        "id_or_lemma": { "type": "string" },
+        "language": { "type": ["string", "null"] },
+        "with_runes": { "type": "boolean" }
+      }
+    },
+    "EtymologyRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id"],
+      "properties": {
+        "id": { "type": "string" },
+        "max_depth": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "ParadigmRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id"],
+      "properties": {
+        "id": { "type": "string" }
+      }
+    },
+    "AnalyseRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["form"],
+      "properties": {
+        "form": { "type": "string" },
+        "language": { "type": ["string", "null"] }
+      }
+    },
+    "WriteRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["text_or_id"],
+      "properties": {
+        "text_or_id": { "type": "string" },
+        "pairing": { "type": ["string", "null"] },
+        "separator": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/Separator" }] },
+        "direction": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/Direction" }] },
+        "max_alternatives": { "type": "integer", "minimum": 0 },
+        "trace": { "type": "boolean" }
+      }
+    },
+    "ReadRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["runes"],
+      "properties": {
+        "runes": { "type": "string" },
+        "pairing": { "type": ["string", "null"] },
+        "max_candidates": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "TranslitRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["text"],
+      "properties": {
+        "text": { "type": "string" },
+        "script": { "type": ["string", "null"] },
+        "reverse": { "type": "boolean" }
+      }
+    },
+    "AlliterateRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["word"],
+      "properties": {
+        "word": { "type": "string" },
+        "language": { "type": ["string", "null"] },
+        "pos": { "type": "array", "items": { "$ref": "#/$defs/Pos" } },
+        "limit": { "type": "integer", "minimum": 0 },
+        "prefix_skip": { "type": "boolean" },
+        "same_vowel": { "type": "boolean" },
+        "norse": { "type": "boolean" },
+        "same_root": { "type": "boolean" }
+      }
+    },
+    "RhymeRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["word"],
+      "properties": {
+        "word": { "type": "string" },
+        "language": { "type": ["string", "null"] },
+        "pos": { "type": "array", "items": { "$ref": "#/$defs/Pos" } },
+        "limit": { "type": "integer", "minimum": 0 },
+        "prefix_skip": { "type": "boolean" },
+        "half": { "type": "boolean" },
+        "loose": { "type": "boolean" },
+        "same_root": { "type": "boolean" }
+      }
+    }
+  }
+}

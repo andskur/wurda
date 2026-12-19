@@ -26,3 +26,11 @@ updates:
       cargo-wasm-probe:
         patterns:
           - "*"
+  - package-ecosystem: "cargo"
+    directory: "/wasm"
+    schedule:
+      interval: "weekly"
+    groups:
+      cargo-wasm:
+        patterns:
+          - "*"
