@@ -11,8 +11,7 @@ use wurda_lexicon::ReleasePublicKey;
 
 use super::{Cli, CliError, Commands};
 
-pub(crate) const BUILTIN_RELEASE_PUBKEY: Option<&str> =
-    Some("RWRTNw/azQLDkqWvKAxDrSRmBa9lweYlKvNClrJCH479SuzZe34o49Oa");
+pub(crate) const BUILTIN_RELEASE_PUBKEY: Option<&str> = Some(wurda::BUILTIN_RELEASE_PUBKEY);
 
 pub fn load_core(cli: &Cli) -> Result<Core, CliError> {
     let (paths, from_data_dir) = resolve_pack_paths(cli)?;

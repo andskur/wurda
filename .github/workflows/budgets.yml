@@ -44,12 +44,13 @@ jobs:
           workspaces: |
             . -> target
             benches/wasm-probe -> ../../target
+            wasm -> ../target
           shared-key: "budgets"
 
-      - name: Install cargo-deny
+      - name: Install cargo-deny and wasm-bindgen
         uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2
         with:
-          tool: cargo-deny
+          tool: cargo-deny,wasm-bindgen@0.2.130
 
       - name: Check wasm-probe formatting, clippy, and deny
         run: |
@@ -65,3 +66,15 @@ jobs:
       - name: Verify wasm32, pack size, CLI startup, and release lookup budgets
         run: |
           cargo run --locked --release --all-features --example budget_bench -- --require-wasm --require-cli
+
+      - name: Check wurda-wasm formatting, clippy, deny, and size budget
+        run: |
+          cargo fmt --manifest-path wasm/Cargo.toml -- --check
+          cargo clippy --manifest-path wasm/Cargo.toml --target-dir target --locked --target wasm32-unknown-unknown -- -D warnings
+          cargo deny --manifest-path wasm/Cargo.toml --config deny.toml --all-features --locked check advisories licenses bans sources
+          cargo build --manifest-path wasm/Cargo.toml --target-dir target --locked --release --target wasm32-unknown-unknown
+          wasm-bindgen --target web --out-dir target/wasm-pkg/web target/wasm32-unknown-unknown/release/wurda_wasm.wasm
+          raw_bytes=$(wc -c < target/wasm-pkg/web/wurda_wasm_bg.wasm)
+          gz_bytes=$(gzip -9 -c target/wasm-pkg/web/wurda_wasm_bg.wasm | wc -c)
+          echo "wurda_wasm_bg.wasm: raw=${raw_bytes} B, gzip -9=${gz_bytes} B (budget < 500000 B)"
+          test "$gz_bytes" -lt 500000

@@ -247,8 +247,12 @@ The single entry point for apps and websites.
 - Joins the parts: connects Alphabet's `Lexicon` interface to the reader, and sets the attested or reconstructed label from the inscription tokens.
 - Pack updates without network code: the app fetches the manifest and pack bytes with its own networking; the SDK checks the signature, schema compatibility and hash, and installs the pack for the next start (stubbed with `NotAvailable` in v0.1 per [docs/spec.md](spec.md); deferred to MS3).
 - Immutable after opening and safe to share across threads.
-- Bindings: the native Rust crate in the first build. After it: npm package from wasm with TypeScript types, Swift package with an XCFramework for iOS, macOS and watchOS, Kotlin library for Android.
+- Bindings: the native Rust crate in the first build, plus the open `wurda-wasm` package under `wasm/` (`wasm-bindgen`, JSON envelopes matching `wurda --json`, release verification via `wurda::verify_release_pack`). After it: Swift package with an XCFramework for iOS, macOS and watchOS, Kotlin library for Android.
 - One typed error set, mapped to each language's error style.
+
+### WebAssembly bindings
+
+The standalone `wasm/` crate (`wurda-wasm`, MPL-2.0, `publish = false`) wraps `wurda::Core` (`default-features = false`) for browsers, Web Workers, and Node.js. It exposes the `Wurda` class (constructed from `.wpk` byte buffers with verification enabled) mirroring `Core`'s query, morphology, runic, prosody, and metadata methods, plus `verifyRelease` backed by `wurda::verify_release_pack` and the embedded Ed25519 release public key. Every method returns the canonical JSON envelope from `wurda::JsonEnvelope`, matching `wurda --json` output and `schemas/cli/envelope.schema.json`. See [`wasm/README.md`](../wasm/README.md) for build and usage instructions.
 
 ## CLI
 

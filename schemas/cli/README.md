@@ -24,6 +24,7 @@ All `wurda --json` invocations emit a single canonical envelope defined by
 ## Commands Covered
 
 - User (`cli`): `search`, `entry`, `forms`, `analyse`, `alliterate`, `rhyme`, `write`, `read`, `translit`, `scripts`, `profiles`, `info`.
+- Bindings (`wurda-wasm`): all user commands above plus `pairings`, `etymology`, and `verify_release`.
 - Authoring (`authoring`): `data extract`, `data install`, `build lexicon`, `validate`, `diff`, `sign`, `verify`, `vectors generate`, `vectors check`.
 
 ## Regenerating Fixture Packs and Vectors

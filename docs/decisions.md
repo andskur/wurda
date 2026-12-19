@@ -328,3 +328,16 @@ Component-specific implementation and data decisions live in each engine reposit
   - Prosody real-pack scans: `Core::alliterate("harjaz")` `43.22 ms` mean / `58.32 ms` p95 (**PASS** mean, **GAP** p95 vs `< 50 ms`); `Core::rhyme("harjaz")` `20.31` to `31.71 ms` mean / `23.95` to `45.96 ms` p95 (**PASS**).
 - **Reason:** Keeps published budget and release docs honest and aligned with the shipped format 2.0 pack and four-engine v0.1 scope.
 - **Spec section:** [docs/budgets.md](budgets.md), [docs/architecture.md](architecture.md), [docs/release-notes-v0.1.md](release-notes-v0.1.md)
+
+## 2026-12-19: Open `wurda-wasm` bindings package and shared envelope/pubkey extraction
+
+- **Question:** How to expose `wurda::Core` and release verification to browsers and Node.js without duplicating the JSON envelope format, release public key, or cryptographic verification code.
+- **Options:** Put `wasm-bindgen` behind a feature flag inside the root `wurda` crate vs add a standalone `wasm/` crate (`wurda-wasm`, `publish = false`) mirroring `benches/wasm-probe`; write a second JS envelope wrapper vs move `JsonEnvelope` and `BUILTIN_RELEASE_PUBKEY` into `wurda`.
+- **Choice:**
+  1. Move `JsonEnvelope` (`ENVELOPE_FORMAT = 1`) into `wurda::envelope` and `BUILTIN_RELEASE_PUBKEY` plus `verify_release_pack` into `wurda::release`, reusing `wurda_lexicon::{ReleasePublicKey, VerifiedManifest, Pack}` with zero new crypto. The CLI (`src/cli/output.rs`, `src/cli/loader.rs`) reuses both with unchanged output.
+  2. Add standalone `wurda/wasm/` (`wurda-wasm`, `cdylib` + `rlib`, `publish = false`, MPL-2.0) with its own `Cargo.toml` and `Cargo.lock`, depending on `wurda` with `default-features = false` and `wasm-bindgen = "=0.2.130"`, using the `benches/wasm-probe` size-optimised release profile.
+  3. Exchange requests and responses over the boundary via `js_sys::JSON::stringify` / `JSON::parse` and `serde_json` so every method returns the exact JSON envelope defined by `schemas/cli/envelope.schema.json`.
+  4. Omit `#![forbid(unsafe_code)]` only in `wasm/Cargo.toml` because `#[wasm_bindgen]` proc-macro expansion emits `unsafe` FFI glue; `wasm/src/lib.rs` contains zero manual `unsafe` blocks.
+  5. Extend `schemas/cli/envelope.schema.json` additively with `pairings`, `etymology`, and `verify_release`, and align `SearchMatchKind` (`headword`), `SourceInfo` (`inscription`), nullable `char` fields on `GlyphItem`/`ScriptLetter`, and `InscriptionRef` label items with actual SDK serialization.
+- **Reason:** Keeps root `wurda` free of wasm-bindgen dependencies and preserves `#![forbid(unsafe_code)]`, guarantees single-source JSON envelope and signature verification logic, and ensures generated bindings match `wurda --json`.
+- **Spec section:** [docs/architecture.md](architecture.md) (SDK, WebAssembly bindings), [schemas/cli/envelope.schema.json](../schemas/cli/envelope.schema.json)
