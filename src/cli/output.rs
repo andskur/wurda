@@ -184,20 +184,31 @@ fn print_entry_detail(d: &EntryDetail, styler: &Styler) -> Result<(), CliError> 
 }
 
 pub fn print_paradigm(p: &ParadigmResponse, styler: &Styler, quiet: bool) -> Result<(), CliError> {
+    for line in format_paradigm_lines(p, styler, quiet) {
+        write_stdout_line(&line)?;
+    }
+    Ok(())
+}
+
+pub(crate) fn format_paradigm_lines(
+    p: &ParadigmResponse,
+    styler: &Styler,
+    quiet: bool,
+) -> Vec<String> {
     let head = display_lemma(&p.lemma, &p.label);
     let desc = human_pos_gender_class(p.pos, p.gender, p.class.as_deref());
-    write_stdout_line(&format!(
+    let mut lines = vec![format!(
         "{} ({})",
         styler.wrap("1", &format!("{head}, {desc}")),
         p.entry_id
-    ))?;
+    )];
     if p.rows.is_empty() {
         if !quiet {
-            write_stdout_line("(no stored forms)")?;
+            lines.push("(no stored forms)".to_owned());
         }
-        return Ok(());
+        return lines;
     }
-    write_stdout_line("")?;
+    lines.push(String::new());
     if let Some((cases, has_dual)) = extract_nominal_grid(p) {
         let mut rows: Vec<Vec<String>> = Vec::with_capacity(cases.len() + 1);
         if has_dual {
@@ -216,18 +227,15 @@ pub fn print_paradigm(p: &ParadigmResponse, styler: &Styler, quiet: bool) -> Res
                 rows.push(vec![c, s, pl]);
             }
         }
-        print_dynamic_rows(&rows, None)
+        lines.extend(format_dynamic_rows_with_gap(&rows, 3, None));
+    } else if let Some(verb_lines) = extract_verb_layout(p, styler) {
+        lines.extend(verb_lines);
+    } else if let Some(adj_lines) = extract_adj_layout(p, styler) {
+        lines.extend(adj_lines);
     } else {
-        let rows: Vec<[String; 2]> = p
-            .rows
-            .iter()
-            .map(|r| {
-                let forms: Vec<&str> = r.forms.iter().map(|f| f.form.as_str()).collect();
-                [human_slot(&r.slot), forms.join(", ")]
-            })
-            .collect();
-        print_aligned_rows(&rows)
+        lines.extend(format_slot_list_rows(&p.rows));
     }
+    lines
 }
 
 pub fn print_analyse(res: &AnalyseResponse, styler: &Styler, quiet: bool) -> Result<(), CliError> {
@@ -335,7 +343,7 @@ fn print_prosody_hits(
         let mut widths = [0usize; 5];
         for row in &base_rows {
             for (i, cell) in row.iter().enumerate() {
-                widths[i] = widths[i].max(cell.chars().count());
+                widths[i] = widths[i].max(display_width(cell));
             }
         }
         for (row, hit) in base_rows.iter().zip(hits.iter()) {
@@ -872,6 +880,369 @@ fn extract_nominal_grid(p: &ParadigmResponse) -> Option<(Vec<NominalRow>, bool)>
     })
 }
 
+const EMPTY_CELL: &str = "\u{2013}";
+
+const VERB_PERSON_ROWS: &[(&str, &str, &str)] = &[
+    ("1st sg", "1", "Sing"),
+    ("2nd sg", "2", "Sing"),
+    ("3rd sg", "3", "Sing"),
+    ("1st du", "1", "Dual"),
+    ("2nd du", "2", "Dual"),
+    ("1st pl", "1", "Plur"),
+    ("2nd pl", "2", "Plur"),
+    ("3rd pl", "3", "Plur"),
+];
+
+const ADJ_CASE_ROWS: &[(&str, &str, &str)] = &[
+    ("Nominative sg", "Nom", "Sing"),
+    ("Accusative sg", "Acc", "Sing"),
+    ("Genitive sg", "Gen", "Sing"),
+    ("Dative sg", "Dat", "Sing"),
+    ("Instrumental sg", "Ins", "Sing"),
+    ("Nominative pl", "Nom", "Plur"),
+    ("Accusative pl", "Acc", "Plur"),
+    ("Genitive pl", "Gen", "Plur"),
+    ("Dative pl", "Dat", "Plur"),
+    ("Instrumental pl", "Ins", "Plur"),
+];
+
+fn parse_ud_pairs(slot: &str) -> Option<Vec<(&str, &str)>> {
+    let mut pairs = Vec::new();
+    for part in slot.split('|') {
+        let (k, v) = part.split_once('=')?;
+        if k.is_empty() || v.is_empty() {
+            return None;
+        }
+        pairs.push((k, v));
+    }
+    (!pairs.is_empty()).then_some(pairs)
+}
+
+fn ud_get<'a>(pairs: &[(&'a str, &'a str)], key: &str) -> Option<&'a str> {
+    let mut found = None;
+    for &(k, v) in pairs {
+        if k == key {
+            if found.is_some() {
+                return None;
+            }
+            found = Some(v);
+        }
+    }
+    found
+}
+
+fn extract_verb_layout(p: &ParadigmResponse, styler: &Styler) -> Option<Vec<String>> {
+    let mut used = vec![false; p.rows.len()];
+    let mut matched_any = false;
+
+    let mut non_finite: [Vec<&str>; 3] = Default::default();
+    // Block 0: Present active (Ind, Sub, Imp)
+    // Block 1: Past active (Ind, Sub)
+    // Block 2: Present passive (Ind, Sub)
+    let mut pres_act: [[Vec<&str>; 3]; 8] = Default::default();
+    let mut past_act: [[Vec<&str>; 2]; 8] = Default::default();
+    let mut pres_pass: [[Vec<&str>; 2]; 8] = Default::default();
+
+    for (idx, row) in p.rows.iter().enumerate() {
+        let Some(pairs) = parse_ud_pairs(&row.slot) else {
+            continue;
+        };
+        let forms = row.forms.iter().map(|f| f.form.as_str());
+        if pairs.len() == 1 && ud_get(&pairs, "VerbForm") == Some("Inf") {
+            non_finite[0].extend(forms);
+            used[idx] = true;
+            matched_any = true;
+            continue;
+        }
+        if pairs.len() == 2 && ud_get(&pairs, "VerbForm") == Some("Part") {
+            match ud_get(&pairs, "Tense") {
+                Some("Pres") => {
+                    non_finite[1].extend(forms);
+                    used[idx] = true;
+                    matched_any = true;
+                    continue;
+                }
+                Some("Past") => {
+                    non_finite[2].extend(forms);
+                    used[idx] = true;
+                    matched_any = true;
+                    continue;
+                }
+                _ => {}
+            }
+        }
+        if pairs.len() == 6 && ud_get(&pairs, "VerbForm") == Some("Fin") {
+            let (Some(tense), Some(voice), Some(mood), Some(person), Some(num)) = (
+                ud_get(&pairs, "Tense"),
+                ud_get(&pairs, "Voice"),
+                ud_get(&pairs, "Mood"),
+                ud_get(&pairs, "Person"),
+                ud_get(&pairs, "Number"),
+            ) else {
+                continue;
+            };
+            let Some(row_idx) = VERB_PERSON_ROWS
+                .iter()
+                .position(|&(_, p_val, n_val)| p_val == person && n_val == num)
+            else {
+                continue;
+            };
+            match (tense, voice, mood) {
+                ("Pres", "Act", "Ind") => pres_act[row_idx][0].extend(forms),
+                ("Pres", "Act", "Sub") => pres_act[row_idx][1].extend(forms),
+                ("Pres", "Act", "Imp") => pres_act[row_idx][2].extend(forms),
+                ("Past", "Act", "Ind") => past_act[row_idx][0].extend(forms),
+                ("Past", "Act", "Sub") => past_act[row_idx][1].extend(forms),
+                ("Pres", "Pass", "Ind") => pres_pass[row_idx][0].extend(forms),
+                ("Pres", "Pass", "Sub") => pres_pass[row_idx][1].extend(forms),
+                _ => continue,
+            }
+            used[idx] = true;
+            matched_any = true;
+        }
+    }
+
+    if !matched_any {
+        return None;
+    }
+
+    let mut sections: Vec<Vec<String>> = Vec::new();
+    let nf_labels = ["Infinitive", "Present participle", "Past participle"];
+    let nf_parts: Vec<String> = nf_labels
+        .iter()
+        .zip(non_finite.iter())
+        .filter(|(_, forms)| !forms.is_empty())
+        .map(|(label, forms)| format!("{label} {}", forms.join(", ")))
+        .collect();
+    if !nf_parts.is_empty() {
+        sections.push(vec![nf_parts.join("   ")]);
+    }
+
+    let pres_act_rows: Vec<(&str, Vec<String>)> = VERB_PERSON_ROWS
+        .iter()
+        .zip(pres_act.iter())
+        .filter(|(_, cells)| cells.iter().any(|c| !c.is_empty()))
+        .map(|(&(label, _, _), cells)| (label, cells.iter().map(|c| join_cell(c)).collect()))
+        .collect();
+    if !pres_act_rows.is_empty() {
+        sections.push(format_paradigm_block(
+            "Present active",
+            &["Indicative", "Subjunctive", "Imperative"],
+            &pres_act_rows,
+            styler,
+        ));
+    }
+
+    let past_act_rows: Vec<(&str, Vec<String>)> = VERB_PERSON_ROWS
+        .iter()
+        .zip(past_act.iter())
+        .filter(|(_, cells)| cells.iter().any(|c| !c.is_empty()))
+        .map(|(&(label, _, _), cells)| (label, cells.iter().map(|c| join_cell(c)).collect()))
+        .collect();
+    if !past_act_rows.is_empty() {
+        sections.push(format_paradigm_block(
+            "Past active",
+            &["Indicative", "Subjunctive"],
+            &past_act_rows,
+            styler,
+        ));
+    }
+
+    let pres_pass_rows: Vec<(&str, Vec<String>)> = VERB_PERSON_ROWS
+        .iter()
+        .zip(pres_pass.iter())
+        .filter(|(_, cells)| cells.iter().any(|c| !c.is_empty()))
+        .map(|(&(label, _, _), cells)| (label, cells.iter().map(|c| join_cell(c)).collect()))
+        .collect();
+    if !pres_pass_rows.is_empty() {
+        sections.push(format_paradigm_block(
+            "Present passive",
+            &["Indicative", "Subjunctive"],
+            &pres_pass_rows,
+            styler,
+        ));
+    }
+
+    let leftover: Vec<_> = p
+        .rows
+        .iter()
+        .enumerate()
+        .filter(|(idx, _)| !used[*idx])
+        .map(|(_, row)| row)
+        .collect();
+    if !leftover.is_empty() {
+        sections.push(format_slot_list_row_refs(&leftover));
+    }
+
+    Some(join_sections(sections))
+}
+
+fn extract_adj_layout(p: &ParadigmResponse, styler: &Styler) -> Option<Vec<String>> {
+    let mut used = vec![false; p.rows.len()];
+    let mut matched_any = false;
+
+    let mut degrees: [Vec<&str>; 2] = Default::default();
+    let mut strong: [[Vec<&str>; 3]; 10] = Default::default();
+    let mut weak: [[Vec<&str>; 3]; 10] = Default::default();
+
+    for (idx, row) in p.rows.iter().enumerate() {
+        let Some(pairs) = parse_ud_pairs(&row.slot) else {
+            continue;
+        };
+        let forms = row.forms.iter().map(|f| f.form.as_str());
+        if pairs.len() == 1 {
+            match ud_get(&pairs, "Degree") {
+                Some("Cmp") => {
+                    degrees[0].extend(forms);
+                    used[idx] = true;
+                    matched_any = true;
+                    continue;
+                }
+                Some("Sup") => {
+                    degrees[1].extend(forms);
+                    used[idx] = true;
+                    matched_any = true;
+                    continue;
+                }
+                _ => {}
+            }
+        }
+        if pairs.len() == 4 {
+            let (Some(case), Some(gender), Some(num), Some(strength)) = (
+                ud_get(&pairs, "Case"),
+                ud_get(&pairs, "Gender"),
+                ud_get(&pairs, "Number"),
+                ud_get(&pairs, "Strength"),
+            ) else {
+                continue;
+            };
+            let Some(row_idx) = ADJ_CASE_ROWS
+                .iter()
+                .position(|&(_, c_val, n_val)| c_val == case && n_val == num)
+            else {
+                continue;
+            };
+            let col_idx = match gender {
+                "Masc" => 0,
+                "Fem" => 1,
+                "Neut" => 2,
+                _ => continue,
+            };
+            match strength {
+                "Strong" => strong[row_idx][col_idx].extend(forms),
+                "Weak" => weak[row_idx][col_idx].extend(forms),
+                _ => continue,
+            }
+            used[idx] = true;
+            matched_any = true;
+        }
+    }
+
+    if !matched_any {
+        return None;
+    }
+
+    let mut sections: Vec<Vec<String>> = Vec::new();
+    let deg_labels = ["Comparative", "Superlative"];
+    let deg_parts: Vec<String> = deg_labels
+        .iter()
+        .zip(degrees.iter())
+        .filter(|(_, forms)| !forms.is_empty())
+        .map(|(label, forms)| format!("{label} {}", forms.join(", ")))
+        .collect();
+    if !deg_parts.is_empty() {
+        sections.push(vec![deg_parts.join("   ")]);
+    }
+
+    for (title, table) in [("Strong", &strong), ("Weak", &weak)] {
+        let rows: Vec<(&str, Vec<String>)> = ADJ_CASE_ROWS
+            .iter()
+            .zip(table.iter())
+            .filter(|(_, cells)| cells.iter().any(|c| !c.is_empty()))
+            .map(|(&(label, _, _), cells)| (label, cells.iter().map(|c| join_cell(c)).collect()))
+            .collect();
+        if !rows.is_empty() {
+            sections.push(format_paradigm_block(
+                title,
+                &["Masculine", "Feminine", "Neuter"],
+                &rows,
+                styler,
+            ));
+        }
+    }
+
+    let leftover: Vec<_> = p
+        .rows
+        .iter()
+        .enumerate()
+        .filter(|(idx, _)| !used[*idx])
+        .map(|(_, row)| row)
+        .collect();
+    if !leftover.is_empty() {
+        sections.push(format_slot_list_row_refs(&leftover));
+    }
+
+    Some(join_sections(sections))
+}
+
+fn format_paradigm_block(
+    title: &str,
+    headers: &[&str],
+    body: &[(&str, Vec<String>)],
+    styler: &Styler,
+) -> Vec<String> {
+    let mut table_rows: Vec<Vec<String>> = Vec::with_capacity(body.len() + 1);
+    let mut header_row = Vec::with_capacity(headers.len() + 1);
+    header_row.push(String::new());
+    header_row.extend(headers.iter().map(|h| (*h).to_owned()));
+    table_rows.push(header_row);
+    for (label, cells) in body {
+        let mut r = Vec::with_capacity(cells.len() + 1);
+        r.push((*label).to_owned());
+        r.extend(cells.iter().cloned());
+        table_rows.push(r);
+    }
+    let mut out = Vec::with_capacity(table_rows.len() + 1);
+    out.push(styler.wrap("1", title));
+    out.extend(format_dynamic_rows_with_gap(&table_rows, 2, None));
+    out
+}
+
+fn join_cell(forms: &[&str]) -> String {
+    if forms.is_empty() {
+        EMPTY_CELL.to_owned()
+    } else {
+        forms.join(", ")
+    }
+}
+
+fn join_sections(sections: Vec<Vec<String>>) -> Vec<String> {
+    let mut out = Vec::new();
+    for (idx, sec) in sections.into_iter().enumerate() {
+        if idx > 0 {
+            out.push(String::new());
+        }
+        out.extend(sec);
+    }
+    out
+}
+
+fn format_slot_list_rows(rows: &[wurda::ParadigmRow]) -> Vec<String> {
+    let refs: Vec<&wurda::ParadigmRow> = rows.iter().collect();
+    format_slot_list_row_refs(&refs)
+}
+
+fn format_slot_list_row_refs(rows: &[&wurda::ParadigmRow]) -> Vec<String> {
+    let dyn_rows: Vec<Vec<String>> = rows
+        .iter()
+        .map(|r| {
+            let forms: Vec<&str> = r.forms.iter().map(|f| f.form.as_str()).collect();
+            vec![human_slot(&r.slot), forms.join(", ")]
+        })
+        .collect();
+    format_dynamic_rows_with_gap(&dyn_rows, 3, None)
+}
+
 fn dash(s: String) -> String {
     if s.is_empty() { "-".to_owned() } else { s }
 }
@@ -890,41 +1261,71 @@ fn print_aligned_rows_styled<const N: usize>(
 }
 
 fn print_dynamic_rows(rows: &[Vec<String>], bold_col0: Option<&Styler>) -> Result<(), CliError> {
-    let Some(cols) = rows.first().map(Vec::len) else {
-        return Ok(());
-    };
-    let mut widths = vec![0usize; cols];
-    for row in rows {
-        for (i, cell) in row.iter().enumerate() {
-            widths[i] = widths[i].max(cell.chars().count());
-        }
-    }
-    for row in rows {
-        let line: Vec<String> = row
-            .iter()
-            .enumerate()
-            .map(|(i, c)| {
-                let padded = if i + 1 == cols {
-                    c.clone()
-                } else {
-                    pad_display(c, widths[i])
-                };
-                if i == 0
-                    && let Some(s) = bold_col0
-                {
-                    s.wrap("1", &padded)
-                } else {
-                    padded
-                }
-            })
-            .collect();
-        write_stdout_line(&line.join("   "))?;
+    for line in format_dynamic_rows_with_gap(rows, 3, bold_col0) {
+        write_stdout_line(&line)?;
     }
     Ok(())
 }
 
+fn format_dynamic_rows_with_gap(
+    rows: &[Vec<String>],
+    gap: usize,
+    bold_col0: Option<&Styler>,
+) -> Vec<String> {
+    let Some(cols) = rows.first().map(Vec::len) else {
+        return Vec::new();
+    };
+    let mut widths = vec![0usize; cols];
+    for row in rows {
+        for (i, cell) in row.iter().enumerate() {
+            widths[i] = widths[i].max(display_width(cell));
+        }
+    }
+    let sep = " ".repeat(gap);
+    rows.iter()
+        .map(|row| {
+            let line: Vec<String> = row
+                .iter()
+                .enumerate()
+                .map(|(i, c)| {
+                    let padded = if i + 1 == cols {
+                        c.clone()
+                    } else {
+                        pad_display(c, widths[i])
+                    };
+                    if i == 0
+                        && let Some(s) = bold_col0
+                    {
+                        s.wrap("1", &padded)
+                    } else {
+                        padded
+                    }
+                })
+                .collect();
+            line.join(&sep)
+        })
+        .collect()
+}
+
+pub(crate) fn display_width(s: &str) -> usize {
+    s.chars().filter(|&ch| !is_zero_width(ch)).count()
+}
+
+fn is_zero_width(ch: char) -> bool {
+    matches!(
+        ch,
+        '\u{0300}'..='\u{036F}'
+            | '\u{1AB0}'..='\u{1AFF}'
+            | '\u{1DC0}'..='\u{1DFF}'
+            | '\u{20D0}'..='\u{20FF}'
+            | '\u{FE20}'..='\u{FE2F}'
+            | '\u{200B}'..='\u{200D}'
+            | '\u{FEFF}'
+    )
+}
+
 fn pad_display(s: &str, width: usize) -> String {
-    let len = s.chars().count();
+    let len = display_width(s);
     if len >= width {
         s.to_owned()
     } else {
@@ -1120,8 +1521,47 @@ pub fn human_slot(slot: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{human_class, human_pos_gender_class, json_path_str};
-    use wurda::Pos;
+    use super::{
+        Styler, display_width, format_paradigm_lines, human_class, human_pos_gender_class,
+        json_path_str,
+    };
+    use crate::cli::ColorMode;
+    use wurda::{FormOrigin, Label, ParadigmForm, ParadigmResponse, ParadigmRow, Pos};
+
+    fn make_form(form: &str) -> ParadigmForm {
+        ParadigmForm {
+            form: form.to_owned(),
+            origin: FormOrigin::Generated,
+            rune_keys: vec![],
+            label: Label::reconstructed(),
+        }
+    }
+
+    fn make_row(slot: &str, forms: &[&str]) -> ParadigmRow {
+        ParadigmRow {
+            slot: slot.to_owned(),
+            forms: forms.iter().map(|f| make_form(f)).collect(),
+        }
+    }
+
+    fn make_paradigm(
+        entry_id: &str,
+        lemma: &str,
+        pos: Pos,
+        class: Option<&str>,
+        rows: Vec<ParadigmRow>,
+    ) -> ParadigmResponse {
+        ParadigmResponse {
+            entry_id: entry_id.to_owned(),
+            language: "gem-pro".to_owned(),
+            lemma: lemma.to_owned(),
+            pos,
+            gender: None,
+            class: class.map(str::to_owned),
+            rows,
+            label: Label::reconstructed(),
+        }
+    }
 
     #[test]
     fn json_path_normalizes_backslashes_to_forward_slashes() {
@@ -1152,6 +1592,342 @@ mod tests {
         assert_eq!(
             human_pos_gender_class(Pos::Verb, None, Some("verb.st-j.6")),
             "verb, strong class 6, j-present"
+        );
+    }
+
+    #[test]
+    fn display_width_ignores_combining_marks() {
+        assert_eq!(display_width("ǫ̂"), 1);
+        assert_eq!(display_width("į̄"), 1);
+        assert_eq!(display_width("farnōdēdį̄"), 9);
+        assert_eq!(display_width("gōdaizǫ̂"), 7);
+        assert_eq!(display_width("farnōdēz"), 8);
+    }
+
+    #[test]
+    fn verb_paradigm_drops_empty_rows_and_blocks_and_preserves_leftovers() {
+        let p = make_paradigm(
+            "gem-pro/test-1",
+            "testaną",
+            Pos::Verb,
+            Some("verb.st.1"),
+            vec![
+                make_row("VerbForm=Inf", &["testaną"]),
+                make_row(
+                    "Mood=Ind|Number=Sing|Person=1|Tense=Pres|VerbForm=Fin|Voice=Act",
+                    &["testō"],
+                ),
+                make_row(
+                    "Mood=Imp|Number=Sing|Person=2|Tense=Pres|VerbForm=Fin|Voice=Act",
+                    &["test"],
+                ),
+                make_row(
+                    "Mood=Ind|Number=Sing|Person=1|Tense=Past|VerbForm=Fin|Voice=Pass",
+                    &["testa-extra"],
+                ),
+            ],
+        );
+        let styler = Styler::new(ColorMode::Never);
+        let out = format_paradigm_lines(&p, &styler, false).join("\n");
+        let expected = concat!(
+            "*testaną, verb, strong class 1 (gem-pro/test-1)\n",
+            "\n",
+            "Infinitive testaną\n",
+            "\n",
+            "Present active\n",
+            "        Indicative  Subjunctive  Imperative\n",
+            "1st sg  testō       \u{2013}            \u{2013}\n",
+            "2nd sg  \u{2013}           \u{2013}            test\n",
+            "\n",
+            "1st person singular past indicative passive   testa-extra",
+        );
+        assert_eq!(out, expected);
+    }
+
+    #[test]
+    fn adj_paradigm_strong_only_and_leftover() {
+        let p = make_paradigm(
+            "gem-pro/testadj-1",
+            "mīnaz",
+            Pos::Adj,
+            Some("adj.a"),
+            vec![
+                make_row(
+                    "Case=Nom|Gender=Masc|Number=Sing|Strength=Strong",
+                    &["mīnaz"],
+                ),
+                make_row("Case=Nom|Gender=Fem|Number=Sing|Strength=Strong", &["mīnō"]),
+                make_row(
+                    "Case=Gen|Gender=Masc|Number=Plur|Strength=Strong",
+                    &["mīnaizǫ̂"],
+                ),
+                make_row("Case=Voc|Gender=Masc|Number=Sing", &["mīna-voc"]),
+            ],
+        );
+        let styler = Styler::new(ColorMode::Never);
+        let out = format_paradigm_lines(&p, &styler, false).join("\n");
+        let expected = concat!(
+            "*mīnaz, adjective, a-stem (gem-pro/testadj-1)\n",
+            "\n",
+            "Strong\n",
+            "               Masculine  Feminine  Neuter\n",
+            "Nominative sg  mīnaz      mīnō      \u{2013}\n",
+            "Genitive pl    mīnaizǫ̂    \u{2013}         \u{2013}\n",
+            "\n",
+            "masculine vocative singular   mīna-voc",
+        );
+        assert_eq!(out, expected);
+    }
+
+    #[test]
+    fn verb_combining_mark_columns_align_visually() {
+        let p = make_paradigm(
+            "gem-pro/farnona-1",
+            "farnōną",
+            Pos::Verb,
+            Some("verb.wk.2"),
+            vec![
+                make_row(
+                    "Mood=Ind|Number=Sing|Person=1|Tense=Past|VerbForm=Fin|Voice=Act",
+                    &["farnōdǭ"],
+                ),
+                make_row(
+                    "Mood=Sub|Number=Sing|Person=1|Tense=Past|VerbForm=Fin|Voice=Act",
+                    &["farnōdēdį̄"],
+                ),
+                make_row(
+                    "Mood=Ind|Number=Dual|Person=2|Tense=Past|VerbForm=Fin|Voice=Act",
+                    &["farnōdēdudiz"],
+                ),
+                make_row(
+                    "Mood=Sub|Number=Dual|Person=2|Tense=Past|VerbForm=Fin|Voice=Act",
+                    &["farnōdēdīdiz"],
+                ),
+            ],
+        );
+        let styler = Styler::new(ColorMode::Never);
+        let lines = format_paradigm_lines(&p, &styler, false);
+        let hdr_col = display_width(lines[3].split("Subjunctive").next().unwrap());
+        let row1_col = display_width(lines[4].split("farnōdēdį̄").next().unwrap());
+        let row2_col = display_width(lines[5].split("farnōdēdīdiz").next().unwrap());
+        assert_eq!(hdr_col, row1_col);
+        assert_eq!(hdr_col, row2_col);
+        for line in &lines {
+            assert!(display_width(line) <= 80, "line too wide: {line}");
+        }
+    }
+
+    fn extract_forms_from_human_lines(lines: &[String], pos: Pos) -> Vec<String> {
+        let mut out = Vec::new();
+        if lines.len() < 3 {
+            return out;
+        }
+        let mut i = 2;
+        let mut in_table = false;
+        let mut skip_header = false;
+        let mut in_nominal = false;
+
+        while i < lines.len() {
+            let line = lines[i].as_str();
+            i += 1;
+            if line.is_empty() {
+                in_table = false;
+                skip_header = false;
+                continue;
+            }
+            if i == 3 && line.trim_start().starts_with("Singular") {
+                in_nominal = true;
+                continue;
+            }
+            if in_nominal {
+                for cell in line
+                    .split("   ")
+                    .map(str::trim)
+                    .filter(|c| !c.is_empty())
+                    .skip(1)
+                {
+                    if cell != "-" {
+                        for f in cell.split(", ") {
+                            out.push(f.to_owned());
+                        }
+                    }
+                }
+                continue;
+            }
+            if matches!(
+                line,
+                "Present active" | "Past active" | "Present passive" | "Strong" | "Weak"
+            ) {
+                in_table = true;
+                skip_header = true;
+                continue;
+            }
+            if skip_header {
+                skip_header = false;
+                continue;
+            }
+            if in_table {
+                let mut cols = Vec::new();
+                let mut cur = String::new();
+                let mut spaces = 0usize;
+                for ch in line.chars() {
+                    if ch == ' ' {
+                        spaces += 1;
+                        if spaces == 1 {
+                            cur.push(' ');
+                        } else if spaces == 2 {
+                            cur.pop();
+                            cols.push(cur.clone());
+                            cur.clear();
+                        }
+                    } else {
+                        spaces = 0;
+                        cur.push(ch);
+                    }
+                }
+                if !cur.is_empty() {
+                    cols.push(cur);
+                }
+                for cell in cols.into_iter().skip(1) {
+                    let c = cell.trim();
+                    if !c.is_empty() && c != "\u{2013}" {
+                        for f in c.split(", ") {
+                            out.push(f.to_owned());
+                        }
+                    }
+                }
+                continue;
+            }
+            if pos == Pos::Verb
+                && (line.starts_with("Infinitive ")
+                    || line.starts_with("Present participle ")
+                    || line.starts_with("Past participle "))
+            {
+                for part in line.split("   ") {
+                    let val = part
+                        .strip_prefix("Infinitive ")
+                        .or_else(|| part.strip_prefix("Present participle "))
+                        .or_else(|| part.strip_prefix("Past participle "))
+                        .expect("non-finite prefix");
+                    for f in val.split(", ") {
+                        out.push(f.to_owned());
+                    }
+                }
+                continue;
+            }
+            if matches!(pos, Pos::Adj | Pos::Det | Pos::Num | Pos::Pron)
+                && (line.starts_with("Comparative ") || line.starts_with("Superlative "))
+            {
+                for part in line.split("   ") {
+                    let val = part
+                        .strip_prefix("Comparative ")
+                        .or_else(|| part.strip_prefix("Superlative "))
+                        .expect("degree prefix");
+                    for f in val.split(", ") {
+                        out.push(f.to_owned());
+                    }
+                }
+                continue;
+            }
+            let parts: Vec<&str> = line
+                .split("   ")
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .collect();
+            assert!(
+                parts.len() >= 2,
+                "unexpected paradigm list line for {pos:?}: {line:?}"
+            );
+            for f in parts.last().expect("forms part").split(", ") {
+                out.push(f.to_owned());
+            }
+        }
+        out
+    }
+
+    #[test]
+    #[ignore = "requires WURDA_FULL_PGMC_PACK pointing to the released Proto-Germanic pack"]
+    fn full_pack_paradigm_tables_preserve_all_forms_and_verb_width() {
+        use std::collections::BTreeMap;
+        use std::sync::Arc;
+        use wurda_lexicon::Pack;
+
+        let pack_path = std::env::var("WURDA_FULL_PGMC_PACK")
+            .expect("set WURDA_FULL_PGMC_PACK to the released .wpk path");
+        let bytes: Arc<[u8]> = Arc::from(std::fs::read(&pack_path).expect("read full pack"));
+        let pack = Pack::open(Arc::clone(&bytes)).expect("open full pack");
+        let core = wurda::Core::open_builtin(vec![bytes], true).expect("open core");
+        let styler = Styler::new(ColorMode::Never);
+
+        let mut checked_entries = 0usize;
+        let mut checked_verbs = 0usize;
+        let mut max_verb_block_width = 0usize;
+
+        for idx in 0..pack.entry_count() {
+            let entry = pack.entry_by_index(idx).expect("entry");
+            let entry_id = entry.id();
+            let entry_lemma = entry.lemma();
+            let paradigm = core.paradigm(entry_id).expect("paradigm");
+            if paradigm.rows.is_empty() {
+                continue;
+            }
+            let mut expected_counts: BTreeMap<String, usize> = BTreeMap::new();
+            for row in &paradigm.rows {
+                for f in &row.forms {
+                    *expected_counts.entry(f.form.clone()).or_default() += 1;
+                }
+            }
+            let lines = format_paradigm_lines(&paradigm, &styler, false);
+            let actual_forms = extract_forms_from_human_lines(&lines, paradigm.pos);
+            let mut actual_counts: BTreeMap<String, usize> = BTreeMap::new();
+            for f in actual_forms {
+                *actual_counts.entry(f).or_default() += 1;
+            }
+            assert_eq!(
+                actual_counts,
+                expected_counts,
+                "form multiset mismatch for {entry_id} ({entry_lemma})\n{}",
+                lines.join("\n")
+            );
+
+            if paradigm.pos == Pos::Verb {
+                checked_verbs += 1;
+                let mut in_block = false;
+                for line in &lines {
+                    if matches!(
+                        line.as_str(),
+                        "Present active" | "Past active" | "Present passive"
+                    ) {
+                        in_block = true;
+                        continue;
+                    }
+                    if line.is_empty() {
+                        in_block = false;
+                        continue;
+                    }
+                    if in_block {
+                        let w = display_width(line);
+                        max_verb_block_width = max_verb_block_width.max(w);
+                        assert!(
+                            w <= 80,
+                            "verb block line > 80 cols ({w}) for {entry_id}: {line}"
+                        );
+                    }
+                }
+            }
+            checked_entries += 1;
+        }
+
+        assert!(
+            checked_entries > 5000,
+            "unexpected entry count: {checked_entries}"
+        );
+        assert!(
+            checked_verbs > 1800,
+            "unexpected verb count: {checked_verbs}"
+        );
+        eprintln!(
+            "Verified {checked_entries} entries ({checked_verbs} verbs); max verb block width = {max_verb_block_width} cols"
         );
     }
 }

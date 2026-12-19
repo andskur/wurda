@@ -4,6 +4,12 @@ All notable changes to `wurda` are documented in this file.
 
 The format follows Keep a Changelog (`https://keepachangelog.com/en/1.1.0/`), and this project adheres to Semantic Versioning (`https://semver.org/spec/v2.0.0.html`).
 
+## [Unreleased]
+
+### Changed
+
+- `wurda forms` now renders verb paradigms as a non-finite summary line (`Infinitive`, `Present participle`, `Past participle`) followed by `Present active`, `Past active`, and `Present passive` tables, and adjective paradigms as a `Comparative` / `Superlative` line followed by `Strong` and `Weak` tables (`Masculine`, `Feminine`, `Neuter`). Empty rows and blocks are dropped, empty cells render as `U+2013`, combining marks have zero display width for visual column alignment, and any unmatched slot falls back to the list format below the tables. Noun and pronoun tables and `--json` output are unchanged.
+
 ## [0.1.0] - 2026-12-19
 
 Status: Initial `0.1.0` release. Engine crates (`wurda-alphabet`, `wurda-morphology`, `wurda-lexicon`, `wurda-lexicon-builder`, `wurda-prosody`) are published at `0.1.0` on `crates.io`, `BUILTIN_RELEASE_PUBKEY` embeds the production Ed25519 signing key (`92C302CDDA0F3753`), and the signed Proto-Germanic data release `2026.10.01-1` is live at `https://github.com/andskur/wurda-lexicon-data/releases/tag/2026.10.01-1`.

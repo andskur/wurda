@@ -501,3 +501,415 @@ fn cli_strong_j_present_class_labels() {
     assert!(rhyme_txt.contains("verb, strong class 6, j-present"));
     assert!(rhyme_txt.contains("verb, strong class 7, j-present"));
 }
+
+fn is_zero_width(ch: char) -> bool {
+    matches!(
+        ch,
+        '\u{0300}'..='\u{036F}'
+            | '\u{1AB0}'..='\u{1AFF}'
+            | '\u{1DC0}'..='\u{1DFF}'
+            | '\u{20D0}'..='\u{20FF}'
+            | '\u{FE20}'..='\u{FE2F}'
+            | '\u{200B}'..='\u{200D}'
+            | '\u{FEFF}'
+    )
+}
+
+fn display_width(s: &str) -> usize {
+    s.chars().filter(|&ch| !is_zero_width(ch)).count()
+}
+
+#[test]
+fn cli_forms_verb_and_adjective_tables() {
+    use std::collections::BTreeMap;
+    use wurda_lexicon::Pos as LexPos;
+    use wurda_lexicon_builder::{
+        EntryInput, EtymologyInput, FactInput, FormInput, PackInput, PackMetaInput, PackWriter,
+        ReviewInput, SourceInput,
+    };
+    use wurda_morphology::{GenerateRequest, Morphology, PrincipalParts};
+
+    let morphology = Morphology::builtin();
+    let rev = ReviewInput {
+        status: wurda_lexicon::ReviewStatus::Reviewed,
+        by: Some("test-reviewer".to_owned()),
+        date: Some("2026-12-19".to_owned()),
+    };
+    let make_entry = |id: &str,
+                      lemma: &str,
+                      pos: LexPos,
+                      class: &str,
+                      stems: Option<&PrincipalParts>,
+                      extra_forms: Vec<(&str, &str)>| {
+        let src = SourceInput::Wiktionary {
+            page: format!("Reconstruction:Proto-Germanic/{lemma}"),
+            url: format!("https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/{lemma}"),
+            dump_date: "2026-10-01".to_owned(),
+        };
+        let paradigm = morphology
+            .generate(&GenerateRequest {
+                language: "gem-pro",
+                lemma,
+                class,
+                gender: None,
+                stems,
+                overrides: &[],
+            })
+            .expect("generate paradigm");
+        let mut forms: Vec<FormInput> = paradigm
+            .rows
+            .into_iter()
+            .flat_map(|row| {
+                let slot = row.slot.to_string();
+                row.forms.into_iter().map(move |f| FormInput {
+                    slot: slot.clone(),
+                    form: f.text,
+                    origin: wurda_lexicon::FormOrigin::Generated,
+                    rune_keys: vec![],
+                })
+            })
+            .collect();
+        for (slot, form) in extra_forms {
+            forms.retain(|f| f.slot != slot);
+            forms.push(FormInput {
+                slot: slot.to_owned(),
+                form: form.to_owned(),
+                origin: wurda_lexicon::FormOrigin::Curated,
+                rune_keys: vec![],
+            });
+        }
+        EntryInput {
+            id: id.to_owned(),
+            lang: "gem-pro".to_owned(),
+            lemma: lemma.to_owned(),
+            pos,
+            affix: None,
+            gender: None,
+            class: Some(FactInput {
+                value: class.to_owned(),
+                source: src.clone(),
+                review: rev.clone(),
+            }),
+            stems: None,
+            overrides: vec![],
+            senses: vec![],
+            name: None,
+            wiktionary_forms: vec![],
+            rune_keys: vec![],
+            sources: vec![src],
+            review: rev.clone(),
+            forms,
+            etymology: EtymologyInput::default(),
+        }
+    };
+
+    let bytes = PackWriter::write(&PackInput {
+        meta: PackMetaInput {
+            data_version: "2026.10.01-1".to_owned(),
+            languages: vec!["gem-pro".to_owned()],
+            sources: vec![],
+            licence: "CC BY-SA 4.0".to_owned(),
+            attribution: "Paradigm table test pack".to_owned(),
+            builder_version: "0.1.0".to_owned(),
+            alphabet_rule_pack: None,
+            morphology_table_pack: None,
+            orthography_majors: BTreeMap::new(),
+        },
+        entries: vec![
+            make_entry(
+                "gem-pro/farnona-1",
+                "farnōną",
+                LexPos::Verb,
+                "verb.wk.2",
+                None,
+                vec![],
+            ),
+            make_entry(
+                "gem-pro/bergana-1",
+                "berganą",
+                LexPos::Verb,
+                "verb.st.3",
+                Some(&PrincipalParts {
+                    present: "berg".to_owned(),
+                    past_sing: "barg".to_owned(),
+                    past_plur: "burg".to_owned(),
+                    past_participle: "burg".to_owned(),
+                }),
+                vec![],
+            ),
+            make_entry(
+                "gem-pro/godaz-1",
+                "gōdaz",
+                LexPos::Adj,
+                "adj.a",
+                None,
+                vec![("Degree=Cmp", "batizô"), ("Degree=Sup", "batistaz")],
+            ),
+        ],
+        redirects: vec![],
+    })
+    .expect("write paradigm pack");
+
+    let tmp = TempDir::new("paradigm-tables");
+    let pack_path = tmp.path().join("paradigm.wpk");
+    fs::write(&pack_path, bytes).expect("write pack");
+    let wpk = pack_path.to_str().expect("utf8");
+
+    let farnona = run_cli(&["--pack", wpk, "forms", "farnōną"], &[]);
+    assert_eq!(farnona.status.code(), Some(0));
+    assert_eq!(
+        String::from_utf8_lossy(&farnona.stdout),
+        concat!(
+            "*farnōną, verb, weak class 2 (gem-pro/farnona-1)\n",
+            "\n",
+            "Infinitive farnōną   Present participle farnōndz   Past participle farnōdaz\n",
+            "\n",
+            "Present active\n",
+            "        Indicative  Subjunctive  Imperative\n",
+            "1st sg  farnō       farnǭ        \u{2013}\n",
+            "2nd sg  farnōsi     farnōs       farnō\n",
+            "3rd sg  farnōþi     farnō        farnōþau\n",
+            "1st du  farnōs      farnōw       \u{2013}\n",
+            "2nd du  farnōþiz    farnōþiz     farnōþiz\n",
+            "1st pl  farnōmaz    farnōm       \u{2013}\n",
+            "2nd pl  farnōþ      farnōþ       farnōþ\n",
+            "3rd pl  farnōnþi    farnōn       farnōnþau\n",
+            "\n",
+            "Past active\n",
+            "        Indicative    Subjunctive\n",
+            "1st sg  farnōdǭ       farnōdēdį̄\n",
+            "2nd sg  farnōdēz      farnōdēdīz\n",
+            "3rd sg  farnōdē       farnōdēdī\n",
+            "1st du  farnōdēdū     farnōdēdīw\n",
+            "2nd du  farnōdēdudiz  farnōdēdīdiz\n",
+            "1st pl  farnōdēdum    farnōdēdīm\n",
+            "2nd pl  farnōdēdud    farnōdēdīd\n",
+            "3rd pl  farnōdēdun    farnōdēdīn\n",
+            "\n",
+            "Present passive\n",
+            "        Indicative  Subjunctive\n",
+            "1st sg  farnōi      \u{2013}\n",
+            "2nd sg  farnōsai    farnōsau\n",
+            "3rd sg  farnōþai    farnōþau\n",
+            "1st pl  farnōnþai   farnōnþau\n",
+            "2nd pl  farnōnþai   farnōnþau\n",
+            "3rd pl  farnōnþai   farnōnþau\n",
+        )
+    );
+
+    let bergana = run_cli(&["--pack", wpk, "forms", "berganą"], &[]);
+    assert_eq!(bergana.status.code(), Some(0));
+    let bergana_txt = String::from_utf8_lossy(&bergana.stdout);
+    assert!(bergana_txt.contains("Present active\n"));
+    assert!(bergana_txt.contains("Past active\n"));
+    assert!(bergana_txt.contains("Present passive\n"));
+    for line in bergana_txt.lines() {
+        assert!(display_width(line) <= 80, "berganą line > 80: {line}");
+    }
+
+    let godaz = run_cli(&["--pack", wpk, "forms", "gōdaz"], &[]);
+    assert_eq!(godaz.status.code(), Some(0));
+    assert_eq!(
+        String::from_utf8_lossy(&godaz.stdout),
+        concat!(
+            "*gōdaz, adjective, a-stem (gem-pro/godaz-1)\n",
+            "\n",
+            "Comparative batizô   Superlative batistaz\n",
+            "\n",
+            "Strong\n",
+            "                 Masculine     Feminine  Neuter\n",
+            "Nominative sg    gōdaz         gōdō      gōdą, gōdat, gōdatō\n",
+            "Accusative sg    gōdanǭ        gōdǭ      gōdą, gōdat, gōdatō\n",
+            "Genitive sg      gōdas, gōdis  gōdaizōz  gōdas, gōdis\n",
+            "Dative sg        gōdammai      gōdaizōi  gōdammai\n",
+            "Instrumental sg  gōdanō        gōdaizō   gōdanō\n",
+            "Nominative pl    gōdai         gōdôz     gōdō\n",
+            "Accusative pl    gōdanz        gōdōz     gōdō\n",
+            "Genitive pl      gōdaizǫ̂       gōdaizǫ̂   gōdaizǫ̂\n",
+            "Dative pl        gōdaimaz      gōdaimaz  gōdaimaz\n",
+            "Instrumental pl  gōdaimiz      gōdaimiz  gōdaimiz\n",
+            "\n",
+            "Weak\n",
+            "                 Masculine  Feminine  Neuter\n",
+            "Nominative sg    gōdô       gōdǭ      gōdô\n",
+            "Accusative sg    gōdanų     gōdōnų    gōdô\n",
+            "Genitive sg      gōdiniz    gōdōniz   gōdiniz\n",
+            "Dative sg        gōdini     gōdōni    gōdini\n",
+            "Instrumental sg  gōdinē     gōdōnē    gōdinē\n",
+            "Nominative pl    gōdaniz    gōdōniz   gōdōnō\n",
+            "Accusative pl    gōdanunz   gōdōnunz  gōdōnō\n",
+            "Genitive pl      gōdanǫ̂     gōdōnǫ̂    gōdanǫ̂\n",
+            "Dative pl        gōdammaz   gōdōmaz   gōdammaz\n",
+            "Instrumental pl  gōdammiz   gōdōmiz   gōdammiz\n",
+        )
+    );
+
+    // JSON output stays strictly structured and unchanged.
+    for lemma in ["farnōną", "berganą", "gōdaz"] {
+        let j = run_cli(&["--pack", wpk, "--json", "forms", lemma], &[]);
+        assert_eq!(j.status.code(), Some(0));
+        let v = parse_json(&j);
+        assert_eq!(v["format"], 1);
+        assert_eq!(v["command"], "forms");
+        assert!(v["result"]["rows"].is_array());
+    }
+}
+
+#[test]
+#[ignore = "requires WURDA_FULL_PGMC_PACK pointing to the released Proto-Germanic pack"]
+fn cli_forms_full_pack_tables_and_invariants() {
+    let pack_path = std::env::var("WURDA_FULL_PGMC_PACK")
+        .expect("set WURDA_FULL_PGMC_PACK to the released .wpk path");
+
+    let farnona = run_cli(&["--pack", &pack_path, "forms", "farnōną"], &[]);
+    assert_eq!(farnona.status.code(), Some(0));
+    assert_eq!(
+        String::from_utf8_lossy(&farnona.stdout),
+        concat!(
+            "*farnōną, verb, weak class 2 (gem-pro/farnona-1)\n",
+            "\n",
+            "Infinitive farnōną   Present participle farnōndz   Past participle farnōdaz\n",
+            "\n",
+            "Present active\n",
+            "        Indicative  Subjunctive  Imperative\n",
+            "1st sg  farnō       farnǭ        \u{2013}\n",
+            "2nd sg  farnōsi     farnōs       farnō\n",
+            "3rd sg  farnōþi     farnō        farnōþau\n",
+            "1st du  farnōs      farnōw       \u{2013}\n",
+            "2nd du  farnōþiz    farnōþiz     farnōþiz\n",
+            "1st pl  farnōmaz    farnōm       \u{2013}\n",
+            "2nd pl  farnōþ      farnōþ       farnōþ\n",
+            "3rd pl  farnōnþi    farnōn       farnōnþau\n",
+            "\n",
+            "Past active\n",
+            "        Indicative    Subjunctive\n",
+            "1st sg  farnōdǭ       farnōdēdį̄\n",
+            "2nd sg  farnōdēz      farnōdēdīz\n",
+            "3rd sg  farnōdē       farnōdēdī\n",
+            "1st du  farnōdēdū     farnōdēdīw\n",
+            "2nd du  farnōdēdudiz  farnōdēdīdiz\n",
+            "1st pl  farnōdēdum    farnōdēdīm\n",
+            "2nd pl  farnōdēdud    farnōdēdīd\n",
+            "3rd pl  farnōdēdun    farnōdēdīn\n",
+            "\n",
+            "Present passive\n",
+            "        Indicative  Subjunctive\n",
+            "1st sg  farnōi      \u{2013}\n",
+            "2nd sg  farnōsai    farnōsau\n",
+            "3rd sg  farnōþai    farnōþau\n",
+            "1st pl  farnōnþai   farnōnþau\n",
+            "2nd pl  farnōnþai   farnōnþau\n",
+            "3rd pl  farnōnþai   farnōnþau\n",
+        )
+    );
+
+    let bergana = run_cli(&["--pack", &pack_path, "forms", "berganą"], &[]);
+    assert_eq!(bergana.status.code(), Some(0));
+    assert_eq!(
+        String::from_utf8_lossy(&bergana.stdout),
+        concat!(
+            "*berganą, verb, strong class 3 (gem-pro/bergana-1)\n",
+            "\n",
+            "Infinitive berganą   Present participle bergandz   Past participle burganaz\n",
+            "\n",
+            "Present active\n",
+            "        Indicative  Subjunctive  Imperative\n",
+            "1st sg  bergō       bergaų       \u{2013}\n",
+            "2nd sg  birgizi     bergaiz      berg\n",
+            "3rd sg  birgidi     bergai       bergadau\n",
+            "1st du  bergōz      bergaiw      \u{2013}\n",
+            "2nd du  bergadiz    bergaidiz    bergadiz\n",
+            "1st pl  bergamaz    bergaim      \u{2013}\n",
+            "2nd pl  birgid      bergaid      birgid\n",
+            "3rd pl  bergandi    bergain      bergandau\n",
+            "\n",
+            "Past active\n",
+            "        Indicative  Subjunctive\n",
+            "1st sg  barg        burgį̄\n",
+            "2nd sg  barht       burgīz\n",
+            "3rd sg  barg        burgī\n",
+            "1st du  burgū       burgīw\n",
+            "2nd du  burgudiz    burgīdiz\n",
+            "1st pl  burgum      burgīm\n",
+            "2nd pl  burgud      burgīd\n",
+            "3rd pl  burgun      burgīn\n",
+            "\n",
+            "Present passive\n",
+            "        Indicative  Subjunctive\n",
+            "1st sg  bergai      \u{2013}\n",
+            "2nd sg  bergazai    bergaizau\n",
+            "3rd sg  bergadai    bergaidau\n",
+            "1st pl  bergandai   bergaindau\n",
+            "2nd pl  bergandai   bergaindau\n",
+            "3rd pl  bergandai   bergaindau\n",
+        )
+    );
+
+    let godaz = run_cli(&["--pack", &pack_path, "forms", "gōdaz"], &[]);
+    assert_eq!(godaz.status.code(), Some(0));
+    assert_eq!(
+        String::from_utf8_lossy(&godaz.stdout),
+        concat!(
+            "*gōdaz, adjective, a-stem (gem-pro/godaz-1)\n",
+            "\n",
+            "Comparative batizô   Superlative batistaz\n",
+            "\n",
+            "Strong\n",
+            "                 Masculine     Feminine  Neuter\n",
+            "Nominative sg    gōdaz         gōdō      gōdą, gōdat, gōdatō\n",
+            "Accusative sg    gōdanǭ        gōdǭ      gōdą, gōdat, gōdatō\n",
+            "Genitive sg      gōdas, gōdis  gōdaizōz  gōdas, gōdis\n",
+            "Dative sg        gōdammai      gōdaizōi  gōdammai\n",
+            "Instrumental sg  gōdanō        gōdaizō   gōdanō\n",
+            "Nominative pl    gōdai         gōdôz     gōdō\n",
+            "Accusative pl    gōdanz        gōdōz     gōdō\n",
+            "Genitive pl      gōdaizǫ̂       gōdaizǫ̂   gōdaizǫ̂\n",
+            "Dative pl        gōdaimaz      gōdaimaz  gōdaimaz\n",
+            "Instrumental pl  gōdaimiz      gōdaimiz  gōdaimiz\n",
+            "\n",
+            "Weak\n",
+            "                 Masculine  Feminine  Neuter\n",
+            "Nominative sg    gōdô       gōdǭ      gōdô\n",
+            "Accusative sg    gōdanų     gōdōnų    gōdô\n",
+            "Genitive sg      gōdiniz    gōdōniz   gōdiniz\n",
+            "Dative sg        gōdini     gōdōni    gōdini\n",
+            "Instrumental sg  gōdinē     gōdōnē    gōdinē\n",
+            "Nominative pl    gōdaniz    gōdōniz   gōdōnō\n",
+            "Accusative pl    gōdanunz   gōdōnunz  gōdōnō\n",
+            "Genitive pl      gōdanǫ̂     gōdōnǫ̂    gōdanǫ̂\n",
+            "Dative pl        gōdammaz   gōdōmaz   gōdammaz\n",
+            "Instrumental pl  gōdammiz   gōdōmiz   gōdammiz\n",
+        )
+    );
+
+    // Noun and pronoun tables remain unchanged.
+    let swerda = run_cli(&["--pack", &pack_path, "forms", "swerdą"], &[]);
+    assert_eq!(swerda.status.code(), Some(0));
+    assert_eq!(
+        String::from_utf8_lossy(&swerda.stdout),
+        concat!(
+            "*swerdą, noun, neuter, a-stem (gem-pro/swerda-1)\n\n",
+            "               Singular           Plural\n",
+            "Nominative     swerdą             swerdō\n",
+            "Vocative       swerdą             swerdō\n",
+            "Accusative     swerdą             swerdō\n",
+            "Genitive       swerdas, swirdis   swerdǫ̂\n",
+            "Dative         swerdai            swerdamaz\n",
+            "Instrumental   swerdō             swerdamiz\n",
+        )
+    );
+
+    let ek = run_cli(&["--pack", &pack_path, "forms", "ek"], &[]);
+    assert_eq!(ek.status.code(), Some(0));
+    assert_eq!(
+        String::from_utf8_lossy(&ek.stdout),
+        concat!(
+            "*ek, pronoun, full (gem-pro/ek-1)\n\n",
+            "               Singular   Dual    Plural\n",
+            "Nominative     ek         wet     wīz\n",
+            "Accusative     mek        unk     uns\n",
+            "Dative         miz        unkiz   unsiz\n",
+            "Instrumental   miz        unkiz   unsiz\n",
+        )
+    );
+}
