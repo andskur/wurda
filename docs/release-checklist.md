@@ -10,13 +10,9 @@ Verified on `main`:
 - `.github/workflows/release-pr.yml`: `workflow_dispatch` only, invokes `andskur/wurda-ci/.github/workflows/rust-release.yml` (pinned by commit SHA) running `release-plz release-pr` with `GITHUB_TOKEN` only (zero `crates.io` publish secrets).
 - `dist-workspace.toml` and `.github/workflows/release.yml`: `cargo-dist-version = "0.34.0"`, `pr-run-mode = "skip"`, `publish-jobs = []`, `features = ["cli", "authoring"]`, and all 5 targets (`aarch64-apple-darwin`, `x86_64-apple-darwin`, `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu`, `x86_64-pc-windows-msvc`) plus `shell` and `powershell` installers. `dist plan --output-format=json` passes cleanly locally.
 
-## Step 1: Rotate Exposed Deploy Keys Now and Retire Sibling Checkout Later
+## Step 1: Retire Sibling Checkout After Publishing (No Deploy Key Rotation)
 
-1. **Immediate action (now, before any release work):** The initial `wurda-ci-readonly` read-only Ed25519 SSH deploy keys (`WURDA_ALPHABET_READ_KEY`, `WURDA_MORPHOLOGY_READ_KEY`, `WURDA_LEXICON_READ_KEY`) were generated during an automated session, so they should be rotated before public release:
-   - Generate three fresh Ed25519 SSH key pairs locally on the maintainer's machine (`ssh-keygen -t ed25519`).
-   - Replace the `wurda-ci-readonly` / `wurda-lexicon-data-ci-readonly` deploy keys on `andskur/wurda-alphabet`, `andskur/wurda-morphology`, and `andskur/wurda-lexicon`.
-   - Replace the `WURDA_ALPHABET_READ_KEY`, `WURDA_MORPHOLOGY_READ_KEY`, and `WURDA_LEXICON_READ_KEY` Actions secrets on `andskur/wurda-lexicon`, `andskur/wurda-lexicon-data` (`WURDA_LEXICON_READ_KEY`), and `andskur/wurda`.
-2. **Later cleanup (once crates are published or repos are made public):** Remove `checkout-siblings`, `*-ref`, and `WURDA_*_READ_KEY` from `.github/workflows/ci.yml` and `.github/workflows/budgets.yml`, and revoke the temporary deploy keys and secrets on GitHub.
+The maintainer decided **not** to rotate the temporary read-only Ed25519 SSH deploy keys (`WURDA_ALPHABET_READ_KEY`, `WURDA_MORPHOLOGY_READ_KEY`, `WURDA_LEXICON_READ_KEY`, `WURDA_PROSODY_READ_KEY`). Once the engine crates are published to `crates.io` (Step 4) and repos are ready to go public, remove `checkout-siblings`, `*-ref`, and `WURDA_*_READ_KEY` from `.github/workflows/ci.yml` and `.github/workflows/budgets.yml`, and revoke the temporary deploy keys and secrets on GitHub.
 
 ## Step 2: Generate Production Signing Key Pair and Embed Public Key
 
@@ -44,10 +40,12 @@ Follow `wurda-lexicon-data/docs/release-checklist.md`:
 **Important:** `.github/workflows/release.yml` checks out only `andskur/wurda`, so `cargo-dist` builds on tag push will fail unless sibling path dependencies in `wurda/Cargo.toml` are replaced by published crates on `crates.io`.
 
 1. Reserve crate names (`cargo owner` / `crates.io` checks) and publish in strict dependency order from clean `main` commits matching the pinned SHAs:
-   - `wurda-alphabet` `0.1.0` (commit `42e0f0626bdbb77fb8cfcdc4acdabec7fa03d798` or newer `main`)
-   - `wurda-morphology` `0.1.0` (commit `b5c0bd341cb14ff15b9c8aaf7032fae7e81b07f4` or newer `main`)
-   - `wurda-lexicon` `0.1.0` (commit `518d7b8a7b71d2400a3bc8f22574472910cd23bf` or newer `main`)
-2. In `wurda/Cargo.toml` (lines `21-24`) and `wurda/Cargo.toml` `[dev-dependencies]` (line `30`), remove `path = "../..."` so `wurda-alphabet`, `wurda-morphology`, `wurda-lexicon`, and `wurda-lexicon-builder` resolve from `crates.io` `0.1.0` (and keep `benches/wasm-probe/Cargo.toml` resolving `wurda` locally via `path = "../.."`).
+   - `wurda-alphabet` `0.1.0`
+   - `wurda-morphology` `0.1.0`
+   - `wurda-lexicon` `0.1.0`
+   - `wurda-lexicon-builder` `0.1.0`
+   - `wurda-prosody` `0.1.0`
+2. In `wurda/Cargo.toml` (and `wurda-lexicon/Cargo.toml` for its internal sibling paths), remove `path = "../..."` so `wurda-alphabet`, `wurda-morphology`, `wurda-lexicon`, `wurda-lexicon-builder`, and `wurda-prosody` resolve from `crates.io` `0.1.0` (and keep `benches/wasm-probe/Cargo.toml` resolving `wurda` locally via `path = "../.."`).
    - Once the engine crates resolve from crates.io, drop the `path = "../…"` overrides, restore the root `cargo` block in `.github/dependabot.yml` of wurda and wurda-lexicon, and delete `deps-update.yml`.
 3. Run `cargo update` to refresh `Cargo.lock` and `benches/wasm-probe/Cargo.lock`, confirm `cargo deny --all-features check advisories licenses bans sources`, `cargo test --all-features`, `dist plan`, and CI (`CI` + `Budgets`) all pass on `main`.
 4. Confirm `CHANGELOG.md` and `docs/release-notes-v0.1.md` accurately reflect the final shipped SHA, public key status, and `2026.10.01-1` data release URL.

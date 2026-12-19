@@ -1,6 +1,6 @@
 # Wurda Documentation
 
-Wurda is an open-core toolkit for working with old Germanic languages and historical runic scripts. It combines three pure-Rust engines (`wurda-alphabet`, `wurda-morphology`, and `wurda-lexicon`) behind a single SDK facade (`Core`) and the `wurda` command-line tool.
+Wurda is an open-core toolkit for working with old Germanic languages and historical runic scripts. It combines four pure-Rust engines (`wurda-alphabet`, `wurda-morphology`, `wurda-lexicon`, and `wurda-prosody`) behind a single SDK facade (`Core`) and the `wurda` command-line tool.
 
 In v0.1, Wurda supports Proto-Germanic (`gem-pro`) paired with Elder Futhark (`elder-futhark`).
 
@@ -20,5 +20,5 @@ Every lexicon fact carries an explicit source citation (`wiktionary`, scholarly 
 ## Where to Start
 
 - [Installation and Data Packs](install.md): compile `wurda`, verify `wasm32`, and load or build a `.wpk` lexicon pack.
-- [CLI Guide](cli-guide.md): examples and exit codes for all 19 commands plus `--json`.
+- [CLI Guide](cli-guide.md): examples and exit codes for all 21 commands plus `--json`.
 - [SDK Reference](sdk.md): embedding `Core` directly from Rust.

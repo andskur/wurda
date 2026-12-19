@@ -5,6 +5,11 @@ edition = "2024"
 license = "MPL-2.0"
 description = "SDK facade and CLI for the Wurda open core"
 repository = "https://github.com/andskur/wurda"
+readme = "README.md"
+rust-version = "1.100.1"
+keywords = ["runes", "proto-germanic", "elder-futhark", "linguistics", "cli"]
+categories = ["command-line-utilities", "text-processing", "internationalization", "wasm"]
+exclude = [".github/*", "benches/*", "docs/book/*", "tests/fixture/gem-pro-subset.jsonl", "tests/vectors/*"]
 
 [features]
 default = []
