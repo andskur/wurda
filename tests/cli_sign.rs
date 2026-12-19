@@ -361,7 +361,7 @@ fn sign_and_verify_release_workflow_and_guards() {
         Some(6)
     );
 
-    // Verify without --pubkey fails with exit 6 (no built-in release key yet).
+    // Verify a throwaway-key-signed file without --pubkey fails with exit 6 against the embedded release key.
     let no_pub = run_cli(&["--json", "verify", wpk_path.to_str().expect("utf8")], &[]);
     assert_eq!(no_pub.status.code(), Some(6));
     assert_eq!(parse_json(&no_pub)["error"]["code"], "signature");

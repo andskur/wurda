@@ -51,12 +51,13 @@ The `wurda` CLI makes no network calls in v0.1.
 
 Runic and metadata commands (`write` on text, `translit`, `scripts`, `profiles`, `info`, and `read --pairing none`) also work without any installed pack using the rules compiled into `wurda-alphabet` and `wurda-morphology`.
 
-### Signature Verification Status in v0.1 Pre-Releases
+### Signature Verification
 
-Production release public-key embedding (`BUILTIN_RELEASE_PUBKEY`) is currently `None` pending final key rotation before the v0.1 release. Therefore:
+The v0.1 production Ed25519 release public key (Key ID `92C302CDDA0F3753`, see [docs/wurda-release.pub](https://github.com/andskur/wurda/blob/main/docs/wurda-release.pub)) is embedded in the CLI as `BUILTIN_RELEASE_PUBKEY`:
 
-- If a `.minisig` signature file sits next to a `.wpk` in `--data` or is passed to `wurda data install`, the CLI refuses to load or install it (exit code `6`) because no built-in key is embedded to verify it yet.
-- For signed artifacts today, verify explicitly with `wurda verify <FILE> --pubkey <FILE>`.
+- Packs and release manifests accompanied by a `.minisig` signature are verified automatically against the embedded release key without passing `--pubkey`.
+- Any pack with a `.minisig` that fails verification against the embedded key is rejected with exit code `6`.
+- For non-release keys (such as local test keys), pass `wurda verify <FILE> --pubkey <FILE>`.
 - Unsigned development or preview `.wpk` packs (with no sibling `.minisig`) load and install with an informational warning on stderr (suppressed by `-q` / `--quiet`).
 
 ### Obtaining a Pack or Building a Preview Pack

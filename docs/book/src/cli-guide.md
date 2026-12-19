@@ -325,7 +325,7 @@ Verify a `.wpk` pack's bytes and section hashes (and `.minisig` if present) and 
 wurda --data /tmp/wurda-data data install dist/wurda-lexicon-gem-pro-2026.10.01-1.wpk
 ```
 
-Until `BUILTIN_RELEASE_PUBKEY` is embedded during release key rotation, packs with an adjacent `.minisig` refuse with exit `6` and unsigned packs install with a stderr warning.
+When a `.minisig` file sits next to the `.wpk`, it is verified against the embedded `BUILTIN_RELEASE_PUBKEY` (rejecting invalid signatures with exit `6`). Unsigned packs install with a stderr warning.
 
 ### `wurda build lexicon`
 
@@ -377,7 +377,7 @@ wurda verify dist/manifest.json --pubkey /path/to/release.pub --require-packs
 wurda verify --unsigned dist/wurda-lexicon-gem-pro-2026.10.01-1.wpk
 ```
 
-Options: `--pubkey <FILE>`, `--unsigned` (pre-sign hash and schema check without `.minisig`), `--require-packs` (exit `6` if any manifest pack is absent on disk). Without `--pubkey` and `--unsigned`, verification exits `6` while `BUILTIN_RELEASE_PUBKEY` is unset.
+Options: `--pubkey <FILE>`, `--unsigned` (pre-sign hash and schema check without `.minisig`), `--require-packs` (exit `6` if any manifest pack is absent on disk). Without `--pubkey` and `--unsigned`, verification uses the embedded `BUILTIN_RELEASE_PUBKEY` (Key ID `92C302CDDA0F3753`).
 
 ### `wurda vectors generate`
 
