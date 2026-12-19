@@ -13,7 +13,7 @@ fn cli_dict_human_and_json_commands() {
     fs::write(&pack_path, build_cli_fixture_pack()).expect("write pack");
     let pack_str = pack_path.to_str().expect("utf8 path");
 
-    // --help hides MS2 commands and describes --pairing.
+    // --help lists inscriptions commands, describes --pairing, and hides `name`.
     let help = run_cli(&["--help"], &[]);
     assert_eq!(help.status.code(), Some(0));
     let help_text = String::from_utf8_lossy(&help.stdout);
@@ -21,6 +21,8 @@ fn cli_dict_human_and_json_commands() {
     assert!(help_text.contains("entry"));
     assert!(help_text.contains("forms"));
     assert!(help_text.contains("analyse"));
+    assert!(help_text.contains("attests"));
+    assert!(help_text.contains("inscription"));
     assert!(help_text.contains("write"));
     assert!(help_text.contains("read"));
     assert!(help_text.contains("translit"));
@@ -28,8 +30,6 @@ fn cli_dict_human_and_json_commands() {
     assert!(help_text.contains("profiles"));
     assert!(help_text.contains("info"));
     assert!(help_text.contains("for write, read, and translit"));
-    assert!(!help_text.contains("attests"));
-    assert!(!help_text.contains("inscription"));
     assert!(!help_text.contains("  name "));
 
     // Full-stdout assert_eq for search (and -q keeps attribution).

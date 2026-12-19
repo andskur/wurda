@@ -49,11 +49,18 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
+## Inscriptions Corpus (`ODbL-1.0` AND `DbCL-1.0`)
+
+Optional inscriptions packs (`WURDAIP\0`) built from `wurda-inscriptions` are based on:
+
+- **Samnordisk runtextdatabas (Scandinavian Runic-text Database)**, Uppsala University, <https://www.uu.se/institution/nordiska-sprak/forskning/projekt/samnordisk-runtextdatabas>, archive `srd2014.zip` (Rundata 3.1, updated `2018-01-19`), released under **ODbL 1.0** with its contents under **DbCL 1.0**.
+- Required attribution line emitted by every human CLI output displaying inscription data:
+  `Based on the Scandinavian Runic-text Database, Uppsala University (ODbL), https://www.uu.se/institution/nordiska-sprak/forskning/projekt/samnordisk-runtextdatabas`.
+- The corpus data remains separate from the `MPL-2.0` Rust code and the `CC BY-SA 4.0` Wiktionary lexicon packs.
+
 ## Runic Rule and Corpus Editions (`wurda-alphabet`)
 
 Alphabet script, phonology, and orthography definitions in `wurda-alphabet` cite standard runological editions (`wurda-alphabet/data/sources.toml`), including:
 
-- **[Scandinavian Runic-text Database (Rundata)](https://www.runforum.nordiska.uu.se/srd/)**, Uppsala University.
+- **[Scandinavian Runic-text Database (Rundata)](https://www.uu.se/institution/nordiska-sprak/forskning/projekt/samnordisk-runtextdatabas)**, Uppsala University.
 - **Wolfgang Krause and Herbert Jankuhn**, *Die Runeninschriften im älteren Futhark*, Vandenhoeck & Ruprecht, Göttingen, 1966.
-
-Planned Milestone 2 inscription corpus packages from Rundata (`wurda-inscriptions`, marked *proposed* in the high-level architecture) are intended to carry separate `ODbL` (*proposed*) corpus licensing, independent from Rust code and Wiktionary lexicon data.

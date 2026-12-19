@@ -1,0 +1,4 @@
+# Authorized reviewer keys referenced by `reviewed` inscription links.
+# Contributors and domain experts are listed here only with explicit consent.
+# Leave empty until the maintainer or a contributor adds their own entry.
+reviewers: {}

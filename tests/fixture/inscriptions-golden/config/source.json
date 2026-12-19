@@ -1,0 +1,15 @@
+{
+  "database": "Samnordisk runtextdatabas (Scandinavian Runic-text Database), Uppsala University",
+  "version": "Rundata 3.1",
+  "updated": "2018-01-19",
+  "archive": "srd2014.zip",
+  "download_url": "https://www.runforum.nordiska.uu.se/filer/srd2014.zip",
+  "sha256": "7ca23e9ef9355581bacb7dcffe00bf19bbfd67c1f4d4225291b1f0c1f5c3ed2b",
+  "downloaded": "2026-12-19",
+  "official_url": "https://www.uu.se/institution/nordiska-sprak/forskning/projekt/samnordisk-runtextdatabas",
+  "legacy_url": "http://www.nordiska.uu.se/forskn/samnord.htm",
+  "licence": "ODbL-1.0 AND DbCL-1.0",
+  "attribution": "Based on the Scandinavian Runic-text Database, Uppsala University (ODbL), https://www.uu.se/institution/nordiska-sprak/forskning/projekt/samnordisk-runtextdatabas",
+  "lexicon_pack_version": "2026.10.01-1",
+  "wiktionary_dump_date": "2026-10-01"
+}

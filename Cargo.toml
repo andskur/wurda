@@ -1,6 +1,6 @@
 [package]
 name = "wurda"
-version = "0.1.1"
+version = "0.2.0"
 edition = "2024"
 license = "MPL-2.0"
 description = "SDK facade and CLI for the Wurda open core"
@@ -9,7 +9,7 @@ readme = "README.md"
 rust-version = "1.100.1"
 keywords = ["runes", "proto-germanic", "elder-futhark", "linguistics", "cli"]
 categories = ["command-line-utilities", "text-processing", "internationalization", "wasm"]
-exclude = [".github/*", "benches/*", "docs/book/*", "tests/fixture/gem-pro-subset.jsonl", "tests/vectors/*", "wasm/*"]
+exclude = [".github/*", "benches/*", "docs/book/*", "tests/fixture/gem-pro-subset.jsonl", "tests/fixture/inscriptions-golden/*", "tests/vectors/*", "wasm/*"]
 
 [features]
 default = []
@@ -57,6 +57,10 @@ required-features = ["authoring"]
 
 [[test]]
 name = "inscriptions_build"
+required-features = ["authoring"]
+
+[[test]]
+name = "cli_inscriptions_golden"
 required-features = ["authoring"]
 
 [[test]]

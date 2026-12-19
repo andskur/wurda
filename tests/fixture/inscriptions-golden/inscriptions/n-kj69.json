@@ -1,0 +1,191 @@
+{
+  "format_version": 1,
+  "id": "n-kj69",
+  "signum": "N KJ69",
+  "rundata_signum": "N KJ69 U",
+  "other_signa": [],
+  "object": {
+    "type": "runsten",
+    "material_type": "sten",
+    "material": "skiffer",
+    "find_place": {
+      "place": "Rosseland",
+      "parish": "Vikøy sn",
+      "district": "Hordaland fylke",
+      "municipality": "Kvam",
+      "country": "NO"
+    },
+    "current_location": "Bergen museum (B10538)",
+    "lost": false
+  },
+  "dating": {
+    "text": "U 160-375/400 (Imer 2007)",
+    "period": "proto_norse",
+    "year_from": 160,
+    "year_to": 400,
+    "basis": "Imer 2007"
+  },
+  "inscription": {
+    "transliteration": "ek wagigaz irilaz agilamudon",
+    "ornamental": false,
+    "sections": [
+      {
+        "label": "A",
+        "variant_group": null,
+        "period": "proto_norse",
+        "lines": [
+          {
+            "index": 0,
+            "text": "ek wagigaz irilaz agilamudon",
+            "runes": null,
+            "letter_ids": null,
+            "direction": null,
+            "damage": null
+          }
+        ]
+      }
+    ]
+  },
+  "readings": [
+    {
+      "kind": "fornspr",
+      "language_label": "urnordisk",
+      "text": "Ek \"Wagigaz erilaz \"Agilamundon.",
+      "scholar": null,
+      "source": {
+        "database": "Rundata 3.1",
+        "file": "FORNSPR",
+        "signum": "N KJ69 U"
+      }
+    },
+    {
+      "kind": "fvn",
+      "language_label": "urnordisk",
+      "text": "Ek \"Wagigaz erilaz \"Agilamundon.",
+      "scholar": null,
+      "source": {
+        "database": "Rundata 3.1",
+        "file": "FVN",
+        "signum": "N KJ69 U"
+      }
+    },
+    {
+      "kind": "english",
+      "language_label": "en",
+      "text": "I, Wagigaz the eril, (son of) Agilamundo.",
+      "scholar": null,
+      "source": {
+        "database": "Rundata 3.1",
+        "file": "ENGLISH",
+        "signum": "N KJ69 U"
+      }
+    }
+  ],
+  "tokens": [
+    {
+      "index": 0,
+      "section": "A",
+      "raw": "ek",
+      "span": {
+        "start": 0,
+        "end": 2
+      },
+      "normalised": "ek",
+      "links": [
+        {
+          "entry": "gem-pro/ek-1",
+          "kind": "direct",
+          "basis": "sources_agree",
+          "status": "accepted",
+          "matched_form": "ek",
+          "sources": [
+            {
+              "kind": "rundata",
+              "database": "Rundata 3.1",
+              "file": "RUNTEXT",
+              "signum": "N KJ69 U"
+            },
+            {
+              "kind": "wiktionary",
+              "page": "Reconstruction:Proto-Germanic/ek",
+              "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/ek",
+              "dump_date": "2026-10-01",
+              "lexicon_pack": "2026.10.01-1",
+              "term": "ᛖᚲ"
+            }
+          ]
+        }
+      ],
+      "unlinked_reason": null
+    },
+    {
+      "index": 1,
+      "section": "A",
+      "raw": "wagigaz",
+      "span": {
+        "start": 3,
+        "end": 10
+      },
+      "normalised": "wagigaz",
+      "links": [],
+      "unlinked_reason": "no_entry"
+    },
+    {
+      "index": 2,
+      "section": "A",
+      "raw": "irilaz",
+      "span": {
+        "start": 11,
+        "end": 17
+      },
+      "normalised": "irilaz",
+      "links": [
+        {
+          "entry": "gem-pro/erlaz-1",
+          "kind": "direct",
+          "basis": "sources_agree",
+          "status": "accepted",
+          "matched_form": "irilaz",
+          "sources": [
+            {
+              "kind": "rundata",
+              "database": "Rundata 3.1",
+              "file": "RUNTEXT",
+              "signum": "N KJ69 U"
+            },
+            {
+              "kind": "wiktionary",
+              "page": "Reconstruction:Proto-Germanic/erlaz",
+              "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/erlaz",
+              "dump_date": "2026-10-01",
+              "lexicon_pack": "2026.10.01-1",
+              "term": "ᛁᚱᛁᛚᚨᛉ"
+            }
+          ]
+        }
+      ],
+      "unlinked_reason": null
+    },
+    {
+      "index": 3,
+      "section": "A",
+      "raw": "agilamudon",
+      "span": {
+        "start": 18,
+        "end": 28
+      },
+      "normalised": "agilamudon",
+      "links": [],
+      "unlinked_reason": "no_entry"
+    }
+  ],
+  "source": {
+    "database": "Samnordisk runtextdatabas (Scandinavian Runic-text Database), Uppsala University",
+    "version": "Rundata 3.1",
+    "archive": "srd2014.zip",
+    "sha256": "7ca23e9ef9355581bacb7dcffe00bf19bbfd67c1f4d4225291b1f0c1f5c3ed2b",
+    "downloaded": "2026-12-19",
+    "url": "https://www.uu.se/institution/nordiska-sprak/forskning/projekt/samnordisk-runtextdatabas",
+    "licence": "ODbL-1.0 AND DbCL-1.0"
+  }
+}

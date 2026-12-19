@@ -4,7 +4,7 @@ The `wurda` library exposes a single immutable, thread-safe (`Send + Sync`) faca
 
 ## Opening `Core`
 
-- `Core::open(config: CoreConfig) -> Result<Core, WurdaError>`: opens `Core` from caller-supplied lexicon pack byte buffers (`Vec<Arc<[u8]>>`), optional custom `alphabet_rules` (`WURDARP\0`), `morphology_tables` (`WURDATP\0`), and `prosody_rules` (`WURDAPP\0`) bytes, and `verify_packs: bool` (defaults to `true` via `CoreConfig::new(packs)`).
+- `Core::open(config: CoreConfig) -> Result<Core, WurdaError>`: opens `Core` from caller-supplied lexicon pack byte buffers (`Vec<Arc<[u8]>>`), optional custom `alphabet_rules` (`WURDARP\0`), `morphology_tables` (`WURDATP\0`), `prosody_rules` (`WURDAPP\0`), and `inscriptions_pack` (`WURDAIP\0`) bytes, and `verify_packs: bool` (defaults to `true` via `CoreConfig::new(packs)`). Use `CoreConfig::with_inscriptions_pack` to attach an inscriptions pack cleanly.
 - `Core::open_builtin(packs: Vec<Arc<[u8]>>, verify_packs: bool) -> Result<Core, WurdaError>`: convenience constructor using compiled-in Alphabet, Morphology, and Prosody packs.
 
 Every operation returns deterministic integer scores and fixed ordering with no floats, I/O, clock access, or `unsafe` code.
@@ -27,8 +27,10 @@ Every operation returns deterministic integer scores and fixed ordering with no 
 | `scripts(&self)` | none | `Vec<ScriptSummary>` |
 | `pairings(&self)` | none | `Vec<PairingSummary>` |
 | `profiles(&self)` | none | `ProfilesResponse` |
+| `attestations(&self, id)` | `&str` | `Result<Vec<Attestation>, WurdaError>` |
+| `inscription(&self, id_or_signum)` | `&str` | `Result<InscriptionDetail, WurdaError>` |
 
-Milestone 2 and Milestone 3 placeholders (`attestations`, `build_name`, `check_manifest`, `install_pack`) currently return `ErrorCode::NotAvailable`.
+`attestations` and `inscription` return `ErrorCode::NotAvailable` when no inscriptions pack is loaded. Remaining placeholders (`build_name`, `check_manifest`, `install_pack`) currently return `ErrorCode::NotAvailable`.
 
 ## Input Limits
 
@@ -48,15 +50,7 @@ All input limits are enforced before calling the underlying engines (`src/limits
 
 ## Epistemic Labels
 
-Every `SearchHit`, `EntryDetail`, `EntrySummary`, `ParadigmForm`, `ParadigmResponse`, `AnalysisHit`, `WriteResponse`, `ReadCandidate`, and `ReadResponse` includes a `Label`:
-
-```json
-{
-  "kind": "reconstructed",
-  "inscriptions": [],
-  "checked_against": null
-}
-```
+When no inscriptions pack is loaded, every `Label` stays `reconstructed` with `checked_against: null`. When an inscriptions pack is loaded, entries with at least one accepted link (direct or compound) return `kind: "attested"`, unique direct-first `InscriptionRef`s, and `checked_against` set to the pack version; unchecked or unattested entries stay `reconstructed` with `checked_against` set.
 
 ## Typed Error Codes (`ErrorCode`)
 

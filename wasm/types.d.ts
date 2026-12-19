@@ -1,7 +1,7 @@
 // GENERATED FILE - DO NOT EDIT.
 // Run `node wasm/scripts/generate-types.mjs` after editing schemas/cli/*.schema.json.
 
-export type WurdaCommand = "search" | "entry" | "forms" | "analyse" | "alliterate" | "rhyme" | "write" | "read" | "translit" | "scripts" | "pairings" | "profiles" | "info" | "etymology" | "verify_release" | "data" | "data extract" | "data install" | "build" | "build lexicon" | "build inscriptions" | "validate" | "diff" | "sign" | "verify" | "vectors" | "vectors generate" | "vectors check" | "wurda";
+export type WurdaCommand = "search" | "entry" | "forms" | "analyse" | "attests" | "inscription" | "alliterate" | "rhyme" | "write" | "read" | "translit" | "scripts" | "pairings" | "profiles" | "info" | "etymology" | "verify_release" | "data" | "data extract" | "data install" | "build" | "build lexicon" | "build inscriptions" | "validate" | "diff" | "sign" | "verify" | "vectors" | "vectors generate" | "vectors check" | "wurda";
 
 export interface EnvelopeOk<T, C extends WurdaCommand = WurdaCommand> {
   format: 1;
@@ -216,6 +216,7 @@ export interface EntryDetail {
   etymology: EntryEtymology;
   runes: null | WriteResult;
   label: Label;
+  attestations?: Attestation[];
 }
 
 export type EntryResult = {
@@ -450,6 +451,7 @@ export interface InfoResult {
   morphology_table_pack_version: string;
   prosody_rule_pack_version: string;
   packs: PackSummary[];
+  inscriptions_pack?: null | InscriptionsPackSummary;
   warnings: string[];
   licences: string[];
   attribution: string[];
@@ -510,6 +512,7 @@ export interface BuildInscriptionsResult {
   accepted_compound: number;
   stripped_proposed: number;
   attested_entries: number;
+  exempt_tokens_by_reason: Record<string, number>;
   unconvertible_tokens: number;
 }
 
@@ -612,6 +615,141 @@ export interface VerifyReleaseResult {
   manifest_trusted_comment: string;
   pack_trusted_comment: string;
   public_key: string;
+}
+
+export type AttestationKind = "direct" | "compound";
+
+export interface InscriptionSourceInfo {
+  database: string;
+  version: string;
+  archive: string;
+  sha256: string;
+  downloaded: string;
+  url: string;
+  licence: string;
+  attribution: string;
+}
+
+export interface InscriptionsCountsSummary {
+  inscriptions: number;
+  tokens: number;
+  accepted_direct: number;
+  accepted_compound: number;
+  attested_entries: number;
+}
+
+export interface InscriptionsPackSummary {
+  data_version: string;
+  format_major: number;
+  format_minor: number;
+  lexicon_version: string;
+  alphabet_rule_pack: string;
+  builder_version: string;
+  source: InscriptionSourceInfo;
+  counts: InscriptionsCountsSummary;
+}
+
+export type AttestationSource = {
+  kind: "rundata";
+  database: string;
+  file: string;
+  signum: string;
+} | {
+  kind: "wiktionary";
+  page: string;
+  url: string;
+  dump_date: string;
+  lexicon_pack: string;
+  term: string | null;
+};
+
+export interface Attestation {
+  inscription_id: string;
+  signum: string;
+  object_type: string | null;
+  find_place: string | null;
+  dating: string;
+  token_raw: string;
+  token_normalised: string | null;
+  kind: AttestationKind;
+  matched_form: string;
+  reading: string | null;
+  translation: string | null;
+  basis: string;
+  sources: AttestationSource[];
+}
+
+export interface AttestsResult {
+  entry_id: string;
+  lemma: string;
+  pos: string;
+  gloss_preview: string;
+  label: Label;
+  attestations: Attestation[];
+  source: InscriptionSourceInfo;
+}
+
+export interface InscriptionFindPlace {
+  place: string | null;
+  parish: string | null;
+  district: string | null;
+  municipality: string | null;
+  country: string | null;
+}
+
+export interface InscriptionObjectInfo {
+  object_type: string | null;
+  material_type: string | null;
+  material: string | null;
+  find_place: InscriptionFindPlace;
+  current_location: string | null;
+  lost: boolean;
+}
+
+export interface InscriptionDatingInfo {
+  text: string;
+  period: string;
+  year_from: number | null;
+  year_to: number | null;
+}
+
+export interface InscriptionReadingInfo {
+  kind: string;
+  language_label: string;
+  text: string;
+  source_file: string;
+  source_signum: string;
+}
+
+export interface InscriptionTokenLinkInfo {
+  entry: string;
+  kind: AttestationKind;
+  basis: string;
+  matched_form: string;
+  sources: AttestationSource[];
+}
+
+export interface InscriptionTokenInfo {
+  index: number;
+  section: string;
+  raw: string;
+  normalised: string | null;
+  runes: string | null;
+  links: InscriptionTokenLinkInfo[];
+}
+
+export interface InscriptionResult {
+  id: string;
+  signum: string;
+  rundata_signum: string;
+  other_signa: string[];
+  object: InscriptionObjectInfo;
+  dating: InscriptionDatingInfo;
+  transliteration: string;
+  runes: string | null;
+  readings: InscriptionReadingInfo[];
+  tokens: InscriptionTokenInfo[];
+  source: InscriptionSourceInfo;
 }
 
 // --- Request types from schemas/cli/requests.schema.json ---

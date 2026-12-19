@@ -369,3 +369,15 @@ Component-specific implementation and data decisions live in each engine reposit
   3. Count hidden *merged* lines in `└─ … N more` when `--depth N` cuts a branch, keep non-`--tree` and `--json` output unchanged, and fall back to the code alone for unknown codes (including `und`).
 - **Reason:** Keeps `wurda` offline, deterministic, dependency-free, and zero-cost on `wasm32`, strictly sources every language name from the pinned Wiktionary extract, and preserves original scripts (Proto-Norse runes, Gothic) verbatim.
 - **Spec section:** [docs/book/src/cli-guide.md](book/src/cli-guide.md) (`wurda entry`)
+
+## 2026-12-19: Optional `WURDAIP\0` inscriptions pack integration and `0.2.0` SDK bump
+
+- **Question:** How to expose accepted runic attestations across `Core`, `PackLexiconAdapter`, and the CLI without changing `WURDAPK\0` lexicon packs, adding third-party crates, or breaking callers that omit an inscriptions pack.
+- **Options:** Require an inscriptions pack everywhere vs load an optional `WURDAIP\0` pack alongside `.wpk` lexicon packs; keep `wurda` at `0.1.x` vs bump to `0.2.0` for additive public fields on `CoreConfig`, `CoreInfo`, `EntryDetail`, and expanded `Attestation`.
+- **Choice:**
+  1. Bump `wurda` to `0.2.0` (`Engine` crates stay `0.1.0`) and add `CoreConfig.inscriptions_pack` (+ `CoreConfig::with_inscriptions_pack`), `CoreInfo.inscriptions_pack`, `EntryDetail.attestations`, `AttestsResponse`, `InscriptionDetail`, `Core::attestations`, and `Core::inscription`.
+  2. Keep `Core::open` behaviour identical when no inscriptions pack is loaded (`Label { kind: Reconstructed, checked_against: None }`; `attestations` and `inscription` return `ErrorCode::NotAvailable`).
+  3. Wire optional `InscriptionsPack` into `PackLexiconAdapter::by_rune_key` at weight `400` (`HitKind::InscriptionReading`) and dispatch `.wpk` files in `src/cli/loader.rs` by 8-byte magic (`WURDAPK\0` vs `WURDAIP\0`), verifying `.minisig` for both when loading from a data directory.
+  4. Add `wurda attests` and `wurda inscription`, print `Attested in:` on attested `wurda entry` output, and end every human CLI output containing inscription data with the required Rundata attribution line.
+- **Reason:** Keeps lexicon data (`CC BY-SA 4.0`) and inscription data (`ODbL-1.0 AND DbCL-1.0`) strictly separate, keeps `wasm/` bindings untouched for now (due to the 500 KB gzip budget), and keeps all inscription links traceable to source citations.
+- **Spec section:** [docs/book/src/sdk.md](book/src/sdk.md), [docs/book/src/cli-guide.md](book/src/cli-guide.md)

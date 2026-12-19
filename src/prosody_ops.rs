@@ -6,11 +6,11 @@ use wurda_prosody::{ProsodyOptions, RhymeKind, Stave};
 
 use crate::core::CoreInner;
 use crate::errors::WurdaError;
-use crate::labels::Label;
 use crate::limits::{
     DEFAULT_LANGUAGE, DEFAULT_PROSODY_LIMIT, MAX_PROSODY_LIMIT, MAX_PROSODY_QUERY_CHARS,
     check_max_chars, require_non_empty,
 };
+use crate::ops::label_for_entry;
 use crate::types::{
     AlliterateRequest, AlliterateResponse, Gender, Pos, ProsodyHit, RhymeKindInfo, RhymeRequest,
     RhymeResponse, RimeInfo, StaveInfo,
@@ -103,7 +103,7 @@ pub(crate) fn alliterate(
         }
     }
 
-    let (hits, total, truncated) = finalize_hits(pack, language, matches, limit);
+    let (hits, total, truncated) = finalize_hits(inner, pack, language, matches, limit);
     let stave = match query_stave {
         Stave::Vowel(v) => StaveInfo::Vowel(v),
         Stave::Consonant(c) => StaveInfo::Consonant(c),
@@ -204,7 +204,7 @@ pub(crate) fn rhyme(inner: &CoreInner, req: &RhymeRequest) -> Result<RhymeRespon
         }
     }
 
-    let (hits, total, truncated) = finalize_hits(pack, language, matches, limit);
+    let (hits, total, truncated) = finalize_hits(inner, pack, language, matches, limit);
     Ok(RhymeResponse {
         language: language.to_owned(),
         stressed: query_stressed.remainder,
@@ -299,6 +299,7 @@ fn query_has_verb(
 }
 
 fn finalize_hits(
+    inner: &CoreInner,
     pack: &Pack,
     language: &str,
     mut matches: Vec<RawMatch>,
@@ -326,6 +327,7 @@ fn finalize_hits(
                 .and_then(|s| s.glosses.first())
                 .and_then(|g| pack.string(g.text))
                 .unwrap_or_default();
+            let label = label_for_entry(inner, &m.entry_id);
             Some(ProsodyHit {
                 entry_id: m.entry_id,
                 language: language.to_owned(),
@@ -335,7 +337,7 @@ fn finalize_hits(
                 class,
                 skipped_prefix: m.skipped_prefix,
                 gloss_preview,
-                label: Label::reconstructed(),
+                label,
             })
         })
         .collect();

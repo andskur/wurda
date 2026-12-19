@@ -16,6 +16,8 @@
         "entry",
         "forms",
         "analyse",
+        "attests",
+        "inscription",
         "alliterate",
         "rhyme",
         "write",
@@ -81,6 +83,14 @@
     {
       "if": { "properties": { "ok": { "const": true }, "command": { "const": "analyse" } } },
       "then": { "properties": { "result": { "$ref": "#/$defs/AnalyseResult" } } }
+    },
+    {
+      "if": { "properties": { "ok": { "const": true }, "command": { "const": "attests" } } },
+      "then": { "properties": { "result": { "$ref": "#/$defs/AttestsResult" } } }
+    },
+    {
+      "if": { "properties": { "ok": { "const": true }, "command": { "const": "inscription" } } },
+      "then": { "properties": { "result": { "$ref": "#/$defs/InscriptionResult" } } }
     },
     {
       "if": { "properties": { "ok": { "const": true }, "command": { "const": "alliterate" } } },
@@ -504,7 +514,8 @@
         "review": { "$ref": "#/$defs/ReviewInfo" },
         "etymology": { "$ref": "#/$defs/EntryEtymology" },
         "runes": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/WriteResult" }] },
-        "label": { "$ref": "#/$defs/Label" }
+        "label": { "$ref": "#/$defs/Label" },
+        "attestations": { "type": "array", "items": { "$ref": "#/$defs/Attestation" } }
       }
     },
     "EntryResult": {
@@ -862,6 +873,7 @@
         "morphology_table_pack_version": { "type": "string" },
         "prosody_rule_pack_version": { "type": "string" },
         "packs": { "type": "array", "items": { "$ref": "#/$defs/PackSummary" } },
+        "inscriptions_pack": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/InscriptionsPackSummary" }] },
         "warnings": { "type": "array", "items": { "type": "string" } },
         "licences": { "type": "array", "items": { "type": "string" } },
         "attribution": { "type": "array", "items": { "type": "string" } }
@@ -941,6 +953,7 @@
         "accepted_compound",
         "stripped_proposed",
         "attested_entries",
+        "exempt_tokens_by_reason",
         "unconvertible_tokens"
       ],
       "properties": {
@@ -958,6 +971,7 @@
         "accepted_compound": { "type": "integer", "minimum": 0 },
         "stripped_proposed": { "type": "integer", "minimum": 0 },
         "attested_entries": { "type": "integer", "minimum": 0 },
+        "exempt_tokens_by_reason": { "type": "object", "additionalProperties": { "type": "integer" } },
         "unconvertible_tokens": { "type": "integer", "minimum": 0 }
       }
     },
@@ -1096,6 +1110,205 @@
         "manifest_trusted_comment": { "type": "string" },
         "pack_trusted_comment": { "type": "string" },
         "public_key": { "type": "string" }
+      }
+    },
+    "AttestationKind": {
+      "type": "string",
+      "enum": ["direct", "compound"]
+    },
+    "InscriptionSourceInfo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["database", "version", "archive", "sha256", "downloaded", "url", "licence", "attribution"],
+      "properties": {
+        "database": { "type": "string" },
+        "version": { "type": "string" },
+        "archive": { "type": "string" },
+        "sha256": { "type": "string" },
+        "downloaded": { "type": "string" },
+        "url": { "type": "string" },
+        "licence": { "type": "string" },
+        "attribution": { "type": "string" }
+      }
+    },
+    "InscriptionsCountsSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["inscriptions", "tokens", "accepted_direct", "accepted_compound", "attested_entries"],
+      "properties": {
+        "inscriptions": { "type": "integer", "minimum": 0 },
+        "tokens": { "type": "integer", "minimum": 0 },
+        "accepted_direct": { "type": "integer", "minimum": 0 },
+        "accepted_compound": { "type": "integer", "minimum": 0 },
+        "attested_entries": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "InscriptionsPackSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["data_version", "format_major", "format_minor", "lexicon_version", "alphabet_rule_pack", "builder_version", "source", "counts"],
+      "properties": {
+        "data_version": { "type": "string" },
+        "format_major": { "type": "integer", "minimum": 0 },
+        "format_minor": { "type": "integer", "minimum": 0 },
+        "lexicon_version": { "type": "string" },
+        "alphabet_rule_pack": { "type": "string" },
+        "builder_version": { "type": "string" },
+        "source": { "$ref": "#/$defs/InscriptionSourceInfo" },
+        "counts": { "$ref": "#/$defs/InscriptionsCountsSummary" }
+      }
+    },
+    "AttestationSource": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "database", "file", "signum"],
+          "properties": {
+            "kind": { "const": "rundata" },
+            "database": { "type": "string" },
+            "file": { "type": "string" },
+            "signum": { "type": "string" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "page", "url", "dump_date", "lexicon_pack", "term"],
+          "properties": {
+            "kind": { "const": "wiktionary" },
+            "page": { "type": "string" },
+            "url": { "type": "string" },
+            "dump_date": { "type": "string" },
+            "lexicon_pack": { "type": "string" },
+            "term": { "type": ["string", "null"] }
+          }
+        }
+      ]
+    },
+    "Attestation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["inscription_id", "signum", "object_type", "find_place", "dating", "token_raw", "token_normalised", "kind", "matched_form", "reading", "translation", "basis", "sources"],
+      "properties": {
+        "inscription_id": { "type": "string" },
+        "signum": { "type": "string" },
+        "object_type": { "type": ["string", "null"] },
+        "find_place": { "type": ["string", "null"] },
+        "dating": { "type": "string" },
+        "token_raw": { "type": "string" },
+        "token_normalised": { "type": ["string", "null"] },
+        "kind": { "$ref": "#/$defs/AttestationKind" },
+        "matched_form": { "type": "string" },
+        "reading": { "type": ["string", "null"] },
+        "translation": { "type": ["string", "null"] },
+        "basis": { "type": "string" },
+        "sources": { "type": "array", "items": { "$ref": "#/$defs/AttestationSource" } }
+      }
+    },
+    "AttestsResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["entry_id", "lemma", "pos", "gloss_preview", "label", "attestations", "source"],
+      "properties": {
+        "entry_id": { "type": "string" },
+        "lemma": { "type": "string" },
+        "pos": { "type": "string" },
+        "gloss_preview": { "type": "string" },
+        "label": { "$ref": "#/$defs/Label" },
+        "attestations": { "type": "array", "items": { "$ref": "#/$defs/Attestation" } },
+        "source": { "$ref": "#/$defs/InscriptionSourceInfo" }
+      }
+    },
+    "InscriptionFindPlace": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["place", "parish", "district", "municipality", "country"],
+      "properties": {
+        "place": { "type": ["string", "null"] },
+        "parish": { "type": ["string", "null"] },
+        "district": { "type": ["string", "null"] },
+        "municipality": { "type": ["string", "null"] },
+        "country": { "type": ["string", "null"] }
+      }
+    },
+    "InscriptionObjectInfo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["object_type", "material_type", "material", "find_place", "current_location", "lost"],
+      "properties": {
+        "object_type": { "type": ["string", "null"] },
+        "material_type": { "type": ["string", "null"] },
+        "material": { "type": ["string", "null"] },
+        "find_place": { "$ref": "#/$defs/InscriptionFindPlace" },
+        "current_location": { "type": ["string", "null"] },
+        "lost": { "type": "boolean" }
+      }
+    },
+    "InscriptionDatingInfo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["text", "period", "year_from", "year_to"],
+      "properties": {
+        "text": { "type": "string" },
+        "period": { "type": "string" },
+        "year_from": { "type": ["integer", "null"] },
+        "year_to": { "type": ["integer", "null"] }
+      }
+    },
+    "InscriptionReadingInfo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "language_label", "text", "source_file", "source_signum"],
+      "properties": {
+        "kind": { "type": "string" },
+        "language_label": { "type": "string" },
+        "text": { "type": "string" },
+        "source_file": { "type": "string" },
+        "source_signum": { "type": "string" }
+      }
+    },
+    "InscriptionTokenLinkInfo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["entry", "kind", "basis", "matched_form", "sources"],
+      "properties": {
+        "entry": { "type": "string" },
+        "kind": { "$ref": "#/$defs/AttestationKind" },
+        "basis": { "type": "string" },
+        "matched_form": { "type": "string" },
+        "sources": { "type": "array", "items": { "$ref": "#/$defs/AttestationSource" } }
+      }
+    },
+    "InscriptionTokenInfo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["index", "section", "raw", "normalised", "runes", "links"],
+      "properties": {
+        "index": { "type": "integer", "minimum": 0 },
+        "section": { "type": "string" },
+        "raw": { "type": "string" },
+        "normalised": { "type": ["string", "null"] },
+        "runes": { "type": ["string", "null"] },
+        "links": { "type": "array", "items": { "$ref": "#/$defs/InscriptionTokenLinkInfo" } }
+      }
+    },
+    "InscriptionResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "signum", "rundata_signum", "other_signa", "object", "dating", "transliteration", "runes", "readings", "tokens", "source"],
+      "properties": {
+        "id": { "type": "string" },
+        "signum": { "type": "string" },
+        "rundata_signum": { "type": "string" },
+        "other_signa": { "type": "array", "items": { "type": "string" } },
+        "object": { "$ref": "#/$defs/InscriptionObjectInfo" },
+        "dating": { "$ref": "#/$defs/InscriptionDatingInfo" },
+        "transliteration": { "type": "string" },
+        "runes": { "type": ["string", "null"] },
+        "readings": { "type": "array", "items": { "$ref": "#/$defs/InscriptionReadingInfo" } },
+        "tokens": { "type": "array", "items": { "$ref": "#/$defs/InscriptionTokenInfo" } },
+        "source": { "$ref": "#/$defs/InscriptionSourceInfo" }
       }
     }
   }

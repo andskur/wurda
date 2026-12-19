@@ -1,0 +1,181 @@
+{
+  "format_version": 1,
+  "id": "n-kj56",
+  "signum": "N KJ56",
+  "rundata_signum": "N KJ56 †U",
+  "other_signa": [
+    "L 2042"
+  ],
+  "object": {
+    "type": "runhäll",
+    "material_type": "sten",
+    "material": null,
+    "find_place": {
+      "place": "Veblungsnes",
+      "parish": "Grytten sn",
+      "district": "Møre og Romsdal fylke",
+      "municipality": "Rauma",
+      "country": "NO"
+    },
+    "current_location": null,
+    "lost": true
+  },
+  "dating": {
+    "text": "U 375/400-560/570 (Imer 2007)",
+    "period": "proto_norse",
+    "year_from": 375,
+    "year_to": 570,
+    "basis": "Imer 2007"
+  },
+  "inscription": {
+    "transliteration": "[e^k irilaz wiwila ÷]",
+    "ornamental": false,
+    "sections": [
+      {
+        "label": "A",
+        "variant_group": null,
+        "period": "proto_norse",
+        "lines": [
+          {
+            "index": 0,
+            "text": "[e^k irilaz wiwila ÷]",
+            "runes": null,
+            "letter_ids": null,
+            "direction": null,
+            "damage": null
+          }
+        ]
+      }
+    ]
+  },
+  "readings": [
+    {
+      "kind": "fornspr",
+      "language_label": "urnordisk",
+      "text": "Ek erilaz \"Wiwila.",
+      "scholar": null,
+      "source": {
+        "database": "Rundata 3.1",
+        "file": "FORNSPR",
+        "signum": "N KJ56 †U"
+      }
+    },
+    {
+      "kind": "fvn",
+      "language_label": "urnordisk",
+      "text": "Ek erilaz \"Wiwila.",
+      "scholar": null,
+      "source": {
+        "database": "Rundata 3.1",
+        "file": "FVN",
+        "signum": "N KJ56 †U"
+      }
+    },
+    {
+      "kind": "english",
+      "language_label": "en",
+      "text": "I, the eril Wiwila.",
+      "scholar": null,
+      "source": {
+        "database": "Rundata 3.1",
+        "file": "ENGLISH",
+        "signum": "N KJ56 †U"
+      }
+    }
+  ],
+  "tokens": [
+    {
+      "index": 0,
+      "section": "A",
+      "raw": "[e^k",
+      "span": {
+        "start": 0,
+        "end": 4
+      },
+      "normalised": "ek",
+      "links": [
+        {
+          "entry": "gem-pro/ek-1",
+          "kind": "direct",
+          "basis": "sources_agree",
+          "status": "accepted",
+          "matched_form": "ek",
+          "sources": [
+            {
+              "kind": "rundata",
+              "database": "Rundata 3.1",
+              "file": "RUNTEXT",
+              "signum": "N KJ56 †U"
+            },
+            {
+              "kind": "wiktionary",
+              "page": "Reconstruction:Proto-Germanic/ek",
+              "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/ek",
+              "dump_date": "2026-10-01",
+              "lexicon_pack": "2026.10.01-1",
+              "term": "ᛖᚲ"
+            }
+          ]
+        }
+      ],
+      "unlinked_reason": null
+    },
+    {
+      "index": 1,
+      "section": "A",
+      "raw": "irilaz",
+      "span": {
+        "start": 5,
+        "end": 11
+      },
+      "normalised": "irilaz",
+      "links": [
+        {
+          "entry": "gem-pro/erlaz-1",
+          "kind": "direct",
+          "basis": "sources_agree",
+          "status": "accepted",
+          "matched_form": "irilaz",
+          "sources": [
+            {
+              "kind": "rundata",
+              "database": "Rundata 3.1",
+              "file": "RUNTEXT",
+              "signum": "N KJ56 †U"
+            },
+            {
+              "kind": "wiktionary",
+              "page": "Reconstruction:Proto-Germanic/erlaz",
+              "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/erlaz",
+              "dump_date": "2026-10-01",
+              "lexicon_pack": "2026.10.01-1",
+              "term": "ᛁᚱᛁᛚᚨᛉ"
+            }
+          ]
+        }
+      ],
+      "unlinked_reason": null
+    },
+    {
+      "index": 2,
+      "section": "A",
+      "raw": "wiwila",
+      "span": {
+        "start": 12,
+        "end": 18
+      },
+      "normalised": "wiwila",
+      "links": [],
+      "unlinked_reason": "no_entry"
+    }
+  ],
+  "source": {
+    "database": "Samnordisk runtextdatabas (Scandinavian Runic-text Database), Uppsala University",
+    "version": "Rundata 3.1",
+    "archive": "srd2014.zip",
+    "sha256": "7ca23e9ef9355581bacb7dcffe00bf19bbfd67c1f4d4225291b1f0c1f5c3ed2b",
+    "downloaded": "2026-12-19",
+    "url": "https://www.uu.se/institution/nordiska-sprak/forskning/projekt/samnordisk-runtextdatabas",
+    "licence": "ODbL-1.0 AND DbCL-1.0"
+  }
+}

@@ -6,8 +6,10 @@ use wurda_alphabet::{HitKind as AlphaHitKind, Lexicon, LexiconHit, RuneKey};
 use wurda_lexicon::{HitKind as LexHitKind, Pack, Pos};
 use wurda_morphology::Morphology;
 
+use crate::inscriptions::InscriptionsPack;
 use crate::ops::order_paradigm_slots;
 
+const WEIGHT_INSCRIPTION: u32 = 400;
 const WEIGHT_LEMMA: u32 = 300;
 const WEIGHT_FORM: u32 = 200;
 
@@ -35,6 +37,7 @@ impl LoadedPack {
 /// Adapter implementing [`wurda_alphabet::Lexicon`] over loaded packs in memory.
 pub(crate) struct PackLexiconAdapter<'a> {
     pub(crate) packs: &'a [LoadedPack],
+    pub(crate) inscriptions: Option<&'a InscriptionsPack>,
     pub(crate) lang_to_pack: &'a BTreeMap<String, usize>,
     pub(crate) morphology: &'a Morphology,
 }
@@ -57,7 +60,25 @@ impl Lexicon for PackLexiconAdapter<'_> {
                 record_form_hit(&mut grouped, &loaded.pack, hit);
             }
         }
-        finalize_hits(self.morphology, grouped)
+        let mut hits = finalize_hits(self.morphology, grouped);
+        if let Some(ip) = self.inscriptions {
+            for (ins, tok) in ip.by_rune_key(key.as_str()) {
+                let candidate = tok.normalised.clone().unwrap_or_else(|| tok.raw.clone());
+                let entry_id = tok
+                    .links
+                    .first()
+                    .map(|l| l.entry.clone())
+                    .unwrap_or_else(|| ins.id.clone());
+                hits.push(LexiconHit {
+                    candidate,
+                    entry_id,
+                    detail: Some(format!("{} ({})", ins.signum, tok.raw)),
+                    kind: AlphaHitKind::InscriptionReading,
+                    weight: WEIGHT_INSCRIPTION,
+                });
+            }
+        }
+        hits
     }
 
     fn known(&self, language: &str, candidates: &[&str]) -> Vec<LexiconHit> {

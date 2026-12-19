@@ -15,10 +15,11 @@ use wurda_morphology::{AnalyseRequest as MorphAnalyseRequest, MAX_ANALYSES, tags
 use crate::adapter::PackLexiconAdapter;
 use crate::core::{
     CoreInner, default_pairing, default_pairing_for_language, default_script, map_basis,
-    map_pairing_ref,
+    map_inscription_source, map_pairing_ref,
 };
 use crate::errors::{ErrorSpan, WurdaError};
-use crate::labels::Label;
+use crate::inscriptions::{PackedInscription, PackedLinkSource, PackedToken, PackedTokenLink};
+use crate::labels::{InscriptionRef, Label, LabelKind};
 use crate::limits::{
     DEFAULT_LANGUAGE, DEFAULT_PAIRING, DEFAULT_SCRIPT, DEFAULT_SEARCH_LIMIT, MAX_ALTERNATIVES,
     MAX_ANALYSE_CHARS, MAX_ID_OR_LEMMA_CHARS, MAX_SEARCH_LIMIT, MAX_SEARCH_QUERY_CHARS,
@@ -26,13 +27,15 @@ use crate::limits::{
     require_non_empty,
 };
 use crate::types::{
-    AlternativeInfo, AnalyseRequest, AnalyseResponse, AnalysisHit, AnalysisSource,
-    CandidateSourceKind, EntryDetail, EntryEtymologySummary, EntryGloss, EntryRequest,
-    EntryResponse, EntrySense, EntrySummary, EtymologyResponse, EtymologyStepInfo, Gender,
-    GlyphInfo, ParadigmForm, ParadigmResponse, ParadigmRow, Pos, ReadCandidate, ReadRequest,
-    ReadResponse, ReadWord, RuleToggleInfo, SearchHit, SearchMatchKind, SearchMode, SearchRequest,
-    SearchResponse, TraceStepInfo, TranslitRequest, TranslitResponse, WarningInfo, WriteRequest,
-    WriteResponse,
+    AlternativeInfo, AnalyseRequest, AnalyseResponse, AnalysisHit, AnalysisSource, Attestation,
+    AttestationKind, AttestationSource, CandidateSourceKind, EntryDetail, EntryEtymologySummary,
+    EntryGloss, EntryRequest, EntryResponse, EntrySense, EntrySummary, EtymologyResponse,
+    EtymologyStepInfo, Gender, GlyphInfo, InscriptionDatingInfo, InscriptionDetail,
+    InscriptionFindPlace, InscriptionObjectInfo, InscriptionReadingInfo, InscriptionTokenInfo,
+    InscriptionTokenLinkInfo, ParadigmForm, ParadigmResponse, ParadigmRow, Pos, ReadCandidate,
+    ReadRequest, ReadResponse, ReadWord, RuleToggleInfo, SearchHit, SearchMatchKind, SearchMode,
+    SearchRequest, SearchResponse, TraceStepInfo, TranslitRequest, TranslitResponse, WarningInfo,
+    WriteRequest, WriteResponse,
 };
 
 pub(crate) fn search(inner: &CoreInner, req: &SearchRequest) -> Result<SearchResponse, WurdaError> {
@@ -75,6 +78,7 @@ pub(crate) fn search(inner: &CoreInner, req: &SearchRequest) -> Result<SearchRes
         }
         for hit in res.hits {
             let (gender, class) = entry_meta(pack, &hit.entry.id);
+            let label = label_for_entry(inner, &hit.entry.id);
             hits.push(SearchHit {
                 entry_id: hit.entry.id,
                 language: hit.entry.lang,
@@ -85,7 +89,7 @@ pub(crate) fn search(inner: &CoreInner, req: &SearchRequest) -> Result<SearchRes
                 matched: map_match_kind(hit.matched),
                 score: hit.score,
                 gloss_preview: hit.gloss_preview,
-                label: Label::reconstructed(),
+                label,
             });
         }
     }
@@ -143,7 +147,7 @@ pub(crate) fn entry(inner: &CoreInner, req: &EntryRequest) -> Result<EntryRespon
         _ => Ok(EntryResponse::Ambiguous(
             matches
                 .into_iter()
-                .map(|(pack, r)| summary_from_ref(pack, r))
+                .map(|(pack, r)| summary_from_ref(inner, pack, r))
                 .collect(),
         )),
     }
@@ -161,12 +165,13 @@ pub(crate) fn etymology(
     let walk = pack
         .walk_etymology(view.id(), max_depth)
         .map_err(|e| WurdaError::from_pack_error(e, Some(view.id())))?;
-    let root = summary_from_ref(pack, walk.root);
+    let root_label = label_for_entry(inner, &walk.root.id);
+    let root = summary_from_ref(inner, pack, walk.root);
     let steps = walk
         .steps
         .into_iter()
         .map(|s| EtymologyStepInfo {
-            entry: summary_from_ref(pack, s.entry),
+            entry: summary_from_ref(inner, pack, s.entry),
             depth: s.depth,
             via_relation: s.via_relation.map(Into::into),
             text: s.text,
@@ -182,7 +187,7 @@ pub(crate) fn etymology(
         descendants: walk.descendants.iter().cloned().map(Into::into).collect(),
         truncated: walk.truncated,
         cycle_detected: walk.cycle_detected,
-        label: Label::reconstructed(),
+        label: root_label,
     })
 }
 
@@ -199,6 +204,7 @@ pub(crate) fn paradigm(inner: &CoreInner, id: &str) -> Result<ParadigmResponse, 
     let gender = record.gender.as_ref().map(|g| g.value.into());
     let pos: Pos = record.pos.into();
 
+    let entry_label = label_for_entry(inner, &entry_id);
     let mut grouped: BTreeMap<String, Vec<ParadigmForm>> = BTreeMap::new();
     let mut first_seen_order = Vec::new();
     if let Some(forms_view) = pack.forms(view.id()) {
@@ -217,7 +223,7 @@ pub(crate) fn paradigm(inner: &CoreInner, id: &str) -> Result<ParadigmResponse, 
                 form,
                 origin: row.origin.into(),
                 rune_keys,
-                label: Label::reconstructed(),
+                label: entry_label.clone(),
             });
         }
     }
@@ -240,7 +246,7 @@ pub(crate) fn paradigm(inner: &CoreInner, id: &str) -> Result<ParadigmResponse, 
         gender,
         class,
         rows,
-        label: Label::reconstructed(),
+        label: entry_label,
     })
 }
 
@@ -281,6 +287,7 @@ pub(crate) fn analyse(
                     slot.clone(),
                 )) {
                     analyses.push(AnalysisHit {
+                        label: label_for_entry(inner, &hit.entry.id),
                         entry_id: Some(hit.entry.id),
                         lemma: hit.entry.lemma,
                         class,
@@ -288,7 +295,6 @@ pub(crate) fn analyse(
                         source: AnalysisSource::Pack,
                         score: 1_000_000,
                         undone_rules: Vec::new(),
-                        label: Label::reconstructed(),
                     });
                 }
             }
@@ -326,7 +332,7 @@ pub(crate) fn analyse(
                         source: AnalysisSource::Guess,
                         score: hit.score,
                         undone_rules: hit.undone_rules,
-                        label: Label::reconstructed(),
+                        label: label_checked(inner),
                     });
                 }
             } else {
@@ -337,6 +343,7 @@ pub(crate) fn analyse(
                         slot_str.clone(),
                     )) {
                         analyses.push(AnalysisHit {
+                            label: label_for_entry(inner, &entry_ref.id),
                             entry_id: Some(entry_ref.id),
                             lemma: entry_ref.lemma,
                             class: Some(hit.class.clone()),
@@ -344,7 +351,6 @@ pub(crate) fn analyse(
                             source: AnalysisSource::Analyser,
                             score: hit.score,
                             undone_rules: hit.undone_rules.clone(),
-                            label: Label::reconstructed(),
                         });
                     }
                 }
@@ -406,7 +412,8 @@ pub(crate) fn write(inner: &CoreInner, req: &WriteRequest) -> Result<WriteRespon
         trace: req.trace,
     };
     let rendered = inner.alphabet.write(&alpha_req)?;
-    Ok(map_rendering(rendered, entry_id))
+    let label = label_for_opt_entry(inner, entry_id.as_deref());
+    Ok(map_rendering(rendered, entry_id, label))
 }
 
 pub(crate) fn read(inner: &CoreInner, req: &ReadRequest) -> Result<ReadResponse, WurdaError> {
@@ -425,6 +432,7 @@ pub(crate) fn read(inner: &CoreInner, req: &ReadRequest) -> Result<ReadResponse,
 
     let adapter = PackLexiconAdapter {
         packs: &inner.packs,
+        inscriptions: inner.inscriptions.as_ref(),
         lang_to_pack: &inner.lang_to_pack,
         morphology: &inner.morphology,
     };
@@ -437,21 +445,16 @@ pub(crate) fn read(inner: &CoreInner, req: &ReadRequest) -> Result<ReadResponse,
         Some(&adapter),
     )?;
 
-    let words = reading
+    let words: Vec<ReadWord> = reading
         .words
         .into_iter()
-        .map(|w| ReadWord {
-            runes: w.runes,
-            transliteration: w.transliteration,
-            rune_key: w.rune_key.into(),
-            candidates: w
+        .map(|w| {
+            let rk_str = w.rune_key.as_str().to_owned();
+            let candidates = w
                 .candidates
                 .into_iter()
-                .map(|c| ReadCandidate {
-                    text: c.text,
-                    entry_id: c.entry_id,
-                    detail: c.detail,
-                    source: match c.source {
+                .map(|c| {
+                    let source = match c.source {
                         CandidateSource::RuneKey(AlphaHitKind::InscriptionReading) => {
                             CandidateSourceKind::RuneKeyInscription
                         }
@@ -463,13 +466,30 @@ pub(crate) fn read(inner: &CoreInner, req: &ReadRequest) -> Result<ReadResponse,
                         }
                         CandidateSource::Known => CandidateSourceKind::Known,
                         CandidateSource::Unknown => CandidateSourceKind::Unknown,
-                    },
-                    score: c.score,
-                    assumptions: c.assumptions,
-                    label: Label::reconstructed(),
+                    };
+                    let label = if source == CandidateSourceKind::RuneKeyInscription {
+                        label_for_rune_key_inscription(inner, &rk_str)
+                    } else {
+                        label_for_opt_entry(inner, c.entry_id.as_deref())
+                    };
+                    ReadCandidate {
+                        text: c.text,
+                        entry_id: c.entry_id,
+                        detail: c.detail,
+                        source,
+                        score: c.score,
+                        assumptions: c.assumptions,
+                        label,
+                    }
                 })
-                .collect(),
-            truncated: w.truncated,
+                .collect();
+            ReadWord {
+                runes: w.runes,
+                transliteration: w.transliteration,
+                rune_key: w.rune_key.into(),
+                candidates,
+                truncated: w.truncated,
+            }
         })
         .collect();
 
@@ -479,7 +499,7 @@ pub(crate) fn read(inner: &CoreInner, req: &ReadRequest) -> Result<ReadResponse,
         warnings: map_warnings(reading.warnings),
         pairing: reading.pairing.as_ref().map(map_pairing_ref),
         rule_pack_version: reading.rule_pack_version,
-        label: Label::reconstructed(),
+        label: label_checked(inner),
     })
 }
 
@@ -600,12 +620,15 @@ fn build_entry_detail(
         },
     };
 
+    let label = label_for_entry(inner, &id);
+    let entry_attestations = attestations_for_entry_id(inner, &id);
+
     let runes = if with_runes {
         if let Some(pairing_id) = default_pairing_for_language(&inner.alphabet, &language) {
             let rendered = inner
                 .alphabet
                 .write(&AlphaWriteRequest::new(&lemma, pairing_id))?;
-            Some(map_rendering(rendered, Some(id.clone())))
+            Some(map_rendering(rendered, Some(id.clone()), label.clone()))
         } else {
             None
         }
@@ -632,11 +655,290 @@ fn build_entry_detail(
         runes,
         sources,
         review,
-        label: Label::reconstructed(),
+        label,
+        attestations: entry_attestations,
     })
 }
 
-fn summary_from_ref(pack: &Pack, r: EntryRef) -> EntrySummary {
+pub(crate) fn attestations(inner: &CoreInner, id: &str) -> Result<Vec<Attestation>, WurdaError> {
+    let trimmed = require_non_empty("id", id)?;
+    check_max_chars("id", trimmed, MAX_ID_OR_LEMMA_CHARS)?;
+    if inner.inscriptions.is_none() {
+        return Err(WurdaError::not_available(
+            "attestations",
+            "inscriptions pack not loaded",
+        ));
+    }
+    let resolved_id = if !inner.packs.is_empty() && trimmed.contains('/') {
+        let all_indices: Vec<usize> = (0..inner.packs.len()).collect();
+        let (_pack, view) = lookup_by_id(inner, &all_indices, trimmed)?;
+        view.id().to_owned()
+    } else {
+        trimmed.to_owned()
+    };
+    Ok(attestations_for_entry_id(inner, &resolved_id))
+}
+
+pub(crate) fn inscription(
+    inner: &CoreInner,
+    id_or_signum: &str,
+) -> Result<InscriptionDetail, WurdaError> {
+    let trimmed = require_non_empty("id_or_signum", id_or_signum)?;
+    check_max_chars("id_or_signum", trimmed, MAX_ID_OR_LEMMA_CHARS)?;
+    let Some(ip) = inner.inscriptions.as_ref() else {
+        return Err(WurdaError::not_available(
+            "inscription",
+            "inscriptions pack not loaded",
+        ));
+    };
+    let Some(ins) = ip.find(trimmed) else {
+        return Err(WurdaError::not_found(trimmed));
+    };
+    let tokens: Vec<InscriptionTokenInfo> = ins
+        .tokens
+        .iter()
+        .map(|tok| {
+            let runes = tok.normalised.as_deref().and_then(|norm| {
+                inner
+                    .alphabet
+                    .from_transliteration(DEFAULT_SCRIPT, norm)
+                    .ok()
+            });
+            let links = tok
+                .links
+                .iter()
+                .map(|link| InscriptionTokenLinkInfo {
+                    entry: link.entry.clone(),
+                    kind: map_attestation_kind(&link.kind),
+                    basis: link.basis.clone(),
+                    matched_form: link.matched_form.clone(),
+                    sources: link.sources.iter().map(map_attestation_source).collect(),
+                })
+                .collect();
+            InscriptionTokenInfo {
+                index: tok.index,
+                section: tok.section.clone(),
+                raw: tok.raw.clone(),
+                normalised: tok.normalised.clone(),
+                runes,
+                links,
+            }
+        })
+        .collect();
+    let rendered_parts: Vec<&str> = tokens.iter().filter_map(|t| t.runes.as_deref()).collect();
+    let runes = (!rendered_parts.is_empty()).then(|| rendered_parts.join(" "));
+
+    Ok(InscriptionDetail {
+        id: ins.id.clone(),
+        signum: ins.signum.clone(),
+        rundata_signum: ins.rundata_signum.clone(),
+        other_signa: ins.other_signa.clone(),
+        object: InscriptionObjectInfo {
+            object_type: ins.object.object_type.clone(),
+            material_type: ins.object.material_type.clone(),
+            material: ins.object.material.clone(),
+            find_place: InscriptionFindPlace {
+                place: ins.object.find_place.place.clone(),
+                parish: ins.object.find_place.parish.clone(),
+                district: ins.object.find_place.district.clone(),
+                municipality: ins.object.find_place.municipality.clone(),
+                country: ins.object.find_place.country.clone(),
+            },
+            current_location: ins.object.current_location.clone(),
+            lost: ins.object.lost,
+        },
+        dating: InscriptionDatingInfo {
+            text: ins.dating.text.clone(),
+            period: ins.dating.period.clone(),
+            year_from: ins.dating.year_from,
+            year_to: ins.dating.year_to,
+        },
+        transliteration: ins.transliteration.clone(),
+        runes,
+        readings: ins
+            .readings
+            .iter()
+            .map(|r| InscriptionReadingInfo {
+                kind: r.kind.clone(),
+                language_label: r.language_label.clone(),
+                text: r.text.clone(),
+                source_file: r.source_file.clone(),
+                source_signum: r.source_signum.clone(),
+            })
+            .collect(),
+        tokens,
+        source: map_inscription_source(&ip.meta().source),
+    })
+}
+
+pub(crate) fn label_checked(inner: &CoreInner) -> Label {
+    match inner.inscriptions.as_ref() {
+        Some(ip) => Label {
+            kind: LabelKind::Reconstructed,
+            inscriptions: Vec::new(),
+            checked_against: Some(ip.meta().data_version.clone()),
+        },
+        None => Label::reconstructed(),
+    }
+}
+
+pub(crate) fn label_for_opt_entry(inner: &CoreInner, entry_id: Option<&str>) -> Label {
+    match entry_id {
+        Some(id) => label_for_entry(inner, id),
+        None => label_checked(inner),
+    }
+}
+
+pub(crate) fn label_for_entry(inner: &CoreInner, entry_id: &str) -> Label {
+    let Some(ip) = inner.inscriptions.as_ref() else {
+        return Label::reconstructed();
+    };
+    let ver = Some(ip.meta().data_version.clone());
+    let links = ip.links_for_entry(entry_id);
+    if links.is_empty() {
+        return Label {
+            kind: LabelKind::Reconstructed,
+            inscriptions: Vec::new(),
+            checked_against: ver,
+        };
+    }
+    let mut seen = BTreeSet::new();
+    let mut refs = Vec::new();
+    for (ins, _, _) in links {
+        if seen.insert(ins.id.as_str()) {
+            refs.push(InscriptionRef {
+                id: ins.id.clone(),
+                reading_id: None,
+            });
+        }
+    }
+    Label {
+        kind: LabelKind::Attested,
+        inscriptions: refs,
+        checked_against: ver,
+    }
+}
+
+fn label_for_rune_key_inscription(inner: &CoreInner, rune_key: &str) -> Label {
+    let Some(ip) = inner.inscriptions.as_ref() else {
+        return Label::reconstructed();
+    };
+    let ver = Some(ip.meta().data_version.clone());
+    let hits = ip.by_rune_key(rune_key);
+    if hits.is_empty() {
+        return Label {
+            kind: LabelKind::Reconstructed,
+            inscriptions: Vec::new(),
+            checked_against: ver,
+        };
+    }
+    let mut seen = BTreeSet::new();
+    let mut refs = Vec::new();
+    for (ins, _) in hits {
+        if seen.insert(ins.id.as_str()) {
+            refs.push(InscriptionRef {
+                id: ins.id.clone(),
+                reading_id: None,
+            });
+        }
+    }
+    Label {
+        kind: LabelKind::Attested,
+        inscriptions: refs,
+        checked_against: ver,
+    }
+}
+
+fn attestations_for_entry_id(inner: &CoreInner, entry_id: &str) -> Vec<Attestation> {
+    let Some(ip) = inner.inscriptions.as_ref() else {
+        return Vec::new();
+    };
+    ip.links_for_entry(entry_id)
+        .into_iter()
+        .map(|(ins, tok, link)| map_attestation(ins, tok, link))
+        .collect()
+}
+
+fn map_attestation(
+    ins: &PackedInscription,
+    tok: &PackedToken,
+    link: &PackedTokenLink,
+) -> Attestation {
+    let mut place_parts = Vec::new();
+    if let Some(p) = &ins.object.find_place.place {
+        place_parts.push(p.as_str());
+    }
+    if let Some(d) = &ins.object.find_place.district {
+        place_parts.push(d.as_str());
+    }
+    if let Some(c) = &ins.object.find_place.country {
+        place_parts.push(c.as_str());
+    }
+    let find_place = (!place_parts.is_empty()).then(|| place_parts.join(", "));
+    let reading = ins
+        .readings
+        .iter()
+        .find(|r| r.kind == "fornspr")
+        .map(|r| r.text.clone());
+    let translation = ins
+        .readings
+        .iter()
+        .find(|r| r.kind == "english")
+        .map(|r| r.text.clone());
+
+    Attestation {
+        inscription_id: ins.id.clone(),
+        signum: ins.signum.clone(),
+        object_type: ins.object.object_type.clone(),
+        find_place,
+        dating: ins.dating.text.clone(),
+        token_raw: tok.raw.clone(),
+        token_normalised: tok.normalised.clone(),
+        kind: map_attestation_kind(&link.kind),
+        matched_form: link.matched_form.clone(),
+        reading,
+        translation,
+        basis: link.basis.clone(),
+        sources: link.sources.iter().map(map_attestation_source).collect(),
+    }
+}
+
+fn map_attestation_kind(raw: &str) -> AttestationKind {
+    if raw == "direct" {
+        AttestationKind::Direct
+    } else {
+        AttestationKind::Compound
+    }
+}
+
+fn map_attestation_source(src: &PackedLinkSource) -> AttestationSource {
+    match src {
+        PackedLinkSource::Rundata {
+            database,
+            file,
+            signum,
+        } => AttestationSource::Rundata {
+            database: database.clone(),
+            file: file.clone(),
+            signum: signum.clone(),
+        },
+        PackedLinkSource::Wiktionary {
+            page,
+            url,
+            dump_date,
+            lexicon_pack,
+            term,
+        } => AttestationSource::Wiktionary {
+            page: page.clone(),
+            url: url.clone(),
+            dump_date: dump_date.clone(),
+            lexicon_pack: lexicon_pack.clone(),
+            term: term.clone(),
+        },
+    }
+}
+
+fn summary_from_ref(inner: &CoreInner, pack: &Pack, r: EntryRef) -> EntrySummary {
     let (gender, class, gloss_preview) = match pack.entry(&r.id) {
         Some(view) => {
             let (gender, class) = view_meta(&view);
@@ -651,6 +953,7 @@ fn summary_from_ref(pack: &Pack, r: EntryRef) -> EntrySummary {
         }
         None => (None, None, String::new()),
     };
+    let label = label_for_entry(inner, &r.id);
     EntrySummary {
         id: r.id,
         language: r.lang,
@@ -659,7 +962,7 @@ fn summary_from_ref(pack: &Pack, r: EntryRef) -> EntrySummary {
         gender,
         class,
         gloss_preview,
-        label: Label::reconstructed(),
+        label,
     }
 }
 
@@ -715,7 +1018,7 @@ fn map_match_kind(kind: LexMatchKind) -> SearchMatchKind {
     }
 }
 
-fn map_rendering(rendered: Rendering, entry_id: Option<String>) -> WriteResponse {
+fn map_rendering(rendered: Rendering, entry_id: Option<String>, label: Label) -> WriteResponse {
     WriteResponse {
         text: rendered.text,
         transliteration: rendered.transliteration,
@@ -769,7 +1072,7 @@ fn map_rendering(rendered: Rendering, entry_id: Option<String>) -> WriteResponse
         rule_pack_version: rendered.rule_pack_version,
         basis: map_basis(&rendered.basis),
         direction: rendered.direction,
-        label: Label::reconstructed(),
+        label,
     }
 }
 

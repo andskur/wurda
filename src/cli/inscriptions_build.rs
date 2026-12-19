@@ -1,6 +1,6 @@
 //! Inscriptions corpus validator and `WURDAIP\0` pack builder (`wurda build inscriptions`).
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -215,6 +215,7 @@ pub struct InscriptionsBuildReport {
     pub accepted_compound: u32,
     pub stripped_proposed: u32,
     pub attested_entries: u32,
+    pub exempt_tokens_by_reason: BTreeMap<String, u32>,
     pub unconvertible_tokens: Vec<TranslitIssue>,
 }
 
@@ -319,6 +320,7 @@ pub fn run_build_inscriptions(cli: &Cli, args: &BuildInscriptionsArgs) -> Result
     let mut accepted_compound: u32 = 0;
     let mut stripped_proposed: u32 = 0;
     let mut attested_entries = BTreeSet::new();
+    let mut exempt_tokens_by_reason: BTreeMap<String, u32> = BTreeMap::new();
     let mut unconvertible_tokens = Vec::new();
 
     for path in &paths {
@@ -416,16 +418,18 @@ pub fn run_build_inscriptions(cli: &Cli, args: &BuildInscriptionsArgs) -> Result
                     Some("lacuna" | "uncertain_reading" | "latin_script" | "non_lexical")
                 );
             if is_exempt {
+                let reason = tok
+                    .unlinked_reason
+                    .clone()
+                    .unwrap_or_else(|| "lacuna_or_uncertain".to_owned());
+                *exempt_tokens_by_reason.entry(reason.clone()).or_insert(0) += 1;
                 unconvertible_tokens.push(TranslitIssue {
                     id: rec.id.clone(),
                     signum: rec.signum.clone(),
                     token_index: tok.index,
                     raw: tok.raw.clone(),
                     normalised: tok.normalised.clone(),
-                    reason: tok
-                        .unlinked_reason
-                        .clone()
-                        .unwrap_or_else(|| "lacuna_or_uncertain".to_owned()),
+                    reason,
                 });
             } else {
                 let Some(norm) = tok.normalised.as_deref().filter(|s| !s.is_empty()) else {
@@ -734,6 +738,7 @@ pub fn run_build_inscriptions(cli: &Cli, args: &BuildInscriptionsArgs) -> Result
         accepted_compound: counts.accepted_compound,
         stripped_proposed,
         attested_entries: counts.attested_entries,
+        exempt_tokens_by_reason,
         unconvertible_tokens,
     };
 
@@ -769,6 +774,7 @@ pub fn run_build_inscriptions(cli: &Cli, args: &BuildInscriptionsArgs) -> Result
                 "accepted_compound": report.accepted_compound,
                 "stripped_proposed": report.stripped_proposed,
                 "attested_entries": report.attested_entries,
+                "exempt_tokens_by_reason": report.exempt_tokens_by_reason,
                 "unconvertible_tokens": report.unconvertible_tokens.len(),
             }),
         );
@@ -881,6 +887,15 @@ fn format_report_md(report: &InscriptionsBuildReport) -> String {
         "- Unconvertible tokens: {}\n",
         report.unconvertible_tokens.len()
     ));
+
+    if !report.exempt_tokens_by_reason.is_empty() {
+        out.push_str("\n## Exempt tokens by reason\n\n");
+        out.push_str("| Reason | Count |\n");
+        out.push_str("| --- | ---: |\n");
+        for (reason, count) in &report.exempt_tokens_by_reason {
+            out.push_str(&format!("| `{reason}` | {count} |\n"));
+        }
+    }
 
     if !report.unconvertible_tokens.is_empty() {
         out.push_str("\n## Unconvertible tokens\n\n");

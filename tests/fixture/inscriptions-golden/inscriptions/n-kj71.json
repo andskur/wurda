@@ -1,0 +1,377 @@
+{
+  "format_version": 1,
+  "id": "n-kj71",
+  "signum": "N KJ71",
+  "rundata_signum": "N KJ71 U",
+  "other_signa": [],
+  "object": {
+    "type": "runsten",
+    "material_type": "sten",
+    "material": "granulit",
+    "find_place": {
+      "place": "By",
+      "parish": "Sigdal sn",
+      "district": "Buskerud fylke",
+      "municipality": "Sigdal",
+      "country": "NO"
+    },
+    "current_location": "Oldsaksamlingen (3810)",
+    "lost": false
+  },
+  "dating": {
+    "text": "U 375/400-560/570 (Imer 2007)",
+    "period": "proto_norse",
+    "year_from": 375,
+    "year_to": 570,
+    "basis": "Imer 2007"
+  },
+  "inscription": {
+    "transliteration": "e^k irilaz hrozaz h^rozez o(r)te þat azina ut alai(f^u) dz ¶ rmþï",
+    "ornamental": false,
+    "sections": [
+      {
+        "label": "A",
+        "variant_group": null,
+        "period": "proto_norse",
+        "lines": [
+          {
+            "index": 0,
+            "text": "e^k irilaz hrozaz h^rozez o(r)te þat azina ut alai(f^u) dz",
+            "runes": null,
+            "letter_ids": null,
+            "direction": null,
+            "damage": null
+          },
+          {
+            "index": 1,
+            "text": "rmþï",
+            "runes": null,
+            "letter_ids": null,
+            "direction": null,
+            "damage": null
+          }
+        ]
+      }
+    ]
+  },
+  "readings": [
+    {
+      "kind": "fornspr",
+      "language_label": "urnordisk",
+      "text": "Ek erilaz \"Hrozaz hrozez orte þat azina ut \"Alaifu(?) ... ...",
+      "scholar": null,
+      "source": {
+        "database": "Rundata 3.1",
+        "file": "FORNSPR",
+        "signum": "N KJ71 U"
+      }
+    },
+    {
+      "kind": "fvn",
+      "language_label": "urnordisk",
+      "text": "Ek erilaz \"Hrozaz hrozez orte þat azina ut \"Alaifu(?) ... ...",
+      "scholar": null,
+      "source": {
+        "database": "Rundata 3.1",
+        "file": "FVN",
+        "signum": "N KJ71 U"
+      }
+    },
+    {
+      "kind": "english",
+      "language_label": "en",
+      "text": "I the eril Hrozaz, (son of) Hrozaz worked up this stone för Ailifo ... ...",
+      "scholar": null,
+      "source": {
+        "database": "Rundata 3.1",
+        "file": "ENGLISH",
+        "signum": "N KJ71 U"
+      }
+    }
+  ],
+  "tokens": [
+    {
+      "index": 0,
+      "section": "A",
+      "raw": "e^k",
+      "span": {
+        "start": 0,
+        "end": 3
+      },
+      "normalised": "ek",
+      "links": [
+        {
+          "entry": "gem-pro/ek-1",
+          "kind": "direct",
+          "basis": "sources_agree",
+          "status": "accepted",
+          "matched_form": "ek",
+          "sources": [
+            {
+              "kind": "rundata",
+              "database": "Rundata 3.1",
+              "file": "RUNTEXT",
+              "signum": "N KJ71 U"
+            },
+            {
+              "kind": "wiktionary",
+              "page": "Reconstruction:Proto-Germanic/ek",
+              "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/ek",
+              "dump_date": "2026-10-01",
+              "lexicon_pack": "2026.10.01-1",
+              "term": "ᛖᚲ"
+            }
+          ]
+        }
+      ],
+      "unlinked_reason": null
+    },
+    {
+      "index": 1,
+      "section": "A",
+      "raw": "irilaz",
+      "span": {
+        "start": 4,
+        "end": 10
+      },
+      "normalised": "irilaz",
+      "links": [
+        {
+          "entry": "gem-pro/erlaz-1",
+          "kind": "direct",
+          "basis": "sources_agree",
+          "status": "accepted",
+          "matched_form": "irilaz",
+          "sources": [
+            {
+              "kind": "rundata",
+              "database": "Rundata 3.1",
+              "file": "RUNTEXT",
+              "signum": "N KJ71 U"
+            },
+            {
+              "kind": "wiktionary",
+              "page": "Reconstruction:Proto-Germanic/erlaz",
+              "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/erlaz",
+              "dump_date": "2026-10-01",
+              "lexicon_pack": "2026.10.01-1",
+              "term": "ᛁᚱᛁᛚᚨᛉ"
+            }
+          ]
+        }
+      ],
+      "unlinked_reason": null
+    },
+    {
+      "index": 2,
+      "section": "A",
+      "raw": "hrozaz",
+      "span": {
+        "start": 11,
+        "end": 17
+      },
+      "normalised": "hrozaz",
+      "links": [
+        {
+          "entry": "gem-pro/hrozaz-1",
+          "kind": "direct",
+          "basis": "sources_agree",
+          "status": "accepted",
+          "matched_form": "hrozaz",
+          "sources": [
+            {
+              "kind": "rundata",
+              "database": "Rundata 3.1",
+              "file": "RUNTEXT",
+              "signum": "N KJ71 U"
+            },
+            {
+              "kind": "wiktionary",
+              "page": "Reconstruction:Proto-Germanic/hrōzaz",
+              "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/hr%C5%8Dzaz",
+              "dump_date": "2026-10-01",
+              "lexicon_pack": "2026.10.01-1",
+              "term": "ᚺᚱᛟᛉᚨᛉ"
+            }
+          ]
+        }
+      ],
+      "unlinked_reason": null
+    },
+    {
+      "index": 3,
+      "section": "A",
+      "raw": "h^rozez",
+      "span": {
+        "start": 18,
+        "end": 25
+      },
+      "normalised": "hrozez",
+      "links": [],
+      "unlinked_reason": "no_entry"
+    },
+    {
+      "index": 4,
+      "section": "A",
+      "raw": "o(r)te",
+      "span": {
+        "start": 26,
+        "end": 32
+      },
+      "normalised": "orte",
+      "links": [
+        {
+          "entry": "gem-pro/wurkijana-1",
+          "kind": "direct",
+          "basis": "sources_agree",
+          "status": "accepted",
+          "matched_form": "orte",
+          "sources": [
+            {
+              "kind": "rundata",
+              "database": "Rundata 3.1",
+              "file": "RUNTEXT",
+              "signum": "N KJ71 U"
+            },
+            {
+              "kind": "wiktionary",
+              "page": "Reconstruction:Proto-Germanic/wurkijaną",
+              "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/wurkijan%C4%85",
+              "dump_date": "2026-10-01",
+              "lexicon_pack": "2026.10.01-1",
+              "term": "ᛟᚱᛏᛖ"
+            }
+          ]
+        }
+      ],
+      "unlinked_reason": null
+    },
+    {
+      "index": 5,
+      "section": "A",
+      "raw": "þat",
+      "span": {
+        "start": 33,
+        "end": 37
+      },
+      "normalised": "þat",
+      "links": [
+        {
+          "entry": "gem-pro/that-1",
+          "kind": "direct",
+          "basis": "sources_agree",
+          "status": "accepted",
+          "matched_form": "þat",
+          "sources": [
+            {
+              "kind": "rundata",
+              "database": "Rundata 3.1",
+              "file": "RUNTEXT",
+              "signum": "N KJ71 U"
+            },
+            {
+              "kind": "wiktionary",
+              "page": "Reconstruction:Proto-Germanic/þat",
+              "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/%C3%BEat",
+              "dump_date": "2026-10-01",
+              "lexicon_pack": "2026.10.01-1",
+              "term": "ᚦᚨᛏ"
+            }
+          ]
+        }
+      ],
+      "unlinked_reason": null
+    },
+    {
+      "index": 6,
+      "section": "A",
+      "raw": "azina",
+      "span": {
+        "start": 38,
+        "end": 43
+      },
+      "normalised": "azina",
+      "links": [],
+      "unlinked_reason": "no_entry"
+    },
+    {
+      "index": 7,
+      "section": "A",
+      "raw": "ut",
+      "span": {
+        "start": 44,
+        "end": 46
+      },
+      "normalised": "ut",
+      "links": [
+        {
+          "entry": "gem-pro/ut-1",
+          "kind": "direct",
+          "basis": "reader",
+          "status": "proposed",
+          "matched_form": "ut",
+          "why": "wurda read (rune_key_lemma, candidate ūt)",
+          "sources": [
+            {
+              "kind": "rundata",
+              "database": "Rundata 3.1",
+              "file": "RUNTEXT",
+              "signum": "N KJ71 U"
+            },
+            {
+              "kind": "tool",
+              "tool": "wurda read",
+              "version": "0.1.1"
+            }
+          ]
+        }
+      ],
+      "unlinked_reason": null
+    },
+    {
+      "index": 8,
+      "section": "A",
+      "raw": "alai(f^u)",
+      "span": {
+        "start": 47,
+        "end": 56
+      },
+      "normalised": "alaifu",
+      "links": [],
+      "unlinked_reason": "no_entry"
+    },
+    {
+      "index": 9,
+      "section": "A",
+      "raw": "dz",
+      "span": {
+        "start": 57,
+        "end": 59
+      },
+      "normalised": "dz",
+      "links": [],
+      "unlinked_reason": "no_entry"
+    },
+    {
+      "index": 10,
+      "section": "A",
+      "raw": "rmþï",
+      "span": {
+        "start": 63,
+        "end": 69
+      },
+      "normalised": "rmþï",
+      "links": [],
+      "unlinked_reason": "no_entry"
+    }
+  ],
+  "source": {
+    "database": "Samnordisk runtextdatabas (Scandinavian Runic-text Database), Uppsala University",
+    "version": "Rundata 3.1",
+    "archive": "srd2014.zip",
+    "sha256": "7ca23e9ef9355581bacb7dcffe00bf19bbfd67c1f4d4225291b1f0c1f5c3ed2b",
+    "downloaded": "2026-12-19",
+    "url": "https://www.uu.se/institution/nordiska-sprak/forskning/projekt/samnordisk-runtextdatabas",
+    "licence": "ODbL-1.0 AND DbCL-1.0"
+  }
+}

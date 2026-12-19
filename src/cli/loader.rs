@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use directories::BaseDirs;
-use wurda::{Core, CoreConfig, limits::is_entry_id};
+use wurda::{Core, CoreConfig, inscriptions::INSCRIPTIONS_PACK_MAGIC, limits::is_entry_id};
 use wurda_lexicon::ReleasePublicKey;
 
 use super::{Cli, CliError, Commands};
@@ -15,7 +15,8 @@ pub(crate) const BUILTIN_RELEASE_PUBKEY: Option<&str> = Some(wurda::BUILTIN_RELE
 
 pub fn load_core(cli: &Cli) -> Result<Core, CliError> {
     let (paths, from_data_dir) = resolve_pack_paths(cli)?;
-    let mut buffers = Vec::with_capacity(paths.len());
+    let mut lexicon_buffers = Vec::with_capacity(paths.len());
+    let mut inscriptions_buffer: Option<Arc<[u8]>> = None;
 
     for path in &paths {
         // `#![forbid(unsafe_code)]` precludes uninit `Arc` or `mmap` without `unsafe`;
@@ -26,10 +27,24 @@ pub fn load_core(cli: &Cli) -> Result<Core, CliError> {
         if from_data_dir {
             verify_pack_signature(path, &bytes, BUILTIN_RELEASE_PUBKEY, cli.quiet)?;
         }
-        buffers.push(Arc::from(bytes));
+        if bytes.starts_with(&INSCRIPTIONS_PACK_MAGIC) {
+            if inscriptions_buffer.is_some() {
+                return Err(CliError::data(format!(
+                    "multiple inscriptions packs found; extra pack '{}'",
+                    path.display()
+                )));
+            }
+            inscriptions_buffer = Some(Arc::from(bytes));
+        } else {
+            lexicon_buffers.push(Arc::from(bytes));
+        }
     }
 
-    let core = Core::open(CoreConfig::new(buffers)).map_err(CliError::from_sdk)?;
+    let mut cfg = CoreConfig::new(lexicon_buffers);
+    if let Some(ip) = inscriptions_buffer {
+        cfg = cfg.with_inscriptions_pack(ip);
+    }
+    let core = Core::open(cfg).map_err(CliError::from_sdk)?;
     if !cli.quiet {
         for warning in &core.info().warnings {
             eprintln!("warning: {warning}");
@@ -115,6 +130,8 @@ fn allows_packless(cli: &Cli) -> bool {
         | Commands::Entry(_)
         | Commands::Forms(_)
         | Commands::Analyse(_)
+        | Commands::Attests(_)
+        | Commands::Inscription(_)
         | Commands::Alliterate(_)
         | Commands::Rhyme(_) => false,
         #[cfg(feature = "authoring")]

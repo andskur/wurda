@@ -1,0 +1,428 @@
+{
+  "format_version": 1,
+  "id": "bo-kj73",
+  "signum": "Bo KJ73",
+  "rundata_signum": "Bo KJ73 U",
+  "other_signa": [
+    "Bo Krause1966",
+    "73A",
+    "KJ 73"
+  ],
+  "object": {
+    "type": "runsten",
+    "material_type": "sten",
+    "material": "granit",
+    "find_place": {
+      "place": "Rö",
+      "parish": "Tanums sn",
+      "district": "Tanums hd",
+      "municipality": "Tanum",
+      "country": "SE"
+    },
+    "current_location": "SHM (29160)",
+    "lost": false
+  },
+  "dating": {
+    "text": "U 160-375/400 (Imer 2007)",
+    "period": "proto_norse",
+    "year_from": 160,
+    "year_to": 400,
+    "basis": "Imer 2007"
+  },
+  "inscription": {
+    "transliteration": "ek hra(z)az/hra(þ)az satido -tain ¶ ana----(r) ¶ swabaharjaz ¶ s-irawidaz ¶ ... stainawarijaz fahido",
+    "ornamental": false,
+    "sections": [
+      {
+        "label": "A",
+        "variant_group": null,
+        "period": "proto_norse",
+        "lines": [
+          {
+            "index": 0,
+            "text": "ek hra(z)az/hra(þ)az satido -tain",
+            "runes": null,
+            "letter_ids": null,
+            "direction": null,
+            "damage": null
+          },
+          {
+            "index": 1,
+            "text": "ana----(r)",
+            "runes": null,
+            "letter_ids": null,
+            "direction": null,
+            "damage": null
+          },
+          {
+            "index": 2,
+            "text": "swabaharjaz",
+            "runes": null,
+            "letter_ids": null,
+            "direction": null,
+            "damage": null
+          },
+          {
+            "index": 3,
+            "text": "s-irawidaz",
+            "runes": null,
+            "letter_ids": null,
+            "direction": null,
+            "damage": null
+          },
+          {
+            "index": 4,
+            "text": "... stainawarijaz fahido",
+            "runes": null,
+            "letter_ids": null,
+            "direction": null,
+            "damage": null
+          }
+        ]
+      }
+    ]
+  },
+  "readings": [
+    {
+      "kind": "fornspr",
+      "language_label": "urnordisk",
+      "text": "Ek \"Hrazaz/\"Hraþaz satido [s]tain[a] ... \"Swabaharjaz s[a]irawidaz. ... \"Stainawarijaz fahido.",
+      "scholar": null,
+      "source": {
+        "database": "Rundata 3.1",
+        "file": "FORNSPR",
+        "signum": "Bo KJ73 U"
+      }
+    },
+    {
+      "kind": "fvn",
+      "language_label": "urnordisk",
+      "text": "Ek \"Hrazaz/\"Hraþaz satido [s]tain[a] ... \"Swabaharjaz s[a]irawidaz. ... \"Stainawarijaz fahido.",
+      "scholar": null,
+      "source": {
+        "database": "Rundata 3.1",
+        "file": "FVN",
+        "signum": "Bo KJ73 U"
+      }
+    },
+    {
+      "kind": "english",
+      "language_label": "en",
+      "text": "I, Hrazaz/Hraþaz raised the stone ... Swabaharjaz with wide wounds. ... Stainawarijaz carved.",
+      "scholar": null,
+      "source": {
+        "database": "Rundata 3.1",
+        "file": "ENGLISH",
+        "signum": "Bo KJ73 U"
+      }
+    }
+  ],
+  "tokens": [
+    {
+      "index": 0,
+      "section": "A",
+      "raw": "ek",
+      "span": {
+        "start": 0,
+        "end": 2
+      },
+      "normalised": "ek",
+      "links": [
+        {
+          "entry": "gem-pro/ek-1",
+          "kind": "direct",
+          "basis": "sources_agree",
+          "status": "accepted",
+          "matched_form": "ek",
+          "sources": [
+            {
+              "kind": "rundata",
+              "database": "Rundata 3.1",
+              "file": "RUNTEXT",
+              "signum": "Bo KJ73 U"
+            },
+            {
+              "kind": "wiktionary",
+              "page": "Reconstruction:Proto-Germanic/ek",
+              "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/ek",
+              "dump_date": "2026-10-01",
+              "lexicon_pack": "2026.10.01-1",
+              "term": "ᛖᚲ"
+            }
+          ]
+        }
+      ],
+      "unlinked_reason": null
+    },
+    {
+      "index": 1,
+      "section": "A",
+      "raw": "hra(z)az/hra(þ)az",
+      "span": {
+        "start": 3,
+        "end": 21
+      },
+      "normalised": "hrazaz",
+      "links": [],
+      "unlinked_reason": "no_entry"
+    },
+    {
+      "index": 2,
+      "section": "A",
+      "raw": "satido",
+      "span": {
+        "start": 22,
+        "end": 28
+      },
+      "normalised": "satido",
+      "links": [
+        {
+          "entry": "gem-pro/satjana-1",
+          "kind": "direct",
+          "basis": "sources_agree",
+          "status": "accepted",
+          "matched_form": "satido",
+          "sources": [
+            {
+              "kind": "rundata",
+              "database": "Rundata 3.1",
+              "file": "RUNTEXT",
+              "signum": "Bo KJ73 U"
+            },
+            {
+              "kind": "wiktionary",
+              "page": "Reconstruction:Proto-Germanic/satjaną",
+              "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/satjan%C4%85",
+              "dump_date": "2026-10-01",
+              "lexicon_pack": "2026.10.01-1",
+              "term": "ᛊᚨᛏᛁᛞᛟ"
+            }
+          ]
+        }
+      ],
+      "unlinked_reason": null
+    },
+    {
+      "index": 3,
+      "section": "A",
+      "raw": "-tain",
+      "span": {
+        "start": 29,
+        "end": 34
+      },
+      "normalised": null,
+      "links": [],
+      "unlinked_reason": "lacuna"
+    },
+    {
+      "index": 4,
+      "section": "A",
+      "raw": "ana----(r)",
+      "span": {
+        "start": 38,
+        "end": 48
+      },
+      "normalised": null,
+      "links": [],
+      "unlinked_reason": "lacuna"
+    },
+    {
+      "index": 5,
+      "section": "A",
+      "raw": "swabaharjaz",
+      "span": {
+        "start": 52,
+        "end": 63
+      },
+      "normalised": "swabaharjaz",
+      "links": [
+        {
+          "entry": "gem-pro/harjaz-1",
+          "kind": "compound",
+          "basis": "sources_agree",
+          "status": "accepted",
+          "matched_form": "swabaharjaz",
+          "sources": [
+            {
+              "kind": "rundata",
+              "database": "Rundata 3.1",
+              "file": "RUNTEXT",
+              "signum": "Bo KJ73 U"
+            },
+            {
+              "kind": "wiktionary",
+              "page": "Reconstruction:Proto-Germanic/harjaz",
+              "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/harjaz",
+              "dump_date": "2026-10-01",
+              "lexicon_pack": "2026.10.01-1",
+              "term": "ᛊᚹᚨᛒᚨᚺᚨᚱᛃᚨᛉ"
+            }
+          ]
+        },
+        {
+          "entry": "gem-pro/swebaharjaz-1",
+          "kind": "direct",
+          "basis": "sources_agree",
+          "status": "accepted",
+          "matched_form": "swabaharjaz",
+          "sources": [
+            {
+              "kind": "rundata",
+              "database": "Rundata 3.1",
+              "file": "RUNTEXT",
+              "signum": "Bo KJ73 U"
+            },
+            {
+              "kind": "wiktionary",
+              "page": "Reconstruction:Proto-Germanic/Swēbaharjaz",
+              "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/Sw%C4%93baharjaz",
+              "dump_date": "2026-10-01",
+              "lexicon_pack": "2026.10.01-1",
+              "term": "ᛊᚹᚨᛒᚨᚺᚨᚱᛃᚨᛉ"
+            }
+          ]
+        },
+        {
+          "entry": "gem-pro/swebaz-1",
+          "kind": "compound",
+          "basis": "sources_agree",
+          "status": "accepted",
+          "matched_form": "swabaharjaz",
+          "sources": [
+            {
+              "kind": "rundata",
+              "database": "Rundata 3.1",
+              "file": "RUNTEXT",
+              "signum": "Bo KJ73 U"
+            },
+            {
+              "kind": "wiktionary",
+              "page": "Reconstruction:Proto-Germanic/swēbaz",
+              "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/sw%C4%93baz",
+              "dump_date": "2026-10-01",
+              "lexicon_pack": "2026.10.01-1",
+              "term": "ᛊᚹᚨᛒᚨᚺᚨᚱᛃᚨᛉ"
+            }
+          ]
+        }
+      ],
+      "unlinked_reason": null
+    },
+    {
+      "index": 6,
+      "section": "A",
+      "raw": "s-irawidaz",
+      "span": {
+        "start": 67,
+        "end": 77
+      },
+      "normalised": null,
+      "links": [],
+      "unlinked_reason": "lacuna"
+    },
+    {
+      "index": 7,
+      "section": "A",
+      "raw": "stainawarijaz",
+      "span": {
+        "start": 85,
+        "end": 98
+      },
+      "normalised": "stainawarijaz",
+      "links": [
+        {
+          "entry": "gem-pro/stainawarjaz-1",
+          "kind": "direct",
+          "basis": "sources_agree",
+          "status": "accepted",
+          "matched_form": "stainawarijaz",
+          "sources": [
+            {
+              "kind": "rundata",
+              "database": "Rundata 3.1",
+              "file": "RUNTEXT",
+              "signum": "Bo KJ73 U"
+            },
+            {
+              "kind": "wiktionary",
+              "page": "Reconstruction:Proto-Germanic/Stainawarjaz",
+              "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/Stainawarjaz",
+              "dump_date": "2026-10-01",
+              "lexicon_pack": "2026.10.01-1",
+              "term": "ᛊᛏᚨᛁᚾᚨᚹᚨᚱᛁᛃᚨᛉ"
+            }
+          ]
+        },
+        {
+          "entry": "gem-pro/warjaz-1",
+          "kind": "compound",
+          "basis": "sources_agree",
+          "status": "accepted",
+          "matched_form": "stainawarijaz",
+          "sources": [
+            {
+              "kind": "rundata",
+              "database": "Rundata 3.1",
+              "file": "RUNTEXT",
+              "signum": "Bo KJ73 U"
+            },
+            {
+              "kind": "wiktionary",
+              "page": "Reconstruction:Proto-Germanic/warjaz",
+              "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/warjaz",
+              "dump_date": "2026-10-01",
+              "lexicon_pack": "2026.10.01-1",
+              "term": "ᛊᛏᚨᛁᚾᚨᚹᚨᚱᛁᛃᚨᛉ"
+            }
+          ]
+        }
+      ],
+      "unlinked_reason": null
+    },
+    {
+      "index": 8,
+      "section": "A",
+      "raw": "fahido",
+      "span": {
+        "start": 99,
+        "end": 105
+      },
+      "normalised": "fahido",
+      "links": [
+        {
+          "entry": "gem-pro/faihijana-1",
+          "kind": "direct",
+          "basis": "sources_agree",
+          "status": "accepted",
+          "matched_form": "fahido",
+          "sources": [
+            {
+              "kind": "rundata",
+              "database": "Rundata 3.1",
+              "file": "RUNTEXT",
+              "signum": "Bo KJ73 U"
+            },
+            {
+              "kind": "wiktionary",
+              "page": "Reconstruction:Proto-Germanic/faihijaną",
+              "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/faihijan%C4%85",
+              "dump_date": "2026-10-01",
+              "lexicon_pack": "2026.10.01-1",
+              "term": "ᚠᚨᚺᛁᛞᛟ"
+            }
+          ]
+        }
+      ],
+      "unlinked_reason": null
+    }
+  ],
+  "source": {
+    "database": "Samnordisk runtextdatabas (Scandinavian Runic-text Database), Uppsala University",
+    "version": "Rundata 3.1",
+    "archive": "srd2014.zip",
+    "sha256": "7ca23e9ef9355581bacb7dcffe00bf19bbfd67c1f4d4225291b1f0c1f5c3ed2b",
+    "downloaded": "2026-12-19",
+    "url": "https://www.uu.se/institution/nordiska-sprak/forskning/projekt/samnordisk-runtextdatabas",
+    "licence": "ODbL-1.0 AND DbCL-1.0"
+  }
+}
