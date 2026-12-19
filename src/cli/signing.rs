@@ -12,6 +12,7 @@ use clap::Args;
 use minisign::SecretKey;
 use serde_json::json;
 use wurda::ErrorCode;
+use wurda::inscriptions::{INSCRIPTIONS_PACK_MAGIC, InscriptionsPack};
 use wurda_lexicon::{
     MAX_SIGNATURE_BYTES, PACK_MAGIC, Pack, ReleaseManifest, ReleasePublicKey, VerifiedManifest,
     sha256_hex,
@@ -117,7 +118,9 @@ pub fn run_sign(cli: &Cli, args: &SignArgs) -> Result<(), CliError> {
 pub fn run_verify(cli: &Cli, args: &VerifyArgs) -> Result<(), CliError> {
     let file_bytes = fs::read(&args.file)
         .map_err(|err| CliError::data(format!("missing file '{}': {err}", args.file.display())))?;
-    let is_pack = file_bytes.starts_with(&PACK_MAGIC)
+    let is_inscriptions_pack = file_bytes.starts_with(&INSCRIPTIONS_PACK_MAGIC);
+    let is_pack = is_inscriptions_pack
+        || file_bytes.starts_with(&PACK_MAGIC)
         || args.file.extension().and_then(|e| e.to_str()) == Some("wpk");
     let is_manifest = !is_pack
         && (args.file.file_name().and_then(|n| n.to_str()) == Some("manifest.json")
@@ -203,6 +206,10 @@ fn verify_signed_target(
     require_packs: bool,
 ) -> Result<(Vec<String>, Vec<String>, &'static str), CliError> {
     if is_pack {
+        if file_bytes.starts_with(&INSCRIPTIONS_PACK_MAGIC) {
+            InscriptionsPack::verify_bytes(file_bytes).map_err(CliError::from_sdk)?;
+            return Ok((Vec::new(), Vec::new(), "inscriptions_pack"));
+        }
         Pack::verify_bytes(file_bytes).map_err(|e| CliError::from_sdk(e.into()))?;
         return Ok((Vec::new(), Vec::new(), "pack"));
     }
@@ -232,6 +239,10 @@ fn verify_unsigned_target(
     require_packs: bool,
 ) -> Result<(Vec<String>, Vec<String>, &'static str), CliError> {
     if is_pack {
+        if file_bytes.starts_with(&INSCRIPTIONS_PACK_MAGIC) {
+            InscriptionsPack::verify_bytes(file_bytes).map_err(CliError::from_sdk)?;
+            return Ok((Vec::new(), Vec::new(), "inscriptions_pack"));
+        }
         Pack::verify_bytes(file_bytes).map_err(|e| CliError::from_sdk(e.into()))?;
         return Ok((Vec::new(), Vec::new(), "pack"));
     }

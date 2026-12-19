@@ -32,6 +32,7 @@
         "data install",
         "build",
         "build lexicon",
+        "build inscriptions",
         "validate",
         "diff",
         "sign",
@@ -150,6 +151,10 @@
     {
       "if": { "properties": { "ok": { "const": true }, "command": { "const": "build lexicon" } } },
       "then": { "properties": { "result": { "$ref": "#/$defs/BuildLexiconResult" } } }
+    },
+    {
+      "if": { "properties": { "ok": { "const": true }, "command": { "const": "build inscriptions" } } },
+      "then": { "properties": { "result": { "$ref": "#/$defs/BuildInscriptionsResult" } } }
     },
     {
       "if": { "properties": { "ok": { "const": true }, "command": { "const": "validate" } } },
@@ -916,6 +921,44 @@
       "properties": {
         "path": { "type": "string" },
         "checked": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "BuildInscriptionsResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "data_version",
+        "lexicon_version",
+        "format",
+        "pack_path",
+        "pack_sha256",
+        "report_json_path",
+        "report_md_path",
+        "sha256sums_path",
+        "inscriptions",
+        "tokens",
+        "accepted_direct",
+        "accepted_compound",
+        "stripped_proposed",
+        "attested_entries",
+        "unconvertible_tokens"
+      ],
+      "properties": {
+        "data_version": { "type": "string" },
+        "lexicon_version": { "type": "string" },
+        "format": { "type": "string" },
+        "pack_path": { "type": "string" },
+        "pack_sha256": { "type": "string" },
+        "report_json_path": { "type": "string" },
+        "report_md_path": { "type": "string" },
+        "sha256sums_path": { "type": "string" },
+        "inscriptions": { "type": "integer", "minimum": 0 },
+        "tokens": { "type": "integer", "minimum": 0 },
+        "accepted_direct": { "type": "integer", "minimum": 0 },
+        "accepted_compound": { "type": "integer", "minimum": 0 },
+        "stripped_proposed": { "type": "integer", "minimum": 0 },
+        "attested_entries": { "type": "integer", "minimum": 0 },
+        "unconvertible_tokens": { "type": "integer", "minimum": 0 }
       }
     },
     "DiffCounts": {

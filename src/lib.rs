@@ -7,6 +7,8 @@ mod adapter;
 mod core;
 pub mod envelope;
 pub mod errors;
+#[doc(hidden)]
+pub mod inscriptions;
 pub mod labels;
 pub mod limits;
 mod ops;

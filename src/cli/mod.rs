@@ -3,6 +3,8 @@
 #[cfg(feature = "authoring")]
 mod authoring;
 mod dict;
+#[cfg(feature = "authoring")]
+mod inscriptions_build;
 mod loader;
 mod output;
 mod prosody;
@@ -149,6 +151,7 @@ impl Commands {
             #[cfg(feature = "authoring")]
             Self::Build(b) => match &b.command {
                 authoring::BuildCommands::Lexicon(_) => "build lexicon",
+                authoring::BuildCommands::Inscriptions(_) => "build inscriptions",
             },
             #[cfg(feature = "authoring")]
             Self::Validate(_) => "validate",
@@ -371,6 +374,9 @@ fn infer_command_from_args() -> Option<&'static str> {
             "build" => {
                 if std::env::args().skip(2).any(|a| a == "lexicon") {
                     return Some("build lexicon");
+                }
+                if std::env::args().skip(2).any(|a| a == "inscriptions") {
+                    return Some("build inscriptions");
                 }
                 return Some("build");
             }
