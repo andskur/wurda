@@ -1,0 +1,647 @@
+[
+  {
+    "id": "gem-pro/aihtiz-1",
+    "lemma": "aihtiz",
+    "pos": "noun",
+    "affix": null,
+    "gender": "fem",
+    "class": "noun.i.f",
+    "gloss": "possessions, property",
+    "source": {
+      "kind": "wiktionary",
+      "page": "Reconstruction:Proto-Germanic/aihtiz",
+      "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/aihtiz",
+      "dump_date": "2026-10-01"
+    }
+  },
+  {
+    "id": "gem-pro/ana-2",
+    "lemma": "-āną",
+    "pos": "verb",
+    "affix": null,
+    "gender": null,
+    "class": "verb.wk.3",
+    "gloss": "Creates stative - fientive verbs from other verbs, from adjectives and from nouns.",
+    "source": {
+      "kind": "wiktionary",
+      "page": "Reconstruction:Proto-Germanic/-āną",
+      "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/-%C4%81n%C4%85",
+      "dump_date": "2026-10-01"
+    }
+  },
+  {
+    "id": "gem-pro/arjaz-1",
+    "lemma": "arjaz",
+    "pos": "adj",
+    "affix": null,
+    "gender": null,
+    "class": "adj.ja",
+    "gloss": "distinguished, esteemed",
+    "source": {
+      "kind": "wiktionary",
+      "page": "Reconstruction:Proto-Germanic/arjaz",
+      "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/arjaz",
+      "dump_date": "2026-10-01"
+    }
+  },
+  {
+    "id": "gem-pro/baitaz-1",
+    "lemma": "baitaz",
+    "pos": "noun",
+    "affix": null,
+    "gender": "masc",
+    "class": "noun.a.m",
+    "gloss": "boat, ship",
+    "source": {
+      "kind": "wiktionary",
+      "page": "Reconstruction:Proto-Germanic/baitaz",
+      "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/baitaz",
+      "dump_date": "2026-10-01"
+    }
+  },
+  {
+    "id": "gem-pro/barna-1",
+    "lemma": "barną",
+    "pos": "noun",
+    "affix": null,
+    "gender": "neut",
+    "class": "noun.a.n",
+    "gloss": "child",
+    "source": {
+      "kind": "wiktionary",
+      "page": "Reconstruction:Proto-Germanic/barną",
+      "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/barn%C4%85",
+      "dump_date": "2026-10-01"
+    }
+  },
+  {
+    "id": "gem-pro/berana-1",
+    "lemma": "beraną",
+    "pos": "verb",
+    "affix": null,
+    "gender": null,
+    "class": "verb.st.4",
+    "gloss": "to carry, to bear",
+    "source": {
+      "kind": "wiktionary",
+      "page": "Reconstruction:Proto-Germanic/beraną",
+      "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/beran%C4%85",
+      "dump_date": "2026-10-01"
+    }
+  },
+  {
+    "id": "gem-pro/burjana-1",
+    "lemma": "burjaną",
+    "pos": "verb",
+    "affix": null,
+    "gender": null,
+    "class": "verb.wk.1",
+    "gloss": "to lift up; levy",
+    "source": {
+      "kind": "wiktionary",
+      "page": "Reconstruction:Proto-Germanic/burjaną",
+      "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/burjan%C4%85",
+      "dump_date": "2026-10-01"
+    }
+  },
+  {
+    "id": "gem-pro/ebnaz-1",
+    "lemma": "ebnaz",
+    "pos": "adj",
+    "affix": null,
+    "gender": null,
+    "class": "adj.a",
+    "gloss": "even, level",
+    "source": {
+      "kind": "wiktionary",
+      "page": "Reconstruction:Proto-Germanic/ebnaz",
+      "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/ebnaz",
+      "dump_date": "2026-10-01"
+    }
+  },
+  {
+    "id": "gem-pro/farjana-1",
+    "lemma": "farjaną",
+    "pos": "verb",
+    "affix": null,
+    "gender": null,
+    "class": "verb.wk.1",
+    "gloss": "to take somewhere, to carry, to ferry",
+    "source": {
+      "kind": "wiktionary",
+      "page": "Reconstruction:Proto-Germanic/farjaną",
+      "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/farjan%C4%85",
+      "dump_date": "2026-10-01"
+    }
+  },
+  {
+    "id": "gem-pro/fraberana-1",
+    "lemma": "fraberaną",
+    "pos": "verb",
+    "affix": null,
+    "gender": null,
+    "class": "verb.st.4",
+    "gloss": "to hold back or keep away (from); restrain or refrain (oneself) from",
+    "source": {
+      "kind": "wiktionary",
+      "page": "Reconstruction:Proto-Germanic/fraberaną",
+      "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/fraberan%C4%85",
+      "dump_date": "2026-10-01"
+    }
+  },
+  {
+    "id": "gem-pro/fraisana-1",
+    "lemma": "fraisaną",
+    "pos": "verb",
+    "affix": null,
+    "gender": null,
+    "class": "verb.st.7",
+    "gloss": "to attempt, to dare (something dangerous)",
+    "source": {
+      "kind": "wiktionary",
+      "page": "Reconstruction:Proto-Germanic/fraisaną",
+      "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/fraisan%C4%85",
+      "dump_date": "2026-10-01"
+    }
+  },
+  {
+    "id": "gem-pro/gahauzijana-1",
+    "lemma": "gahauzijaną",
+    "pos": "verb",
+    "affix": null,
+    "gender": null,
+    "class": "verb.wk.1",
+    "gloss": "to listen, hear",
+    "source": {
+      "kind": "wiktionary",
+      "page": "Reconstruction:Proto-Germanic/gahauzijaną",
+      "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/gahauzijan%C4%85",
+      "dump_date": "2026-10-01"
+    }
+  },
+  {
+    "id": "gem-pro/gardaz-1",
+    "lemma": "gardaz",
+    "pos": "noun",
+    "affix": null,
+    "gender": "masc",
+    "class": "noun.a.m",
+    "gloss": "enclosure",
+    "source": {
+      "kind": "wiktionary",
+      "page": "Reconstruction:Proto-Germanic/gardaz",
+      "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/gardaz",
+      "dump_date": "2026-10-01"
+    }
+  },
+  {
+    "id": "gem-pro/garuno-1",
+    "lemma": "garūnô",
+    "pos": "noun",
+    "affix": null,
+    "gender": "masc",
+    "class": "noun.an.m",
+    "gloss": "counselor",
+    "source": {
+      "kind": "wiktionary",
+      "page": "Reconstruction:Proto-Germanic/garūnô",
+      "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/gar%C5%ABn%C3%B4",
+      "dump_date": "2026-10-01"
+    }
+  },
+  {
+    "id": "gem-pro/gastiz-1",
+    "lemma": "gastiz",
+    "pos": "noun",
+    "affix": null,
+    "gender": "masc",
+    "class": "noun.i.m",
+    "gloss": "stranger, guest",
+    "source": {
+      "kind": "wiktionary",
+      "page": "Reconstruction:Proto-Germanic/gastiz",
+      "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/gastiz",
+      "dump_date": "2026-10-01"
+    }
+  },
+  {
+    "id": "gem-pro/gauraz-1",
+    "lemma": "gauraz",
+    "pos": "adj",
+    "affix": null,
+    "gender": null,
+    "class": "adj.a",
+    "gloss": "sad, sorrowful",
+    "source": {
+      "kind": "wiktionary",
+      "page": "Reconstruction:Proto-Germanic/gauraz",
+      "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/gauraz",
+      "dump_date": "2026-10-01"
+    }
+  },
+  {
+    "id": "gem-pro/haitana-1",
+    "lemma": "haitaną",
+    "pos": "verb",
+    "affix": null,
+    "gender": null,
+    "class": "verb.st.7",
+    "gloss": "to address, call, summon",
+    "source": {
+      "kind": "wiktionary",
+      "page": "Reconstruction:Proto-Germanic/haitaną",
+      "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/haitan%C4%85",
+      "dump_date": "2026-10-01"
+    }
+  },
+  {
+    "id": "gem-pro/harduz-1",
+    "lemma": "harduz",
+    "pos": "adj",
+    "affix": null,
+    "gender": null,
+    "class": "adj.u",
+    "gloss": "hard",
+    "source": {
+      "kind": "wiktionary",
+      "page": "Reconstruction:Proto-Germanic/harduz",
+      "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/harduz",
+      "dump_date": "2026-10-01"
+    }
+  },
+  {
+    "id": "gem-pro/harjaz-1",
+    "lemma": "harjaz",
+    "pos": "noun",
+    "affix": null,
+    "gender": "masc",
+    "class": "noun.ja.m",
+    "gloss": "army",
+    "source": {
+      "kind": "wiktionary",
+      "page": "Reconstruction:Proto-Germanic/harjaz",
+      "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/harjaz",
+      "dump_date": "2026-10-01"
+    }
+  },
+  {
+    "id": "gem-pro/hataz-1",
+    "lemma": "hataz",
+    "pos": "noun",
+    "affix": null,
+    "gender": "neut",
+    "class": "noun.z.n",
+    "gloss": "hate",
+    "source": {
+      "kind": "wiktionary",
+      "page": "Reconstruction:Proto-Germanic/hataz",
+      "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/hataz",
+      "dump_date": "2026-10-01"
+    }
+  },
+  {
+    "id": "gem-pro/hauzijana-1",
+    "lemma": "hauzijaną",
+    "pos": "verb",
+    "affix": null,
+    "gender": null,
+    "class": "verb.wk.1",
+    "gloss": "to hear",
+    "source": {
+      "kind": "wiktionary",
+      "page": "Reconstruction:Proto-Germanic/hauzijaną",
+      "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/hauzijan%C4%85",
+      "dump_date": "2026-10-01"
+    }
+  },
+  {
+    "id": "gem-pro/hildiz-1",
+    "lemma": "hildiz",
+    "pos": "noun",
+    "affix": null,
+    "gender": "fem",
+    "class": "noun.i.f",
+    "gloss": "battle, fight",
+    "source": {
+      "kind": "wiktionary",
+      "page": "Reconstruction:Proto-Germanic/hildiz",
+      "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/hildiz",
+      "dump_date": "2026-10-01"
+    }
+  },
+  {
+    "id": "gem-pro/hlaibaz-1",
+    "lemma": "hlaibaz",
+    "pos": "noun",
+    "affix": null,
+    "gender": "masc",
+    "class": "noun.a.m",
+    "gloss": "bread",
+    "source": {
+      "kind": "wiktionary",
+      "page": "Reconstruction:Proto-Germanic/hlaibaz",
+      "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/hlaibaz",
+      "dump_date": "2026-10-01"
+    }
+  },
+  {
+    "id": "gem-pro/hrabnaz-1",
+    "lemma": "hrabnaz",
+    "pos": "noun",
+    "affix": null,
+    "gender": "masc",
+    "class": "noun.a.m",
+    "gloss": "raven",
+    "source": {
+      "kind": "wiktionary",
+      "page": "Reconstruction:Proto-Germanic/hrabnaz",
+      "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/hrabnaz",
+      "dump_date": "2026-10-01"
+    }
+  },
+  {
+    "id": "gem-pro/hurjaz-1",
+    "lemma": "hurjaz",
+    "pos": "noun",
+    "affix": null,
+    "gender": "masc",
+    "class": "noun.ja.m",
+    "gloss": "burning coal",
+    "source": {
+      "kind": "wiktionary",
+      "page": "Reconstruction:Proto-Germanic/hurjaz",
+      "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/hurjaz",
+      "dump_date": "2026-10-01"
+    }
+  },
+  {
+    "id": "gem-pro/hwarjaz-1",
+    "lemma": "hwarjaz",
+    "pos": "det",
+    "affix": null,
+    "gender": null,
+    "class": "adj.ja",
+    "gloss": "which, what (of many)",
+    "source": {
+      "kind": "wiktionary",
+      "page": "Reconstruction:Proto-Germanic/hwarjaz",
+      "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/hwarjaz",
+      "dump_date": "2026-10-01"
+    }
+  },
+  {
+    "id": "gem-pro/hwitaz-1",
+    "lemma": "hwītaz",
+    "pos": "adj",
+    "affix": null,
+    "gender": null,
+    "class": "adj.a",
+    "gloss": "white",
+    "source": {
+      "kind": "wiktionary",
+      "page": "Reconstruction:Proto-Germanic/hwītaz",
+      "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/hw%C4%ABtaz",
+      "dump_date": "2026-10-01"
+    }
+  },
+  {
+    "id": "gem-pro/isana-1",
+    "lemma": "īsāną",
+    "pos": "verb",
+    "affix": null,
+    "gender": null,
+    "class": "verb.wk.3",
+    "gloss": "to become covered with ice, to freeze over",
+    "source": {
+      "kind": "wiktionary",
+      "page": "Reconstruction:Proto-Germanic/īsāną",
+      "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/%C4%ABs%C4%81n%C4%85",
+      "dump_date": "2026-10-01"
+    }
+  },
+  {
+    "id": "gem-pro/jera-1",
+    "lemma": "jērą",
+    "pos": "noun",
+    "affix": null,
+    "gender": "neut",
+    "class": "noun.a.n",
+    "gloss": "year",
+    "source": {
+      "kind": "wiktionary",
+      "page": "Reconstruction:Proto-Germanic/jērą",
+      "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/j%C4%93r%C4%85",
+      "dump_date": "2026-10-01"
+    }
+  },
+  {
+    "id": "gem-pro/karjana-1",
+    "lemma": "karjaną",
+    "pos": "verb",
+    "affix": null,
+    "gender": null,
+    "class": "verb.wk.1",
+    "gloss": "to scratch, scrape",
+    "source": {
+      "kind": "wiktionary",
+      "page": "Reconstruction:Proto-Germanic/karjaną",
+      "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/karjan%C4%85",
+      "dump_date": "2026-10-01"
+    }
+  },
+  {
+    "id": "gem-pro/sa-1",
+    "lemma": "sa",
+    "pos": "det",
+    "affix": null,
+    "gender": null,
+    "class": null,
+    "gloss": "that",
+    "source": {
+      "kind": "wiktionary",
+      "page": "Reconstruction:Proto-Germanic/sa",
+      "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/sa",
+      "dump_date": "2026-10-01"
+    }
+  },
+  {
+    "id": "gem-pro/skalo-1",
+    "lemma": "skalō",
+    "pos": "noun",
+    "affix": null,
+    "gender": "fem",
+    "class": "noun.o.f",
+    "gloss": "shell, husk",
+    "source": {
+      "kind": "wiktionary",
+      "page": "Reconstruction:Proto-Germanic/skalō",
+      "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/skal%C5%8D",
+      "dump_date": "2026-10-01"
+    }
+  },
+  {
+    "id": "gem-pro/spado-1",
+    "lemma": "spadô",
+    "pos": "noun",
+    "affix": null,
+    "gender": "masc",
+    "class": "noun.an.m",
+    "gloss": "spade",
+    "source": {
+      "kind": "wiktionary",
+      "page": "Reconstruction:Proto-Germanic/spadô",
+      "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/spad%C3%B4",
+      "dump_date": "2026-10-01"
+    }
+  },
+  {
+    "id": "gem-pro/spurjana-1",
+    "lemma": "spurjaną",
+    "pos": "verb",
+    "affix": null,
+    "gender": null,
+    "class": "verb.wk.1",
+    "gloss": "to feel, touch",
+    "source": {
+      "kind": "wiktionary",
+      "page": "Reconstruction:Proto-Germanic/spurjaną",
+      "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/spurjan%C4%85",
+      "dump_date": "2026-10-01"
+    }
+  },
+  {
+    "id": "gem-pro/stainaz-1",
+    "lemma": "stainaz",
+    "pos": "noun",
+    "affix": null,
+    "gender": "masc",
+    "class": "noun.a.m",
+    "gloss": "stone",
+    "source": {
+      "kind": "wiktionary",
+      "page": "Reconstruction:Proto-Germanic/stainaz",
+      "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/stainaz",
+      "dump_date": "2026-10-01"
+    }
+  },
+  {
+    "id": "gem-pro/stigana-1",
+    "lemma": "stīganą",
+    "pos": "verb",
+    "affix": null,
+    "gender": null,
+    "class": "verb.st.1",
+    "gloss": "to go up; climb, ascend",
+    "source": {
+      "kind": "wiktionary",
+      "page": "Reconstruction:Proto-Germanic/stīganą",
+      "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/st%C4%ABgan%C4%85",
+      "dump_date": "2026-10-01"
+    }
+  },
+  {
+    "id": "gem-pro/sturjo-1",
+    "lemma": "sturjô",
+    "pos": "noun",
+    "affix": null,
+    "gender": "masc",
+    "class": "noun.an.m",
+    "gloss": "sturgeon",
+    "source": {
+      "kind": "wiktionary",
+      "page": "Reconstruction:Proto-Germanic/sturjô",
+      "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/sturj%C3%B4",
+      "dump_date": "2026-10-01"
+    }
+  },
+  {
+    "id": "gem-pro/swarjana-1",
+    "lemma": "swarjaną",
+    "pos": "verb",
+    "affix": null,
+    "gender": null,
+    "class": "verb.st-j.6",
+    "gloss": "to swear (an oath)",
+    "source": {
+      "kind": "wiktionary",
+      "page": "Reconstruction:Proto-Germanic/swarjaną",
+      "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/swarjan%C4%85",
+      "dump_date": "2026-10-01"
+    }
+  },
+  {
+    "id": "gem-pro/swerda-1",
+    "lemma": "swerdą",
+    "pos": "noun",
+    "affix": null,
+    "gender": "neut",
+    "class": "noun.a.n",
+    "gloss": "sword",
+    "source": {
+      "kind": "wiktionary",
+      "page": "Reconstruction:Proto-Germanic/swerdą",
+      "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/swerd%C4%85",
+      "dump_date": "2026-10-01"
+    }
+  },
+  {
+    "id": "gem-pro/thu-1",
+    "lemma": "þū",
+    "pos": "pron",
+    "affix": null,
+    "gender": null,
+    "class": null,
+    "gloss": "you (singular), thou",
+    "source": {
+      "kind": "wiktionary",
+      "page": "Reconstruction:Proto-Germanic/þū",
+      "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/%C3%BE%C5%AB",
+      "dump_date": "2026-10-01"
+    }
+  },
+  {
+    "id": "gem-pro/warjaz-1",
+    "lemma": "warjaz",
+    "pos": "noun",
+    "affix": null,
+    "gender": "masc",
+    "class": "noun.ja.m",
+    "gloss": "defender",
+    "source": {
+      "kind": "wiktionary",
+      "page": "Reconstruction:Proto-Germanic/warjaz",
+      "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/warjaz",
+      "dump_date": "2026-10-01"
+    }
+  },
+  {
+    "id": "gem-pro/weraz-1",
+    "lemma": "weraz",
+    "pos": "noun",
+    "affix": null,
+    "gender": "masc",
+    "class": "noun.a.m",
+    "gloss": "man",
+    "source": {
+      "kind": "wiktionary",
+      "page": "Reconstruction:Proto-Germanic/weraz",
+      "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/weraz",
+      "dump_date": "2026-10-01"
+    }
+  },
+  {
+    "id": "gem-pro/weraz-2",
+    "lemma": "wēraz",
+    "pos": "adj",
+    "affix": null,
+    "gender": null,
+    "class": "adj.a",
+    "gloss": "true; reliable",
+    "source": {
+      "kind": "wiktionary",
+      "page": "Reconstruction:Proto-Germanic/wēraz",
+      "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/w%C4%93raz",
+      "dump_date": "2026-10-01"
+    }
+  }
+]

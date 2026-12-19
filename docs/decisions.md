@@ -284,6 +284,17 @@ Component-specific implementation and data decisions live in each engine reposit
 - **Spec section:** [docs/prosody.md](prosody.md), [docs/budgets.md](budgets.md)
 - **PR:** https://github.com/andskur/wurda/pull/25
 
+## 2026-12-19: Real-pack prosody golden-test observations (no rule changes)
+
+- **Question:** How to handle three linguistic or display nuances surfaced when running `wurda alliterate` and `wurda rhyme` against the full `2026-10-01` Proto-Germanic draft pack (5,764 entries).
+- **Observations:**
+  1. `wurda rhyme harjaz` (27 matches) includes 9 `harja-` compounds, derivatives, and proper names (`Harjabrandaz`, `harjafardiz`, `harjafulką`, `Harjagastiz`, `Harjamōdaz`, `harjanaz`, `Harjawaldaz`, `harjawegaz`, `harjōną`) because they are distinct lemmas sharing `-arj-`.
+  2. `wurda rhyme haitaną` (38 matches) includes `haitanaz` ("past participle of `*haitaną`") and `haitandz` ("present participle of `*haitaną`") because the Wiktionary extract lists them as adjective headwords.
+  3. `human_class` displays `verb.st-j.6` literally (for example on `gahabjaną` and `swarjaną`) rather than formatting a human-readable label such as `strong class 6 (j-present)`.
+- **Choice:** Keep all agreed prosody rules unchanged and park these three items for expert review so any future filtering or display refinement is decided explicitly.
+- **Spec section:** [docs/prosody.md](prosody.md)
+- **PR:** https://github.com/andskur/wurda/pull/29
+
 ---
 
 ### Weekly `deps-update.yml` workflow for `Cargo.lock` while using sibling path overrides
