@@ -1,9 +1,7 @@
 //! Release manifest and pack signature verification against the built-in public key.
 
-use std::sync::Arc;
-
 use serde::{Deserialize, Serialize};
-use wurda_lexicon::{ManifestError, Pack, ReleasePublicKey, VerifiedManifest, sha256_hex};
+use wurda_lexicon::{ManifestError, ReleasePublicKey, VerifiedManifest, sha256_hex};
 
 use crate::errors::{ErrorCode, ErrorDetails, WurdaError};
 
@@ -100,12 +98,6 @@ fn select_manifest_pack<'a>(
     let digest = sha256_hex(pack_bytes);
     if let Some(found) = packs.iter().find(|p| p.sha256 == digest) {
         return Ok(found);
-    }
-    if let Ok(opened) = Pack::open(Arc::from(pack_bytes)) {
-        let langs = &opened.meta().languages;
-        if let Some(found) = packs.iter().find(|p| langs.contains(&p.language)) {
-            return Ok(found);
-        }
     }
     Err(ManifestError::PackNotFound(digest))
 }
