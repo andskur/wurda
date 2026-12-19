@@ -23,9 +23,30 @@ cargo build --manifest-path wasm/Cargo.toml --target-dir target --locked --relea
 
 # Browser / Web Worker bundle
 wasm-bindgen --target web --out-dir target/wasm-pkg/web target/wasm32-unknown-unknown/release/wurda_wasm.wasm
+cp wasm/types.d.ts target/wasm-pkg/web/types.d.ts
 
 # Node.js bundle
 wasm-bindgen --target nodejs --out-dir target/wasm-pkg/nodejs target/wasm32-unknown-unknown/release/wurda_wasm.wasm
+cp wasm/types.d.ts target/wasm-pkg/nodejs/types.d.ts
+```
+
+## TypeScript Types and Smoke Test
+
+Request and response types in `wasm/types.d.ts` are generated from `schemas/cli/envelope.schema.json` and `schemas/cli/requests.schema.json`:
+
+```sh
+node wasm/scripts/generate-types.mjs
+node wasm/scripts/generate-types.mjs --check
+```
+
+Copy `wasm/types.d.ts` next to the generated `wurda_wasm.d.ts` so its re-exports resolve.
+
+To run the Node.js smoke test (schema validation and exact `wurda --json` parity across all methods):
+
+```sh
+cargo build --locked --release --features authoring --bin wurda
+node wasm/tests/build-fixture.mjs target/release/wurda target/wasm-pkg/fixture.wpk
+node wasm/tests/smoke.mjs --pkg target/wasm-pkg/nodejs --pack target/wasm-pkg/fixture.wpk --cli target/release/wurda
 ```
 
 ## Example (Node.js)

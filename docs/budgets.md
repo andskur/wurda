@@ -30,6 +30,7 @@ cargo build --manifest-path benches/wasm-probe/Cargo.toml --target-dir target --
 Measured numbers (Rust `1.100.1`):
 
 - Local Apple Silicon (format 2.0 `ruzstd` + all four engines including `wurda-prosody`): `1,164,359 B` raw, `433,265 B` `gzip -9` (`66,735 B` below the `500,000 B` decimal `500 KB` gate).
+- Linked `wurda-wasm` bindings (`wasm-bindgen --target web`, `wurda_wasm_bg.wasm`, including `serde_json` and `verifyRelease`): `1,502,142 B` raw / `475,513 B` `gzip -9` locally (`1,501,665 B` raw / `476,783 B` `gzip -9` on CI; `23,217 B` below the `500,000 B` gate).
 - Prior format 1.0 four-engine baseline (with `wurda-prosody`, before `ruzstd`): `1,072,993 B` raw, `401,356 B` `gzip -9` locally.
 - Prior three-engine baseline (before `wurda-prosody`): `991,334 B` raw, `374,377 B` `gzip -9` locally (`990,934 B` raw / `374,388 B` `gzip -9` on CI).
 - With `Core::open_builtin` (including compiled-in Alphabet and Morphology packs, measured in prior probe testing): `990,848 B` raw, `374,048 B` `gzip -9`.

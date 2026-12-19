@@ -783,6 +783,15 @@ fn cli_vectors_reject_unsafe_argv_and_missing_staged_inputs() {
 }
 
 #[test]
+fn requests_schema_compiles_as_draft_2020_12() {
+    let schema_path =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("schemas/cli/requests.schema.json");
+    let raw = fs::read_to_string(&schema_path).expect("read requests.schema.json");
+    let schema: Value = serde_json::from_str(&raw).expect("parse requests.schema.json");
+    let _validator = jsonschema::draft202012::new(&schema).expect("compile requests.schema.json");
+}
+
+#[test]
 #[ignore = "run explicitly to regenerate committed conformance vectors"]
 fn regenerate_vectors() {
     let tmp = TempDir::new("regen");
