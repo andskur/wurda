@@ -105,14 +105,16 @@ Options: `--no-runes`. Exits `3` (`not_found`) when no matching entry exists.
 
 ### `wurda forms`
 
-Print the full inflectional paradigm table for an entry ID or unambiguous lemma.
+Print the full inflectional paradigm table for an entry ID or unambiguous lemma. Nouns and pronouns with case and number rows print a case-by-number table. Verbs print an optional non-finite line (`Infinitive`, `Present participle`, `Past participle`) followed by `Present active` (`Indicative`, `Subjunctive`, `Imperative`), `Past active` (`Indicative`, `Subjunctive`), and `Present passive` (`Indicative`, `Subjunctive`) blocks with rows `1st sg` to `3rd pl` (including dual). Adjectives (and determiners, numerals, or pronouns with `Strength`) print an optional `Comparative` / `Superlative` line followed by `Strong` and `Weak` blocks (`Masculine`, `Feminine`, `Neuter`) with rows `Nominative sg` to `Instrumental pl`. Gendered determiners and pronouns without `Strength` print one `Masculine` / `Feminine` / `Neuter` block without a heading, and case-only entries (such as reflexive `se-`) print a two-column case and `Form` table. Empty rows and empty blocks are dropped, missing cells show an en dash (`U+2013`), multiple forms in one slot are joined with `, `, column widths ignore combining marks, and any slot that does not fit a table cell is printed after the tables in the flat list format.
 
 ```sh
 wurda --pack fixture.wpk forms swerdą
 wurda --pack fixture.wpk forms gem-pro/swerda-1
+wurda --pack fixture.wpk forms beraną
+wurda --pack fixture.wpk forms gōdaz
 ```
 
-Example output:
+Example output for `wurda --pack fixture.wpk forms swerdą`:
 
 ```txt
 *swerdą, noun, neuter, a-stem (gem-pro/swerda-1)

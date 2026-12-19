@@ -341,3 +341,17 @@ Component-specific implementation and data decisions live in each engine reposit
   5. Extend `schemas/cli/envelope.schema.json` additively with `pairings`, `etymology`, and `verify_release`, and align `SearchMatchKind` (`headword`), `SourceInfo` (`inscription`), nullable `char` fields on `GlyphItem`/`ScriptLetter`, and `InscriptionRef` label items with actual SDK serialization.
 - **Reason:** Keeps root `wurda` free of wasm-bindgen dependencies and preserves `#![forbid(unsafe_code)]`, guarantees single-source JSON envelope and signature verification logic, and ensures generated bindings match `wurda --json`.
 - **Spec section:** [docs/architecture.md](architecture.md) (SDK, WebAssembly bindings), [schemas/cli/envelope.schema.json](../schemas/cli/envelope.schema.json)
+
+## 2026-12-19: Verb and adjective paradigm tables in `wurda forms`
+
+- **Question:** How to render verb and adjective paradigms in human-readable `wurda forms` output without changing JSON output, adding external crates, breaking noun/pronoun tables, losing any slot, or exceeding 80 columns for verbs.
+- **Options:**
+  1. Add `unicode-width` as a new CLI dependency vs implement a small zero-dependency `display_width` helper covering Unicode combining marks and zero-width format characters.
+  2. Dispatch by `Pos` enum only vs dispatch by UD feature structure (`extract_nominal_grid`, then `extract_verb_layout`, then `extract_adj_layout`, then list fallback) with per-row `used` tracking so any unmatched slot still prints below the tables.
+  3. Reuse the 3-space column gap everywhere vs keep 3-space gap for existing tables and use a 2-space gap for the new verb and adjective blocks.
+- **Choice:**
+  1. Zero-dependency `display_width` counting combining marks (`U+0300..=U+036F`, `U+1AB0..=U+1AFF`, `U+1DC0..=U+1DFF`, `U+20D0..=U+20FF`, `U+FE20..=U+FE2F`) and zero-width format characters as width 0.
+  2. Feature-based dispatch keeping `extract_nominal_grid` byte-for-byte unchanged, adding `extract_verb_layout` (non-finite line plus `Present active`, `Past active`, and `Present passive` blocks), `extract_adj_layout` (`Comparative`/`Superlative` line plus `Strong` and `Weak` blocks), `extract_gender_number_layout` (headingless `Masculine`/`Feminine`/`Neuter` block for `Case+Gender+Number` determiners and pronouns without `Strength`), and `extract_case_only_layout` (two-column case and `Form` table for `Case`-only entries such as `se-`), and printing any unmatched slot in the existing list format after the tables.
+  3. Use a 2-space column gap in verb and adjective blocks (matching the agreed layout and keeping every verb block in the `2026.10.01-1` pack at most 56 display columns wide).
+- **Reason:** Avoids new dependencies and keeps `wasm32` untouched, preserves every stored form across every entry in the pack, aligns combining-mark columns such as `ǫ̂` and `į̄` accurately, and leaves existing noun/pronoun tables and `--json` output unchanged.
+- **Spec section:** [docs/book/src/cli-guide.md](book/src/cli-guide.md) (`wurda forms`)
