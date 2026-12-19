@@ -51,8 +51,8 @@ git clone https://github.com/andskur/wurda-morphology.git
 git clone https://github.com/andskur/wurda-lexicon.git
 git clone https://github.com/andskur/wurda-prosody.git
 git -C wurda-alphabet checkout ad68ca31cc801e2780edbc814ddc553ea5183132
-git -C wurda-morphology checkout d008bfb2c67737b161c15a73b77396b20a323902
-git -C wurda-lexicon checkout 55c50aeba858c9f42554361f56f669e17e582347
+git -C wurda-morphology checkout 55e021fdb6ff558ca2c02cf5b2a27ec571e5e051
+git -C wurda-lexicon checkout d385473359d5e5bcdcb524548b698714d3eb9a0d
 git -C wurda-prosody checkout 4e135bbf2b0c568c2460c1c8234a23cce3617ad0
 cd wurda
 cargo build --features cli
