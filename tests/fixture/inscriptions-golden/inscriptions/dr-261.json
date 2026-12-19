@@ -1,0 +1,405 @@
+{
+  "format_version": 1,
+  "id": "dr-261",
+  "signum": "DR 261",
+  "rundata_signum": "DR 261 $U",
+  "other_signa": [
+    "KJ 29",
+    "DK Sk 69"
+  ],
+  "object": {
+    "type": "amulett",
+    "material_type": "ben/horn",
+    "material": "ben",
+    "find_place": {
+      "place": "Lindholmen",
+      "parish": "Svedala sn",
+      "district": "Skytts hd, Skåne",
+      "municipality": "Svedala",
+      "country": "SE"
+    },
+    "current_location": "Lunds historiska museum (5084)",
+    "lost": false
+  },
+  "dating": {
+    "text": "U 375/400-560/570 (Imer 2007)",
+    "period": "proto_norse",
+    "year_from": 375,
+    "year_to": 570,
+    "basis": "Imer 2007"
+  },
+  "inscription": {
+    "transliteration": "§AP ek erilaz sa wilagaz hateka : §AQ ek erilaz sawilagaz hateka : §B aaaaaaaazzznnn-bmuttt : alu :",
+    "ornamental": false,
+    "sections": [
+      {
+        "label": "§AP",
+        "variant_group": null,
+        "period": "proto_norse",
+        "lines": [
+          {
+            "index": 0,
+            "text": "ek erilaz sa wilagaz hateka :",
+            "runes": null,
+            "letter_ids": null,
+            "direction": null,
+            "damage": null
+          }
+        ]
+      },
+      {
+        "label": "§AQ",
+        "variant_group": null,
+        "period": "proto_norse",
+        "lines": [
+          {
+            "index": 0,
+            "text": "ek erilaz sawilagaz hateka :",
+            "runes": null,
+            "letter_ids": null,
+            "direction": null,
+            "damage": null
+          }
+        ]
+      },
+      {
+        "label": "§B",
+        "variant_group": null,
+        "period": "proto_norse",
+        "lines": [
+          {
+            "index": 0,
+            "text": "aaaaaaaazzznnn-bmuttt : alu :",
+            "runes": null,
+            "letter_ids": null,
+            "direction": null,
+            "damage": null
+          }
+        ]
+      }
+    ]
+  },
+  "readings": [
+    {
+      "kind": "fornspr",
+      "language_label": "urnordisk",
+      "text": "§AP Ek erilaz sa \"Wilagaz haite'ka §AQ Ek erilaz \"Sawilagaz haite'ka §B ... alu",
+      "scholar": null,
+      "source": {
+        "database": "Rundata 3.1",
+        "file": "FORNSPR",
+        "signum": "DR 261 $U"
+      }
+    },
+    {
+      "kind": "fvn",
+      "language_label": "urnordisk",
+      "text": "§AP Ek erilaz sa \"Wilagaz haite'ka §AQ Ek erilaz \"Sawilagaz haite'ka §B ... alu",
+      "scholar": null,
+      "source": {
+        "database": "Rundata 3.1",
+        "file": "FVN",
+        "signum": "DR 261 $U"
+      }
+    },
+    {
+      "kind": "english",
+      "language_label": "en",
+      "text": "§AP I the eril am called the wily §AQ I the eril am called Sawilagaz §B ... 'alu' (ale?)",
+      "scholar": null,
+      "source": {
+        "database": "Rundata 3.1",
+        "file": "ENGLISH",
+        "signum": "DR 261 $U"
+      }
+    }
+  ],
+  "tokens": [
+    {
+      "index": 0,
+      "section": "§AP",
+      "raw": "ek",
+      "span": {
+        "start": 5,
+        "end": 7
+      },
+      "normalised": "ek",
+      "links": [
+        {
+          "entry": "gem-pro/ek-1",
+          "kind": "direct",
+          "basis": "sources_agree",
+          "status": "accepted",
+          "matched_form": "ek",
+          "sources": [
+            {
+              "kind": "rundata",
+              "database": "Rundata 3.1",
+              "file": "RUNTEXT",
+              "signum": "DR 261 $U"
+            },
+            {
+              "kind": "wiktionary",
+              "page": "Reconstruction:Proto-Germanic/ek",
+              "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/ek",
+              "dump_date": "2026-10-01",
+              "lexicon_pack": "2026.10.01-1",
+              "term": "ᛖᚲ"
+            }
+          ]
+        }
+      ],
+      "unlinked_reason": null
+    },
+    {
+      "index": 1,
+      "section": "§AP",
+      "raw": "erilaz",
+      "span": {
+        "start": 8,
+        "end": 14
+      },
+      "normalised": "erilaz",
+      "links": [
+        {
+          "entry": "gem-pro/erlaz-1",
+          "kind": "direct",
+          "basis": "sources_agree",
+          "status": "accepted",
+          "matched_form": "erilaz",
+          "sources": [
+            {
+              "kind": "rundata",
+              "database": "Rundata 3.1",
+              "file": "RUNTEXT",
+              "signum": "DR 261 $U"
+            },
+            {
+              "kind": "wiktionary",
+              "page": "Reconstruction:Proto-Germanic/erlaz",
+              "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/erlaz",
+              "dump_date": "2026-10-01",
+              "lexicon_pack": "2026.10.01-1",
+              "term": "ᛖᚱᛁᛚᚨᛉ"
+            }
+          ]
+        }
+      ],
+      "unlinked_reason": null
+    },
+    {
+      "index": 2,
+      "section": "§AP",
+      "raw": "sa",
+      "span": {
+        "start": 15,
+        "end": 17
+      },
+      "normalised": "sa",
+      "links": [
+        {
+          "entry": "gem-pro/sa-1",
+          "kind": "direct",
+          "basis": "analyser",
+          "status": "proposed",
+          "matched_form": "sa",
+          "why": "Wiktionary form ᛋᛡ matches via transitional rune(s) ᛋ,ᛡ",
+          "sources": [
+            {
+              "kind": "rundata",
+              "database": "Rundata 3.1",
+              "file": "RUNTEXT",
+              "signum": "DR 261 $U"
+            },
+            {
+              "kind": "wiktionary",
+              "page": "Reconstruction:Proto-Germanic/sa",
+              "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/sa",
+              "dump_date": "2026-10-01",
+              "lexicon_pack": "2026.10.01-1",
+              "term": "ᛋᛡ"
+            }
+          ]
+        }
+      ],
+      "unlinked_reason": null
+    },
+    {
+      "index": 3,
+      "section": "§AP",
+      "raw": "wilagaz",
+      "span": {
+        "start": 18,
+        "end": 25
+      },
+      "normalised": "wilagaz",
+      "links": [],
+      "unlinked_reason": "no_entry"
+    },
+    {
+      "index": 4,
+      "section": "§AP",
+      "raw": "hateka",
+      "span": {
+        "start": 26,
+        "end": 32
+      },
+      "normalised": "hateka",
+      "links": [],
+      "unlinked_reason": "no_entry"
+    },
+    {
+      "index": 5,
+      "section": "§AQ",
+      "raw": "ek",
+      "span": {
+        "start": 40,
+        "end": 42
+      },
+      "normalised": "ek",
+      "links": [
+        {
+          "entry": "gem-pro/ek-1",
+          "kind": "direct",
+          "basis": "sources_agree",
+          "status": "accepted",
+          "matched_form": "ek",
+          "sources": [
+            {
+              "kind": "rundata",
+              "database": "Rundata 3.1",
+              "file": "RUNTEXT",
+              "signum": "DR 261 $U"
+            },
+            {
+              "kind": "wiktionary",
+              "page": "Reconstruction:Proto-Germanic/ek",
+              "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/ek",
+              "dump_date": "2026-10-01",
+              "lexicon_pack": "2026.10.01-1",
+              "term": "ᛖᚲ"
+            }
+          ]
+        }
+      ],
+      "unlinked_reason": null
+    },
+    {
+      "index": 6,
+      "section": "§AQ",
+      "raw": "erilaz",
+      "span": {
+        "start": 43,
+        "end": 49
+      },
+      "normalised": "erilaz",
+      "links": [
+        {
+          "entry": "gem-pro/erlaz-1",
+          "kind": "direct",
+          "basis": "sources_agree",
+          "status": "accepted",
+          "matched_form": "erilaz",
+          "sources": [
+            {
+              "kind": "rundata",
+              "database": "Rundata 3.1",
+              "file": "RUNTEXT",
+              "signum": "DR 261 $U"
+            },
+            {
+              "kind": "wiktionary",
+              "page": "Reconstruction:Proto-Germanic/erlaz",
+              "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/erlaz",
+              "dump_date": "2026-10-01",
+              "lexicon_pack": "2026.10.01-1",
+              "term": "ᛖᚱᛁᛚᚨᛉ"
+            }
+          ]
+        }
+      ],
+      "unlinked_reason": null
+    },
+    {
+      "index": 7,
+      "section": "§AQ",
+      "raw": "sawilagaz",
+      "span": {
+        "start": 50,
+        "end": 59
+      },
+      "normalised": "sawilagaz",
+      "links": [],
+      "unlinked_reason": "no_entry"
+    },
+    {
+      "index": 8,
+      "section": "§AQ",
+      "raw": "hateka",
+      "span": {
+        "start": 60,
+        "end": 66
+      },
+      "normalised": "hateka",
+      "links": [],
+      "unlinked_reason": "no_entry"
+    },
+    {
+      "index": 9,
+      "section": "§B",
+      "raw": "aaaaaaaazzznnn-bmuttt",
+      "span": {
+        "start": 73,
+        "end": 94
+      },
+      "normalised": null,
+      "links": [],
+      "unlinked_reason": "lacuna"
+    },
+    {
+      "index": 10,
+      "section": "§B",
+      "raw": "alu",
+      "span": {
+        "start": 97,
+        "end": 100
+      },
+      "normalised": "alu",
+      "links": [
+        {
+          "entry": "gem-pro/alu-1",
+          "kind": "direct",
+          "basis": "sources_agree",
+          "status": "accepted",
+          "matched_form": "alu",
+          "sources": [
+            {
+              "kind": "rundata",
+              "database": "Rundata 3.1",
+              "file": "RUNTEXT",
+              "signum": "DR 261 $U"
+            },
+            {
+              "kind": "wiktionary",
+              "page": "Reconstruction:Proto-Germanic/alu",
+              "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/alu",
+              "dump_date": "2026-10-01",
+              "lexicon_pack": "2026.10.01-1",
+              "term": "ᚨᛚᚢ"
+            }
+          ]
+        }
+      ],
+      "unlinked_reason": null
+    }
+  ],
+  "source": {
+    "database": "Samnordisk runtextdatabas (Scandinavian Runic-text Database), Uppsala University",
+    "version": "Rundata 3.1",
+    "archive": "srd2014.zip",
+    "sha256": "7ca23e9ef9355581bacb7dcffe00bf19bbfd67c1f4d4225291b1f0c1f5c3ed2b",
+    "downloaded": "2026-12-19",
+    "url": "https://www.uu.se/institution/nordiska-sprak/forskning/projekt/samnordisk-runtextdatabas",
+    "licence": "ODbL-1.0 AND DbCL-1.0"
+  }
+}

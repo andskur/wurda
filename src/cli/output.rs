@@ -8,12 +8,13 @@ use std::sync::OnceLock;
 
 use serde::Serialize;
 use wurda::{
-    AlliterateResponse, AnalyseResponse, AnalysisSource, BasisKind, CandidateSourceKind, Core,
-    CoreInfo, DescendantInfo, Direction, EntryDetail, EntryResponse, EtymologyLinkInfo,
-    EtymologyRelation, Gender, JsonEnvelope, Label, LabelKind, ParadigmResponse, Pos,
-    ProfileSummary, ProfilesResponse, ProsodyHit, ReadCandidate, ReadResponse, ReviewStatus,
-    RhymeKindInfo, RhymeResponse, RuleToggleInfo, ScriptSummary, SearchResponse, Separator,
-    SourceInfo, StaveInfo, TraceStage, TraceStepInfo, TranslitResponse, WriteResponse, WurdaError,
+    AlliterateResponse, AnalyseResponse, AnalysisSource, AttestationKind, AttestsResponse,
+    BasisKind, CandidateSourceKind, Core, CoreInfo, DescendantInfo, Direction, EntryDetail,
+    EntryResponse, EtymologyLinkInfo, EtymologyRelation, Gender, InscriptionDetail, JsonEnvelope,
+    Label, LabelKind, ParadigmResponse, Pos, ProfileSummary, ProfilesResponse, ProsodyHit,
+    ReadCandidate, ReadResponse, ReviewStatus, RhymeKindInfo, RhymeResponse, RuleToggleInfo,
+    ScriptSummary, SearchResponse, Separator, SourceInfo, StaveInfo, TraceStage, TraceStepInfo,
+    TranslitResponse, WriteResponse, WurdaError,
 };
 
 const LANGUAGE_NAMES_TSV: &str = include_str!("language-names.tsv");
@@ -144,12 +145,13 @@ pub fn print_search(
 
 pub fn print_entry(
     res: &EntryResponse,
+    info: &CoreInfo,
     styler: &Styler,
     quiet: bool,
     opts: EntryPrintOptions,
 ) -> Result<(), CliError> {
     match res {
-        EntryResponse::Found(d) => print_entry_detail(d, styler, opts),
+        EntryResponse::Found(d) => print_entry_detail(d, info, styler, opts),
         EntryResponse::Ambiguous(choices) => {
             if !quiet {
                 write_stdout_line(
@@ -175,6 +177,7 @@ pub fn print_entry(
 
 fn print_entry_detail(
     d: &EntryDetail,
+    info: &CoreInfo,
     styler: &Styler,
     opts: EntryPrintOptions,
 ) -> Result<(), CliError> {
@@ -230,6 +233,143 @@ fn print_entry_detail(
         };
         write_stdout_line(&format!("Sources: {} ({rev})", sources.join("; ")))?;
     }
+    if !d.attestations.is_empty() {
+        let parts: Vec<String> = d
+            .attestations
+            .iter()
+            .map(|a| {
+                if a.kind == AttestationKind::Compound {
+                    format!("{} (in {})", a.signum, a.matched_form)
+                } else {
+                    a.signum.clone()
+                }
+            })
+            .collect();
+        write_stdout_line(&format!("Attested in: {}", parts.join(", ")))?;
+        if let Some(ip) = &info.inscriptions_pack {
+            write_stdout_line(&ip.source.attribution)?;
+        }
+    }
+    Ok(())
+}
+
+pub fn print_attests(res: &AttestsResponse, styler: &Styler) -> Result<(), CliError> {
+    let head = display_lemma(&res.lemma, &res.label);
+    let pos_str = human_pos_gender_class(res.pos, None, None);
+    let gloss = if res.gloss_preview.is_empty() {
+        pos_str
+    } else {
+        format!("{pos_str}, \"{}\"", res.gloss_preview)
+    };
+    write_stdout_line(&format!(
+        "{}  {gloss}  {}",
+        styler.wrap("1", &head),
+        label_word(&res.label)
+    ))?;
+    if res.attestations.is_empty() {
+        write_stdout_line("  (no accepted attestations)")?;
+    } else {
+        let rows: Vec<[String; 4]> = res
+            .attestations
+            .iter()
+            .map(|a| {
+                let obj_place = match (a.object_type.as_deref(), a.find_place.as_deref()) {
+                    (Some(obj), Some(place)) => format!("{obj}, {place}"),
+                    (Some(obj), None) => obj.to_owned(),
+                    (None, Some(place)) => place.to_owned(),
+                    (None, None) => "-".to_owned(),
+                };
+                let token_col = if a.kind == AttestationKind::Compound {
+                    format!("in {}", a.matched_form)
+                } else {
+                    a.token_raw.clone()
+                };
+                [
+                    format!("  {}", a.signum),
+                    obj_place,
+                    a.dating.clone(),
+                    token_col,
+                ]
+            })
+            .collect();
+        print_aligned_rows(&rows)?;
+    }
+    write_stdout_line(&res.source.attribution)?;
+    Ok(())
+}
+
+pub fn print_inscription(d: &InscriptionDetail, styler: &Styler) -> Result<(), CliError> {
+    let mut header = format!("{} ({})", styler.wrap("1", &d.signum), d.rundata_signum);
+    if !d.other_signa.is_empty() {
+        header.push_str(&format!("  [{}]", d.other_signa.join(", ")));
+    }
+    write_stdout_line(&header)?;
+
+    let mut obj_parts = Vec::new();
+    if let Some(t) = &d.object.object_type {
+        obj_parts.push(t.as_str());
+    }
+    if let Some(m) = &d.object.material {
+        obj_parts.push(m.as_str());
+    }
+    if d.object.lost {
+        obj_parts.push("lost");
+    }
+    if !obj_parts.is_empty() {
+        write_stdout_line(&format!("Object: {}", obj_parts.join(", ")))?;
+    }
+
+    let mut place_parts = Vec::new();
+    if let Some(p) = &d.object.find_place.place {
+        place_parts.push(p.as_str());
+    }
+    if let Some(p) = &d.object.find_place.parish {
+        place_parts.push(p.as_str());
+    }
+    if let Some(p) = &d.object.find_place.district {
+        place_parts.push(p.as_str());
+    }
+    if let Some(p) = &d.object.find_place.country {
+        place_parts.push(p.as_str());
+    }
+    if !place_parts.is_empty() {
+        write_stdout_line(&format!("Find place: {}", place_parts.join(", ")))?;
+    }
+    if let Some(loc) = &d.object.current_location {
+        write_stdout_line(&format!("Location: {loc}"))?;
+    }
+    write_stdout_line(&format!("Dating: {}", d.dating.text))?;
+    write_stdout_line(&format!("Transliteration: {}", d.transliteration))?;
+    if let Some(runes) = &d.runes {
+        write_stdout_line(&format!("Runes: {runes}"))?;
+    }
+    for r in &d.readings {
+        let label = match r.kind.as_str() {
+            "fornspr" => "Normalisation (FORNSPR)",
+            "fvn" => "Normalisation (FVN)",
+            "english" => "Translation (EN)",
+            other => other,
+        };
+        write_stdout_line(&format!("{label}: {}", r.text))?;
+    }
+    let linked: Vec<_> = d.tokens.iter().filter(|t| !t.links.is_empty()).collect();
+    if !linked.is_empty() {
+        write_stdout_line(&styler.wrap("1", "Linked tokens"))?;
+        for tok in linked {
+            for link in &tok.links {
+                let kind_label = if link.kind == AttestationKind::Compound {
+                    format!("compound in {}", link.matched_form)
+                } else {
+                    "direct".to_owned()
+                };
+                write_stdout_line(&format!(
+                    "  {} -> {} ({kind_label}, {})",
+                    tok.raw, link.entry, link.basis
+                ))?;
+            }
+        }
+    }
+    write_stdout_line(&d.source.attribution)?;
     Ok(())
 }
 
@@ -853,6 +993,19 @@ pub fn print_info(info: &CoreInfo, styler: &Styler) -> Result<(), CliError> {
             })
             .collect();
         print_aligned_rows(&rows)?;
+    }
+    if let Some(ip) = &info.inscriptions_pack {
+        write_stdout_line(&styler.wrap("1", "Inscriptions pack"))?;
+        write_stdout_line(&format!(
+            "  {}  {} inscriptions, {} tokens, {} direct, {} compound, {} attested entries  {}",
+            ip.data_version,
+            ip.counts.inscriptions,
+            ip.counts.tokens,
+            ip.counts.accepted_direct,
+            ip.counts.accepted_compound,
+            ip.counts.attested_entries,
+            ip.source.licence
+        ))?;
     }
     if !info.licences.is_empty() {
         write_stdout_line(&format!("Licences: {}", info.licences.join("; ")))?;

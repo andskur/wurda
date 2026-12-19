@@ -322,7 +322,11 @@ fn build_inscriptions_is_reproducible_strips_proposals_and_reports_lacunae() {
         assert_eq!(env["result"]["accepted_compound"], 0);
         assert_eq!(env["result"]["stripped_proposed"], 1);
         assert_eq!(env["result"]["unconvertible_tokens"], 1);
+        assert_eq!(env["result"]["exempt_tokens_by_reason"]["lacuna"], 1);
     }
+    let report_md = fs::read_to_string(out1.join("report.md")).expect("read report.md");
+    assert!(report_md.contains("## Exempt tokens by reason"));
+    assert!(report_md.contains("| `lacuna` | 1 |"));
 
     let b1 = fs::read(out1.join("wurda-inscriptions-2026.12.19-1.wpk")).expect("read pack 1");
     let b2 = fs::read(out2.join("wurda-inscriptions-2026.12.19-1.wpk")).expect("read pack 2");

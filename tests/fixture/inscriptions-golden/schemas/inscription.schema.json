@@ -1,0 +1,401 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://wurda.org/schemas/inscriptions/inscription.schema.json",
+  "title": "Wurda Inscription Record",
+  "description": "One Scandinavian Elder Futhark inscription record based on the Scandinavian Runic-text Database (ODbL 1.0 / DbCL 1.0).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format_version",
+    "id",
+    "signum",
+    "rundata_signum",
+    "other_signa",
+    "object",
+    "dating",
+    "inscription",
+    "readings",
+    "tokens",
+    "source"
+  ],
+  "properties": {
+    "format_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "signum": {
+      "type": "string",
+      "minLength": 1
+    },
+    "rundata_signum": {
+      "type": "string",
+      "minLength": 1
+    },
+    "other_signa": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "object": { "$ref": "#/$defs/Object" },
+    "dating": { "$ref": "#/$defs/Dating" },
+    "inscription": { "$ref": "#/$defs/Inscription" },
+    "readings": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/Reading" }
+    },
+    "tokens": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/Token" }
+    },
+    "source": { "$ref": "#/$defs/CorpusSource" }
+  },
+  "$defs": {
+    "FindPlace": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["place", "parish", "district", "municipality", "country"],
+      "properties": {
+        "place": { "type": ["string", "null"] },
+        "parish": { "type": ["string", "null"] },
+        "district": { "type": ["string", "null"] },
+        "municipality": { "type": ["string", "null"] },
+        "country": { "type": ["string", "null"] }
+      }
+    },
+    "Object": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "material_type",
+        "material",
+        "find_place",
+        "current_location",
+        "lost"
+      ],
+      "properties": {
+        "type": { "type": ["string", "null"] },
+        "material_type": { "type": ["string", "null"] },
+        "material": { "type": ["string", "null"] },
+        "find_place": { "$ref": "#/$defs/FindPlace" },
+        "current_location": { "type": ["string", "null"] },
+        "lost": { "type": "boolean" }
+      }
+    },
+    "Dating": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["text", "period", "year_from", "year_to"],
+      "properties": {
+        "text": { "type": "string", "minLength": 1 },
+        "period": {
+          "type": "string",
+          "enum": ["proto_norse", "proto_norse_and_viking", "proto_norse_uncertain"]
+        },
+        "year_from": { "type": ["integer", "null"] },
+        "year_to": { "type": ["integer", "null"] },
+        "basis": { "type": ["string", "null"] }
+      }
+    },
+    "LetterId": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "variant", "status"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "variant": { "type": ["string", "null"] },
+        "status": {
+          "type": "string",
+          "enum": ["clear", "uncertain", "lost"]
+        }
+      }
+    },
+    "DamageSpan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "start", "end"],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": ["uncertain", "supplied", "lacuna", "unreadable"]
+        },
+        "start": { "type": "integer", "minimum": 0 },
+        "end": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "Line": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["index", "text"],
+      "properties": {
+        "index": { "type": "integer", "minimum": 0 },
+        "text": { "type": "string" },
+        "runes": { "type": ["string", "null"] },
+        "letter_ids": {
+          "type": ["array", "null"],
+          "items": { "$ref": "#/$defs/LetterId" }
+        },
+        "direction": {
+          "type": ["string", "null"],
+          "enum": [null, "ltr", "rtl", "boustrophedon"]
+        },
+        "damage": {
+          "type": ["array", "null"],
+          "items": { "$ref": "#/$defs/DamageSpan" }
+        }
+      }
+    },
+    "Section": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["label", "variant_group", "period", "lines"],
+      "properties": {
+        "label": { "type": "string", "minLength": 1 },
+        "variant_group": { "type": ["string", "null"] },
+        "period": {
+          "type": "string",
+          "enum": ["proto_norse", "viking", "other"]
+        },
+        "lines": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/Line" }
+        }
+      }
+    },
+    "Inscription": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["transliteration", "ornamental", "sections"],
+      "properties": {
+        "transliteration": { "type": "string", "minLength": 1 },
+        "ornamental": { "type": "boolean" },
+        "sections": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/Section" }
+        }
+      }
+    },
+    "ReadingSource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["database", "file", "signum"],
+      "properties": {
+        "database": { "type": "string", "minLength": 1 },
+        "file": {
+          "type": "string",
+          "enum": ["FORNSPR", "FVN", "ENGLISH"]
+        },
+        "signum": { "type": "string", "minLength": 1 }
+      }
+    },
+    "Reading": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "language_label", "text", "source"],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": ["fornspr", "fvn", "english"]
+        },
+        "language_label": { "type": "string", "minLength": 1 },
+        "text": { "type": "string", "minLength": 1 },
+        "scholar": { "type": ["string", "null"] },
+        "source": { "$ref": "#/$defs/ReadingSource" }
+      }
+    },
+    "Span": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["start", "end"],
+      "properties": {
+        "start": { "type": "integer", "minimum": 0 },
+        "end": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "RundataLinkSource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "database", "file", "signum"],
+      "properties": {
+        "kind": { "const": "rundata" },
+        "database": { "type": "string", "minLength": 1 },
+        "file": { "type": "string", "minLength": 1 },
+        "signum": { "type": "string", "minLength": 1 }
+      }
+    },
+    "WiktionaryLinkSource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "page", "url", "dump_date", "lexicon_pack"],
+      "properties": {
+        "kind": { "const": "wiktionary" },
+        "page": { "type": "string", "minLength": 1 },
+        "url": { "type": "string", "pattern": "^https://" },
+        "dump_date": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "lexicon_pack": { "type": "string", "minLength": 1 },
+        "term": { "type": "string", "minLength": 1 }
+      }
+    },
+    "ToolLinkSource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "tool", "version"],
+      "properties": {
+        "kind": { "const": "tool" },
+        "tool": { "type": "string", "minLength": 1 },
+        "version": { "type": "string", "minLength": 1 }
+      }
+    },
+    "LinkSource": {
+      "oneOf": [
+        { "$ref": "#/$defs/RundataLinkSource" },
+        { "$ref": "#/$defs/WiktionaryLinkSource" },
+        { "$ref": "#/$defs/ToolLinkSource" }
+      ]
+    },
+    "TokenLink": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["entry", "kind", "basis", "status", "matched_form", "sources"],
+      "properties": {
+        "entry": {
+          "type": "string",
+          "pattern": "^[a-z]{2,3}(?:-[a-z0-9]+)*/[a-z0-9]+(?:-[a-z0-9]+)*-[1-9][0-9]*$"
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["direct", "compound"]
+        },
+        "basis": {
+          "type": "string",
+          "enum": ["sources_agree", "reviewed", "analyser", "reader", "compound_guess"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["accepted", "proposed"]
+        },
+        "matched_form": {
+          "type": "string",
+          "minLength": 1
+        },
+        "why": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sources": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/LinkSource" }
+        },
+        "by": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]*$"
+        },
+        "date": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "status": { "const": "accepted" } } },
+          "then": {
+            "properties": {
+              "basis": { "enum": ["sources_agree", "reviewed"] }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "basis": { "const": "reviewed" } } },
+          "then": {
+            "required": ["by", "date"],
+            "properties": { "status": { "const": "accepted" } }
+          },
+          "else": {
+            "not": {
+              "anyOf": [
+                { "required": ["by"] },
+                { "required": ["date"] }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "Token": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "index",
+        "section",
+        "raw",
+        "span",
+        "normalised",
+        "links",
+        "unlinked_reason"
+      ],
+      "properties": {
+        "index": { "type": "integer", "minimum": 0 },
+        "section": { "type": "string", "minLength": 1 },
+        "raw": { "type": "string", "minLength": 1 },
+        "span": { "$ref": "#/$defs/Span" },
+        "normalised": { "type": ["string", "null"] },
+        "links": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/TokenLink" }
+        },
+        "unlinked_reason": {
+          "type": ["string", "null"],
+          "enum": [
+            null,
+            "unmatched_pending",
+            "no_entry",
+            "lacuna",
+            "uncertain_reading",
+            "latin_script",
+            "futhark_row",
+            "non_lexical"
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "links": { "maxItems": 0 } } },
+          "then": {
+            "properties": { "unlinked_reason": { "type": "string", "minLength": 1 } }
+          },
+          "else": {
+            "properties": { "unlinked_reason": { "type": "null" } }
+          }
+        }
+      ]
+    },
+    "CorpusSource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "database",
+        "version",
+        "archive",
+        "sha256",
+        "downloaded",
+        "url",
+        "licence"
+      ],
+      "properties": {
+        "database": { "type": "string", "minLength": 1 },
+        "version": { "type": "string", "minLength": 1 },
+        "archive": { "type": "string", "minLength": 1 },
+        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "downloaded": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "url": { "type": "string", "pattern": "^https://" },
+        "licence": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

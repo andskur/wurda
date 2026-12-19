@@ -6,6 +6,23 @@ The format follows Keep a Changelog (`https://keepachangelog.com/en/1.1.0/`), an
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-19
+
+### Added
+
+- Optional inscriptions pack (`WURDAIP\0`) support in `Core` (`CoreConfig.inscriptions_pack`, `CoreConfig::with_inscriptions_pack`, `CoreInfo.inscriptions_pack`, `InscriptionsPackSummary`, `InscriptionsCountsSummary`). Without an inscriptions pack, all behaviour stays identical with `Label { kind: Reconstructed, checked_against: None }`.
+- Filled-in `Attestation` (with `AttestationKind`, `AttestationSource`, `InscriptionSourceInfo`), `AttestsResponse`, `InscriptionDetail`, `Core::attestations`, `Core::inscription`, and `EntryDetail.attestations`.
+- Real `Label` computation (`Attested` with unique direct-first `InscriptionRef`s and `checked_against: Some(<pack version>)`, or `Reconstructed` with `checked_against`) across `search`, `entry`, `etymology`, `paradigm`, `analyse`, `write`, `read`, `alliterate`, and `rhyme` when an inscriptions pack is loaded.
+- Weight-400 `HitKind::InscriptionReading` readings in `PackLexiconAdapter::by_rune_key` when an inscriptions pack is loaded.
+- CLI commands `wurda attests <LEMMA|ID>` (direct hits first, then compounds as `in <compound>`) and `wurda inscription <SIGNUM|ID>` (object, place, dating, transliteration, runes from Alphabet, Rundata normalisations and English translation, linked tokens).
+- `wurda entry` now displays an `Attested in:` line (direct, then `in <compound>`) and the required Rundata attribution line when an entry has accepted attestations; `wurda info` displays the loaded inscriptions pack summary.
+- `src/cli/loader.rs` detects `WURDAPK\0` vs `WURDAIP\0` packs by 8-byte magic, verifying `.minisig` for both from data directories.
+- `build inscriptions` now reports `exempt_tokens_by_reason` counts in `report.json`, `report.md`, and `--json` output.
+
+### Changed
+
+- Bumped `wurda` to `0.2.0` for additive fields on `CoreConfig`, `CoreInfo`, `EntryDetail`, and the expanded `Attestation` struct. Engine crates remain at `0.1.0`.
+
 ## [0.1.1] - 2026-12-19
 
 Engine crates (`wurda-alphabet`, `wurda-morphology`, `wurda-lexicon`, `wurda-lexicon-builder`, `wurda-prosody`) remain at `0.1.0`, and the signed Proto-Germanic data pack remains `2026.10.01-1` (key ID `92C302CDDA0F3753`). The `wasm/` (`wurda-wasm`) crate is `publish = false` and stays unpublished.

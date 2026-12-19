@@ -10,12 +10,14 @@ use wurda_prosody::Prosody;
 
 use crate::adapter::LoadedPack;
 use crate::errors::WurdaError;
+use crate::inscriptions::{InscriptionsPack, InscriptionsSourceMeta};
 use crate::limits::{DEFAULT_PAIRING, DEFAULT_SCRIPT};
 use crate::ops;
 use crate::prosody_ops;
 use crate::types::{
     AlliterateRequest, AlliterateResponse, AnalyseRequest, AnalyseResponse, Attestation, BasisInfo,
-    CoreConfig, CoreInfo, EntryRequest, EntryResponse, EtymologyResponse, InstalledPack,
+    CoreConfig, CoreInfo, EntryRequest, EntryResponse, EtymologyResponse, InscriptionDetail,
+    InscriptionSourceInfo, InscriptionsCountsSummary, InscriptionsPackSummary, InstalledPack,
     LetterSummary, NameRequest, NameResponse, PackCountsSummary, PackSourceSummary, PackSummary,
     PairingRefInfo, PairingSummary, ParadigmResponse, ProfileRefInfo, ProfileSummary,
     ProfilesResponse, ReadRequest, ReadResponse, RhymeRequest, RhymeResponse, ScriptSummary,
@@ -29,6 +31,7 @@ pub(crate) struct CoreInner {
     pub(crate) morphology: Morphology,
     pub(crate) prosody: Prosody,
     pub(crate) packs: Vec<LoadedPack>,
+    pub(crate) inscriptions: Option<InscriptionsPack>,
     pub(crate) lang_to_pack: BTreeMap<String, usize>,
     pub(crate) warnings: Vec<String>,
 }
@@ -106,12 +109,23 @@ impl Core {
             });
         }
 
+        let inscriptions = match config.inscriptions_pack {
+            Some(bytes) => {
+                if config.verify_packs {
+                    InscriptionsPack::verify_bytes(&bytes)?;
+                }
+                Some(InscriptionsPack::open(bytes)?)
+            }
+            None => None,
+        };
+
         Ok(Self {
             inner: Arc::new(CoreInner {
                 alphabet,
                 morphology,
                 prosody,
                 packs,
+                inscriptions,
                 lang_to_pack,
                 warnings,
             }),
@@ -125,6 +139,7 @@ impl Core {
             alphabet_rules: None,
             morphology_tables: None,
             prosody_rules: None,
+            inscriptions_pack: None,
             verify_packs,
         })
     }
@@ -186,6 +201,34 @@ impl Core {
             });
         }
 
+        let inscriptions_pack = self.inner.inscriptions.as_ref().map(|ip| {
+            let meta = ip.meta();
+            if !meta.source.licence.is_empty() {
+                licence_set.insert(meta.source.licence.clone());
+            }
+            if !meta.source.attribution.is_empty()
+                && attribution_set.insert(meta.source.attribution.clone())
+            {
+                attribution.push(meta.source.attribution.clone());
+            }
+            InscriptionsPackSummary {
+                data_version: meta.data_version.clone(),
+                format_major: ip.format_major(),
+                format_minor: ip.format_minor(),
+                lexicon_version: meta.lexicon_version.clone(),
+                alphabet_rule_pack: meta.alphabet_rule_pack.clone(),
+                builder_version: meta.builder_version.clone(),
+                source: map_inscription_source(&meta.source),
+                counts: InscriptionsCountsSummary {
+                    inscriptions: meta.counts.inscriptions,
+                    tokens: meta.counts.tokens,
+                    accepted_direct: meta.counts.accepted_direct,
+                    accepted_compound: meta.counts.accepted_compound,
+                    attested_entries: meta.counts.attested_entries,
+                },
+            }
+        });
+
         CoreInfo {
             sdk_version: crate::version().to_owned(),
             alphabet_version: wurda_alphabet::version().to_owned(),
@@ -196,6 +239,7 @@ impl Core {
             prosody_rule_pack_version: self.inner.prosody.rule_pack_version().to_owned(),
             lexicon_version: wurda_lexicon::version().to_owned(),
             packs: pack_summaries,
+            inscriptions_pack,
             licences: licence_set.into_iter().collect(),
             attribution,
             warnings: self.inner.warnings.clone(),
@@ -312,9 +356,18 @@ impl Core {
         }
     }
 
-    /// Returns attesting inscriptions for an entry (arrives in MS2).
-    pub fn attestations(&self, _id: &str) -> Result<Vec<Attestation>, WurdaError> {
-        Err(WurdaError::not_available("attestations", "MS2"))
+    /// Returns accepted attesting inscriptions for an entry ID (direct hits first, then compounds).
+    ///
+    /// Returns [`ErrorCode::NotAvailable`](crate::ErrorCode::NotAvailable) when no inscriptions pack is loaded.
+    pub fn attestations(&self, id: &str) -> Result<Vec<Attestation>, WurdaError> {
+        ops::attestations(&self.inner, id)
+    }
+
+    /// Returns a full inscription record by stable ID, signum, Rundata signum, or alternate signum.
+    ///
+    /// Returns [`ErrorCode::NotAvailable`](crate::ErrorCode::NotAvailable) when no inscriptions pack is loaded.
+    pub fn inscription(&self, id_or_signum: &str) -> Result<InscriptionDetail, WurdaError> {
+        ops::inscription(&self.inner, id_or_signum)
     }
 
     /// Builds a dithematic personal name (arrives in MS2).
@@ -391,6 +444,19 @@ pub(crate) fn map_pairing_ref(r: &wurda_alphabet::PairingRef) -> PairingRefInfo 
             id: r.transliteration.id.clone(),
             version: r.transliteration.version.clone(),
         },
+    }
+}
+
+pub(crate) fn map_inscription_source(src: &InscriptionsSourceMeta) -> InscriptionSourceInfo {
+    InscriptionSourceInfo {
+        database: src.database.clone(),
+        version: src.version.clone(),
+        archive: src.archive.clone(),
+        sha256: src.sha256.clone(),
+        downloaded: src.downloaded.clone(),
+        url: src.url.clone(),
+        licence: src.licence.clone(),
+        attribution: src.attribution.clone(),
     }
 }
 

@@ -38,6 +38,8 @@ pub struct CoreConfig {
     pub morphology_tables: Option<Arc<[u8]>>,
     /// Optional custom Prosody rule pack (`WURDAPP\0`), replacing the built-in pack.
     pub prosody_rules: Option<Arc<[u8]>>,
+    /// Optional inscriptions pack (`WURDAIP\0`) for attestation labels and queries.
+    pub inscriptions_pack: Option<Arc<[u8]>>,
     /// Whether to run section SHA-256 and FST verification when opening packs.
     pub verify_packs: bool,
 }
@@ -50,8 +52,15 @@ impl CoreConfig {
             alphabet_rules: None,
             morphology_tables: None,
             prosody_rules: None,
+            inscriptions_pack: None,
             verify_packs: true,
         }
+    }
+
+    /// Attaches an optional inscriptions pack (`WURDAIP\0`) to this configuration.
+    pub fn with_inscriptions_pack(mut self, pack: Arc<[u8]>) -> Self {
+        self.inscriptions_pack = Some(pack);
+        self
     }
 }
 
@@ -118,6 +127,42 @@ pub struct PackSummary {
     pub sources: Vec<PackSourceSummary>,
 }
 
+/// Summary counts for a loaded inscriptions pack.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct InscriptionsCountsSummary {
+    /// Total inscriptions in the pack.
+    pub inscriptions: u32,
+    /// Total tokens across all inscriptions.
+    pub tokens: u32,
+    /// Accepted direct links in the pack.
+    pub accepted_direct: u32,
+    /// Accepted compound links in the pack.
+    pub accepted_compound: u32,
+    /// Distinct lexicon entries with at least one accepted link.
+    pub attested_entries: u32,
+}
+
+/// Metadata summary for a loaded inscriptions pack (`WURDAIP\0`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct InscriptionsPackSummary {
+    /// Release data version string.
+    pub data_version: String,
+    /// Pack format major version.
+    pub format_major: u16,
+    /// Pack format minor version.
+    pub format_minor: u16,
+    /// Lexicon pack version verified at build time.
+    pub lexicon_version: String,
+    /// Alphabet rule pack version used at build time.
+    pub alphabet_rule_pack: String,
+    /// Builder version that created the pack.
+    pub builder_version: String,
+    /// Source database metadata and required attribution.
+    pub source: InscriptionSourceInfo,
+    /// Record and accepted link counts.
+    pub counts: InscriptionsCountsSummary,
+}
+
 /// Versions, loaded packs, licences, attribution, and compatibility warnings.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CoreInfo {
@@ -139,6 +184,9 @@ pub struct CoreInfo {
     pub lexicon_version: String,
     /// Summaries of all loaded lexicon packs.
     pub packs: Vec<PackSummary>,
+    /// Summary of the optional loaded inscriptions pack.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub inscriptions_pack: Option<InscriptionsPackSummary>,
     /// Deduplicated licences across loaded packs.
     pub licences: Vec<String>,
     /// Deduplicated attribution notices across loaded packs.
@@ -551,6 +599,9 @@ pub struct EntryDetail {
     pub review: ReviewInfo,
     /// Epistemic status label.
     pub label: Label,
+    /// Accepted inscription attestations when an inscriptions pack is loaded.
+    #[serde(default)]
+    pub attestations: Vec<Attestation>,
 }
 
 /// Response returned by [`crate::Core::entry`].
@@ -1067,11 +1118,232 @@ pub struct ProfilesResponse {
     pub transliteration: Vec<ProfileSummary>,
 }
 
-/// Inscription attestation placeholder (arrives in MS2).
+/// Whether an accepted attestation matches a whole word or an element of a compound.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum AttestationKind {
+    /// The attested token is the entry itself.
+    Direct,
+    /// The entry appears as an element inside a longer compound or name.
+    Compound,
+}
+
+/// Source attribution block for inscription responses and pack metadata.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct InscriptionSourceInfo {
+    /// Upstream database name.
+    pub database: String,
+    /// Upstream database version.
+    pub version: String,
+    /// Official archive filename.
+    pub archive: String,
+    /// Archive SHA-256 hex digest.
+    pub sha256: String,
+    /// Download date (`YYYY-MM-DD`).
+    pub downloaded: String,
+    /// Official upstream URL.
+    pub url: String,
+    /// Licence identifier string.
+    pub licence: String,
+    /// Required human-readable attribution line.
+    pub attribution: String,
+}
+
+/// Source citation attached to an accepted inscription link.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum AttestationSource {
+    /// Scandinavian Runic-text Database record.
+    Rundata {
+        /// Database label.
+        database: String,
+        /// Source file name.
+        file: String,
+        /// Rundata signum.
+        signum: String,
+    },
+    /// English Wiktionary citation via Wiktextract and a Wurda lexicon release.
+    Wiktionary {
+        /// Page title.
+        page: String,
+        /// Canonical HTTPS URL.
+        url: String,
+        /// Dump date (`YYYY-MM-DD`).
+        dump_date: String,
+        /// Lexicon release version.
+        lexicon_pack: String,
+        /// Optional descendant term cited.
+        term: Option<String>,
+    },
+}
+
+/// One accepted runic attestation linking an inscription token to a lexicon entry.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Attestation {
-    /// Inscription identifier.
+    /// Stable inscription identifier (slug of the signum).
     pub inscription_id: String,
+    /// Display signum (for example `DR 207`).
+    pub signum: String,
+    /// Object type verbatim from Rundata, if present.
+    pub object_type: Option<String>,
+    /// Compact find place label (place, district, country).
+    pub find_place: Option<String>,
+    /// Dating string verbatim from Rundata.
+    pub dating: String,
+    /// Token text as carved/transliterated verbatim in Rundata.
+    pub token_raw: String,
+    /// Normalised lowercase transliteration token, if available.
+    pub token_normalised: Option<String>,
+    /// Whether this hit is a whole word (`direct`) or inside a compound (`compound`).
+    pub kind: AttestationKind,
+    /// Full matched inscription word form.
+    pub matched_form: String,
+    /// Verbatim Rundata normalisation (`FORNSPR`), if available.
+    pub reading: Option<String>,
+    /// Verbatim Rundata English translation, if available.
+    pub translation: Option<String>,
+    /// Acceptance basis (`sources_agree` or `reviewed`).
+    pub basis: String,
+    /// Source citations backing this accepted link.
+    pub sources: Vec<AttestationSource>,
+}
+
+/// Response returned by `wurda attests`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AttestsResponse {
+    /// Stable entry ID.
+    pub entry_id: String,
+    /// Headword lemma without leading asterisk.
+    pub lemma: String,
+    /// Part of speech.
+    pub pos: Pos,
+    /// Short English gloss preview.
+    pub gloss_preview: String,
+    /// Epistemic status label.
+    pub label: Label,
+    /// Accepted attestations (direct hits first, then compounds).
+    pub attestations: Vec<Attestation>,
+    /// Inscriptions source and required attribution block.
+    pub source: InscriptionSourceInfo,
+}
+
+/// Find-place metadata for an inscription detail response.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct InscriptionFindPlace {
+    /// Place name.
+    pub place: Option<String>,
+    /// Parish (*socken*).
+    pub parish: Option<String>,
+    /// District (*härad* or *fylke*).
+    pub district: Option<String>,
+    /// Municipality (*kommun*).
+    pub municipality: Option<String>,
+    /// Country code (`DK`, `NO`, `SE`, `DE`) or `None`.
+    pub country: Option<String>,
+}
+
+/// Object metadata for an inscription detail response.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct InscriptionObjectInfo {
+    /// Object type verbatim from Rundata.
+    pub object_type: Option<String>,
+    /// Material category verbatim from Rundata.
+    pub material_type: Option<String>,
+    /// Specific material verbatim from Rundata.
+    pub material: Option<String>,
+    /// Find place details.
+    pub find_place: InscriptionFindPlace,
+    /// Current museum or location.
+    pub current_location: Option<String>,
+    /// Whether the object is lost.
+    pub lost: bool,
+}
+
+/// Dating metadata for an inscription detail response.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct InscriptionDatingInfo {
+    /// Verbatim Rundata dating text.
+    pub text: String,
+    /// Period classification tag.
+    pub period: String,
+    /// Earliest stated year, if numeric.
+    pub year_from: Option<i32>,
+    /// Latest stated year, if numeric.
+    pub year_to: Option<i32>,
+}
+
+/// Reading or translation entry for an inscription detail response.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct InscriptionReadingInfo {
+    /// Reading kind (`fornspr`, `fvn`, `english`).
+    pub kind: String,
+    /// Language label.
+    pub language_label: String,
+    /// Verbatim reading or translation text.
+    pub text: String,
+    /// Rundata source file (`FORNSPR`, `FVN`, `ENGLISH`).
+    pub source_file: String,
+    /// Rundata signum.
+    pub source_signum: String,
+}
+
+/// Accepted link attached to a token in an inscription detail response.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct InscriptionTokenLinkInfo {
+    /// Stable lexicon entry ID.
+    pub entry: String,
+    /// Direct or compound link kind.
+    pub kind: AttestationKind,
+    /// Acceptance basis (`sources_agree` or `reviewed`).
+    pub basis: String,
+    /// Matched inscription word form.
+    pub matched_form: String,
+    /// Source citations.
+    pub sources: Vec<AttestationSource>,
+}
+
+/// Token inside an inscription detail response.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct InscriptionTokenInfo {
+    /// Zero-based token index.
+    pub index: u32,
+    /// Parent section label.
+    pub section: String,
+    /// Raw transliteration token text.
+    pub raw: String,
+    /// Normalised lowercase transliteration string, if convertible.
+    pub normalised: Option<String>,
+    /// Runes rendered via Alphabet from `normalised`, if convertible.
+    pub runes: Option<String>,
+    /// Accepted links only.
+    pub links: Vec<InscriptionTokenLinkInfo>,
+}
+
+/// Full inscription record returned by [`crate::Core::inscription`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct InscriptionDetail {
+    /// Stable slug identifier (for example `dr-207`).
+    pub id: String,
+    /// Display signum (for example `DR 207`).
+    pub signum: String,
+    /// Full Rundata signum with flags (for example `DR 207 U`).
+    pub rundata_signum: String,
+    /// Alternate signa listed by Rundata.
+    pub other_signa: Vec<String>,
+    /// Object metadata.
+    pub object: InscriptionObjectInfo,
+    /// Dating metadata.
+    pub dating: InscriptionDatingInfo,
+    /// Full verbatim Rundata transliteration.
+    pub transliteration: String,
+    /// Runes rendered via Alphabet for convertible sections, if available.
+    pub runes: Option<String>,
+    /// Verbatim normalisations and translations.
+    pub readings: Vec<InscriptionReadingInfo>,
+    /// Tokens with accepted links only.
+    pub tokens: Vec<InscriptionTokenInfo>,
+    /// Source and required attribution block.
+    pub source: InscriptionSourceInfo,
 }
 
 /// Compound name builder request placeholder (arrives in MS2).

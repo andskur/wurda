@@ -27,7 +27,7 @@ Example output:
 ```json
 {
   "format": 1,
-  "wurda": "0.1.1",
+  "wurda": "0.2.0",
   "command": "analyse",
   "ok": true,
   "result": {
@@ -153,6 +153,22 @@ Instrumental   swerdō             swerdamiz
 ```
 
 If given an ambiguous lemma (such as `ab`), `wurda forms` exits `3` and populates structured candidate IDs in `error.details.candidates`.
+
+### `wurda attests`
+
+List accepted runic inscriptions attesting a lemma or entry ID (direct hits first, then compounds shown as `in <compound>`). Requires a loaded inscriptions pack (`WURDAIP\0`) via `--pack` or `WURDA_DATA`. Every human output ends with the required Rundata source line; `--json` carries the same metadata under `result.source`.
+
+```sh
+wurda --pack fixture.wpk --pack inscriptions.wpk attests swerdą
+```
+
+### `wurda inscription`
+
+Show one inscription record by signum (such as `"DR 207"`) or stable ID (`dr-207`), including object metadata, find place, dating, verbatim transliteration, runes rendered via Alphabet, Rundata normalisations and English translation, accepted linked tokens, and the required Rundata source line. Requires a loaded inscriptions pack (`WURDAIP\0`).
+
+```sh
+wurda --pack fixture.wpk --pack inscriptions.wpk inscription dr-207
+```
 
 ### `wurda analyse`
 
@@ -323,7 +339,7 @@ wurda --pack fixture.wpk info
 Example output:
 
 ```txt
-wurda 0.1.1 (alphabet 0.1.0, morphology 0.1.0, lexicon 0.1.0)
+wurda 0.2.0 (alphabet 0.1.0, morphology 0.1.0, lexicon 0.1.0)
 Rule/table packs: alphabet rules 2026.12.6, morphology tables 2026.12.7
 Packs
   2026.10.01-1   gem-pro   29 entries, 40 senses, 644 forms   CC BY-SA 4.0

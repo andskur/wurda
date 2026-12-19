@@ -110,12 +110,13 @@ pub fn run_entry(core: &Core, cli: &Cli, args: &EntryArgs) -> Result<(), CliErro
     if cli.json {
         print_json_ok("entry", &res)
     } else {
+        let info = core.info();
         let styler = Styler::new(cli.color);
         let opts = EntryPrintOptions {
             tree: args.tree,
             depth: args.depth.map(|d| d as usize),
         };
-        print_entry(&res, &styler, cli.quiet, opts)
+        print_entry(&res, &info, &styler, cli.quiet, opts)
     }
 }
 

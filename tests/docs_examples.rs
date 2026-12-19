@@ -744,6 +744,28 @@ fn cli_guide_covers_all_commands_and_matches_live_outputs() {
         })).expect("ins rec json"),
     ).expect("write ins rec");
 
+    let ins_build_out = run_cli(
+        &[
+            "build",
+            "inscriptions",
+            "--corpus",
+            ins_corpus_dir.to_str().expect("utf8"),
+            "--lexicon",
+            fixture_wpk.to_str().expect("utf8"),
+            "--out",
+            ins_dist_dir.to_str().expect("utf8"),
+            "--data-version",
+            "2026.12.19-1",
+        ],
+        &[],
+    );
+    assert!(
+        ins_build_out.status.success(),
+        "failed building staging inscriptions pack: {}",
+        String::from_utf8_lossy(&ins_build_out.stderr)
+    );
+    let ins_wpk = ins_dist_dir.join("wurda-inscriptions-2026.12.19-1.wpk");
+
     let mut executed_commands = BTreeSet::new();
 
     for example in examples {
@@ -762,6 +784,7 @@ fn cli_guide_covers_all_commands_and_matches_live_outputs() {
                 .iter()
                 .map(|tok| match tok.as_str() {
                     "fixture.wpk" | "new/gem-pro.wpk" => fixture_wpk.to_string_lossy().into_owned(),
+                    "inscriptions.wpk" => ins_wpk.to_string_lossy().into_owned(),
                     "inscriptions-repo" => ins_corpus_dir.to_string_lossy().into_owned(),
                     "dist-inscriptions" => ins_dist_dir.to_string_lossy().into_owned(),
                     "raw-wiktextract.jsonl.gz" => raw_gz.to_string_lossy().into_owned(),
