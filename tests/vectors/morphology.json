@@ -5464,6 +5464,17 @@
             },
             {
               "gender": null,
+              "id": "noun.irreg",
+              "lemma_ending": null,
+              "pos": "Noun",
+              "rules": [],
+              "slots": [],
+              "source": "wiktionary:gem-decl-noun",
+              "stem": "FullOverride",
+              "subclasses": []
+            },
+            {
+              "gender": null,
               "id": "adj.a",
               "lemma_ending": "az",
               "pos": "Adj",
