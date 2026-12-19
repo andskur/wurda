@@ -1,7 +1,6 @@
 //! Implementations of `Core::alliterate` and `Core::rhyme` combining `wurda-prosody` with a
 //! linear scan over a loaded `wurda-lexicon` pack.
 
-use wurda_lexicon::model::ArchivedPos;
 use wurda_lexicon::{Pack, Pos as LexPos, fold_term};
 use wurda_prosody::{ProsodyOptions, RhymeKind, Stave};
 
@@ -17,9 +16,9 @@ use crate::types::{
     RhymeResponse, RimeInfo, StaveInfo,
 };
 
-struct RawMatch<'a> {
+struct RawMatch {
     folded: String,
-    entry_id: &'a str,
+    entry_id: String,
     entry_idx: u32,
     pos: Pos,
     skipped_prefix: Option<String>,
@@ -63,14 +62,14 @@ pub(crate) fn alliterate(
         let Some(view) = pack.entry_by_index(idx) else {
             continue;
         };
-        if view.lang() != Some(language) || view.archived().affix.is_some() {
+        if view.lang() != Some(language) || view.record().affix.is_some() {
             continue;
         }
         let lemma = view.lemma();
         if is_affix_lemma(lemma) {
             continue;
         }
-        let pos = map_archived_pos(&view.archived().pos);
+        let pos = Pos::from(view.record().pos);
         if !req.pos.is_empty() && !req.pos.contains(&pos) {
             continue;
         }
@@ -96,7 +95,7 @@ pub(crate) fn alliterate(
             }
             matches.push(RawMatch {
                 folded: fold_term(lemma),
-                entry_id: view.id(),
+                entry_id: view.id().to_owned(),
                 entry_idx: idx,
                 pos,
                 skipped_prefix: cand_stressed.skipped_prefix,
@@ -161,14 +160,14 @@ pub(crate) fn rhyme(inner: &CoreInner, req: &RhymeRequest) -> Result<RhymeRespon
         let Some(view) = pack.entry_by_index(idx) else {
             continue;
         };
-        if view.lang() != Some(language) || view.archived().affix.is_some() {
+        if view.lang() != Some(language) || view.record().affix.is_some() {
             continue;
         }
         let lemma = view.lemma();
         if is_affix_lemma(lemma) {
             continue;
         }
-        let pos = map_archived_pos(&view.archived().pos);
+        let pos = Pos::from(view.record().pos);
         if !req.pos.is_empty() && !req.pos.contains(&pos) {
             continue;
         }
@@ -197,7 +196,7 @@ pub(crate) fn rhyme(inner: &CoreInner, req: &RhymeRequest) -> Result<RhymeRespon
             }
             matches.push(RawMatch {
                 folded: fold_term(lemma),
-                entry_id: view.id(),
+                entry_id: view.id().to_owned(),
                 entry_idx: idx,
                 pos,
                 skipped_prefix: cand_stressed.skipped_prefix,
@@ -279,7 +278,7 @@ fn is_non_affix_lemma(
             && prosody.normalise(language, &r.lemma).ok().as_deref() == Some(cand)
             && pack
                 .entry(&r.id)
-                .is_some_and(|v| v.archived().affix.is_none())
+                .is_some_and(|v| v.record().affix.is_none())
     })
 }
 
@@ -295,20 +294,20 @@ fn query_has_verb(
             && prosody.normalise(language, &r.lemma).ok().as_deref() == Some(query_norm)
             && pack
                 .entry(&r.id)
-                .is_some_and(|v| v.archived().affix.is_none())
+                .is_some_and(|v| v.record().affix.is_none())
     })
 }
 
 fn finalize_hits(
     pack: &Pack,
     language: &str,
-    mut matches: Vec<RawMatch<'_>>,
+    mut matches: Vec<RawMatch>,
     limit: usize,
 ) -> (Vec<ProsodyHit>, usize, bool) {
     matches.sort_by(|a, b| {
         a.folded
             .cmp(&b.folded)
-            .then_with(|| a.entry_id.cmp(b.entry_id))
+            .then_with(|| a.entry_id.cmp(&b.entry_id))
     });
     let total = matches.len();
     let truncated = total > limit;
@@ -318,20 +317,17 @@ fn finalize_hits(
         .into_iter()
         .filter_map(|m| {
             let view = pack.entry_by_index(m.entry_idx)?;
-            let gender = view
-                .to_owned()
-                .ok()
-                .and_then(|rec| rec.gender.map(|g| Gender::from(g.value)));
-            let class = view.class().map(str::to_owned);
+            let gender = view.record().gender.as_ref().map(|g| Gender::from(g.value));
+            let class = view.class();
             let gloss_preview = view
-                .archived()
+                .record()
                 .senses
                 .first()
                 .and_then(|s| s.glosses.first())
-                .map(|g| g.text.as_str().to_owned())
+                .and_then(|g| pack.string(g.text))
                 .unwrap_or_default();
             Some(ProsodyHit {
-                entry_id: m.entry_id.to_owned(),
+                entry_id: m.entry_id,
                 language: language.to_owned(),
                 lemma: view.lemma().to_owned(),
                 pos: m.pos,
@@ -344,22 +340,4 @@ fn finalize_hits(
         })
         .collect();
     (hits, total, truncated)
-}
-
-const fn map_archived_pos(pos: &ArchivedPos) -> Pos {
-    match pos {
-        ArchivedPos::Noun => Pos::Noun,
-        ArchivedPos::Propn => Pos::Propn,
-        ArchivedPos::Verb => Pos::Verb,
-        ArchivedPos::Adj => Pos::Adj,
-        ArchivedPos::Adv => Pos::Adv,
-        ArchivedPos::Pron => Pos::Pron,
-        ArchivedPos::Det => Pos::Det,
-        ArchivedPos::Num => Pos::Num,
-        ArchivedPos::Adp => Pos::Adp,
-        ArchivedPos::Cconj => Pos::Cconj,
-        ArchivedPos::Part => Pos::Part,
-        ArchivedPos::Intj => Pos::Intj,
-        ArchivedPos::X => Pos::X,
-    }
 }

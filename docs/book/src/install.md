@@ -11,7 +11,7 @@ git clone https://github.com/andskur/wurda-morphology.git
 git clone https://github.com/andskur/wurda-lexicon.git
 git -C wurda-alphabet checkout 42e0f0626bdbb77fb8cfcdc4acdabec7fa03d798
 git -C wurda-morphology checkout b5c0bd341cb14ff15b9c8aaf7032fae7e81b07f4
-git -C wurda-lexicon checkout 2ec2be8e1a6e224c960db3342ec46ee4abca5fd9
+git -C wurda-lexicon checkout 518d7b8a7b71d2400a3bc8f22574472910cd23bf
 cd wurda
 
 # Build the user CLI (`search`, `entry`, `forms`, `analyse`, `write`, `read`, `translit`, `scripts`, `profiles`, `info`)

@@ -191,28 +191,32 @@ pub(crate) fn paradigm(inner: &CoreInner, id: &str) -> Result<ParadigmResponse, 
     check_max_chars("id", trimmed, MAX_ID_OR_LEMMA_CHARS)?;
     let all_indices: Vec<usize> = (0..inner.packs.len()).collect();
     let (pack, view) = lookup_by_id(inner, &all_indices, trimmed)?;
-    let record = view.to_owned()?;
+    let record = view.record();
+    let entry_id = view.id().to_owned();
+    let lemma = view.lemma().to_owned();
     let language = view.lang().unwrap_or_default().to_owned();
-    let class = view.class().map(str::to_owned);
-    let gender = record.gender.map(|g| g.value.into());
+    let class = view.class();
+    let gender = record.gender.as_ref().map(|g| g.value.into());
     let pos: Pos = record.pos.into();
 
     let mut grouped: BTreeMap<String, Vec<ParadigmForm>> = BTreeMap::new();
     let mut first_seen_order = Vec::new();
     if let Some(forms_view) = pack.forms(view.id()) {
-        let forms = forms_view.to_owned()?;
-        for row in forms.rows {
-            let slot = pack
-                .string(row.slot)
-                .ok_or_else(|| WurdaError::from(PackError::Archive("invalid slot ID".to_owned())))?
-                .to_owned();
+        for row in &forms_view.forms().rows {
+            let slot = pack.string_result(row.slot)?;
+            let form = pack.string_result(row.form)?;
+            let rune_keys = row
+                .rune_keys
+                .iter()
+                .map(|&rk| pack.resolve_rune_key(rk))
+                .collect::<Result<Vec<_>, _>>()?;
             if !grouped.contains_key(&slot) {
                 first_seen_order.push(slot.clone());
             }
             grouped.entry(slot).or_default().push(ParadigmForm {
-                form: row.form,
+                form,
                 origin: row.origin.into(),
-                rune_keys: row.rune_keys,
+                rune_keys,
                 label: Label::reconstructed(),
             });
         }
@@ -229,9 +233,9 @@ pub(crate) fn paradigm(inner: &CoreInner, id: &str) -> Result<ParadigmResponse, 
         .collect();
 
     Ok(ParadigmResponse {
-        entry_id: record.id,
+        entry_id,
         language,
-        lemma: record.lemma,
+        lemma,
         pos,
         gender,
         class,
@@ -270,9 +274,7 @@ pub(crate) fn analyse(
     if let Some(p) = pack {
         for hit in p.by_form(clean_form) {
             if let LexHitKind::Form { slot, .. } = hit.kind {
-                let class = p
-                    .entry(&hit.entry.id)
-                    .and_then(|e| e.class().map(str::to_owned));
+                let class = p.entry(&hit.entry.id).and_then(|e| e.class());
                 if seen.insert((
                     Some(hit.entry.id.clone()),
                     hit.entry.lemma.clone(),
@@ -525,7 +527,7 @@ fn lookup_by_id<'a>(
     inner: &'a CoreInner,
     pack_indices: &[usize],
     id: &str,
-) -> Result<(&'a Pack, EntryView<'a>), WurdaError> {
+) -> Result<(&'a Pack, EntryView), WurdaError> {
     let mut retired = false;
     for &idx in pack_indices {
         let pack = &inner.packs[idx].pack;
@@ -546,42 +548,36 @@ fn lookup_by_id<'a>(
 fn build_entry_detail(
     inner: &CoreInner,
     pack: &Pack,
-    view: &EntryView<'_>,
+    view: &EntryView,
     with_runes: bool,
 ) -> Result<EntryDetail, WurdaError> {
-    let record = view.to_owned()?;
+    let record = view.record();
+    let id = view.id().to_owned();
+    let lemma = view.lemma().to_owned();
     let language = view.lang().unwrap_or_default().to_owned();
-    let class = view.class().map(str::to_owned);
+    let class = view.class();
     let affix = record.affix.map(|a| format!("{a:?}").to_lowercase());
-    let gender = record.gender.map(|g| g.value.into());
+    let gender = record.gender.as_ref().map(|g| g.value.into());
 
     let mut senses = Vec::with_capacity(record.senses.len());
-    for s in record.senses {
+    for s in &record.senses {
         let mut glosses = Vec::with_capacity(s.glosses.len());
-        for g in s.glosses {
-            let glang = pack
-                .string(g.lang)
-                .ok_or_else(|| {
-                    WurdaError::from(PackError::Archive("invalid gloss lang".to_owned()))
-                })?
-                .to_owned();
+        for g in &s.glosses {
+            let glang = pack.string_result(g.lang)?;
+            let gtext = pack.string_result(g.text)?;
             glosses.push(EntryGloss {
                 lang: glang,
-                text: g.text,
-                source: pack.resolve_source(&g.source)?.into(),
-                review: pack.resolve_review(&g.review)?.into(),
+                text: gtext,
+                source: pack.resolve_source_id(g.source)?.into(),
+                review: pack.resolve_review_id(g.review)?.into(),
             });
         }
         let mut tags_vec = Vec::with_capacity(s.tags.len());
-        for tid in s.tags {
-            let t = pack
-                .string(tid)
-                .ok_or_else(|| WurdaError::from(PackError::Archive("invalid tag ID".to_owned())))?
-                .to_owned();
-            tags_vec.push(t);
+        for &tid in &s.tags {
+            tags_vec.push(pack.string_result(tid)?);
         }
         senses.push(EntrySense {
-            id: s.id,
+            id: pack.string_result(s.id)?,
             glosses,
             tags: tags_vec,
         });
@@ -589,7 +585,11 @@ fn build_entry_detail(
 
     let etymology = match pack.etymology(view.id()) {
         Some(ev) => EntryEtymologySummary {
-            text: ev.archived().text.as_ref().map(|s| s.as_str().to_owned()),
+            text: ev
+                .etymology()
+                .text
+                .map(|sid| pack.string_result(sid))
+                .transpose()?,
             links: ev.resolved_links()?.into_iter().map(Into::into).collect(),
             descendants: ev.descendants_tree()?.into_iter().map(Into::into).collect(),
         },
@@ -604,8 +604,8 @@ fn build_entry_detail(
         if let Some(pairing_id) = default_pairing_for_language(&inner.alphabet, &language) {
             let rendered = inner
                 .alphabet
-                .write(&AlphaWriteRequest::new(&record.lemma, pairing_id))?;
-            Some(map_rendering(rendered, Some(record.id.clone())))
+                .write(&AlphaWriteRequest::new(&lemma, pairing_id))?;
+            Some(map_rendering(rendered, Some(id.clone())))
         } else {
             None
         }
@@ -614,15 +614,15 @@ fn build_entry_detail(
     };
 
     let mut sources = Vec::with_capacity(record.sources.len());
-    for src in &record.sources {
-        sources.push(pack.resolve_source(src)?.into());
+    for &src in &record.sources {
+        sources.push(pack.resolve_source_id(src)?.into());
     }
-    let review = pack.resolve_review(&record.review)?.into();
+    let review = pack.resolve_review_id(record.review)?.into();
 
     Ok(EntryDetail {
-        id: record.id,
+        id,
         language,
-        lemma: record.lemma,
+        lemma,
         pos: record.pos.into(),
         affix,
         gender,
@@ -641,11 +641,11 @@ fn summary_from_ref(pack: &Pack, r: EntryRef) -> EntrySummary {
         Some(view) => {
             let (gender, class) = view_meta(&view);
             let gloss = view
-                .archived()
+                .record()
                 .senses
                 .first()
                 .and_then(|s| s.glosses.first())
-                .map(|g| g.text.as_str().to_owned())
+                .and_then(|g| pack.string(g.text))
                 .unwrap_or_default();
             (gender, class, gloss)
         }
@@ -669,12 +669,9 @@ fn entry_meta(pack: &Pack, id: &str) -> (Option<Gender>, Option<String>) {
         .unwrap_or((None, None))
 }
 
-fn view_meta(view: &EntryView<'_>) -> (Option<Gender>, Option<String>) {
-    let gender = view
-        .to_owned()
-        .ok()
-        .and_then(|rec| rec.gender.map(|g| Gender::from(g.value)));
-    let class = view.class().map(str::to_owned);
+fn view_meta(view: &EntryView) -> (Option<Gender>, Option<String>) {
+    let gender = view.record().gender.as_ref().map(|g| Gender::from(g.value));
+    let class = view.class();
     (gender, class)
 }
 

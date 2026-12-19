@@ -146,11 +146,8 @@ fn finalize_hits(
 
 fn first_gloss_preview(pack: &Pack, id: &str) -> Option<String> {
     let view = pack.entry(id)?;
-    view.archived()
-        .senses
-        .first()
-        .and_then(|s| s.glosses.first())
-        .map(|g| g.text.as_str().to_owned())
+    let sid = view.record().senses.first()?.glosses.first()?.text;
+    pack.string(sid)
 }
 
 fn strip_leading_asterisk(text: &str) -> &str {

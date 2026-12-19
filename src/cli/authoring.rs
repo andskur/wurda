@@ -12,8 +12,8 @@ use wurda::ErrorCode;
 use wurda_alphabet::Alphabet;
 use wurda_alphabet::authoring::{compile_rule_pack_from_dir, parse_pack};
 use wurda_lexicon::{
-    Fact, Pack, PackError, ResolvedDescendant, ResolvedReview, ResolvedSource, ReviewRecord,
-    SourceRef, sha256_hex,
+    Fact, Pack, PackError, ResolvedDescendant, ResolvedReview, ResolvedSource, ReviewId, SourceId,
+    sha256_hex,
 };
 use wurda_lexicon_builder::{
     BuildConfig, BuildError, BuildMode, BuildReport, BuildRequest, CuratedChange, CuratedFile,
@@ -915,24 +915,24 @@ fn open_verified_bytes(bytes: Vec<u8>) -> Result<Pack, CliError> {
 
 fn resolve_sr(
     pack: &Pack,
-    src: &SourceRef,
-    rev: &ReviewRecord,
+    src: SourceId,
+    rev: ReviewId,
 ) -> Result<(SourceInput, ReviewInput), PackError> {
     Ok((
-        map_source(pack.resolve_source(src)?),
-        map_review(pack.resolve_review(rev)?),
+        map_source(pack.resolve_source_id(src)?),
+        map_review(pack.resolve_review_id(rev)?),
     ))
 }
 
 fn opt_fact<T, U>(
     pack: &Pack,
     fact: Option<&Fact<T>>,
-    f: impl FnOnce(&T) -> U,
+    f: impl FnOnce(&T) -> Result<U, PackError>,
 ) -> Result<Option<FactInput<U>>, PackError> {
     fact.map(|item| {
-        let (source, review) = resolve_sr(pack, &item.source, &item.review)?;
+        let (source, review) = resolve_sr(pack, item.source, item.review)?;
         Ok(FactInput {
-            value: f(&item.value),
+            value: f(&item.value)?,
             source,
             review,
         })
@@ -943,24 +943,16 @@ fn opt_fact<T, U>(
 fn unpack_entries(pack: &Pack) -> Result<Vec<EntryInput>, PackError> {
     (0..pack.entry_count())
         .map(|idx| {
-            let rec = pack
-                .entry_by_index(idx)
-                .ok_or_else(|| PackError::Archive(format!("missing entry {idx}")))?
-                .to_owned()?;
-            let forms_rec = pack
-                .forms_by_index(idx)
-                .ok_or_else(|| PackError::Archive(format!("missing forms {idx}")))?
-                .to_owned()?;
-            let etym_rec = pack
-                .etymology_by_index(idx)
-                .ok_or_else(|| PackError::Archive(format!("missing etymology {idx}")))?;
-            let etym_owned = etym_rec.to_owned()?;
-            let pstr = |id| pack.string(id).unwrap_or_default().to_owned();
+            let view = pack.entry_by_index_result(idx)?;
+            let rec = view.record();
+            let forms_view = pack.forms_by_index_result(idx)?;
+            let etym_rec = pack.etymology_by_index_result(idx)?;
+            let etym_owned = etym_rec.etymology();
 
             let sources = rec
                 .sources
                 .iter()
-                .map(|s| Ok(map_source(pack.resolve_source(s)?)))
+                .map(|&s| Ok(map_source(pack.resolve_source_id(s)?)))
                 .collect::<Result<Vec<_>, PackError>>()?;
             let senses = rec
                 .senses
@@ -970,19 +962,24 @@ fn unpack_entries(pack: &Pack) -> Result<Vec<EntryInput>, PackError> {
                         .glosses
                         .iter()
                         .map(|g| {
-                            let (source, review) = resolve_sr(pack, &g.source, &g.review)?;
+                            let (source, review) = resolve_sr(pack, g.source, g.review)?;
                             Ok(GlossInput {
-                                lang: pstr(g.lang),
-                                text: g.text.clone(),
+                                lang: pack.string_result(g.lang)?,
+                                text: pack.string_result(g.text)?,
                                 source,
                                 review,
                             })
                         })
                         .collect::<Result<Vec<_>, PackError>>()?;
+                    let tags = s
+                        .tags
+                        .iter()
+                        .map(|&t| pack.string_result(t))
+                        .collect::<Result<Vec<_>, PackError>>()?;
                     Ok(SenseInput {
-                        id: s.id.clone(),
+                        id: pack.string_result(s.id)?,
                         glosses,
-                        tags: s.tags.iter().map(|t| pstr(*t)).collect(),
+                        tags,
                     })
                 })
                 .collect::<Result<Vec<_>, PackError>>()?;
@@ -990,11 +987,11 @@ fn unpack_entries(pack: &Pack) -> Result<Vec<EntryInput>, PackError> {
                 .overrides
                 .iter()
                 .map(|ov| {
-                    let (source, review) = resolve_sr(pack, &ov.source, &ov.review)?;
+                    let (source, review) = resolve_sr(pack, ov.source, ov.review)?;
                     Ok(FormOverrideInput {
                         kind: ov.kind,
-                        slot: pstr(ov.slot),
-                        form: ov.form.clone(),
+                        slot: pack.string_result(ov.slot)?,
+                        form: ov.form.map(|sid| pack.string_result(sid)).transpose()?,
                         source,
                         review,
                     })
@@ -1004,54 +1001,67 @@ fn unpack_entries(pack: &Pack) -> Result<Vec<EntryInput>, PackError> {
                 .links
                 .iter()
                 .map(|l| {
-                    let (source, review) = resolve_sr(pack, &l.source, &l.review)?;
+                    let (source, review) = resolve_sr(pack, l.source, l.review)?;
                     Ok(EtymologyLinkInput {
                         relation: l.relation,
-                        lang: pstr(l.lang),
-                        term: l.term.clone(),
-                        gloss: l.gloss.clone(),
-                        target_id: l.target_id.clone(),
+                        lang: pack.string_result(l.lang)?,
+                        term: l.term.map(|sid| pack.string_result(sid)).transpose()?,
+                        gloss: l.gloss.map(|sid| pack.string_result(sid)).transpose()?,
+                        target_id: l.target_id.map(|sid| pack.string_result(sid)).transpose()?,
                         source,
                         review,
                     })
                 })
                 .collect::<Result<Vec<_>, PackError>>()?;
-            let forms = forms_rec
+            let forms = forms_view
+                .forms()
                 .rows
-                .into_iter()
-                .map(|r| FormInput {
-                    slot: pstr(r.slot),
-                    form: r.form,
-                    origin: r.origin,
-                    rune_keys: Vec::new(),
+                .iter()
+                .map(|r| {
+                    Ok(FormInput {
+                        slot: pack.string_result(r.slot)?,
+                        form: pack.string_result(r.form)?,
+                        origin: r.origin,
+                        rune_keys: Vec::new(),
+                    })
                 })
-                .collect();
+                .collect::<Result<Vec<_>, PackError>>()?;
             let descendants = etym_rec
                 .descendants_tree_bounded(usize::MAX)?
                 .0
                 .into_iter()
                 .map(map_descendant)
                 .collect();
+            let rune_keys = rec
+                .rune_keys
+                .iter()
+                .map(|&rk| pack.resolve_rune_key(rk))
+                .collect::<Result<Vec<_>, PackError>>()?;
 
             Ok(EntryInput {
-                id: rec.id,
-                lang: pstr(rec.lang),
-                lemma: rec.lemma,
+                id: view.id().to_owned(),
+                lang: pack.string_result(rec.lang)?,
+                lemma: view.lemma().to_owned(),
                 pos: rec.pos,
                 affix: rec.affix,
-                gender: opt_fact(pack, rec.gender.as_ref(), |v| *v)?,
-                class: opt_fact(pack, rec.class.as_ref(), |c| pstr(*c))?,
-                stems: opt_fact(pack, rec.stems.as_ref(), Clone::clone)?,
+                gender: opt_fact(pack, rec.gender.as_ref(), |v| Ok(*v))?,
+                class: opt_fact(pack, rec.class.as_ref(), |&c| pack.string_result(c))?,
+                stems: opt_fact(pack, rec.stems.as_ref(), |stems| {
+                    stems.iter().map(|&s| pack.string_result(s)).collect()
+                })?,
                 overrides,
                 senses,
                 name: None,
                 wiktionary_forms: Vec::new(),
-                rune_keys: rec.rune_keys,
+                rune_keys,
                 sources,
-                review: map_review(pack.resolve_review(&rec.review)?),
+                review: map_review(pack.resolve_review_id(rec.review)?),
                 forms,
                 etymology: EtymologyInput {
-                    text: etym_owned.text,
+                    text: etym_owned
+                        .text
+                        .map(|sid| pack.string_result(sid))
+                        .transpose()?,
                     links,
                     descendants,
                 },
