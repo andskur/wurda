@@ -90,7 +90,8 @@
         "limit": 50,
         "prefix_skip": true,
         "same_vowel": false,
-        "norse": false
+        "norse": false,
+        "same_root": false
       }
     },
     {
@@ -103,7 +104,36 @@
         "limit": 50,
         "prefix_skip": true,
         "half": false,
-        "loose": false
+        "loose": false,
+        "same_root": false
+      }
+    },
+    {
+      "id": "rhyme/for",
+      "op": "rhyme",
+      "request": {
+        "word": "fōr",
+        "language": "gem-pro",
+        "pos": [],
+        "limit": 50,
+        "prefix_skip": true,
+        "half": false,
+        "loose": false,
+        "same_root": false
+      }
+    },
+    {
+      "id": "rhyme/for-same-root",
+      "op": "rhyme",
+      "request": {
+        "word": "fōr",
+        "language": "gem-pro",
+        "pos": [],
+        "limit": 50,
+        "prefix_skip": true,
+        "half": false,
+        "loose": false,
+        "same_root": true
       }
     },
     {

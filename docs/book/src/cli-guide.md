@@ -161,7 +161,7 @@ Stave h- (harjaz)
 3 results. Data: English Wiktionary contributors via kaikki.org (wiktextract; Tatu Ylonen, LREC 2022) and Wurda contributors, CC BY-SA 4.0
 ```
 
-Options: `--pos <POS>` (repeatable or comma-separated), `--limit <N>` (default `50`, max `1000`), `--same-vowel`, `--norse`, `--no-prefix-skip`.
+Options: `--pos <POS>` (repeatable or comma-separated), `--limit <N>` (default `50`, max `1000`), `--same-vowel`, `--norse`, `--no-prefix-skip`, `--same-root`. Same-root hits are hidden by default and counted in the summary line (`<N> same-root hidden, --same-root to show`).
 
 ### `wurda rhyme`
 
@@ -181,7 +181,7 @@ Rhyme -er- (aðalhending)
 2 results. Data: English Wiktionary contributors via kaikki.org (wiktextract; Tatu Ylonen, LREC 2022) and Wurda contributors, CC BY-SA 4.0
 ```
 
-Options: `--pos <POS>` (repeatable or comma-separated), `--limit <N>` (default `50`, max `1000`), `--half`, `--loose`, `--no-prefix-skip`. On the full Proto-Germanic pack, `wurda rhyme harjaz` matches `-arj-` words such as `*warjaz`, `*farjaną`, `*karjaną`, `*swarjaną`, `*arjaz`, and `*hwarjaz`, and `wurda rhyme harjaz --half` matches `-rj-` words such as `*hurjaz`, `*burjaną`, `*spurjaną`, and `*sturjô`.
+Options: `--pos <POS>` (repeatable or comma-separated), `--limit <N>` (default `50`, max `1000`), `--half`, `--loose`, `--no-prefix-skip`, `--same-root`. Same-root hits are hidden by default and counted in the summary line (`<N> same-root hidden, --same-root to show`). On the full Proto-Germanic pack, `wurda rhyme harjaz` matches `-arj-` words such as `*warjaz`, `*farjaną`, `*karjaną`, `*swarjaną`, `*arjaz`, and `*hwarjaz`, and `wurda rhyme harjaz --half` matches `-rj-` words such as `*hurjaz`, `*burjaną`, `*spurjaną`, and `*sturjô`.
 
 ### `wurda write`
 

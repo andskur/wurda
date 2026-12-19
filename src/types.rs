@@ -1121,6 +1121,9 @@ pub struct AlliterateRequest {
     pub same_vowel: bool,
     /// Whether Old Norse initial-`j` loss applies before vowels.
     pub norse: bool,
+    /// Whether to include hits that share the query's root key (default `false`).
+    #[serde(default)]
+    pub same_root: bool,
 }
 
 impl AlliterateRequest {
@@ -1134,6 +1137,7 @@ impl AlliterateRequest {
             prefix_skip: true,
             same_vowel: false,
             norse: false,
+            same_root: false,
         }
     }
 }
@@ -1155,6 +1159,9 @@ pub struct RhymeRequest {
     pub half: bool,
     /// Whether to ignore vowel length/circumflex and compare only the first coda consonant.
     pub loose: bool,
+    /// Whether to include hits that share the query's root key (default `false`).
+    #[serde(default)]
+    pub same_root: bool,
 }
 
 impl RhymeRequest {
@@ -1168,6 +1175,7 @@ impl RhymeRequest {
             prefix_skip: true,
             half: false,
             loose: false,
+            same_root: false,
         }
     }
 }
@@ -1241,6 +1249,8 @@ pub struct AlliterateResponse {
     pub total: usize,
     /// Whether `hits` was truncated by `limit`.
     pub truncated: bool,
+    /// Number of matching same-root hits hidden when `same_root` is `false`.
+    pub same_root_hidden: usize,
 }
 
 /// Response returned by [`crate::Core::rhyme`].
@@ -1264,4 +1274,6 @@ pub struct RhymeResponse {
     pub total: usize,
     /// Whether `hits` was truncated by `limit`.
     pub truncated: bool,
+    /// Number of matching same-root hits hidden when `same_root` is `false`.
+    pub same_root_hidden: usize,
 }

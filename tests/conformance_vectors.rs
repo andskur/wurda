@@ -252,7 +252,7 @@ fn stored_conformance_vectors_check_drift_and_schemas() {
     assert_matches_schema(&validator, &chk_json, "vectors check");
     assert_eq!(chk_json["command"], "vectors check");
     assert_eq!(chk_json["result"]["suites"], 4);
-    assert_eq!(chk_json["result"]["cases"], 62);
+    assert_eq!(chk_json["result"]["cases"], 66);
 
     // 2. Validate every stored `cli` vector envelope (from real CLI runs) and check rich morphology/verify cases.
     let cli_vec_raw = fs::read_to_string(vec_dir.join("cli.json")).expect("read cli.json");
@@ -639,10 +639,22 @@ fn stored_conformance_vectors_check_drift_and_schemas() {
             "result": {
                 "language": "gem-pro", "stressed": "harjaz", "skipped_prefix": null,
                 "stave": { "kind": "invalid", "value": "h" },
-                "hits": [], "total": 0, "truncated": false
+                "hits": [], "total": 0, "truncated": false, "same_root_hidden": 0
             }
         }),
         "alliterate invalid stave kind",
+    );
+    assert_rejects_schema(
+        &validator,
+        &json!({
+            "format": 1, "wurda": "0.1.0", "command": "alliterate", "ok": true, "error": null,
+            "result": {
+                "language": "gem-pro", "stressed": "harjaz", "skipped_prefix": null,
+                "stave": { "kind": "consonant", "value": "h" },
+                "hits": [], "total": 0, "truncated": false
+            }
+        }),
+        "alliterate missing same_root_hidden",
     );
     assert_rejects_schema(
         &validator,
@@ -652,10 +664,23 @@ fn stored_conformance_vectors_check_drift_and_schemas() {
                 "language": "gem-pro", "stressed": "harjaz", "skipped_prefix": null,
                 "rime": { "nucleus": "a", "coda": "rj" },
                 "kind": "slant", "loose": false,
-                "hits": [], "total": 0, "truncated": false
+                "hits": [], "total": 0, "truncated": false, "same_root_hidden": 0
             }
         }),
         "rhyme invalid kind",
+    );
+    assert_rejects_schema(
+        &validator,
+        &json!({
+            "format": 1, "wurda": "0.1.0", "command": "rhyme", "ok": true, "error": null,
+            "result": {
+                "language": "gem-pro", "stressed": "harjaz", "skipped_prefix": null,
+                "rime": { "nucleus": "a", "coda": "rj" },
+                "kind": "full", "loose": false,
+                "hits": [], "total": 0, "truncated": false, "same_root_hidden": -1
+            }
+        }),
+        "rhyme negative same_root_hidden",
     );
     assert_rejects_schema(
         &validator,

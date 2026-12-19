@@ -516,14 +516,25 @@ fn prosody_typed_errors() {
 fn query_pos_prefix_rule_exact_normalise_and_rhyme_no_prefix_skip() {
     let c = core();
 
-    // Query found as verb gets the verb prefix set (fra- -> beraną)
+    // Query found as verb gets the verb prefix set (fra- -> beraną); same-root hits hidden by default
     let fra_verb = c
         .alliterate(&AlliterateRequest::new("fraberaną"))
         .expect("ok");
     assert_eq!(fra_verb.skipped_prefix.as_deref(), Some("fra"));
     assert_eq!(fra_verb.stressed, "beraną");
     assert_eq!(fra_verb.stave, StaveInfo::Consonant("b".to_owned()));
-    let fra_lemmas: Vec<&str> = fra_verb.hits.iter().map(|h| h.lemma.as_str()).collect();
+    assert_eq!(fra_verb.same_root_hidden, 2);
+    assert!(fra_verb.hits.is_empty());
+
+    let mut fra_verb_sr = AlliterateRequest::new("fraberaną");
+    fra_verb_sr.same_root = true;
+    let fra_verb_sr_res = c.alliterate(&fra_verb_sr).expect("ok");
+    assert_eq!(fra_verb_sr_res.same_root_hidden, 0);
+    let fra_lemmas: Vec<&str> = fra_verb_sr_res
+        .hits
+        .iter()
+        .map(|h| h.lemma.as_str())
+        .collect();
     assert_eq!(fra_lemmas, vec!["beraną", "bergą"]);
 
     // Non-verb noun with fra- does not skip fra-
@@ -550,12 +561,19 @@ fn query_pos_prefix_rule_exact_normalise_and_rhyme_no_prefix_skip() {
     assert!(weraz_lemmas.contains(&"wēraz"));
     assert!(!weraz_lemmas.contains(&"weraz"));
 
-    // prefix_skip: false on Core::rhyme keeps the unstripped prefix
+    // prefix_skip: false on Core::rhyme keeps the unstripped prefix; default hides same-root beraną
     let r_skip = c.rhyme(&RhymeRequest::new("fraberaną")).expect("ok");
     assert_eq!(r_skip.skipped_prefix.as_deref(), Some("fra"));
     assert_eq!(r_skip.rime.nucleus, "e");
     assert_eq!(r_skip.rime.coda, "r");
-    assert!(r_skip.hits.iter().any(|h| h.lemma == "beraną"));
+    assert_eq!(r_skip.same_root_hidden, 1);
+    assert!(!r_skip.hits.iter().any(|h| h.lemma == "beraną"));
+
+    let mut r_skip_sr = RhymeRequest::new("fraberaną");
+    r_skip_sr.same_root = true;
+    let r_skip_sr_res = c.rhyme(&r_skip_sr).expect("ok");
+    assert_eq!(r_skip_sr_res.same_root_hidden, 0);
+    assert!(r_skip_sr_res.hits.iter().any(|h| h.lemma == "beraną"));
 
     let mut r_no_skip = RhymeRequest::new("fraberaną");
     r_no_skip.prefix_skip = false;
@@ -563,7 +581,63 @@ fn query_pos_prefix_rule_exact_normalise_and_rhyme_no_prefix_skip() {
     assert_eq!(r_no_skip_res.skipped_prefix, None);
     assert_eq!(r_no_skip_res.rime.nucleus, "a");
     assert_eq!(r_no_skip_res.rime.coda, "b");
+    // With prefix_skip off, root_key is "frab", hiding same-root "frabergą"
+    assert_eq!(r_no_skip_res.same_root_hidden, 1);
     assert!(!r_no_skip_res.hits.iter().any(|h| h.lemma == "beraną"));
+    assert!(!r_no_skip_res.hits.iter().any(|h| h.lemma == "frabergą"));
+
+    r_no_skip.same_root = true;
+    let r_no_skip_sr = c.rhyme(&r_no_skip).expect("ok");
+    assert_eq!(r_no_skip_sr.same_root_hidden, 0);
+    assert!(r_no_skip_sr.hits.iter().any(|h| h.lemma == "frabergą"));
+}
+
+#[test]
+fn same_root_hiding_and_flag_interactions() {
+    let c = core();
+
+    // total(default) + same_root_hidden(default) == total(same_root = true)
+    let def_a = c
+        .alliterate(&AlliterateRequest::new("fraberaną"))
+        .expect("ok");
+    let mut sr_a_req = AlliterateRequest::new("fraberaną");
+    sr_a_req.same_root = true;
+    let sr_a = c.alliterate(&sr_a_req).expect("ok");
+    assert_eq!(def_a.total + def_a.same_root_hidden, sr_a.total);
+    assert_eq!(def_a.same_root_hidden, 2);
+    assert_eq!(sr_a.same_root_hidden, 0);
+
+    // --pos filters before same_root_hidden is counted
+    let mut pos_req = AlliterateRequest::new("fraberaną");
+    pos_req.pos = vec![Pos::Verb];
+    let pos_res = c.alliterate(&pos_req).expect("ok");
+    assert_eq!(pos_res.same_root_hidden, 1);
+
+    // --half does not count non-matching same-root words
+    let mut half_req = RhymeRequest::new("fraberaną");
+    half_req.half = true;
+    let half_res = c.rhyme(&half_req).expect("ok");
+    assert_eq!(half_res.same_root_hidden, 0);
+
+    // --limit preserves full same_root_hidden count
+    let mut lim_req = AlliterateRequest::new("fraberaną");
+    lim_req.limit = 1;
+    let lim_res = c.alliterate(&lim_req).expect("ok");
+    assert_eq!(lim_res.same_root_hidden, 2);
+    assert_eq!(lim_res.total, 0);
+    assert!(!lim_res.truncated);
+
+    // Serde defaults same_root to false when omitted
+    let parsed_a: AlliterateRequest = serde_json::from_str(
+        r#"{"word":"harjaz","language":"gem-pro","pos":[],"limit":50,"prefix_skip":true,"same_vowel":false,"norse":false}"#,
+    )
+    .expect("deserialize AlliterateRequest without same_root");
+    assert!(!parsed_a.same_root);
+    let parsed_r: RhymeRequest = serde_json::from_str(
+        r#"{"word":"harjaz","language":"gem-pro","pos":[],"limit":50,"prefix_skip":true,"half":false,"loose":false}"#,
+    )
+    .expect("deserialize RhymeRequest without same_root");
+    assert!(!parsed_r.same_root);
 }
 
 #[test]

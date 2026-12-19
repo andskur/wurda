@@ -86,6 +86,18 @@ Two matching modes and one relaxation flag apply:
 3. **Loose matching (`--loose`):** Strips vowel length and circumflex marks only (keeping nasal ogonek and diphthong distinctions as short counterparts) and keeps only the first consonant of the coda before comparing.
    - Under `--loose`, `*harjaz` reduces to `-ar-` and also matches single-`r` or cluster-`rC` words such as `*harduz` (`gem-pro/harduz-1`, "hard"), `*gardaz` (`gem-pro/gardaz-1`, "enclosure"), and `*barną` (`gem-pro/barna-1`, "child").
 
+## Same-Root Filtering
+
+In skaldic practice, rhyming a word with itself or its own compound or participle is not a hending. To keep results useful for poets, both `alliterate` and `rhyme` hide same-root hits by default.
+
+- **Root key (`Prosody::root_key`):** The stressed part from the start up to the end of the rime: onset, nucleus, and coda consonants up to the next vowel, after normalisation (diacritics preserved). For example, `*harjaz` yields `harj`, `*haitaną` yields `hait`, and `*arjaz` yields `arj`.
+- **Same-root test (`Prosody::same_root`):** A hit is same-root when its normalised stressed first token starts with the query's root key on logical NFC letter boundaries (so combining diacritics never split a base vowel).
+- **Verified examples:**
+  - For `*harjaz` (`harj`), `*hwarjaz` (`hwarj`) and `*andaswarjaną` (stressed part `*swarjaną`, `anda-` skipped) stay, while `*Harjabrandaz` and `*harjōną` are hidden.
+  - For `*arjaz` (`arj`), `*arjōstaz` and `*arjōzô` are hidden.
+  - For `*haitaną` (`hait`), participle headwords `*haitanaz` and `*haitandz` and prefixed forms such as `*uzhaitaną` (`uz-` skipped) are hidden.
+- Unrelated homonyms with the same root syllable are hidden too. Pass `--same-root` (`same_root: true`) to show hidden same-root hits again.
+
 ## Flags Summary
 
 | Command | Flag | Effect | Verified lexicon example |
@@ -93,6 +105,7 @@ Two matching modes and one relaxation flag apply:
 | Both | `--pos <POS>` | Repeatable or comma-separated UD part-of-speech filter (`noun`, `verb`, `adj`, `adv`, `propn`, `pron`, `det`, `num`, `adp`, `cconj`, `part`, `intj`, `x`) | `harjaz --pos verb` keeps verbs such as `*hauzijaną` (`gem-pro/hauzijana-1`) and `*gahauzijaną` (`gem-pro/gahauzijana-1`) and excludes nouns such as `*hildiz` (`gem-pro/hildiz-1`) |
 | Both | `--limit <N>` | Maximum hits returned (default `50`, maximum `1000`) | `harjaz --limit 5` returns the first 5 hits in folded alphabetical order, while `total` reports the full match count and `truncated` is `true` when `total > 5` |
 | Both | `--no-prefix-skip` | Disable unstressed prefix skipping for both the query and candidate entries | With `--no-prefix-skip`, `*gahauzijaną` (`gem-pro/gahauzijana-1`) keeps onset `g` and drops out of the `h` list for `*harjaz` (and querying `*gahauzijaną` searches `g` words such as `*gastiz`, `gem-pro/gastiz-1`) |
+| Both | `--same-root` | Include hits that share the query's root key (hidden by default) | `rhyme harjaz` hides `*Harjabrandaz` and `*harjōną`; `--same-root` shows them again |
 | `alliterate` | `--same-vowel` | Require vowel staves to match the same base vowel or diphthong | `*arjaz` (`gem-pro/arjaz-1`, `a`) no longer matches `*ebnaz` (`gem-pro/ebnaz-1`, `e`) or `*aihtiz` (`gem-pro/aihtiz-1`, `ai`) |
 | `alliterate` | `--norse` | Treat initial `j` before a vowel as lost (alliterating with vowels) | `*jērą` (`gem-pro/jera-1`, `ē`) alliterates with vowel-initial words such as `*arjaz` (`gem-pro/arjaz-1`) and `*ebnaz` (`gem-pro/ebnaz-1`) |
 | `rhyme` | `--half` | Match skothending (same non-empty coda, different nucleus) instead of aðalhending | `*harjaz` (`-arj-`) matches `*hurjaz` (`gem-pro/hurjaz-1`), `*burjaną` (`gem-pro/burjana-1`), `*spurjaną` (`gem-pro/spurjana-1`), and `*sturjô` (`gem-pro/sturjo-1`) |
@@ -103,6 +116,7 @@ Two matching modes and one relaxation flag apply:
 - Searches scan lexicon lemmas only, never inflected forms (for example, inflected forms of `*harjaz` do not produce separate hits).
 - Affix entries (lemmas starting or ending with `-`, or POS `prefix`/`suffix`) are excluded from results (for example `*-ǫ̂`, `gem-pro/o-6`, and `*-āną`, `gem-pro/ana-2`, never appear as hits); affix queries such as `*-āną` return an `invalid_input` error.
 - The query word itself (same exact normalised lemma) is excluded from the returned hits (for example `harjaz` never returns `*harjaz`, `gem-pro/harjaz-1`, in its own results, while length-distinct words such as `*weraz` and `*wēraz` do not exclude each other).
+- Same-root hits (whose normalised stressed first token starts with the query's root key) are hidden by default in both `alliterate` and `rhyme`; responses report how many were hidden (`same_root_hidden`), the human summary line reports `(<N> same-root hidden, --same-root to show)`, and `--same-root` shows them again.
 - Queries do not have to exist in the lexicon pack (for example `*hlewagastiz`, which is absent from the `2026-10-01` pack, still resolves to stave `h-` and matches `*harjaz` and `*hildiz`). If a query is present in the pack, its part of speech determines the prefix rule (verb prefix rules apply if any matching non-affix entry for that lemma has `pos = verb`).
 - Results are sorted alphabetically by folded lemma (`wurda_lexicon::fold_term`), then by stable `entry_id`.
 - Responses report `total` (total matching hits before truncation) and `truncated` (for example `true` when `harjaz` with default `--limit 50` exceeds 50 matching entries), and every hit carries the `reconstructed` epistemic label until inscriptions are linked.

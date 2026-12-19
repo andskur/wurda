@@ -64,6 +64,9 @@ pub struct AlliterateArgs {
     /// Disable unstressed prefix skipping for query and candidates.
     #[arg(long)]
     pub no_prefix_skip: bool,
+    /// Include hits that share the query's root syllable.
+    #[arg(long)]
+    pub same_root: bool,
 }
 
 #[derive(Debug, Args)]
@@ -86,6 +89,9 @@ pub struct RhymeArgs {
     /// Disable unstressed prefix skipping for query and candidates.
     #[arg(long)]
     pub no_prefix_skip: bool,
+    /// Include hits that share the query's root syllable.
+    #[arg(long)]
+    pub same_root: bool,
 }
 
 pub fn run_alliterate(core: &Core, cli: &Cli, args: &AlliterateArgs) -> Result<(), CliError> {
@@ -97,6 +103,7 @@ pub fn run_alliterate(core: &Core, cli: &Cli, args: &AlliterateArgs) -> Result<(
         prefix_skip: !args.no_prefix_skip,
         same_vowel: args.same_vowel,
         norse: args.norse,
+        same_root: args.same_root,
     };
     let res = core.alliterate(&req).map_err(CliError::from_sdk)?;
     if cli.json {
@@ -117,6 +124,7 @@ pub fn run_rhyme(core: &Core, cli: &Cli, args: &RhymeArgs) -> Result<(), CliErro
         prefix_skip: !args.no_prefix_skip,
         half: args.half,
         loose: args.loose,
+        same_root: args.same_root,
     };
     let res = core.rhyme(&req).map_err(CliError::from_sdk)?;
     if cli.json {

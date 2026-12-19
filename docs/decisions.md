@@ -295,6 +295,17 @@ Component-specific implementation and data decisions live in each engine reposit
 - **Spec section:** [docs/prosody.md](prosody.md)
 - **PR:** https://github.com/andskur/wurda/pull/29
 
+## 2026-12-19: Hide same-root prosody hits by default
+
+- **Question:** How to expose `wurda-prosody`'s same-root rule in the SDK, CLI, JSON schema, and conformance vectors.
+- **Options:** Leave same-root compounds and participles visible by default vs hide them by default behind an opt-in `--same-root` flag and report the hidden count.
+- **Choice:**
+  1. Add `same_root: bool` (default `false`, `#[serde(default)]`) to `AlliterateRequest` and `RhymeRequest` and `same_root_hidden: usize` to `AlliterateResponse` and `RhymeResponse`. Count hidden hits only after affix, POS, query-exclusion, and stave/rime matching so `total(default) + same_root_hidden(default) == total(same_root = true)` and `--limit` truncation preserves the full hidden count.
+  2. Add `--same-root` to both `wurda alliterate` and `wurda rhyme`, update the human count line to report `(<N> same-root hidden, --same-root to show)` (or `(<shown> of <total>; <N> same-root hidden, --same-root to show)` when truncated), and update `schemas/cli/envelope.schema.json` and the conformance vectors.
+- **Reason:** Keeps default hending and alliteration results free of self-root compounds and participles while preserving full access via `--same-root`.
+- **Spec section:** [docs/prosody.md](prosody.md) (Same-Root Filtering)
+- **PR:** https://github.com/andskur/wurda-prosody/pull/7 (engine), https://github.com/andskur/wurda/pull/30 (SDK and CLI)
+
 ---
 
 ### Weekly `deps-update.yml` workflow for `Cargo.lock` while using sibling path overrides
