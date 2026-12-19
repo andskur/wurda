@@ -252,7 +252,7 @@ fn stored_conformance_vectors_check_drift_and_schemas() {
     assert_matches_schema(&validator, &chk_json, "vectors check");
     assert_eq!(chk_json["command"], "vectors check");
     assert_eq!(chk_json["result"]["suites"], 4);
-    assert_eq!(chk_json["result"]["cases"], 56);
+    assert_eq!(chk_json["result"]["cases"], 62);
 
     // 2. Validate every stored `cli` vector envelope (from real CLI runs) and check rich morphology/verify cases.
     let cli_vec_raw = fs::read_to_string(vec_dir.join("cli.json")).expect("read cli.json");
@@ -426,6 +426,18 @@ fn stored_conformance_vectors_check_drift_and_schemas() {
             0,
             true,
             vec!["--json", "--pack", wpk, "analyse", "swerdamaz"],
+        ),
+        (
+            "alliterate",
+            0,
+            true,
+            vec!["--json", "--pack", wpk, "alliterate", "harjaz"],
+        ),
+        (
+            "rhyme",
+            0,
+            true,
+            vec!["--json", "--pack", wpk, "rhyme", "beraną"],
         ),
         (
             "write",
@@ -619,6 +631,31 @@ fn stored_conformance_vectors_check_drift_and_schemas() {
             "result": { "found": 5 }
         }),
         "entry found scalar",
+    );
+    assert_rejects_schema(
+        &validator,
+        &json!({
+            "format": 1, "wurda": "0.1.0", "command": "alliterate", "ok": true, "error": null,
+            "result": {
+                "language": "gem-pro", "stressed": "harjaz", "skipped_prefix": null,
+                "stave": { "kind": "invalid", "value": "h" },
+                "hits": [], "total": 0, "truncated": false
+            }
+        }),
+        "alliterate invalid stave kind",
+    );
+    assert_rejects_schema(
+        &validator,
+        &json!({
+            "format": 1, "wurda": "0.1.0", "command": "rhyme", "ok": true, "error": null,
+            "result": {
+                "language": "gem-pro", "stressed": "harjaz", "skipped_prefix": null,
+                "rime": { "nucleus": "a", "coda": "rj" },
+                "kind": "slant", "loose": false,
+                "hits": [], "total": 0, "truncated": false
+            }
+        }),
+        "rhyme invalid kind",
     );
     assert_rejects_schema(
         &validator,

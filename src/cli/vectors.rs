@@ -13,8 +13,8 @@ use minisign::KeyPair;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use wurda::{
-    AnalyseRequest, Core, EntryRequest, ErrorCode, ReadRequest, SearchRequest, TranslitRequest,
-    WriteRequest, WurdaError,
+    AlliterateRequest, AnalyseRequest, Core, EntryRequest, ErrorCode, ReadRequest, RhymeRequest,
+    SearchRequest, TranslitRequest, WriteRequest, WurdaError,
 };
 use wurda_lexicon_builder::extract_gz_to_zst;
 use wurda_morphology::{
@@ -789,6 +789,8 @@ fn execute_case(
             sdk_resp(core.paradigm(&r.id))
         }
         "analyse" => sdk_resp(core.analyse(&parse_req::<AnalyseRequest>(op, request)?)),
+        "alliterate" => sdk_resp(core.alliterate(&parse_req::<AlliterateRequest>(op, request)?)),
+        "rhyme" => sdk_resp(core.rhyme(&parse_req::<RhymeRequest>(op, request)?)),
         "write" => sdk_resp(core.write(&parse_req::<WriteRequest>(op, request)?)),
         "read" => sdk_resp(core.read(&parse_req::<ReadRequest>(op, request)?)),
         "transliterate" => {
@@ -943,8 +945,9 @@ fn validate_cli_argv(argv: &[String]) -> Result<(), CliError> {
     };
     let sub = argv.get(idx + 1).map(String::as_str);
     let allowed = match cmd {
-        "search" | "entry" | "forms" | "analyse" | "write" | "read" | "translit" | "scripts"
-        | "profiles" | "info" | "validate" | "diff" | "sign" | "verify" => true,
+        "search" | "entry" | "forms" | "analyse" | "alliterate" | "rhyme" | "write" | "read"
+        | "translit" | "scripts" | "profiles" | "info" | "validate" | "diff" | "sign"
+        | "verify" => true,
         "data" => matches!(sub, Some("extract" | "install")),
         "build" => matches!(sub, Some("lexicon")),
         "vectors" => matches!(sub, Some("generate" | "check")),

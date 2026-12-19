@@ -14,7 +14,7 @@ All `wurda --json` invocations emit a single canonical envelope defined by
 
 ## Exit Codes
 
-- `0`: Success (including empty `search` or `analyse` hits).
+- `0`: Success (including empty `search`, `analyse`, `alliterate`, or `rhyme` hits).
 - `2`: CLI usage error (`clap` parse failure or out-of-range numeric flags).
 - `3`: Input or lookup error (`invalid_input`, `input_too_long`, `not_found`, `retired`, `lemma_class_mismatch`, `missing_stems`, unknown language/pairing/script/character, unmapped input/sound).
 - `4`: Data or missing-file error (`pack`, `rule_pack`, `table_pack`, `duplicate_language`, `not_available`, missing pack directory or input file).
@@ -23,7 +23,7 @@ All `wurda --json` invocations emit a single canonical envelope defined by
 
 ## Commands Covered
 
-- User (`cli`): `search`, `entry`, `forms`, `analyse`, `write`, `read`, `translit`, `scripts`, `profiles`, `info`.
+- User (`cli`): `search`, `entry`, `forms`, `analyse`, `alliterate`, `rhyme`, `write`, `read`, `translit`, `scripts`, `profiles`, `info`.
 - Authoring (`authoring`): `data extract`, `data install`, `build lexicon`, `validate`, `diff`, `sign`, `verify`, `vectors generate`, `vectors check`.
 
 ## Regenerating Fixture Packs and Vectors

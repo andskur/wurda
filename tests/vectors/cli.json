@@ -1363,6 +1363,263 @@
       }
     },
     {
+      "id": "cli/alliterate-harjaz",
+      "op": "cli.run",
+      "request": {
+        "argv": [
+          "--json",
+          "--pack",
+          "fixture.wpk",
+          "alliterate",
+          "harjaz"
+        ]
+      },
+      "response": {
+        "envelope": {
+          "command": "alliterate",
+          "error": null,
+          "format": 1,
+          "ok": true,
+          "result": {
+            "hits": [
+              {
+                "class": "noun.u.m",
+                "entry_id": "gem-pro/heruz-1",
+                "gender": "masc",
+                "gloss_preview": "sword, dagger",
+                "label": {
+                  "checked_against": null,
+                  "inscriptions": [],
+                  "kind": "reconstructed"
+                },
+                "language": "gem-pro",
+                "lemma": "heruz",
+                "pos": "noun",
+                "skipped_prefix": null
+              },
+              {
+                "class": "noun.i.f",
+                "entry_id": "gem-pro/hildiz-1",
+                "gender": "fem",
+                "gloss_preview": "battle, fight",
+                "label": {
+                  "checked_against": null,
+                  "inscriptions": [],
+                  "kind": "reconstructed"
+                },
+                "language": "gem-pro",
+                "lemma": "hildiz",
+                "pos": "noun",
+                "skipped_prefix": null
+              },
+              {
+                "class": "noun.a.m",
+                "entry_id": "gem-pro/hundaz-1",
+                "gender": "masc",
+                "gloss_preview": "dog",
+                "label": {
+                  "checked_against": null,
+                  "inscriptions": [],
+                  "kind": "reconstructed"
+                },
+                "language": "gem-pro",
+                "lemma": "hundaz",
+                "pos": "noun",
+                "skipped_prefix": null
+              }
+            ],
+            "language": "gem-pro",
+            "skipped_prefix": null,
+            "stave": {
+              "kind": "consonant",
+              "value": "h"
+            },
+            "stressed": "harjaz",
+            "total": 3,
+            "truncated": false
+          },
+          "wurda": "0.1.0"
+        },
+        "exit_code": 0
+      }
+    },
+    {
+      "id": "cli/rhyme-berana",
+      "op": "cli.run",
+      "request": {
+        "argv": [
+          "--json",
+          "--pack",
+          "fixture.wpk",
+          "rhyme",
+          "beraną"
+        ]
+      },
+      "response": {
+        "envelope": {
+          "command": "rhyme",
+          "error": null,
+          "format": 1,
+          "ok": true,
+          "result": {
+            "hits": [
+              {
+                "class": "noun.u.m",
+                "entry_id": "gem-pro/heruz-1",
+                "gender": "masc",
+                "gloss_preview": "sword, dagger",
+                "label": {
+                  "checked_against": null,
+                  "inscriptions": [],
+                  "kind": "reconstructed"
+                },
+                "language": "gem-pro",
+                "lemma": "heruz",
+                "pos": "noun",
+                "skipped_prefix": null
+              },
+              {
+                "class": "verb.st.4",
+                "entry_id": "gem-pro/swerana-1",
+                "gender": null,
+                "gloss_preview": "to hurt",
+                "label": {
+                  "checked_against": null,
+                  "inscriptions": [],
+                  "kind": "reconstructed"
+                },
+                "language": "gem-pro",
+                "lemma": "sweraną",
+                "pos": "verb",
+                "skipped_prefix": null
+              }
+            ],
+            "kind": "full",
+            "language": "gem-pro",
+            "loose": false,
+            "rime": {
+              "coda": "r",
+              "nucleus": "e"
+            },
+            "skipped_prefix": null,
+            "stressed": "beraną",
+            "total": 2,
+            "truncated": false
+          },
+          "wurda": "0.1.0"
+        },
+        "exit_code": 0
+      }
+    },
+    {
+      "id": "cli/rhyme-berana-half",
+      "op": "cli.run",
+      "request": {
+        "argv": [
+          "--json",
+          "--pack",
+          "fixture.wpk",
+          "rhyme",
+          "beraną",
+          "--half"
+        ]
+      },
+      "response": {
+        "envelope": {
+          "command": "rhyme",
+          "error": null,
+          "format": 1,
+          "ok": true,
+          "result": {
+            "hits": [
+              {
+                "class": "noun.root",
+                "entry_id": "gem-pro/for-1",
+                "gender": "neut",
+                "gloss_preview": "fire",
+                "label": {
+                  "checked_against": null,
+                  "inscriptions": [],
+                  "kind": "reconstructed"
+                },
+                "language": "gem-pro",
+                "lemma": "fōr",
+                "pos": "noun",
+                "skipped_prefix": null
+              },
+              {
+                "class": "verb.wk.1",
+                "entry_id": "gem-pro/forijana-1",
+                "gender": null,
+                "gloss_preview": "to cause (one) to go; lead (someone; take (someone's) lead",
+                "label": {
+                  "checked_against": null,
+                  "inscriptions": [],
+                  "kind": "reconstructed"
+                },
+                "language": "gem-pro",
+                "lemma": "fōrijaną",
+                "pos": "verb",
+                "skipped_prefix": null
+              }
+            ],
+            "kind": "half",
+            "language": "gem-pro",
+            "loose": false,
+            "rime": {
+              "coda": "r",
+              "nucleus": "e"
+            },
+            "skipped_prefix": null,
+            "stressed": "beraną",
+            "total": 2,
+            "truncated": false
+          },
+          "wurda": "0.1.0"
+        },
+        "exit_code": 0
+      }
+    },
+    {
+      "id": "cli/alliterate-affix-error",
+      "op": "cli.run",
+      "request": {
+        "argv": [
+          "--json",
+          "--pack",
+          "fixture.wpk",
+          "alliterate",
+          "-āną"
+        ]
+      },
+      "response": {
+        "envelope": {
+          "command": "alliterate",
+          "error": {
+            "code": "invalid_input",
+            "details": {
+              "candidates": null,
+              "character": null,
+              "detail": null,
+              "field": "word",
+              "id": null,
+              "limit": null,
+              "pack_code": null,
+              "profile": null,
+              "sound": null,
+              "span": null
+            },
+            "message": "invalid prosody query '-āną'"
+          },
+          "format": 1,
+          "ok": false,
+          "result": null,
+          "wurda": "0.1.0"
+        },
+        "exit_code": 3
+      }
+    },
+    {
       "id": "cli/write-hildiz",
       "op": "cli.run",
       "request": {

@@ -16,6 +16,8 @@
         "entry",
         "forms",
         "analyse",
+        "alliterate",
+        "rhyme",
         "write",
         "read",
         "translit",
@@ -75,6 +77,14 @@
     {
       "if": { "properties": { "ok": { "const": true }, "command": { "const": "analyse" } } },
       "then": { "properties": { "result": { "$ref": "#/$defs/AnalyseResult" } } }
+    },
+    {
+      "if": { "properties": { "ok": { "const": true }, "command": { "const": "alliterate" } } },
+      "then": { "properties": { "result": { "$ref": "#/$defs/AlliterateResult" } } }
+    },
+    {
+      "if": { "properties": { "ok": { "const": true }, "command": { "const": "rhyme" } } },
+      "then": { "properties": { "result": { "$ref": "#/$defs/RhymeResult" } } }
     },
     {
       "if": { "properties": { "ok": { "const": true }, "command": { "const": "write" } } },
@@ -285,6 +295,74 @@
       "required": ["hits", "truncated"],
       "properties": {
         "hits": { "type": "array", "items": { "$ref": "#/$defs/SearchHit" } },
+        "truncated": { "type": "boolean" }
+      }
+    },
+    "StaveInfo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "value"],
+      "properties": {
+        "kind": { "type": "string", "enum": ["vowel", "consonant"] },
+        "value": { "type": "string" }
+      }
+    },
+    "RimeInfo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["nucleus", "coda"],
+      "properties": {
+        "nucleus": { "type": "string" },
+        "coda": { "type": "string" }
+      }
+    },
+    "RhymeKindInfo": {
+      "type": "string",
+      "enum": ["full", "half"]
+    },
+    "ProsodyHit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["entry_id", "language", "lemma", "pos", "gender", "class", "skipped_prefix", "gloss_preview", "label"],
+      "properties": {
+        "entry_id": { "type": "string" },
+        "language": { "type": "string" },
+        "lemma": { "type": "string" },
+        "pos": { "type": "string" },
+        "gender": { "type": ["string", "null"] },
+        "class": { "type": ["string", "null"] },
+        "skipped_prefix": { "type": ["string", "null"] },
+        "gloss_preview": { "type": "string" },
+        "label": { "$ref": "#/$defs/Label" }
+      }
+    },
+    "AlliterateResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["language", "stressed", "skipped_prefix", "stave", "hits", "total", "truncated"],
+      "properties": {
+        "language": { "type": "string" },
+        "stressed": { "type": "string" },
+        "skipped_prefix": { "type": ["string", "null"] },
+        "stave": { "$ref": "#/$defs/StaveInfo" },
+        "hits": { "type": "array", "items": { "$ref": "#/$defs/ProsodyHit" } },
+        "total": { "type": "integer", "minimum": 0 },
+        "truncated": { "type": "boolean" }
+      }
+    },
+    "RhymeResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["language", "stressed", "skipped_prefix", "rime", "kind", "loose", "hits", "total", "truncated"],
+      "properties": {
+        "language": { "type": "string" },
+        "stressed": { "type": "string" },
+        "skipped_prefix": { "type": ["string", "null"] },
+        "rime": { "$ref": "#/$defs/RimeInfo" },
+        "kind": { "$ref": "#/$defs/RhymeKindInfo" },
+        "loose": { "type": "boolean" },
+        "hits": { "type": "array", "items": { "$ref": "#/$defs/ProsodyHit" } },
+        "total": { "type": "integer", "minimum": 0 },
         "truncated": { "type": "boolean" }
       }
     },
