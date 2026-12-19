@@ -4,9 +4,9 @@ All notable changes to `wurda` are documented in this file.
 
 The format follows Keep a Changelog (`https://keepachangelog.com/en/1.1.0/`), and this project adheres to Semantic Versioning (`https://semver.org/spec/v2.0.0.html`).
 
-## [Unreleased] - Pre-Release (`v0.1.0` Awaiting Release Tag and Signed Data Release)
+## [0.1.0] - 2026-12-19
 
-Status: Core implementation, documentation, conformance vectors, and CI size/speed budget gates for Milestone 0 and Milestone 1 are complete and under final pre-release sign-off before the maintainer embeds `BUILTIN_RELEASE_PUBKEY`, signs and publishes data release `2026.10.01-1`, publishes engine crates to `crates.io`, and pushes the `v0.1.0` tag.
+Status: Initial `0.1.0` release. Engine crates (`wurda-alphabet`, `wurda-morphology`, `wurda-lexicon`, `wurda-lexicon-builder`, `wurda-prosody`) are published at `0.1.0` on `crates.io`, `BUILTIN_RELEASE_PUBKEY` embeds the production Ed25519 signing key (`92C302CDDA0F3753`), and the signed Proto-Germanic data release `2026.10.01-1` is live at `https://github.com/andskur/wurda-lexicon-data/releases/tag/2026.10.01-1`.
 
 ### Added
 
@@ -18,7 +18,7 @@ Status: Core implementation, documentation, conformance vectors, and CI size/spe
 - **Prosody Integration (`src/prosody_ops.rs`, `src/cli/prosody.rs`):**
   - Integrated `wurda-prosody` (`WURDAPP\0` rule packs) for `Core::alliterate` / `Core::rhyme` and `wurda alliterate` / `wurda rhyme` with unstressed prefix skipping backed by `Pack::by_lemma` and default same-root hiding (`--same-root` to show).
 - **Pack Format 2.0 Support:**
-  - Adapted SDK and CLI to `wurda-lexicon` format 2.0 owned views, compact varint records, hash-consed shared descendant DAG, and 32 KiB zstd block compression (`4,703,602 B` full Proto-Germanic pack, under the `5 MB` budget).
+  - Adapted SDK and CLI to `wurda-lexicon` format 2.0 owned views, compact varint records, hash-consed shared descendant DAG, and 32 KiB zstd block compression (`4,713,081 B` full Proto-Germanic pack, `5,764` entries, under the `5 MB` budget).
 - **Command-Line Interface (`src/main.rs`, `src/cli/`):**
   - User commands (`--features cli`): `search`, `entry`, `forms`, `analyse`, `alliterate`, `rhyme`, `write`, `read`, `translit`, `scripts`, `profiles`, `info`, pack discovery across `--pack`, `--data`, `WURDA_DATA`, and platform data folders, packless fallback for runic/metadata commands, canonical `--json` envelope (`format: 1`), color control, `-q`, and documented exit codes (`0`, `2`, `3`, `4`, `5`, `6`).
   - Authoring, signing, and conformance commands (`--features authoring`): `data extract`, `data install`, `build lexicon`, `validate`, `diff`, `sign`, `verify`, `vectors generate`, and `vectors check`.
