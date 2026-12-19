@@ -364,6 +364,16 @@ wurda build lexicon --config repo/config/build.toml --release --prev-pack prev/g
 
 Fails with exit `5` (`build_failed`) if `--release` encounters unreviewed curated changes or unexplained blocking errors, and exits `6` (`pack_hash`) if the extract SHA-256 disagrees with `build.toml`.
 
+### `wurda build inscriptions`
+
+Validate an inscriptions corpus repository against its Draft 2020-12 JSON Schema, check `reviewers.yaml` for any `reviewed` links, verify every linked entry ID against the given lexicon `.wpk` pack, check transliteration tokens against Alphabet's Elder Futhark profile (reporting lacunae without failing), strip `proposed` links, and write a deterministic `WURDAIP\0` inscriptions pack alongside `report.json`, `report.md`, and `SHA256SUMS`.
+
+```sh
+wurda build inscriptions --corpus inscriptions-repo --lexicon fixture.wpk --out dist-inscriptions --data-version 2026.12.19-1
+```
+
+Fails with exit `5` (`build_failed`) if any inscription fails schema validation, references an unknown or retired lexicon entry ID, or cites an unknown reviewer.
+
 ### `wurda validate`
 
 Validate Alphabet rule files (`rules`), Morphology paradigm tables (`tables`), curated YAML and cross-references (`curated`), build configuration and ID maps (`config`), or `all` in a single run.

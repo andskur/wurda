@@ -26,6 +26,7 @@ use wurda_morphology::Morphology;
 use wurda_morphology::authoring::compile_data_dir;
 use wurda_morphology::tags::Slot;
 
+use super::inscriptions_build::{BuildInscriptionsArgs, run_build_inscriptions};
 use super::loader::{BUILTIN_RELEASE_PUBKEY, resolve_data_dir, verify_pack_signature_action};
 use super::output::{json_path, print_json_ok};
 use super::{Cli, CliError, write_stdout_line};
@@ -69,6 +70,8 @@ pub struct BuildArgs {
 pub enum BuildCommands {
     /// Build a lexicon pack, exports, draft manifest, SHA256SUMS, and diff report.
     Lexicon(BuildLexiconArgs),
+    /// Validate an inscriptions corpus and build a WURDAIP inscriptions pack.
+    Inscriptions(BuildInscriptionsArgs),
 }
 
 #[derive(Debug, Args)]
@@ -223,6 +226,57 @@ fn run_data_install(cli: &Cli, args: &DataInstallArgs) -> Result<(), CliError> {
     )?;
 
     let sha256 = sha256_hex(&bytes);
+    if bytes.starts_with(&wurda::inscriptions::INSCRIPTIONS_PACK_MAGIC) {
+        wurda::inscriptions::InscriptionsPack::verify_bytes(&bytes).map_err(CliError::from_sdk)?;
+        let opened = wurda::inscriptions::InscriptionsPack::open(Arc::from(bytes.clone()))
+            .map_err(CliError::from_sdk)?;
+        let data_version = opened.meta().data_version.clone();
+        let (dest_dir, _) = resolve_data_dir(cli)?;
+        fs::create_dir_all(&dest_dir).map_err(data_err("failed creating data directory"))?;
+        let dest = dest_dir.join(file_name);
+        let tmp = dest_dir.join(format!(".{file_name}.tmp.{}", std::process::id()));
+        fs::write(&tmp, &bytes)
+            .and_then(|()| fs::rename(&tmp, &dest))
+            .map_err(|err| {
+                let _ = fs::remove_file(&tmp);
+                CliError::data(format!("failed installing inscriptions pack: {err}"))
+            })?;
+        let mut sig_dest_os = dest.as_os_str().to_os_string();
+        sig_dest_os.push(".minisig");
+        let sig_dest = PathBuf::from(sig_dest_os);
+        if let Some(sig) = &sig_text {
+            let sig_tmp = dest_dir.join(format!(".{file_name}.minisig.tmp.{}", std::process::id()));
+            fs::write(&sig_tmp, sig)
+                .and_then(|()| fs::rename(&sig_tmp, &sig_dest))
+                .map_err(|err| {
+                    let _ = fs::remove_file(&sig_tmp);
+                    CliError::data(format!("failed installing signature: {err}"))
+                })?;
+        } else if sig_dest.exists() {
+            let _ = fs::remove_file(&sig_dest);
+        }
+        let dest_str = json_path(&dest);
+        if cli.json {
+            return print_json_ok(
+                "data install",
+                &json!({
+                    "data_version": data_version,
+                    "languages": [],
+                    "path": dest_str,
+                    "sha256": sha256,
+                    "signed": sig_text.is_some(),
+                    "replaced": [],
+                }),
+            );
+        }
+        write_stdout_line(&format!(
+            "Installed inscriptions {data_version} -> {dest_str}"
+        ))?;
+        if !cli.quiet {
+            write_stdout_line(&format!("sha256: {sha256}"))?;
+        }
+        return Ok(());
+    }
     let pack_arc: Arc<[u8]> = Arc::from(bytes);
     Pack::verify_bytes(&pack_arc).map_err(|e| CliError::from_sdk(e.into()))?;
     let pack = Pack::open(Arc::clone(&pack_arc)).map_err(|e| CliError::from_sdk(e.into()))?;
@@ -323,7 +377,10 @@ fn remove_same_language_packs(
 }
 
 pub fn run_build_cmd(cli: &Cli, args: &BuildArgs) -> Result<(), CliError> {
-    let BuildCommands::Lexicon(args) = &args.command;
+    let args = match &args.command {
+        BuildCommands::Lexicon(a) => a,
+        BuildCommands::Inscriptions(a) => return run_build_inscriptions(cli, a),
+    };
     if !args.config.is_file() {
         return Err(CliError::data(format!(
             "missing file '{}'",

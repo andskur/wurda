@@ -1,7 +1,7 @@
 // GENERATED FILE - DO NOT EDIT.
 // Run `node wasm/scripts/generate-types.mjs` after editing schemas/cli/*.schema.json.
 
-export type WurdaCommand = "search" | "entry" | "forms" | "analyse" | "alliterate" | "rhyme" | "write" | "read" | "translit" | "scripts" | "pairings" | "profiles" | "info" | "etymology" | "verify_release" | "data" | "data extract" | "data install" | "build" | "build lexicon" | "validate" | "diff" | "sign" | "verify" | "vectors" | "vectors generate" | "vectors check" | "wurda";
+export type WurdaCommand = "search" | "entry" | "forms" | "analyse" | "alliterate" | "rhyme" | "write" | "read" | "translit" | "scripts" | "pairings" | "profiles" | "info" | "etymology" | "verify_release" | "data" | "data extract" | "data install" | "build" | "build lexicon" | "build inscriptions" | "validate" | "diff" | "sign" | "verify" | "vectors" | "vectors generate" | "vectors check" | "wurda";
 
 export interface EnvelopeOk<T, C extends WurdaCommand = WurdaCommand> {
   format: 1;
@@ -493,6 +493,24 @@ export interface BuildLexiconResult {
 export interface ValidateResult {
   path: string;
   checked: string[];
+}
+
+export interface BuildInscriptionsResult {
+  data_version: string;
+  lexicon_version: string;
+  format: string;
+  pack_path: string;
+  pack_sha256: string;
+  report_json_path: string;
+  report_md_path: string;
+  sha256sums_path: string;
+  inscriptions: number;
+  tokens: number;
+  accepted_direct: number;
+  accepted_compound: number;
+  stripped_proposed: number;
+  attested_entries: number;
+  unconvertible_tokens: number;
 }
 
 export interface DiffCounts {

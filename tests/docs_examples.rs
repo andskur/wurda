@@ -676,6 +676,73 @@ fn cli_guide_covers_all_commands_and_matches_live_outputs() {
     let extract_out_zst = root_tmp.join("extracted-gem-pro-2026-10-01.jsonl.zst");
     let install_data_dir = root_tmp.join("installed_data");
     let vec_gen_out = root_tmp.join("vectors_gen");
+    let ins_corpus_dir = root_tmp.join("inscriptions_repo");
+    let ins_dist_dir = root_tmp.join("dist_inscriptions");
+    fs::create_dir_all(ins_corpus_dir.join("config")).expect("mkdir ins config");
+    fs::create_dir_all(ins_corpus_dir.join("schemas")).expect("mkdir ins schemas");
+    fs::create_dir_all(ins_corpus_dir.join("inscriptions")).expect("mkdir ins data");
+    let ins_sha = "7ca23e9ef9355581bacb7dcffe00bf19bbfd67c1f4d4225291b1f0c1f5c3ed2b";
+    fs::write(
+        ins_corpus_dir.join("config/source.json"),
+        serde_json::to_string_pretty(&serde_json::json!({
+            "database": "Samnordisk runtextdatabas (Scandinavian Runic-text Database), Uppsala University",
+            "version": "Rundata 3.1",
+            "archive": "srd2014.zip",
+            "sha256": ins_sha,
+            "downloaded": "2026-12-19",
+            "official_url": "https://www.uu.se/institution/nordiska-sprak/forskning/projekt/samnordisk-runtextdatabas",
+            "licence": "ODbL-1.0 AND DbCL-1.0",
+            "attribution": "Based on the Scandinavian Runic-text Database, Uppsala University (ODbL), https://www.uu.se/institution/nordiska-sprak/forskning/projekt/samnordisk-runtextdatabas"
+        })).expect("ins source json"),
+    ).expect("write ins source.json");
+    fs::write(
+        ins_corpus_dir.join("schemas/inscription.schema.json"),
+        serde_json::to_string_pretty(&serde_json::json!({
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "type": "object",
+            "required": ["format_version", "id", "signum", "rundata_signum", "other_signa", "object", "dating", "inscription", "readings", "tokens", "source"]
+        })).expect("ins schema json"),
+    ).expect("write ins schema");
+    fs::write(
+        ins_corpus_dir.join("reviewers.yaml"),
+        "reviewers:\n  andskur:\n    role: maintainer\n",
+    )
+    .expect("write ins reviewers");
+    fs::write(
+        ins_corpus_dir.join("inscriptions/dr-207.json"),
+        serde_json::to_string_pretty(&serde_json::json!({
+            "format_version": 1,
+            "id": "dr-207",
+            "signum": "DR 207",
+            "rundata_signum": "DR 207 U",
+            "other_signa": ["KJ 26"],
+            "object": {
+                "type": "kam",
+                "material_type": "ben/horn",
+                "material": "ben",
+                "find_place": { "place": "Vimose", "parish": null, "district": "Fyn", "municipality": null, "country": "DK" },
+                "current_location": null,
+                "lost": false
+            },
+            "dating": { "text": "U ca 160 (Imer 2007)", "period": "proto_norse", "year_from": 160, "year_to": 160 },
+            "inscription": {
+                "transliteration": "harja",
+                "ornamental": false,
+                "sections": [{ "label": "A", "variant_group": null, "period": "proto_norse", "lines": [{ "index": 0, "text": "harja" }] }]
+            },
+            "readings": [{ "kind": "english", "language_label": "en", "text": "Harja.", "source": { "database": "Rundata 3.1", "file": "ENGLISH", "signum": "DR 207 U" } }],
+            "tokens": [{ "index": 0, "section": "A", "raw": "harja", "span": { "start": 0, "end": 5 }, "normalised": "harja", "links": [], "unlinked_reason": "no_entry" }],
+            "source": {
+                "database": "Samnordisk runtextdatabas (Scandinavian Runic-text Database), Uppsala University",
+                "version": "Rundata 3.1",
+                "archive": "srd2014.zip",
+                "sha256": ins_sha,
+                "downloaded": "2026-12-19",
+                "url": "https://www.uu.se/institution/nordiska-sprak/forskning/projekt/samnordisk-runtextdatabas",
+                "licence": "ODbL-1.0 AND DbCL-1.0"
+            }
+        })).expect("ins rec json"),
+    ).expect("write ins rec");
 
     let mut executed_commands = BTreeSet::new();
 
@@ -695,6 +762,8 @@ fn cli_guide_covers_all_commands_and_matches_live_outputs() {
                 .iter()
                 .map(|tok| match tok.as_str() {
                     "fixture.wpk" | "new/gem-pro.wpk" => fixture_wpk.to_string_lossy().into_owned(),
+                    "inscriptions-repo" => ins_corpus_dir.to_string_lossy().into_owned(),
+                    "dist-inscriptions" => ins_dist_dir.to_string_lossy().into_owned(),
                     "raw-wiktextract.jsonl.gz" => raw_gz.to_string_lossy().into_owned(),
                     "gem-pro-2026-10-01.jsonl.zst" => {
                         extract_out_zst.to_string_lossy().into_owned()
