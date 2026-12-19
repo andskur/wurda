@@ -54,7 +54,7 @@ The v0.1 production Ed25519 release public key (Key ID `92C302CDDA0F3753`, see [
 
 ### Obtaining a Pack or Building a Preview Pack
 
-No signed production lexicon pack release is published yet. Currently there is only the unsigned draft tag [`v2026.10.01-1-draft`](https://github.com/andskur/wurda-lexicon-data/releases/tag/v2026.10.01-1-draft) in `wurda-lexicon-data`, alongside building a local preview pack from `tests/fixture/` (or your own `wurda-lexicon-data` checkout) with `wurda build lexicon --preview`.
+Download the signed Proto-Germanic lexicon pack from [`2026.10.01-1`](https://github.com/andskur/wurda-lexicon-data/releases/tag/2026.10.01-1) in `wurda-lexicon-data` (`4,713,081 B` format `2.0` `.wpk`, verified automatically against the embedded key `92C302CDDA0F3753`), or build a local preview pack from `tests/fixture/` (or your own `wurda-lexicon-data` checkout) with `wurda build lexicon --preview`.
 
 Once you have a built or draft `.wpk` file:
 
