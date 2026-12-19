@@ -142,6 +142,47 @@ Example output:
 *swerdą   gem-pro/swerda-1   dative plural (Case=Dat|Number=Plur)   from the pack
 ```
 
+### `wurda alliterate`
+
+Find lexicon lemmas that alliterate (share the initial stave of the stressed syllable) with a word. The query word does not need to be in the lexicon. Unstressed prefixes (`ga-` for all word classes; `ga-`, `bi-`, `fra-`, `uz-`, `and-`, `anda-`, `ana-`, `at-` for verbs) are skipped when the remainder is at least 3 base letters and exists as a non-affix lemma in the same pack.
+
+```sh
+wurda --pack fixture.wpk alliterate harjaz
+wurda --pack fixture.wpk alliterate harjaz --pos noun --limit 2
+```
+
+Example output for `wurda --pack fixture.wpk alliterate harjaz`:
+
+```txt
+Stave h- (harjaz)
+*heruz    gem-pro/heruz-1    noun, masculine, u-stem   sword, dagger   reconstructed
+*hildiz   gem-pro/hildiz-1   noun, feminine, i-stem    battle, fight   reconstructed
+*hundaz   gem-pro/hundaz-1   noun, masculine, a-stem   dog             reconstructed
+3 results. Data: English Wiktionary contributors via kaikki.org (wiktextract; Tatu Ylonen, LREC 2022) and Wurda contributors, CC BY-SA 4.0
+```
+
+Options: `--pos <POS>` (repeatable or comma-separated), `--limit <N>` (default `50`, max `1000`), `--same-vowel`, `--norse`, `--no-prefix-skip`.
+
+### `wurda rhyme`
+
+Find lexicon lemmas that share skaldic internal rhyme (*hending*) with a word: *aðalhending* (full rhyme, same vowel nucleus and following consonants) by default, or *skothending* (half rhyme, same non-empty consonants and different nucleus) with `--half`.
+
+```sh
+wurda --pack fixture.wpk rhyme beraną
+wurda --pack fixture.wpk rhyme beraną --half
+```
+
+Example output for `wurda --pack fixture.wpk rhyme beraną`:
+
+```txt
+Rhyme -er- (aðalhending)
+*heruz     gem-pro/heruz-1     noun, masculine, u-stem   sword, dagger   reconstructed
+*sweraną   gem-pro/swerana-1   verb, strong class 4      to hurt         reconstructed
+2 results. Data: English Wiktionary contributors via kaikki.org (wiktextract; Tatu Ylonen, LREC 2022) and Wurda contributors, CC BY-SA 4.0
+```
+
+Options: `--pos <POS>` (repeatable or comma-separated), `--limit <N>` (default `50`, max `1000`), `--half`, `--loose`, `--no-prefix-skip`. On the full Proto-Germanic pack, `wurda rhyme harjaz` matches `-arj-` words such as `*warjaz`, `*farjaną`, `*karjaną`, `*swarjaną`, `*arjaz`, and `*hwarjaz`, and `wurda rhyme harjaz --half` matches `-rj-` words such as `*hurjaz`, `*burjaną`, `*spurjaną`, and `*sturjô`.
+
 ### `wurda write`
 
 Render phonological text or an entry ID in runes, showing rewrite `Trace` steps, `Alternative` toggled rules, `Basis:`, and epistemic `Label`. Works packless on plain text.

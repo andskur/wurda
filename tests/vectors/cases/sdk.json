@@ -81,6 +81,32 @@
       }
     },
     {
+      "id": "alliterate/harjaz",
+      "op": "alliterate",
+      "request": {
+        "word": "harjaz",
+        "language": "gem-pro",
+        "pos": [],
+        "limit": 50,
+        "prefix_skip": true,
+        "same_vowel": false,
+        "norse": false
+      }
+    },
+    {
+      "id": "rhyme/berana",
+      "op": "rhyme",
+      "request": {
+        "word": "beraną",
+        "language": "gem-pro",
+        "pos": [],
+        "limit": 50,
+        "prefix_skip": true,
+        "half": false,
+        "loose": false
+      }
+    },
+    {
       "id": "write/hundaz",
       "op": "write",
       "request": {

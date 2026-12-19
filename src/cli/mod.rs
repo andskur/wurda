@@ -5,6 +5,7 @@ mod authoring;
 mod dict;
 mod loader;
 mod output;
+mod prosody;
 mod runes;
 #[cfg(feature = "authoring")]
 mod signing;
@@ -22,6 +23,7 @@ use wurda::{Core, ErrorCode, ErrorDetails, WurdaError};
 use self::authoring::{BuildArgs, DataArgs, DiffArgs, ValidateArgs};
 use self::dict::{AnalyseArgs, EntryArgs, FormsArgs, SearchArgs};
 use self::output::print_json_error;
+use self::prosody::{AlliterateArgs, RhymeArgs};
 use self::runes::{ReadArgs, TranslitArgs, WriteArgs};
 #[cfg(feature = "authoring")]
 use self::signing::{SignArgs, VerifyArgs};
@@ -85,6 +87,10 @@ pub enum Commands {
     Forms(FormsArgs),
     /// Analyse an inflected surface form into lemmas and slots.
     Analyse(AnalyseArgs),
+    /// Find lexicon lemmas that alliterate with a word.
+    Alliterate(AlliterateArgs),
+    /// Find lexicon lemmas that rhyme (hending) with a word.
+    Rhyme(RhymeArgs),
     /// Write text or an entry ID into runes with trace and alternatives.
     Write(WriteArgs),
     /// Read runes into transliteration and ranked candidate readings.
@@ -127,6 +133,8 @@ impl Commands {
             Self::Entry(_) => "entry",
             Self::Forms(_) => "forms",
             Self::Analyse(_) => "analyse",
+            Self::Alliterate(_) => "alliterate",
+            Self::Rhyme(_) => "rhyme",
             Self::Write(_) => "write",
             Self::Read(_) => "read",
             Self::Translit(_) => "translit",
@@ -340,6 +348,8 @@ fn infer_command_from_args() -> Option<&'static str> {
             "entry" => return Some("entry"),
             "forms" => return Some("forms"),
             "analyse" => return Some("analyse"),
+            "alliterate" => return Some("alliterate"),
+            "rhyme" => return Some("rhyme"),
             "write" => return Some("write"),
             "read" => return Some("read"),
             "translit" => return Some("translit"),
@@ -418,6 +428,8 @@ fn dispatch(cli: &Cli) -> Result<(), CliError> {
         Commands::Entry(args) => dict::run_entry(&core, cli, args),
         Commands::Forms(args) => dict::run_forms(&core, cli, args),
         Commands::Analyse(args) => dict::run_analyse(&core, cli, args),
+        Commands::Alliterate(args) => prosody::run_alliterate(&core, cli, args),
+        Commands::Rhyme(args) => prosody::run_rhyme(&core, cli, args),
         Commands::Write(args) => runes::run_write(&core, cli, args),
         Commands::Read(args) => runes::run_read(&core, cli, args),
         Commands::Translit(args) => runes::run_translit(&core, cli, args),

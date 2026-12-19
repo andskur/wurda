@@ -6643,6 +6643,141 @@
       }
     },
     {
+      "id": "alliterate/harjaz",
+      "op": "alliterate",
+      "request": {
+        "language": "gem-pro",
+        "limit": 50,
+        "norse": false,
+        "pos": [],
+        "prefix_skip": true,
+        "same_vowel": false,
+        "word": "harjaz"
+      },
+      "response": {
+        "ok": true,
+        "result": {
+          "hits": [
+            {
+              "class": "noun.u.m",
+              "entry_id": "gem-pro/heruz-1",
+              "gender": "masc",
+              "gloss_preview": "sword, dagger",
+              "label": {
+                "checked_against": null,
+                "inscriptions": [],
+                "kind": "reconstructed"
+              },
+              "language": "gem-pro",
+              "lemma": "heruz",
+              "pos": "noun",
+              "skipped_prefix": null
+            },
+            {
+              "class": "noun.i.f",
+              "entry_id": "gem-pro/hildiz-1",
+              "gender": "fem",
+              "gloss_preview": "battle, fight",
+              "label": {
+                "checked_against": null,
+                "inscriptions": [],
+                "kind": "reconstructed"
+              },
+              "language": "gem-pro",
+              "lemma": "hildiz",
+              "pos": "noun",
+              "skipped_prefix": null
+            },
+            {
+              "class": "noun.a.m",
+              "entry_id": "gem-pro/hundaz-1",
+              "gender": "masc",
+              "gloss_preview": "dog",
+              "label": {
+                "checked_against": null,
+                "inscriptions": [],
+                "kind": "reconstructed"
+              },
+              "language": "gem-pro",
+              "lemma": "hundaz",
+              "pos": "noun",
+              "skipped_prefix": null
+            }
+          ],
+          "language": "gem-pro",
+          "skipped_prefix": null,
+          "stave": {
+            "kind": "consonant",
+            "value": "h"
+          },
+          "stressed": "harjaz",
+          "total": 3,
+          "truncated": false
+        }
+      }
+    },
+    {
+      "id": "rhyme/berana",
+      "op": "rhyme",
+      "request": {
+        "half": false,
+        "language": "gem-pro",
+        "limit": 50,
+        "loose": false,
+        "pos": [],
+        "prefix_skip": true,
+        "word": "beraną"
+      },
+      "response": {
+        "ok": true,
+        "result": {
+          "hits": [
+            {
+              "class": "noun.u.m",
+              "entry_id": "gem-pro/heruz-1",
+              "gender": "masc",
+              "gloss_preview": "sword, dagger",
+              "label": {
+                "checked_against": null,
+                "inscriptions": [],
+                "kind": "reconstructed"
+              },
+              "language": "gem-pro",
+              "lemma": "heruz",
+              "pos": "noun",
+              "skipped_prefix": null
+            },
+            {
+              "class": "verb.st.4",
+              "entry_id": "gem-pro/swerana-1",
+              "gender": null,
+              "gloss_preview": "to hurt",
+              "label": {
+                "checked_against": null,
+                "inscriptions": [],
+                "kind": "reconstructed"
+              },
+              "language": "gem-pro",
+              "lemma": "sweraną",
+              "pos": "verb",
+              "skipped_prefix": null
+            }
+          ],
+          "kind": "full",
+          "language": "gem-pro",
+          "loose": false,
+          "rime": {
+            "coda": "r",
+            "nucleus": "e"
+          },
+          "skipped_prefix": null,
+          "stressed": "beraną",
+          "total": 2,
+          "truncated": false
+        }
+      }
+    },
+    {
       "id": "write/hundaz",
       "op": "write",
       "request": {
