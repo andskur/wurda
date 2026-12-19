@@ -293,7 +293,7 @@ Component-specific implementation and data decisions live in each engine reposit
   3. `human_class` displays `verb.st-j.6` literally (for example on `gahabjaną` and `swarjaną`) rather than formatting a human-readable label such as `strong class 6 (j-present)`.
 - **Choice:** Keep all agreed prosody rules unchanged and park these three items for expert review so any future filtering or display refinement is decided explicitly.
 - **Spec section:** [docs/prosody.md](prosody.md)
-- **PR:** TBD (golden tests PR)
+- **PR:** https://github.com/andskur/wurda/pull/29
 
 ---
 
