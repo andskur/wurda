@@ -42,18 +42,10 @@ You can also run packless runic and metadata commands (`write`, `translit`, `scr
 
 ## Building from source
 
-During pre-release development, `Cargo.toml` references the sibling engine crates via relative path dependencies (`../wurda-alphabet`, `../wurda-morphology`, `../wurda-lexicon`, `../wurda-prosody`). Clone all five repositories into the same parent directory and check out the sibling commits pinned in [ci.yml](.github/workflows/ci.yml):
+Engine dependencies resolve from `crates.io`:
 
 ```sh
 git clone https://github.com/andskur/wurda.git
-git clone https://github.com/andskur/wurda-alphabet.git
-git clone https://github.com/andskur/wurda-morphology.git
-git clone https://github.com/andskur/wurda-lexicon.git
-git clone https://github.com/andskur/wurda-prosody.git
-git -C wurda-alphabet checkout ad68ca31cc801e2780edbc814ddc553ea5183132
-git -C wurda-morphology checkout 55e021fdb6ff558ca2c02cf5b2a27ec571e5e051
-git -C wurda-lexicon checkout d385473359d5e5bcdcb524548b698714d3eb9a0d
-git -C wurda-prosody checkout 4e135bbf2b0c568c2460c1c8234a23cce3617ad0
 cd wurda
 cargo build --features cli
 ```

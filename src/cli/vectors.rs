@@ -1102,9 +1102,11 @@ fn find_lexicon_vectors_dir(base_path: &Path) -> Option<PathBuf> {
         env::current_dir().ok()?.join(base_path)
     };
     for anc in abs.ancestors() {
-        let candidate = anc.join("wurda-lexicon/tests/vectors");
-        if candidate.join("minisign-test-data.txt").is_file() {
-            return Some(candidate);
+        for rel in ["tests/fixture/minisign", "wurda-lexicon/tests/vectors"] {
+            let candidate = anc.join(rel);
+            if candidate.join("minisign-test-data.txt").is_file() {
+                return Some(candidate);
+            }
         }
     }
     None

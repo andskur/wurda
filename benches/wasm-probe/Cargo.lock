@@ -87,9 +87,9 @@ checksum = "3ded4057c258ba199e2d26386d3af3780957ecaee6c4ef4041c6b4b8b97c0b06"
 
 [[package]]
 name = "block-buffer"
-version = "0.12.2"
+version = "0.12.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b0f73270c90b44a606fe795a9343b4dcdde2ba004e100a2657480afc6c70dfd7"
+checksum = "43e7eabd7bc4da18c621ff9b7b3c6709f373bc4894616cdc37a72d4cf98b5e88"
 dependencies = [
  "hybrid-array",
 ]
@@ -985,9 +985,9 @@ checksum = "0c790de23124f9ab44544d7ac05d60440adc586479ce501c1d6d7da3cd8c9cf5"
 
 [[package]]
 name = "smallvec"
-version = "1.16.6"
+version = "1.16.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3244542535d5de959d90ec55d1b5ff0fd2bb7b1310223907d5f11932847f7b59"
+checksum = "a45c9b37f353e2af7d6d19bee9af91fb0c46dec0cdf92fa014e882ee916cb56b"
 
 [[package]]
 name = "stable_deref_trait"
@@ -1328,6 +1328,8 @@ dependencies = [
 [[package]]
 name = "wurda-alphabet"
 version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9d527248c7cadba5e449da6e6ad22d0197375774fcfc8c13f810a05a0e499f42"
 dependencies = [
  "jsonschema 0.66.1",
  "postcard",
@@ -1341,6 +1343,8 @@ dependencies = [
 [[package]]
 name = "wurda-lexicon"
 version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "37cd50dce6c916a5b8bb3cd885aadbee7603a5e599661d8e057ea2a605646626"
 dependencies = [
  "fst",
  "minisign-verify",
@@ -1356,6 +1360,8 @@ dependencies = [
 [[package]]
 name = "wurda-morphology"
 version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "bc4018a427add2ef71fd023bbc9a631aeb65d58310ad7e9ee34af3f667895087"
 dependencies = [
  "postcard",
  "serde",
@@ -1367,6 +1373,8 @@ dependencies = [
 [[package]]
 name = "wurda-prosody"
 version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "26a3e96d799928e616ad727b6aba64674c0f08cef324ccc688e8ae2ac1278bcc"
 dependencies = [
  "jsonschema 0.18.3",
  "postcard",

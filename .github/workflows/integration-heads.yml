@@ -34,7 +34,6 @@ jobs:
           repository: andskur/wurda-alphabet
           ref: main
           path: wurda-alphabet
-          ssh-key: ${{ secrets.WURDA_ALPHABET_READ_KEY }}
           persist-credentials: false
 
       - name: Checkout wurda-morphology main
@@ -43,7 +42,6 @@ jobs:
           repository: andskur/wurda-morphology
           ref: main
           path: wurda-morphology
-          ssh-key: ${{ secrets.WURDA_MORPHOLOGY_READ_KEY }}
           persist-credentials: false
 
       - name: Checkout wurda-lexicon main
@@ -52,7 +50,6 @@ jobs:
           repository: andskur/wurda-lexicon
           ref: main
           path: wurda-lexicon
-          ssh-key: ${{ secrets.WURDA_LEXICON_READ_KEY }}
           persist-credentials: false
 
       - name: Checkout wurda-prosody main
@@ -61,7 +58,6 @@ jobs:
           repository: andskur/wurda-prosody
           ref: main
           path: wurda-prosody
-          ssh-key: ${{ secrets.WURDA_PROSODY_READ_KEY }}
           persist-credentials: false
 
       - name: Record sibling main SHAs

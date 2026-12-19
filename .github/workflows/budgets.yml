@@ -18,28 +18,11 @@ jobs:
     name: Size and Speed Budgets
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    defaults:
-      run:
-        working-directory: wurda
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          path: wurda
           persist-credentials: false
-
-      - name: Checkout pinned sibling repositories
-        uses: andskur/wurda-ci/.github/actions/checkout-siblings@97df496bdfb74bf51fddba7985879f854dae3af8 # checkout-siblings
-        with:
-          checkout-siblings: "wurda-alphabet wurda-morphology wurda-lexicon wurda-prosody"
-          alphabet-ref: "ad68ca31cc801e2780edbc814ddc553ea5183132"
-          morphology-ref: "55e021fdb6ff558ca2c02cf5b2a27ec571e5e051"
-          lexicon-ref: "d385473359d5e5bcdcb524548b698714d3eb9a0d"
-          prosody-ref: "4e135bbf2b0c568c2460c1c8234a23cce3617ad0"
-          alphabet-key: ${{ secrets.WURDA_ALPHABET_READ_KEY }}
-          morphology-key: ${{ secrets.WURDA_MORPHOLOGY_READ_KEY }}
-          lexicon-key: ${{ secrets.WURDA_LEXICON_READ_KEY }}
-          prosody-key: ${{ secrets.WURDA_PROSODY_READ_KEY }}
 
       - name: Read toolchain pin
         id: pin
@@ -59,8 +42,8 @@ jobs:
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: |
-            wurda -> target
-            wurda/benches/wasm-probe -> ../../target
+            . -> target
+            benches/wasm-probe -> ../../target
           shared-key: "budgets"
 
       - name: Install cargo-deny
