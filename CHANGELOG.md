@@ -12,17 +12,21 @@ Status: Core implementation, documentation, conformance vectors, and CI size/spe
 
 - **Core SDK Facade (`src/core.rs`, `src/ops.rs`, `src/adapter.rs`, `src/labels.rs`, `src/errors.rs`, `src/limits.rs`, `src/types.rs`):**
   - Thread-safe (`Send + Sync`), immutable `Core` opened via `Core::open` and `Core::open_builtin` from `.wpk` pack buffers and optional `WURDARP\0` / `WURDATP\0` rule/table buffers with `#![forbid(unsafe_code)]`, zero runtime I/O, zero clocks, and `wasm32-unknown-unknown` compatibility (`default = []`).
-  - Operations: `search`, `entry`, `etymology`, `paradigm`, `analyse`, `write`, `read`, `transliterate`, `scripts`, `pairings`, `profiles`, `info`, plus Milestone 2/3 placeholder stubs (`attestations`, `build_name`, `check_manifest`, `install_pack`) returning `ErrorCode::NotAvailable`.
+  - Operations: `search`, `entry`, `etymology`, `paradigm`, `analyse`, `alliterate`, `rhyme`, `write`, `read`, `transliterate`, `scripts`, `pairings`, `profiles`, `info`, plus Milestone 2/3 placeholder stubs (`attestations`, `build_name`, `check_manifest`, `install_pack`) returning `ErrorCode::NotAvailable`.
   - `PackLexiconAdapter` wiring `wurda_alphabet::Lexicon` to `wurda_lexicon::Pack` (folded lookup, rune-key weights, merged syncretic morphological slots).
   - Pre-engine input limits, reconstructed `Label` enforcement, and 23 typed `ErrorCode` variants.
+- **Prosody Integration (`src/prosody_ops.rs`, `src/cli/prosody.rs`):**
+  - Integrated `wurda-prosody` (`WURDAPP\0` rule packs) for `Core::alliterate` / `Core::rhyme` and `wurda alliterate` / `wurda rhyme` with unstressed prefix skipping backed by `Pack::by_lemma` and default same-root hiding (`--same-root` to show).
+- **Pack Format 2.0 Support:**
+  - Adapted SDK and CLI to `wurda-lexicon` format 2.0 owned views, compact varint records, hash-consed shared descendant DAG, and 32 KiB zstd block compression (`4,703,602 B` full Proto-Germanic pack, under the `5 MB` budget).
 - **Command-Line Interface (`src/main.rs`, `src/cli/`):**
-  - User commands (`--features cli`): `search`, `entry`, `forms`, `analyse`, `write`, `read`, `transliterate`, `scripts`, `profiles`, `info`, pack discovery across `--pack`, `--data`, `WURDA_DATA`, and platform data folders, packless fallback for runic/metadata commands, canonical `--json` envelope (`format: 1`), color control, `-q`, and documented exit codes (`0`, `2`, `3`, `4`, `5`, `6`).
+  - User commands (`--features cli`): `search`, `entry`, `forms`, `analyse`, `alliterate`, `rhyme`, `write`, `read`, `translit`, `scripts`, `profiles`, `info`, pack discovery across `--pack`, `--data`, `WURDA_DATA`, and platform data folders, packless fallback for runic/metadata commands, canonical `--json` envelope (`format: 1`), color control, `-q`, and documented exit codes (`0`, `2`, `3`, `4`, `5`, `6`).
   - Authoring, signing, and conformance commands (`--features authoring`): `data extract`, `data install`, `build lexicon`, `validate`, `diff`, `sign`, `verify`, `vectors generate`, and `vectors check`.
 - **Schemas, Fixtures, and Conformance Vectors (`schemas/cli/`, `tests/fixture/`, `tests/vectors/`):**
   - JSON Schema Draft 2020-12 envelope schema (`schemas/cli/envelope.schema.json`) validated with positive and negative tests.
-  - Deterministic 29-entry Proto-Germanic Wiktionary fixture subset (`CC BY-SA 4.0`) and 4 full-response conformance suites (`alphabet`, `morphology`, `sdk`, `cli`, 56 cases) verified byte-for-byte in CI.
+  - Deterministic 29-entry Proto-Germanic Wiktionary fixture subset (`CC BY-SA 4.0`) and 4 full-response conformance suites (`alphabet`, `morphology`, `sdk`, `cli`, 66 cases) verified byte-for-byte in CI.
 - **Documentation (`README.md`, `docs/book/`, `docs/budgets.md`, `docs/release-notes-v0.1.md`, `docs/release-checklist.md`):**
-  - `mdBook` documentation covering installation, SDK API, attribution/licences (`MPL-2.0`, `CC BY-SA 4.0`, `MIT` `ProtoGermanicDictionary`, Krause & Jankuhn 1966, Rundata), and all 19 CLI commands verified live by `tests/docs_examples.rs`.
+  - `mdBook` documentation covering installation, SDK API, attribution/licences (`MPL-2.0`, `CC BY-SA 4.0`, `MIT` `ProtoGermanicDictionary`, Krause & Jankuhn 1966, Rundata), and all 21 CLI commands verified live by `tests/docs_examples.rs`.
 - **Release Automation and CI Budgets (`.github/workflows/ci.yml`, `.github/workflows/budgets.yml`, `benches/wasm-probe/`, `examples/budget_bench.rs`):**
   - Linked `wasm32` size gate (`< 500,000 B` gzip `-9`), deterministic fixture `.wpk` regression gate (`<= 8 MiB`), CLI startup gate (`< 100 ms`), per-operation latency gates, and 4,000-entry synthetic scale search/entry gate (`< 10 ms`).
   - `release-plz.toml` and `dist-workspace.toml` configured for 5 release targets (`aarch64-apple-darwin`, `x86_64-apple-darwin`, `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu`, `x86_64-pc-windows-msvc`) with `publish = false`, `git_tag_enable = false`, `git_release_enable = false`, `pr-run-mode = "skip"`, and `publish-jobs = []`.

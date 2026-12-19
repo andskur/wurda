@@ -50,10 +50,10 @@ git clone https://github.com/andskur/wurda-alphabet.git
 git clone https://github.com/andskur/wurda-morphology.git
 git clone https://github.com/andskur/wurda-lexicon.git
 git clone https://github.com/andskur/wurda-prosody.git
-git -C wurda-alphabet checkout 42e0f0626bdbb77fb8cfcdc4acdabec7fa03d798
-git -C wurda-morphology checkout b5c0bd341cb14ff15b9c8aaf7032fae7e81b07f4
-git -C wurda-lexicon checkout 518d7b8a7b71d2400a3bc8f22574472910cd23bf
-git -C wurda-prosody checkout c992d82be8368415471eccdd827a7e6fc602a2af
+git -C wurda-alphabet checkout ad68ca31cc801e2780edbc814ddc553ea5183132
+git -C wurda-morphology checkout d008bfb2c67737b161c15a73b77396b20a323902
+git -C wurda-lexicon checkout 55c50aeba858c9f42554361f56f669e17e582347
+git -C wurda-prosody checkout 4e135bbf2b0c568c2460c1c8234a23cce3617ad0
 cd wurda
 cargo build --features cli
 ```
@@ -90,13 +90,13 @@ Wurda is organized across seven repositories:
 Crate features:
 
 - Default (`default = []`): Pure-Rust SDK library with zero runtime I/O, network, clock, randomness, or `unsafe` code; builds for `wasm32-unknown-unknown`.
-- `cli`: Enables the `wurda` command-line binary (`search`, `entry`, `forms`, `analyse`, `write`, `read`, `translit`, `scripts`, `profiles`, `info`).
+- `cli`: Enables the `wurda` command-line binary (`search`, `entry`, `forms`, `analyse`, `alliterate`, `rhyme`, `write`, `read`, `translit`, `scripts`, `profiles`, `info`).
 - `authoring`: Extends `cli` with data-pipeline, signing, and conformance subcommands (`data extract`, `data install`, `build lexicon`, `validate`, `diff`, `sign`, `verify`, `vectors generate`, `vectors check`).
 
 ## Documentation
 
 - Documentation book: [docs/book/src/SUMMARY.md](docs/book/src/SUMMARY.md)
-- CLI guide (all 19 commands): [docs/book/src/cli-guide.md](docs/book/src/cli-guide.md)
+- CLI guide (all 21 commands): [docs/book/src/cli-guide.md](docs/book/src/cli-guide.md)
 - SDK guide: [docs/book/src/sdk.md](docs/book/src/sdk.md)
 - Installation and data packs: [docs/book/src/install.md](docs/book/src/install.md)
 - Attribution and licences: [docs/book/src/attribution-and-licenses.md](docs/book/src/attribution-and-licenses.md)

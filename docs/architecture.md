@@ -8,25 +8,25 @@ Wurda is the open core: four Rust engines, two open datasets and one SDK that to
 
 ## Status (v0.1, as built)
 
-Milestone 0 and Milestone 1 are complete and under pre-release verification across six repositories:
+Milestone 0 and Milestone 1 are complete and under pre-release verification across seven repositories:
 
 - **Shipped per repository:**
   - `wurda-alphabet`: Elder Futhark script and sound rules, the `gem-pro.elder-futhark` profile, writing/reading/transliteration, compiled `WURDARP\0` rule pack, and golden/conformance tests.
   - `wurda-morphology`: Proto-Germanic paradigm tables (nouns, adjectives, verbs, pronouns), junction rules, generator and analyser, compiled `WURDATP\0` table pack, Wiktionary comparison checks, and conformance tests.
-  - `wurda-lexicon`: `WURDAPK\0` format v1 builder and zero-`unsafe` reader, `rkyv` records, FST search/form/gloss indexes, and Ed25519 minisign manifest verification (`BUILTIN_RELEASE_PUBKEY` awaits final offline key rotation).
-  - `wurda-prosody` (in progress): Fourth engine ([docs/prosody.md](prosody.md)), planned to provide pure alliteration (stave) and skaldic rhyme (hending) rules as per-language TOML data compiled into `WURDAPP\0` rule packs, combined by the SDK with the Lexicon pack without changing the pack format.
-  - `wurda-lexicon-data`: Pinned `2026-10-01` Wiktextract build config, `ids/gem-pro.tsv`, and 193 curated YAML files (`v2026.10.01-1-draft` preview built; awaiting final expert review and signature).
-  - `wurda`: Pure-Rust `Core` SDK (`default = []`, `#![forbid(unsafe_code)]`, `wasm32` probe `374,388 B` gzip `-9` on CI), 19-command `wurda` CLI (`cli` and `authoring` features), Draft 2020-12 JSON envelope schema, 56 conformance vector cases, `mdBook` documentation, and CI size/speed budget gates.
+  - `wurda-lexicon`: `WURDAPK\0` format 2.0 builder and zero-`unsafe` reader (compact varint records, stride-32 string/etymology node tables, hash-consed shared descendant DAG, 32 KiB zstd block compression via `ruzstd`), FST search/form/gloss indexes, and Ed25519 minisign manifest verification.
+  - `wurda-prosody`: Fourth engine ([docs/prosody.md](prosody.md)), providing pure alliteration (stave) and skaldic rhyme (hending) rules as per-language TOML data compiled into `WURDAPP\0` rule packs, combined by the SDK with the Lexicon pack without changing the pack format.
+  - `wurda-lexicon-data`: Pinned `2026-10-01` Wiktextract build config, `ids/gem-pro.tsv`, and 193 curated YAML files (`v2026.10.01-1-draft` preview rebuilt in format 2.0 at `4,703,602 B`; awaiting final review and signature).
+  - `wurda`: Pure-Rust `Core` SDK (`default = []`, `#![forbid(unsafe_code)]`, `wasm32` probe `433,265 B` gzip `-9` locally with all four engines and format 2.0 `ruzstd`), 21-command `wurda` CLI (`cli` and `authoring` features, including `alliterate` and `rhyme`), Draft 2020-12 JSON envelope schema, 66 conformance vector cases, `mdBook` documentation, and CI size/speed budget gates.
   - `wurda-ci`: Shared GitHub Actions workflows for Rust CI, `wasm32`, `cargo-deny`, lexicon data validation, and `release-plz` PR automation.
 - **Deferred beyond v0.1:**
   - Inscriptions corpus and attestation lookup (`Core::attestations` returns `NotAvailable`; all v0.1 outputs carry the `reconstructed` label with `checked_against: null`).
   - Name builder (`Core::build_name` returns `NotAvailable`).
   - Language bindings (wasm/npm, Swift XCFramework, Kotlin/Android) and in-app pack updates (`Core::check_manifest`, `Core::install_pack`).
   - Old Norse (`non`) and Younger Futhark, plus later historical languages and scripts.
-- **Known v0.1 budget gaps ([docs/budgets.md](budgets.md)):**
-  - Full `2026-10-01` Proto-Germanic `.wpk` size measures `115,443,224 B` (`115.4 MB` for 5,764 entries) against the `5 MB` (`5,000,000 B`) target because pack format v1 repeats inline etymology and descendant trees per descendant node.
-  - CLI startup on the full pack measures `0.17` to `0.57 s` (`237 MB` RSS) against the `100 ms` target (`Pack::open` `51` to `57 ms`, `Core::open_builtin` `106 ms` verified / `44 ms` unverified).
-  - Planned fix: pack format v2 deduplication and compression for shared etymology and descendant subtrees.
+- **v0.1 budget status ([docs/budgets.md](budgets.md)):**
+  - Full `2026-10-01` Proto-Germanic `.wpk` size measures `4,703,602 B` (`4.70 MB` decimal / `4.49 MiB`, 5,760 entries) in format 2.0, passing the `5 MB` (`5,000,000 B`) target.
+  - `Pack::open` measures `1.665 ms` median (`< 20 ms` target) and CLI startup on the full pack measures `14.20 ms` mean / `15.28 ms` p95 for `info` (`16.7 MB` RSS) and `21.13 ms` mean / `37.11 ms` p95 for `search sword` (`17.5 MB` RSS), passing the `< 100 ms` target.
+  - Traced `Core::write` (`88.65 us` mean vs `50 us` untraced spec), fixture `Core::read` (`2.30 ms` mean vs `2 ms` spec, within `4 ms` CI gate), and `Core::alliterate("harjaz")` p95 (`58.32 ms` p95 / `43.22 ms` mean vs `< 50 ms`) remain tracked in [docs/budgets.md](budgets.md).
 
 # Requirements
 
@@ -48,11 +48,11 @@ Milestone 0 and Milestone 1 are complete and under pre-release verification acro
 
 ## Non-functional
 
-- First build: the three engines and the CLI. The engines stay ready for wasm, Swift and Kotlin from day one, with a wasm compile check in CI.
+- First build: the four engines and the CLI. The engines stay ready for wasm, Swift and Kotlin from day one, with a wasm compile check in CI.
 - Identical output for identical input on every platform, checked in CI.
 - Works offline on devices.
-- Engines without data under 500 KB gzipped as wasm (decided and enforced in CI; `374,388 B` measured, see [budgets.md](budgets.md)).
-- Proto-Germanic pack under 5 MB with all forms (decided target with a known v0.1 gap at `115.4 MB`; enforced locally via `WURDA_FULL_PGMC_PACK`, pack format v2 planned in [budgets.md](budgets.md) and [decisions.md](decisions.md)).
+- Engines without data under 500 KB gzipped as wasm (decided and enforced in CI; `433,265 B` measured locally with all four engines and format 2.0 `ruzstd`, see [budgets.md](budgets.md)).
+- Proto-Germanic pack under 5 MB with all forms (decided and met in format 2.0 at `4,703,602 B`; enforced in `wurda-lexicon-builder` and locally via `WURDA_FULL_PGMC_PACK`, see [budgets.md](budgets.md)).
 - Search and lookup under 10 ms on a mid-range phone (decided and enforced in CI; see [budgets.md](budgets.md)).
 - Every component usable on its own, with its own tests and releases.
 
@@ -61,7 +61,7 @@ Milestone 0 and Milestone 1 are complete and under pre-release verification acro
 | Layer | Component | Technology | Licence |
 | --- | --- | --- | --- |
 | Engines | Alphabet, Morphology, Lexicon reader, Prosody | Rust stable, no I/O in the engines | MPL-2.0 |
-| Data format | Packs | Own binary format: header, zero-copy records (rkyv), FST indexes (fst crate); SQLite only as an export | MPL-2.0 |
+| Data format | Packs | Own binary format (2.0): header, varint records, shared descendant DAG, 32 KiB zstd blocks (`ruzstd`), FST indexes (`fst` crate); SQLite only as an export | MPL-2.0 |
 | Builders | Lexicon and inscriptions builders | Rust CLI, serde over kaikki JSONL | MPL-2.0 |
 | Rules | Scripts, profiles, paradigm tables, prosody rules | TOML files compiled into packs and checked against JSON Schema ([decisions.md](decisions.md)) | MPL-2.0 |
 | Lexicon data | Curated layer | YAML files in git, one file per entry, reviewed through pull requests | CC BY-SA 4.0 |
@@ -221,11 +221,11 @@ The curated layer: corrections and additions, name element data, review records 
 
 ## Prosody engine
 
-Planned design (see [docs/prosody.md](prosody.md)) for computing stressed syllables, alliterative staves, and syllable rimes for skaldic internal rhyme. Lives in its own repository (`wurda-prosody`) next to Alphabet, Morphology, and Lexicon, with zero dependencies on the other engines.
+Shipped in v0.1 (see [docs/prosody.md](prosody.md)) for computing stressed syllables, alliterative staves, and syllable rimes for skaldic internal rhyme. Lives in its own repository (`wurda-prosody`) next to Alphabet, Morphology, and Lexicon, with zero dependencies on the other engines.
 
-- **Pure functions and per-language rule data:** Normalisation tables, vowels, diphthongs, vowel length maps, `h`/`kw` and `sp`/`st`/`sk` cluster rules, verb and non-verb unstressed prefixes, and Norse initial-`j` behaviour will live in `data/<lang>.toml` and compile into a `WURDAPP\0` built-in rule pack via `build.rs`, following the `wurda-alphabet` pattern.
-- **Unstressed prefix lookup via callback:** Because lexicon lemmas do not store morpheme boundaries, `Prosody::stressed_part` accepts an `is_lemma` closure. The SDK will pass a lookup backed by `Pack::by_lemma` so prefixes are stripped only when the remainder is at least 3 base letters long and is itself a lemma in the pack.
-- **No Lexicon pack format change:** `Core::alliterate` and `Core::rhyme` will scan the loaded Lexicon pack's lemmas linearly using `Pack::entry_count` and `Pack::entry_by_index`, filtering out affixes and non-matching parts of speech before formatting returned hits.
+- **Pure functions and per-language rule data:** Normalisation tables, vowels, diphthongs, vowel length maps, `h`/`kw` and `sp`/`st`/`sk` cluster rules, verb and non-verb unstressed prefixes, and Norse initial-`j` behaviour live in `data/<lang>.toml` and compile into a `WURDAPP\0` built-in rule pack via `build.rs`, following the `wurda-alphabet` pattern.
+- **Unstressed prefix lookup via callback:** Because lexicon lemmas do not store morpheme boundaries, `Prosody::stressed_part` accepts an `is_lemma` closure. The SDK passes a lookup backed by `Pack::by_lemma` so prefixes are stripped only when the remainder is at least 3 base letters long and is itself a lemma in the pack.
+- **No Lexicon pack format change:** `Core::alliterate` and `Core::rhyme` scan the loaded Lexicon pack's lemmas linearly using `Pack::entry_count` and `Pack::entry_by_index`, filtering out affixes, non-matching parts of speech, and (by default) same-root entries before formatting returned hits.
 
 ## Inscriptions
 
@@ -255,7 +255,7 @@ The single entry point for apps and websites.
 The first surface of the core, and the authoring tool for you and the experts. The command is `wurda`, for example `wurda search sword`. Every command prints human-readable output by default and JSON with `--json`, so the CLI also generates conformance vectors.
 
 - Writing and reading: `write` (text or entry ID with a profile, with the trace), `read` (runes to ranked readings), `translit`, `scripts`, `profiles`.
-- Dictionary: `search`, `entry`, `forms`, `analyse`, `name` (build a name from two elements).
+- Dictionary and prosody: `search`, `entry`, `forms`, `analyse`, `alliterate`, `rhyme`, `name` (build a name from two elements, MS2).
 - Inscriptions: `inscription` (one record), `attests` (inscriptions for an entry).
 - Data: `build lexicon`, `build inscriptions`, `validate` (profiles, paradigms, curated layer, corpus), `diff` (two releases), `sign` and `verify` (packs and manifests).
 
@@ -578,7 +578,6 @@ Decided on 17 December 2026 and implemented for v0.1 (see [docs/decisions.md](de
 
 Still open for MS2+ and v0.1 release wrap-up:
 
-- Pack format v2 deduplication and compression to bring the full Proto-Germanic pack (`115.4 MB` in v1) and full-pack CLI startup (`0.17` to `0.57 s`) within the `< 5 MB` and `< 100 ms` targets.
 - MS2 inscription sources beyond Rundata, `wurda-inscriptions` repository details, and corpus licensing (ODbL).
 - Rune meanings scope: names and rune poem sources only, or broader annotations.
 - MS3 in-app pack update flow (`check_manifest` and `install_pack`) and cross-platform binding ergonomics.

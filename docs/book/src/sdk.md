@@ -4,8 +4,8 @@ The `wurda` library exposes a single immutable, thread-safe (`Send + Sync`) faca
 
 ## Opening `Core`
 
-- `Core::open(config: CoreConfig) -> Result<Core, WurdaError>`: opens `Core` from caller-supplied lexicon pack byte buffers (`Vec<Arc<[u8]>>`), optional custom `alphabet_rules` (`WURDARP\0`) and `morphology_tables` (`WURDATP\0`) bytes, and `verify_packs: bool` (defaults to `true` via `CoreConfig::new(packs)`).
-- `Core::open_builtin(packs: Vec<Arc<[u8]>>, verify_packs: bool) -> Result<Core, WurdaError>`: convenience constructor using compiled-in Alphabet and Morphology packs.
+- `Core::open(config: CoreConfig) -> Result<Core, WurdaError>`: opens `Core` from caller-supplied lexicon pack byte buffers (`Vec<Arc<[u8]>>`), optional custom `alphabet_rules` (`WURDARP\0`), `morphology_tables` (`WURDATP\0`), and `prosody_rules` (`WURDAPP\0`) bytes, and `verify_packs: bool` (defaults to `true` via `CoreConfig::new(packs)`).
+- `Core::open_builtin(packs: Vec<Arc<[u8]>>, verify_packs: bool) -> Result<Core, WurdaError>`: convenience constructor using compiled-in Alphabet, Morphology, and Prosody packs.
 
 Every operation returns deterministic integer scores and fixed ordering with no floats, I/O, clock access, or `unsafe` code.
 
@@ -19,6 +19,8 @@ Every operation returns deterministic integer scores and fixed ordering with no 
 | `etymology(&self, id, max_depth)` | `&str, u8` | `Result<EtymologyResponse, WurdaError>` |
 | `paradigm(&self, id)` | `&str` | `Result<ParadigmResponse, WurdaError>` |
 | `analyse(&self, req)` | `&AnalyseRequest` | `Result<AnalyseResponse, WurdaError>` |
+| `alliterate(&self, req)` | `&AlliterateRequest` | `Result<AlliterateResponse, WurdaError>` |
+| `rhyme(&self, req)` | `&RhymeRequest` | `Result<RhymeResponse, WurdaError>` |
 | `write(&self, req)` | `&WriteRequest` | `Result<WriteResponse, WurdaError>` |
 | `read(&self, req)` | `&ReadRequest` | `Result<ReadResponse, WurdaError>` |
 | `transliterate(&self, req)` | `&TranslitRequest` | `Result<TranslitResponse, WurdaError>` |

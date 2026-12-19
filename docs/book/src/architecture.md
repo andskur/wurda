@@ -1,13 +1,13 @@
 # Architecture
 
-See [High-Level Architecture](https://github.com/andskur/wurda/blob/main/docs/architecture.md) for the full design, v0.1 as-built status, known pack format v1 budget gaps, and remaining open points. In summary, Wurda separates pure linguistic computation from host I/O and release tooling:
+See [High-Level Architecture](https://github.com/andskur/wurda/blob/main/docs/architecture.md) for the full design, v0.1 as-built status, format 2.0 budget results, and remaining open points. In summary, Wurda separates pure linguistic computation from host I/O and release tooling:
 
-1. **Engines (`wurda-alphabet`, `wurda-morphology`, `wurda-lexicon`)**:
+1. **Engines (`wurda-alphabet`, `wurda-morphology`, `wurda-lexicon`, `wurda-prosody`)**:
    - Compiled-in rule/table data by default, or byte buffers handed in at runtime.
    - Zero filesystem, network, clock, randomness, or `unsafe` access.
    - Deterministic integer scoring and stable output ordering across platforms.
 2. **SDK Facade (`wurda::Core`)**:
-   - Owns loaded lexicon packs, Alphabet, and Morphology behind an immutable `Arc<CoreInner>`.
+   - Owns loaded lexicon packs, Alphabet, Morphology, and Prosody behind an immutable `Arc<CoreInner>`.
    - Connects `wurda_alphabet::Lexicon` to `wurda_lexicon::Pack` via `PackLexiconAdapter` so runic reading ranks exact inscription/lemma/form hits above unverified guesses.
    - Merges syncretic morphological slots on lemma/form hits, enforces input limits upfront, attaches `Label`s, and maps all engine errors into `WurdaError`.
 3. **Command-Line Interface (`wurda`, feature `cli` / `authoring`)**:
@@ -19,6 +19,7 @@ See [High-Level Architecture](https://github.com/andskur/wurda/blob/main/docs/ar
 
 - [High-Level Architecture](https://github.com/andskur/wurda/blob/main/docs/architecture.md): system diagram, milestones, and engine responsibilities.
 - [SDK and CLI Specification](https://github.com/andskur/wurda/blob/main/docs/spec.md): detailed API surface, CLI behavior, and conformance vector format.
+- [Prosody Design](https://github.com/andskur/wurda/blob/main/docs/prosody.md): alliteration and skaldic rhyme rules.
 - [Release Signing](https://github.com/andskur/wurda/blob/main/docs/signing.md): offline key handling, draft release workflow, and `next_key` rotation.
 - [Decision Log](https://github.com/andskur/wurda/blob/main/docs/decisions.md): architectural and CLI conformance decisions recorded during development.
 
@@ -29,4 +30,5 @@ This mdBook covers the `wurda` SDK facade, CLI, installation, and licensing. Agg
 - `wurda-alphabet`: `docs/spec.md` and `docs/decisions.md` in `wurda-alphabet`
 - `wurda-morphology`: `docs/spec.md`, `docs/class-census.md`, `docs/comparison-report.md`, and `docs/decisions.md` in `wurda-morphology`
 - `wurda-lexicon`: `docs/spec.md` and `docs/decisions.md` in `wurda-lexicon`
+- `wurda-prosody`: `docs/spec.md` and `docs/decisions.md` in `wurda-prosody`
 - `wurda-lexicon-data`: `README.md`, `CONTRIBUTING.md`, `docs/decisions.md`, and `docs/release-checklist.md` in `wurda-lexicon-data`

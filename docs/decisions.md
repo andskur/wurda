@@ -315,3 +315,16 @@ Component-specific implementation and data decisions live in each engine reposit
 - **Required status checks note:** PRs created with `GITHUB_TOKEN` do not trigger `pull_request` workflows. If GitHub branch protection does not accept `workflow_dispatch` runs as required PR status checks when a `deps/cargo-update` PR is opened, the maintainer can either close and reopen the PR manually to trigger `pull_request`, or (after maintainer approval) store a dedicated fine-grained PAT with only `contents: write` and `pull-requests: write` scoped to `andskur/wurda` and `andskur/wurda-lexicon` as an Actions secret.
 - **Exit path:** Once the engine crates resolve from crates.io, drop the `path = "../…"` overrides, restore the root `cargo` block in `.github/dependabot.yml` of wurda and wurda-lexicon, and delete `deps-update.yml`.
 - **Spec section:** CI, Release flow
+
+## 2026-12-19: Pack format 2.0 full-pack re-measurement and v0.1 prosody inclusion
+
+- **Question:** How do v0.1 size, startup, RSS, wasm32, and prosody budgets measure after pack format 2.0 replaces format 1.0 and `wurda-prosody` ships in v0.1?
+- **Choice:** Update `docs/budgets.md`, `docs/architecture.md`, `docs/release-notes-v0.1.md`, `CHANGELOG.md`, `README.md`, and `docs/book/` with the verified format 2.0 measurements on Apple Silicon (release mode):
+  - Full `2026-10-01` PGmc `.wpk` (`5,760` entries): `4,703,602 B` (`4.70 MB` decimal / `4.49 MiB`; **PASS** vs `5,000,000 B`, replacing the `115.4 MB` format 1.0 gap).
+  - Fixture `.wpk` (`29` entries, `644` forms): `34,178 B` (down from `6,437,336 B`).
+  - `Pack::open` on full pack: `1.665 ms` median (**PASS** vs `< 20 ms`).
+  - CLI startup on full pack: `info` `14.20 ms` mean / `15.28 ms` p95 (`16.7 MB` peak RSS), `search sword` `21.13 ms` mean / `37.11 ms` p95 (`17.5 MB` peak RSS) (**PASS** vs `< 100 ms`).
+  - Linked `wasm32-unknown-unknown` `wurda-wasm-probe` (with all four engines including `wurda-prosody` and `ruzstd`): `1,164,359 B` raw / `433,265 B` `gzip -9` (**PASS** vs `< 500,000 B`).
+  - Prosody real-pack scans: `Core::alliterate("harjaz")` `43.22 ms` mean / `58.32 ms` p95 (**PASS** mean, **GAP** p95 vs `< 50 ms`); `Core::rhyme("harjaz")` `20.31` to `31.71 ms` mean / `23.95` to `45.96 ms` p95 (**PASS**).
+- **Reason:** Keeps published budget and release docs honest and aligned with the shipped format 2.0 pack and four-engine v0.1 scope.
+- **Spec section:** [docs/budgets.md](budgets.md), [docs/architecture.md](architecture.md), [docs/release-notes-v0.1.md](release-notes-v0.1.md)
