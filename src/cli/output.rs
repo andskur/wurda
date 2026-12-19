@@ -295,7 +295,15 @@ pub fn print_alliterate(
         StaveInfo::Consonant(c) | StaveInfo::Vowel(c) => c.as_str(),
     };
     write_stdout_line(&styler.wrap("1", &format!("Stave {stave_str}- ({word_disp})")))?;
-    print_prosody_hits(&res.hits, res.total, res.truncated, info, styler, quiet)
+    print_prosody_hits(
+        &res.hits,
+        res.total,
+        res.truncated,
+        res.same_root_hidden,
+        info,
+        styler,
+        quiet,
+    )
 }
 
 pub fn print_rhyme(
@@ -315,13 +323,22 @@ pub fn print_rhyme(
         RhymeKindInfo::Half => format!("-{}-", res.rime.coda),
     };
     write_stdout_line(&styler.wrap("1", &format!("Rhyme {rime_str} ({mode}{loose_suffix})")))?;
-    print_prosody_hits(&res.hits, res.total, res.truncated, info, styler, quiet)
+    print_prosody_hits(
+        &res.hits,
+        res.total,
+        res.truncated,
+        res.same_root_hidden,
+        info,
+        styler,
+        quiet,
+    )
 }
 
 fn print_prosody_hits(
     hits: &[ProsodyHit],
     total: usize,
     truncated: bool,
+    same_root_hidden: usize,
     info: &CoreInfo,
     styler: &Styler,
     quiet: bool,
@@ -380,10 +397,19 @@ fn print_prosody_hits(
         }
     } else {
         let noun = if hits.len() == 1 { "result" } else { "results" };
-        let count_part = if truncated {
-            format!("{} {noun} ({} of {}).", hits.len(), hits.len(), total)
-        } else {
-            format!("{} {noun}.", hits.len())
+        let count_part = match (truncated, same_root_hidden) {
+            (false, 0) => format!("{} {noun}.", hits.len()),
+            (false, hidden) => format!(
+                "{} {noun} ({hidden} same-root hidden, --same-root to show).",
+                hits.len()
+            ),
+            (true, 0) => format!("{} {noun} ({} of {}).", hits.len(), hits.len(), total),
+            (true, hidden) => format!(
+                "{} {noun} ({} of {}; {hidden} same-root hidden, --same-root to show).",
+                hits.len(),
+                hits.len(),
+                total
+            ),
         };
         if attr.is_empty() {
             write_stdout_line(&count_part)?;

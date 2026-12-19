@@ -72,7 +72,7 @@ fn parse_affix(raw: &str) -> AffixKind {
 fn build_golden_core() -> Core {
     let records: Vec<GoldenRecord> =
         serde_json::from_str(GOLDEN_JSON).expect("parse prosody-golden.json");
-    assert_eq!(records.len(), 43, "expected 43 golden records");
+    assert_eq!(records.len(), 50, "expected 50 golden records");
 
     let imported = ReviewInput {
         status: ReviewStatus::Imported,
@@ -186,6 +186,8 @@ fn golden_alliterate_examples_and_flags() {
         vec![
             "gahauzijaną",
             "haitaną",
+            "haitanaz",
+            "haitandz",
             "harduz",
             "hataz",
             "hauzijaną",
@@ -195,25 +197,41 @@ fn golden_alliterate_examples_and_flags() {
             "hurjaz",
             "hwarjaz",
             "hwītaz",
+            "uzhaitaną",
         ]
     );
-    assert_eq!(harjaz.total, 11);
+    assert_eq!(harjaz.total, 14);
+    assert_eq!(harjaz.same_root_hidden, 2);
     assert_eq!(harjaz.hits[0].skipped_prefix.as_deref(), Some("ga"));
     assert_eq!(harjaz.hits[0].label.kind, LabelKind::Reconstructed);
+
+    // harjaz --same-root includes Harjabrandaz and harjōną
+    let mut harjaz_sr = AlliterateRequest::new("harjaz");
+    harjaz_sr.same_root = true;
+    let harjaz_sr_res = core.alliterate(&harjaz_sr).expect("alliterate harjaz sr");
+    assert_eq!(harjaz_sr_res.same_root_hidden, 0);
+    assert_eq!(harjaz_sr_res.total, 16);
+    assert!(harjaz_sr_res.hits.iter().any(|h| h.lemma == "Harjabrandaz"));
+    assert!(harjaz_sr_res.hits.iter().any(|h| h.lemma == "harjōną"));
 
     // harjaz --pos verb
     let mut verb_req = AlliterateRequest::new("harjaz");
     verb_req.pos = vec![Pos::Verb];
     let verb_res = core.alliterate(&verb_req).expect("alliterate harjaz verb");
     let verb_lemmas: Vec<&str> = verb_res.hits.iter().map(|h| h.lemma.as_str()).collect();
-    assert_eq!(verb_lemmas, vec!["gahauzijaną", "haitaną", "hauzijaną"]);
+    assert_eq!(
+        verb_lemmas,
+        vec!["gahauzijaną", "haitaną", "hauzijaną", "uzhaitaną"]
+    );
+    assert_eq!(verb_res.same_root_hidden, 1);
 
-    // harjaz --limit 3
+    // harjaz --limit 3 keeps full same_root_hidden count
     let mut lim_req = AlliterateRequest::new("harjaz");
     lim_req.limit = 3;
     let lim_res = core.alliterate(&lim_req).expect("alliterate harjaz limit");
     assert_eq!(lim_res.hits.len(), 3);
-    assert_eq!(lim_res.total, 11);
+    assert_eq!(lim_res.total, 14);
+    assert_eq!(lim_res.same_root_hidden, 2);
     assert!(lim_res.truncated);
 
     // harjaz --no-prefix-skip drops gahauzijaną
@@ -222,14 +240,22 @@ fn golden_alliterate_examples_and_flags() {
     let no_skip_res = core.alliterate(&no_skip).expect("no prefix skip");
     assert!(!no_skip_res.hits.iter().any(|h| h.lemma == "gahauzijaną"));
 
-    // gahauzijaną: default skips ga- to h-; --no-prefix-skip keeps g-
+    // gahauzijaną: default skips ga- to h-, hiding hauzijaną as same-root; --same-root shows it
     let ga_def = core
         .alliterate(&AlliterateRequest::new("gahauzijaną"))
         .expect("gahauzijaną default");
     assert_eq!(ga_def.stave, StaveInfo::Consonant("h".to_owned()));
     assert_eq!(ga_def.skipped_prefix.as_deref(), Some("ga"));
     assert_eq!(ga_def.stressed, "hauzijaną");
+    assert_eq!(ga_def.same_root_hidden, 1);
     assert!(ga_def.hits.iter().any(|h| h.lemma == "harjaz"));
+    assert!(!ga_def.hits.iter().any(|h| h.lemma == "hauzijaną"));
+
+    let mut ga_sr = AlliterateRequest::new("gahauzijaną");
+    ga_sr.same_root = true;
+    let ga_sr_res = core.alliterate(&ga_sr).expect("gahauzijaną sr");
+    assert_eq!(ga_sr_res.same_root_hidden, 0);
+    assert!(ga_sr_res.hits.iter().any(|h| h.lemma == "hauzijaną"));
 
     let mut ga_noskip = AlliterateRequest::new("gahauzijaną");
     ga_noskip.prefix_skip = false;
@@ -260,37 +286,49 @@ fn golden_alliterate_examples_and_flags() {
     let st_lemmas: Vec<&str> = stainaz.hits.iter().map(|h| h.lemma.as_str()).collect();
     assert_eq!(st_lemmas, vec!["stīganą", "sturjô"]);
 
-    // arjaz: vowel alliteration, --same-vowel, --norse
+    // arjaz: vowel alliteration, hides arjōstaz, --same-vowel, --norse
     let arjaz = core
         .alliterate(&AlliterateRequest::new("arjaz"))
         .expect("arjaz");
     assert_eq!(arjaz.stave, StaveInfo::Vowel("a".to_owned()));
     let arjaz_lemmas: Vec<&str> = arjaz.hits.iter().map(|h| h.lemma.as_str()).collect();
     assert_eq!(arjaz_lemmas, vec!["aihtiz", "ebnaz", "īsāną"]);
+    assert_eq!(arjaz.same_root_hidden, 1);
+
+    let mut arjaz_sr = AlliterateRequest::new("arjaz");
+    arjaz_sr.same_root = true;
+    let arjaz_sr_res = core.alliterate(&arjaz_sr).expect("arjaz sr");
+    assert_eq!(arjaz_sr_res.same_root_hidden, 0);
+    assert!(arjaz_sr_res.hits.iter().any(|h| h.lemma == "arjōstaz"));
 
     let mut same_v = AlliterateRequest::new("arjaz");
     same_v.same_vowel = true;
-    assert!(
-        core.alliterate(&same_v)
-            .expect("same vowel")
-            .hits
-            .is_empty()
-    );
+    let same_v_res = core.alliterate(&same_v).expect("same vowel");
+    assert!(same_v_res.hits.is_empty());
+    assert_eq!(same_v_res.same_root_hidden, 1);
 
     let mut norse = AlliterateRequest::new("arjaz");
     norse.norse = true;
     let norse_res = core.alliterate(&norse).expect("norse");
     let norse_lemmas: Vec<&str> = norse_res.hits.iter().map(|h| h.lemma.as_str()).collect();
     assert_eq!(norse_lemmas, vec!["aihtiz", "ebnaz", "īsāną", "jērą"]);
+    assert_eq!(norse_res.same_root_hidden, 1);
 
-    // Verb query prefix rule (fra- -> beraną), fold-collision guard (fraisaną vs īsāną),
-    // and exact-normalised query exclusion (weraz keeps wēraz)
+    // Verb query prefix rule (fra- -> beraną, hiding beraną as same-root), fold-collision guard
+    // (fraisaną vs īsāną), and exact-normalised query exclusion (weraz keeps wēraz)
     let fra_verb = core
         .alliterate(&AlliterateRequest::new("fraberaną"))
         .expect("fraberaną");
     assert_eq!(fra_verb.stave, StaveInfo::Consonant("b".to_owned()));
     assert_eq!(fra_verb.skipped_prefix.as_deref(), Some("fra"));
-    assert!(fra_verb.hits.iter().any(|h| h.lemma == "beraną"));
+    assert_eq!(fra_verb.same_root_hidden, 1);
+    assert!(!fra_verb.hits.iter().any(|h| h.lemma == "beraną"));
+
+    let mut fra_verb_sr = AlliterateRequest::new("fraberaną");
+    fra_verb_sr.same_root = true;
+    let fra_verb_sr_res = core.alliterate(&fra_verb_sr).expect("fraberaną sr");
+    assert_eq!(fra_verb_sr_res.same_root_hidden, 0);
+    assert!(fra_verb_sr_res.hits.iter().any(|h| h.lemma == "beraną"));
 
     let fraisana = core
         .alliterate(&AlliterateRequest::new("fraisaną"))
@@ -309,18 +347,21 @@ fn golden_alliterate_examples_and_flags() {
 fn golden_rhyme_examples_flags_and_affix_exclusion() {
     let core = build_golden_core();
 
-    // harjaz full rhyme (-arj-)
+    // harjaz full rhyme (-arj-): keeps andaswarjaną and hwarjaz, hides Harjabrandaz and harjōną
     let full = core
         .rhyme(&RhymeRequest::new("harjaz"))
         .expect("rhyme harjaz");
     assert_eq!(full.kind, RhymeKindInfo::Full);
     assert_eq!(full.rime.nucleus, "a");
     assert_eq!(full.rime.coda, "rj");
+    assert_eq!(full.same_root_hidden, 2);
     let full_lemmas: Vec<&str> = full.hits.iter().map(|h| h.lemma.as_str()).collect();
     assert_eq!(
         full_lemmas,
         vec![
+            "andaswarjaną",
             "arjaz",
+            "arjōstaz",
             "farjaną",
             "hwarjaz",
             "karjaną",
@@ -328,27 +369,54 @@ fn golden_rhyme_examples_flags_and_affix_exclusion() {
             "warjaz",
         ]
     );
+    assert_eq!(full.hits[0].skipped_prefix.as_deref(), Some("anda"));
+
+    let mut full_sr = RhymeRequest::new("harjaz");
+    full_sr.same_root = true;
+    let full_sr_res = core.rhyme(&full_sr).expect("rhyme harjaz sr");
+    assert_eq!(full_sr_res.same_root_hidden, 0);
+    assert_eq!(full_sr_res.total, 10);
+    assert!(full_sr_res.hits.iter().any(|h| h.lemma == "Harjabrandaz"));
+    assert!(full_sr_res.hits.iter().any(|h| h.lemma == "harjōną"));
+
+    // arjaz full rhyme (-arj-) hides arjōstaz and harj* words stay visible
+    let arjaz_r = core
+        .rhyme(&RhymeRequest::new("arjaz"))
+        .expect("rhyme arjaz");
+    assert_eq!(arjaz_r.same_root_hidden, 1);
+    assert!(!arjaz_r.hits.iter().any(|h| h.lemma == "arjōstaz"));
+    assert!(arjaz_r.hits.iter().any(|h| h.lemma == "Harjabrandaz"));
+    let mut arjaz_r_sr = RhymeRequest::new("arjaz");
+    arjaz_r_sr.same_root = true;
+    let arjaz_r_sr_res = core.rhyme(&arjaz_r_sr).expect("rhyme arjaz sr");
+    assert_eq!(arjaz_r_sr_res.same_root_hidden, 0);
+    assert!(arjaz_r_sr_res.hits.iter().any(|h| h.lemma == "arjōstaz"));
 
     // harjaz --half (-rj-)
     let mut half_req = RhymeRequest::new("harjaz");
     half_req.half = true;
     let half = core.rhyme(&half_req).expect("rhyme harjaz half");
     assert_eq!(half.kind, RhymeKindInfo::Half);
+    assert_eq!(half.same_root_hidden, 0);
     let half_lemmas: Vec<&str> = half.hits.iter().map(|h| h.lemma.as_str()).collect();
     assert_eq!(half_lemmas, vec!["burjaną", "hurjaz", "spurjaną", "sturjô"]);
 
-    // harjaz --loose (-ar-) includes barna, gardaz, garūnô, harduz plus the -arj- hits
+    // harjaz --loose (-ar-) includes barna, gardaz, garūnô, harduz plus the -arj- hits,
+    // hiding Harjabrandaz and harjōną
     let mut loose_req = RhymeRequest::new("harjaz");
     loose_req.loose = true;
     let loose = core.rhyme(&loose_req).expect("rhyme harjaz loose");
     assert!(loose.loose);
     assert_eq!(loose.rime.nucleus, "a");
     assert_eq!(loose.rime.coda, "r");
+    assert_eq!(loose.same_root_hidden, 2);
     let loose_lemmas: Vec<&str> = loose.hits.iter().map(|h| h.lemma.as_str()).collect();
     assert_eq!(
         loose_lemmas,
         vec![
+            "andaswarjaną",
             "arjaz",
+            "arjōstaz",
             "barną",
             "farjaną",
             "gardaz",
@@ -361,12 +429,27 @@ fn golden_rhyme_examples_flags_and_affix_exclusion() {
         ]
     );
 
-    // haitaną full rhyme (-ait-) matches baitaz, not hataz
+    // haitaną full rhyme (-ait-) matches baitaz, hides haitanaz, haitandz, uzhaitaną
     let haitana = core
         .rhyme(&RhymeRequest::new("haitaną"))
         .expect("rhyme haitaną");
     let haitana_lemmas: Vec<&str> = haitana.hits.iter().map(|h| h.lemma.as_str()).collect();
     assert_eq!(haitana_lemmas, vec!["baitaz"]);
+    assert_eq!(haitana.same_root_hidden, 3);
+
+    let mut haitana_sr = RhymeRequest::new("haitaną");
+    haitana_sr.same_root = true;
+    let haitana_sr_res = core.rhyme(&haitana_sr).expect("rhyme haitaną sr");
+    assert_eq!(haitana_sr_res.same_root_hidden, 0);
+    let haitana_sr_lemmas: Vec<&str> = haitana_sr_res
+        .hits
+        .iter()
+        .map(|h| h.lemma.as_str())
+        .collect();
+    assert_eq!(
+        haitana_sr_lemmas,
+        vec!["baitaz", "haitanaz", "haitandz", "uzhaitaną"]
+    );
 
     // Open monosyllables do not match under --half
     let mut open_half = RhymeRequest::new("þū");

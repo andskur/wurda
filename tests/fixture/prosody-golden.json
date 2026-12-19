@@ -30,6 +30,21 @@
     }
   },
   {
+    "id": "gem-pro/andaswarjana-1",
+    "lemma": "andaswarjaną",
+    "pos": "verb",
+    "affix": null,
+    "gender": null,
+    "class": "verb.wk.1",
+    "gloss": "to answer",
+    "source": {
+      "kind": "wiktionary",
+      "page": "Reconstruction:Proto-Germanic/andaswarjaną",
+      "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/andaswarjan%C4%85",
+      "dump_date": "2026-10-01"
+    }
+  },
+  {
     "id": "gem-pro/arjaz-1",
     "lemma": "arjaz",
     "pos": "adj",
@@ -41,6 +56,21 @@
       "kind": "wiktionary",
       "page": "Reconstruction:Proto-Germanic/arjaz",
       "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/arjaz",
+      "dump_date": "2026-10-01"
+    }
+  },
+  {
+    "id": "gem-pro/arjostaz-1",
+    "lemma": "arjōstaz",
+    "pos": "adj",
+    "affix": null,
+    "gender": null,
+    "class": "adj.a",
+    "gloss": "superlative degree of *arjaz",
+    "source": {
+      "kind": "wiktionary",
+      "page": "Reconstruction:Proto-Germanic/arjōstaz",
+      "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/arj%C5%8Dstaz",
       "dump_date": "2026-10-01"
     }
   },
@@ -255,6 +285,36 @@
     }
   },
   {
+    "id": "gem-pro/haitanaz-1",
+    "lemma": "haitanaz",
+    "pos": "adj",
+    "affix": null,
+    "gender": null,
+    "class": "adj.a",
+    "gloss": "past participle of *haitaną",
+    "source": {
+      "kind": "wiktionary",
+      "page": "Reconstruction:Proto-Germanic/haitanaz",
+      "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/haitanaz",
+      "dump_date": "2026-10-01"
+    }
+  },
+  {
+    "id": "gem-pro/haitandz-1",
+    "lemma": "haitandz",
+    "pos": "adj",
+    "affix": null,
+    "gender": null,
+    "class": null,
+    "gloss": "present participle of *haitaną",
+    "source": {
+      "kind": "wiktionary",
+      "page": "Reconstruction:Proto-Germanic/haitandz",
+      "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/haitandz",
+      "dump_date": "2026-10-01"
+    }
+  },
+  {
     "id": "gem-pro/harduz-1",
     "lemma": "harduz",
     "pos": "adj",
@@ -270,6 +330,21 @@
     }
   },
   {
+    "id": "gem-pro/harjabrandaz-1",
+    "lemma": "Harjabrandaz",
+    "pos": "propn",
+    "affix": null,
+    "gender": "masc",
+    "class": "noun.a.m",
+    "gloss": "a male given name",
+    "source": {
+      "kind": "wiktionary",
+      "page": "Reconstruction:Proto-Germanic/Harjabrandaz",
+      "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/Harjabrandaz",
+      "dump_date": "2026-10-01"
+    }
+  },
+  {
     "id": "gem-pro/harjaz-1",
     "lemma": "harjaz",
     "pos": "noun",
@@ -281,6 +356,21 @@
       "kind": "wiktionary",
       "page": "Reconstruction:Proto-Germanic/harjaz",
       "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/harjaz",
+      "dump_date": "2026-10-01"
+    }
+  },
+  {
+    "id": "gem-pro/harjona-1",
+    "lemma": "harjōną",
+    "pos": "verb",
+    "affix": null,
+    "gender": null,
+    "class": "verb.wk.2",
+    "gloss": "to overrun with an army; lay waste; ravage; devastate",
+    "source": {
+      "kind": "wiktionary",
+      "page": "Reconstruction:Proto-Germanic/harjōną",
+      "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/harj%C5%8Dn%C4%85",
       "dump_date": "2026-10-01"
     }
   },
@@ -596,6 +686,21 @@
       "kind": "wiktionary",
       "page": "Reconstruction:Proto-Germanic/þū",
       "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/%C3%BE%C5%AB",
+      "dump_date": "2026-10-01"
+    }
+  },
+  {
+    "id": "gem-pro/uzhaitana-1",
+    "lemma": "uzhaitaną",
+    "pos": "verb",
+    "affix": null,
+    "gender": null,
+    "class": "verb.st.7",
+    "gloss": "to call out, call forth",
+    "source": {
+      "kind": "wiktionary",
+      "page": "Reconstruction:Proto-Germanic/uzhaitaną",
+      "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/uzhaitan%C4%85",
       "dump_date": "2026-10-01"
     }
   },
