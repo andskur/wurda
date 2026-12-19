@@ -1429,6 +1429,7 @@
               }
             ],
             "language": "gem-pro",
+            "same_root_hidden": 0,
             "skipped_prefix": null,
             "stave": {
               "kind": "consonant",
@@ -1501,6 +1502,7 @@
               "coda": "r",
               "nucleus": "e"
             },
+            "same_root_hidden": 0,
             "skipped_prefix": null,
             "stressed": "beraną",
             "total": 2,
@@ -1570,9 +1572,103 @@
               "coda": "r",
               "nucleus": "e"
             },
+            "same_root_hidden": 0,
             "skipped_prefix": null,
             "stressed": "beraną",
             "total": 2,
+            "truncated": false
+          },
+          "wurda": "0.1.0"
+        },
+        "exit_code": 0
+      }
+    },
+    {
+      "id": "cli/rhyme-for",
+      "op": "cli.run",
+      "request": {
+        "argv": [
+          "--json",
+          "--pack",
+          "fixture.wpk",
+          "rhyme",
+          "fōr"
+        ]
+      },
+      "response": {
+        "envelope": {
+          "command": "rhyme",
+          "error": null,
+          "format": 1,
+          "ok": true,
+          "result": {
+            "hits": [],
+            "kind": "full",
+            "language": "gem-pro",
+            "loose": false,
+            "rime": {
+              "coda": "r",
+              "nucleus": "ō"
+            },
+            "same_root_hidden": 1,
+            "skipped_prefix": null,
+            "stressed": "fōr",
+            "total": 0,
+            "truncated": false
+          },
+          "wurda": "0.1.0"
+        },
+        "exit_code": 0
+      }
+    },
+    {
+      "id": "cli/rhyme-for-same-root",
+      "op": "cli.run",
+      "request": {
+        "argv": [
+          "--json",
+          "--pack",
+          "fixture.wpk",
+          "rhyme",
+          "fōr",
+          "--same-root"
+        ]
+      },
+      "response": {
+        "envelope": {
+          "command": "rhyme",
+          "error": null,
+          "format": 1,
+          "ok": true,
+          "result": {
+            "hits": [
+              {
+                "class": "verb.wk.1",
+                "entry_id": "gem-pro/forijana-1",
+                "gender": null,
+                "gloss_preview": "to cause (one) to go; lead (someone; take (someone's) lead",
+                "label": {
+                  "checked_against": null,
+                  "inscriptions": [],
+                  "kind": "reconstructed"
+                },
+                "language": "gem-pro",
+                "lemma": "fōrijaną",
+                "pos": "verb",
+                "skipped_prefix": null
+              }
+            ],
+            "kind": "full",
+            "language": "gem-pro",
+            "loose": false,
+            "rime": {
+              "coda": "r",
+              "nucleus": "ō"
+            },
+            "same_root_hidden": 0,
+            "skipped_prefix": null,
+            "stressed": "fōr",
+            "total": 1,
             "truncated": false
           },
           "wurda": "0.1.0"

@@ -35,7 +35,7 @@ jobs:
           alphabet-ref: "42e0f0626bdbb77fb8cfcdc4acdabec7fa03d798"
           morphology-ref: "b5c0bd341cb14ff15b9c8aaf7032fae7e81b07f4"
           lexicon-ref: "2ec2be8e1a6e224c960db3342ec46ee4abca5fd9"
-          prosody-ref: "c992d82be8368415471eccdd827a7e6fc602a2af"
+          prosody-ref: "21716b14251a293beb67f2455ea4e056d0f295af"
           alphabet-key: ${{ secrets.WURDA_ALPHABET_READ_KEY }}
           morphology-key: ${{ secrets.WURDA_MORPHOLOGY_READ_KEY }}
           lexicon-key: ${{ secrets.WURDA_LEXICON_READ_KEY }}

@@ -339,7 +339,7 @@
     "AlliterateResult": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["language", "stressed", "skipped_prefix", "stave", "hits", "total", "truncated"],
+      "required": ["language", "stressed", "skipped_prefix", "stave", "hits", "total", "truncated", "same_root_hidden"],
       "properties": {
         "language": { "type": "string" },
         "stressed": { "type": "string" },
@@ -347,13 +347,14 @@
         "stave": { "$ref": "#/$defs/StaveInfo" },
         "hits": { "type": "array", "items": { "$ref": "#/$defs/ProsodyHit" } },
         "total": { "type": "integer", "minimum": 0 },
-        "truncated": { "type": "boolean" }
+        "truncated": { "type": "boolean" },
+        "same_root_hidden": { "type": "integer", "minimum": 0 }
       }
     },
     "RhymeResult": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["language", "stressed", "skipped_prefix", "rime", "kind", "loose", "hits", "total", "truncated"],
+      "required": ["language", "stressed", "skipped_prefix", "rime", "kind", "loose", "hits", "total", "truncated", "same_root_hidden"],
       "properties": {
         "language": { "type": "string" },
         "stressed": { "type": "string" },
@@ -363,7 +364,8 @@
         "loose": { "type": "boolean" },
         "hits": { "type": "array", "items": { "$ref": "#/$defs/ProsodyHit" } },
         "total": { "type": "integer", "minimum": 0 },
-        "truncated": { "type": "boolean" }
+        "truncated": { "type": "boolean" },
+        "same_root_hidden": { "type": "integer", "minimum": 0 }
       }
     },
     "EntrySummary": {

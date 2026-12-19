@@ -65,6 +65,20 @@
       }
     },
     {
+      "id": "cli/rhyme-for",
+      "op": "cli.run",
+      "request": {
+        "argv": ["--json", "--pack", "fixture.wpk", "rhyme", "fōr"]
+      }
+    },
+    {
+      "id": "cli/rhyme-for-same-root",
+      "op": "cli.run",
+      "request": {
+        "argv": ["--json", "--pack", "fixture.wpk", "rhyme", "fōr", "--same-root"]
+      }
+    },
+    {
       "id": "cli/alliterate-affix-error",
       "op": "cli.run",
       "request": {

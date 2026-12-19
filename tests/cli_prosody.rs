@@ -568,3 +568,124 @@ fn cli_prosody_flags_prefix_skip_alignment_and_exit_codes() {
         Some(2)
     );
 }
+
+#[test]
+fn cli_prosody_same_root_hiding_and_flag() {
+    let tmp = TempDir::new("cli-prosody-sr");
+    let wpk_path = tmp.path().join("sr.wpk");
+    let entries = vec![
+        entry(
+            "gem-pro/harjaz-1",
+            "harjaz",
+            LexPos::Noun,
+            None,
+            Some(LexGender::Masc),
+            Some("noun.ja.m"),
+            "army",
+        ),
+        entry(
+            "gem-pro/harjabrandaz-1",
+            "Harjabrandaz",
+            LexPos::Propn,
+            None,
+            Some(LexGender::Masc),
+            Some("noun.a.m"),
+            "a male given name",
+        ),
+        entry(
+            "gem-pro/harjona-1",
+            "harjōną",
+            LexPos::Verb,
+            None,
+            None,
+            Some("verb.wk.2"),
+            "to overrun with an army; lay waste; ravage; devastate",
+        ),
+        entry(
+            "gem-pro/arjaz-1",
+            "arjaz",
+            LexPos::Adj,
+            None,
+            None,
+            Some("adj.ja"),
+            "distinguished, esteemed",
+        ),
+        entry(
+            "gem-pro/warjaz-1",
+            "warjaz",
+            LexPos::Noun,
+            None,
+            Some(LexGender::Masc),
+            Some("noun.ja.m"),
+            "defender",
+        ),
+    ];
+    let bytes = PackWriter::write(&PackInput {
+        meta: PackMetaInput {
+            data_version: "2026.10.01-1".to_owned(),
+            languages: vec!["gem-pro".to_owned()],
+            sources: vec![],
+            licence: "CC BY-SA 4.0".to_owned(),
+            attribution: "Prosody CLI test pack".to_owned(),
+            builder_version: "0.1.0".to_owned(),
+            alphabet_rule_pack: None,
+            morphology_table_pack: None,
+            orthography_majors: BTreeMap::new(),
+        },
+        entries,
+        redirects: vec![],
+    })
+    .expect("write sr pack");
+    fs::write(&wpk_path, bytes).expect("write sr pack file");
+    let wpk = wpk_path.to_str().expect("utf8");
+    let validator = schema_validator();
+
+    let hidden = stdout_str(&run_cli(&["--pack", wpk, "rhyme", "harjaz"], &[]));
+    assert_eq!(
+        hidden,
+        "Rhyme -arj- (aðalhending)\n\
+         *arjaz    gem-pro/arjaz-1    adjective, ja-stem         distinguished, esteemed   reconstructed\n\
+         *warjaz   gem-pro/warjaz-1   noun, masculine, ja-stem   defender                  reconstructed\n\
+         2 results (2 same-root hidden, --same-root to show). Data: Prosody CLI test pack\n"
+    );
+
+    let trunc_hidden = stdout_str(&run_cli(
+        &["--pack", wpk, "rhyme", "harjaz", "--limit", "1"],
+        &[],
+    ));
+    assert_eq!(
+        trunc_hidden,
+        "Rhyme -arj- (aðalhending)\n\
+         *arjaz   gem-pro/arjaz-1   adjective, ja-stem   distinguished, esteemed   reconstructed\n\
+         1 result (1 of 2; 2 same-root hidden, --same-root to show). Data: Prosody CLI test pack\n"
+    );
+
+    let shown = stdout_str(&run_cli(
+        &["--pack", wpk, "rhyme", "harjaz", "--same-root"],
+        &[],
+    ));
+    assert!(shown.contains("*Harjabrandaz"));
+    assert!(shown.contains("*harjōną"));
+    assert!(shown.ends_with("4 results. Data: Prosody CLI test pack\n"));
+
+    let hidden_json = parse_json(&run_cli(&["--json", "--pack", wpk, "rhyme", "harjaz"], &[]));
+    assert!(validator.validate(&hidden_json).is_ok());
+    assert_eq!(hidden_json["result"]["same_root_hidden"], 2);
+    assert_eq!(hidden_json["result"]["total"], 2);
+
+    let shown_json = parse_json(&run_cli(
+        &["--json", "--pack", wpk, "rhyme", "harjaz", "--same-root"],
+        &[],
+    ));
+    assert!(validator.validate(&shown_json).is_ok());
+    assert_eq!(shown_json["result"]["same_root_hidden"], 0);
+    assert_eq!(shown_json["result"]["total"], 4);
+
+    let allit_hidden = parse_json(&run_cli(
+        &["--json", "--pack", wpk, "alliterate", "harjaz"],
+        &[],
+    ));
+    assert!(validator.validate(&allit_hidden).is_ok());
+    assert_eq!(allit_hidden["result"]["same_root_hidden"], 2);
+    assert_eq!(allit_hidden["result"]["total"], 0);
+}

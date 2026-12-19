@@ -58,6 +58,7 @@ pub(crate) fn alliterate(
     })?;
 
     let mut matches = Vec::new();
+    let mut same_root_hidden = 0usize;
     for idx in 0..pack.entry_count() {
         let Some(view) = pack.entry_by_index(idx) else {
             continue;
@@ -89,6 +90,10 @@ pub(crate) fn alliterate(
             continue;
         };
         if inner.prosody.alliterates(&query_stave, &cand_stave, opts) {
+            if !req.same_root && inner.prosody.same_root(&query_stressed, &cand_stressed)? {
+                same_root_hidden += 1;
+                continue;
+            }
             matches.push(RawMatch {
                 folded: fold_term(lemma),
                 entry_id: view.id(),
@@ -112,6 +117,7 @@ pub(crate) fn alliterate(
         hits,
         total,
         truncated,
+        same_root_hidden,
     })
 }
 
@@ -150,6 +156,7 @@ pub(crate) fn rhyme(inner: &CoreInner, req: &RhymeRequest) -> Result<RhymeRespon
     })?;
 
     let mut matches = Vec::new();
+    let mut same_root_hidden = 0usize;
     for idx in 0..pack.entry_count() {
         let Some(view) = pack.entry_by_index(idx) else {
             continue;
@@ -184,6 +191,10 @@ pub(crate) fn rhyme(inner: &CoreInner, req: &RhymeRequest) -> Result<RhymeRespon
             .prosody
             .rhymes(language, &query_rime, &cand_rime, kind, opts)?
         {
+            if !req.same_root && inner.prosody.same_root(&query_stressed, &cand_stressed)? {
+                same_root_hidden += 1;
+                continue;
+            }
             matches.push(RawMatch {
                 folded: fold_term(lemma),
                 entry_id: view.id(),
@@ -212,6 +223,7 @@ pub(crate) fn rhyme(inner: &CoreInner, req: &RhymeRequest) -> Result<RhymeRespon
         hits,
         total,
         truncated,
+        same_root_hidden,
     })
 }
 
