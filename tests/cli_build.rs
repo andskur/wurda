@@ -381,18 +381,22 @@ fn cli_data_extract_build_validate_diff_and_install() {
     let val_lone = run_cli(&["--json", "validate", repo_str], &[]);
     assert_eq!(val_lone.status.code(), Some(0));
     assert_eq!(parse_json(&val_lone)["command"], "validate");
-    assert!(
-        run_cli(&["validate", "../wurda-alphabet"], &[])
-            .status
-            .code()
-            == Some(0)
-    );
-    assert!(
-        run_cli(&["validate", "../wurda-morphology"], &[])
-            .status
-            .code()
-            == Some(0)
-    );
+    if Path::new("../wurda-alphabet").is_dir() {
+        assert!(
+            run_cli(&["validate", "../wurda-alphabet"], &[])
+                .status
+                .code()
+                == Some(0)
+        );
+    }
+    if Path::new("../wurda-morphology").is_dir() {
+        assert!(
+            run_cli(&["validate", "../wurda-morphology"], &[])
+                .status
+                .code()
+                == Some(0)
+        );
+    }
     assert_eq!(
         run_cli(&["validate", "bogus", repo_str], &[]).status.code(),
         Some(2)

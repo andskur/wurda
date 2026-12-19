@@ -746,7 +746,7 @@ fn upstream_vectors_git_boundaries_and_self_overwrite() {
     );
 
     // 4. Upstream minisign test vector interop + legacy non-prehashed rejection.
-    let vectors = Path::new(env!("CARGO_MANIFEST_DIR")).join("../wurda-lexicon/tests/vectors");
+    let vectors = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixture/minisign");
     assert!(
         vectors.is_dir(),
         "expected upstream vectors at {}",

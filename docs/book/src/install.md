@@ -2,18 +2,10 @@
 
 ## Building from Source
 
-`Cargo.toml` resolves the four engine crates via sibling path dependencies (`../wurda-alphabet`, `../wurda-morphology`, `../wurda-lexicon`, and `../wurda-prosody`). Clone `wurda` alongside those four sibling repositories in the same parent directory and check out the commits pinned in [ci.yml](https://github.com/andskur/wurda/blob/main/.github/workflows/ci.yml) before building:
+Engine dependencies resolve from `crates.io`:
 
 ```sh
 git clone https://github.com/andskur/wurda.git
-git clone https://github.com/andskur/wurda-alphabet.git
-git clone https://github.com/andskur/wurda-morphology.git
-git clone https://github.com/andskur/wurda-lexicon.git
-git clone https://github.com/andskur/wurda-prosody.git
-git -C wurda-alphabet checkout ad68ca31cc801e2780edbc814ddc553ea5183132
-git -C wurda-morphology checkout 55e021fdb6ff558ca2c02cf5b2a27ec571e5e051
-git -C wurda-lexicon checkout d385473359d5e5bcdcb524548b698714d3eb9a0d
-git -C wurda-prosody checkout 4e135bbf2b0c568c2460c1c8234a23cce3617ad0
 cd wurda
 
 # Build the user CLI (`search`, `entry`, `forms`, `analyse`, `alliterate`, `rhyme`, `write`, `read`, `translit`, `scripts`, `profiles`, `info`)
