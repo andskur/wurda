@@ -8,7 +8,7 @@ The format follows Keep a Changelog (`https://keepachangelog.com/en/1.1.0/`), an
 
 ### Changed
 
-- `wurda forms` now renders verb paradigms as a non-finite summary line (`Infinitive`, `Present participle`, `Past participle`) followed by `Present active`, `Past active`, and `Present passive` tables, and adjective paradigms as a `Comparative` / `Superlative` line followed by `Strong` and `Weak` tables (`Masculine`, `Feminine`, `Neuter`). Empty rows and blocks are dropped, empty cells render as `U+2013`, combining marks have zero display width for visual column alignment, and any unmatched slot falls back to the list format below the tables. Noun and pronoun tables and `--json` output are unchanged.
+- `wurda forms` now renders verb paradigms as a non-finite summary line (`Infinitive`, `Present participle`, `Past participle`) followed by `Present active`, `Past active`, and `Present passive` tables, adjective paradigms (and `Strength`-marked determiners/numerals/pronouns) as a `Comparative` / `Superlative` line followed by `Strong` and `Weak` tables (`Masculine`, `Feminine`, `Neuter`), `Case+Gender+Number` determiners/pronouns without `Strength` as one headingless `Masculine` / `Feminine` / `Neuter` table, and `Case`-only entries (such as `se-`) as a two-column case and `Form` table. Empty rows and blocks are dropped, empty cells render as `U+2013`, combining marks have zero display width for visual column alignment, and any unmatched slot falls back to the list format below the tables. Noun and `Case+Number` pronoun tables and `--json` output are unchanged.
 
 ## [0.1.0] - 2026-12-19
 

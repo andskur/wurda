@@ -195,6 +195,14 @@ pub(crate) fn format_paradigm_lines(
     styler: &Styler,
     quiet: bool,
 ) -> Vec<String> {
+    format_paradigm_lines_with_leftovers(p, styler, quiet).0
+}
+
+fn format_paradigm_lines_with_leftovers(
+    p: &ParadigmResponse,
+    styler: &Styler,
+    quiet: bool,
+) -> (Vec<String>, usize) {
     let head = display_lemma(&p.lemma, &p.label);
     let desc = human_pos_gender_class(p.pos, p.gender, p.class.as_deref());
     let mut lines = vec![format!(
@@ -206,7 +214,7 @@ pub(crate) fn format_paradigm_lines(
         if !quiet {
             lines.push("(no stored forms)".to_owned());
         }
-        return lines;
+        return (lines, 0);
     }
     lines.push(String::new());
     if let Some((cases, has_dual)) = extract_nominal_grid(p) {
@@ -228,14 +236,23 @@ pub(crate) fn format_paradigm_lines(
             }
         }
         lines.extend(format_dynamic_rows_with_gap(&rows, 3, None));
-    } else if let Some(verb_lines) = extract_verb_layout(p, styler) {
+        (lines, 0)
+    } else if let Some((verb_lines, leftovers)) = extract_verb_layout(p, styler) {
         lines.extend(verb_lines);
-    } else if let Some(adj_lines) = extract_adj_layout(p, styler) {
+        (lines, leftovers)
+    } else if let Some((adj_lines, leftovers)) = extract_adj_layout(p, styler) {
         lines.extend(adj_lines);
+        (lines, leftovers)
+    } else if let Some((gn_lines, leftovers)) = extract_gender_number_layout(p) {
+        lines.extend(gn_lines);
+        (lines, leftovers)
+    } else if let Some((case_lines, leftovers)) = extract_case_only_layout(p) {
+        lines.extend(case_lines);
+        (lines, leftovers)
     } else {
         lines.extend(format_slot_list_rows(&p.rows));
+        (lines, p.rows.len())
     }
-    lines
 }
 
 pub fn print_analyse(res: &AnalyseResponse, styler: &Styler, quiet: bool) -> Result<(), CliError> {
@@ -931,7 +948,7 @@ fn ud_get<'a>(pairs: &[(&'a str, &'a str)], key: &str) -> Option<&'a str> {
     found
 }
 
-fn extract_verb_layout(p: &ParadigmResponse, styler: &Styler) -> Option<Vec<String>> {
+fn extract_verb_layout(p: &ParadigmResponse, styler: &Styler) -> Option<(Vec<String>, usize)> {
     let mut used = vec![false; p.rows.len()];
     let mut matched_any = false;
 
@@ -1070,14 +1087,15 @@ fn extract_verb_layout(p: &ParadigmResponse, styler: &Styler) -> Option<Vec<Stri
         .filter(|(idx, _)| !used[*idx])
         .map(|(_, row)| row)
         .collect();
+    let leftover_count = leftover.len();
     if !leftover.is_empty() {
         sections.push(format_slot_list_row_refs(&leftover));
     }
 
-    Some(join_sections(sections))
+    Some((join_sections(sections), leftover_count))
 }
 
-fn extract_adj_layout(p: &ParadigmResponse, styler: &Styler) -> Option<Vec<String>> {
+fn extract_adj_layout(p: &ParadigmResponse, styler: &Styler) -> Option<(Vec<String>, usize)> {
     let mut used = vec![false; p.rows.len()];
     let mut matched_any = false;
 
@@ -1178,11 +1196,135 @@ fn extract_adj_layout(p: &ParadigmResponse, styler: &Styler) -> Option<Vec<Strin
         .filter(|(idx, _)| !used[*idx])
         .map(|(_, row)| row)
         .collect();
+    let leftover_count = leftover.len();
     if !leftover.is_empty() {
         sections.push(format_slot_list_row_refs(&leftover));
     }
 
-    Some(join_sections(sections))
+    Some((join_sections(sections), leftover_count))
+}
+
+/// Lay out `Case+Gender+Number` rows without `Strength` (e.g. `sa`, `bai`, `hwaz`)
+/// as a single Masculine/Feminine/Neuter block without a heading.
+fn extract_gender_number_layout(p: &ParadigmResponse) -> Option<(Vec<String>, usize)> {
+    let mut used = vec![false; p.rows.len()];
+    let mut matched_any = false;
+    let mut table: [[Vec<&str>; 3]; 10] = Default::default();
+
+    for (idx, row) in p.rows.iter().enumerate() {
+        let Some(pairs) = parse_ud_pairs(&row.slot) else {
+            continue;
+        };
+        if pairs.len() != 3 {
+            continue;
+        }
+        let (Some(case), Some(gender), Some(num)) = (
+            ud_get(&pairs, "Case"),
+            ud_get(&pairs, "Gender"),
+            ud_get(&pairs, "Number"),
+        ) else {
+            continue;
+        };
+        let Some(row_idx) = ADJ_CASE_ROWS
+            .iter()
+            .position(|&(_, c_val, n_val)| c_val == case && n_val == num)
+        else {
+            continue;
+        };
+        let col_idx = match gender {
+            "Masc" => 0,
+            "Fem" => 1,
+            "Neut" => 2,
+            _ => continue,
+        };
+        table[row_idx][col_idx].extend(row.forms.iter().map(|f| f.form.as_str()));
+        used[idx] = true;
+        matched_any = true;
+    }
+
+    if !matched_any {
+        return None;
+    }
+
+    let mut table_rows: Vec<Vec<String>> = vec![vec![
+        String::new(),
+        "Masculine".to_owned(),
+        "Feminine".to_owned(),
+        "Neuter".to_owned(),
+    ]];
+    for (&(label, _, _), cells) in ADJ_CASE_ROWS.iter().zip(table.iter()) {
+        if cells.iter().any(|c| !c.is_empty()) {
+            let mut r = Vec::with_capacity(4);
+            r.push(label.to_owned());
+            r.extend(cells.iter().map(|c| join_cell(c)));
+            table_rows.push(r);
+        }
+    }
+
+    let mut sections = vec![format_dynamic_rows_with_gap(&table_rows, 2, None)];
+    let leftover: Vec<_> = p
+        .rows
+        .iter()
+        .enumerate()
+        .filter(|(idx, _)| !used[*idx])
+        .map(|(_, row)| row)
+        .collect();
+    let leftover_count = leftover.len();
+    if !leftover.is_empty() {
+        sections.push(format_slot_list_row_refs(&leftover));
+    }
+    Some((join_sections(sections), leftover_count))
+}
+
+/// Lay out `Case`-only rows (e.g. reflexive `se-`) as a two-column case and form table.
+fn extract_case_only_layout(p: &ParadigmResponse) -> Option<(Vec<String>, usize)> {
+    const CASE_ORDER: &[&str] = &["Nom", "Voc", "Acc", "Gen", "Dat", "Ins"];
+    let mut used = vec![false; p.rows.len()];
+    let mut matched_any = false;
+    let mut cells: [Vec<&str>; 6] = Default::default();
+
+    for (idx, row) in p.rows.iter().enumerate() {
+        let Some(pairs) = parse_ud_pairs(&row.slot) else {
+            continue;
+        };
+        if pairs.len() != 1 {
+            continue;
+        }
+        let Some(case) = ud_get(&pairs, "Case") else {
+            continue;
+        };
+        let Some(case_idx) = CASE_ORDER.iter().position(|&c| c == case) else {
+            continue;
+        };
+        cells[case_idx].extend(row.forms.iter().map(|f| f.form.as_str()));
+        used[idx] = true;
+        matched_any = true;
+    }
+
+    if !matched_any {
+        return None;
+    }
+
+    let mut table_rows: Vec<Vec<String>> = vec![vec![String::new(), "Form".to_owned()]];
+    for (&case_code, forms) in CASE_ORDER.iter().zip(cells.iter()) {
+        if !forms.is_empty() {
+            table_rows.push(vec![human_case(case_code), forms.join(", ")]);
+        }
+    }
+
+    let mut sections = vec![format_dynamic_rows_with_gap(&table_rows, 2, None)];
+    let leftover: Vec<_> = p
+        .rows
+        .iter()
+        .enumerate()
+        .filter(|(idx, _)| !used[*idx])
+        .map(|(_, row)| row)
+        .collect();
+    let leftover_count = leftover.len();
+    if !leftover.is_empty() {
+        sections.push(format_slot_list_row_refs(&leftover));
+    }
+    Some((join_sections(sections), leftover_count))
 }
 
 fn format_paradigm_block(
@@ -1522,8 +1664,8 @@ pub fn human_slot(slot: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::{
-        Styler, display_width, format_paradigm_lines, human_class, human_pos_gender_class,
-        json_path_str,
+        Styler, display_width, format_paradigm_lines, format_paradigm_lines_with_leftovers,
+        human_class, human_pos_gender_class, json_path_str,
     };
     use crate::cli::ColorMode;
     use wurda::{FormOrigin, Label, ParadigmForm, ParadigmResponse, ParadigmRow, Pos};
@@ -1739,6 +1881,11 @@ mod tests {
                 in_nominal = true;
                 continue;
             }
+            if i == 3 && (line.trim_start().starts_with("Masculine") || line.trim_start() == "Form")
+            {
+                in_table = true;
+                continue;
+            }
             if in_nominal {
                 for cell in line
                     .split("   ")
@@ -1877,7 +2024,14 @@ mod tests {
                     *expected_counts.entry(f.form.clone()).or_default() += 1;
                 }
             }
-            let lines = format_paradigm_lines(&paradigm, &styler, false);
+            let (lines, leftovers) =
+                format_paradigm_lines_with_leftovers(&paradigm, &styler, false);
+            assert_eq!(
+                leftovers,
+                0,
+                "entry {entry_id} ({entry_lemma}) fell back to flat slot list for {leftovers} row(s)\n{}",
+                lines.join("\n")
+            );
             let actual_forms = extract_forms_from_human_lines(&lines, paradigm.pos);
             let mut actual_counts: BTreeMap<String, usize> = BTreeMap::new();
             for f in actual_forms {
@@ -1927,7 +2081,64 @@ mod tests {
             "unexpected verb count: {checked_verbs}"
         );
         eprintln!(
-            "Verified {checked_entries} entries ({checked_verbs} verbs); max verb block width = {max_verb_block_width} cols"
+            "Verified {checked_entries} entries ({checked_verbs} verbs); max verb block width = {max_verb_block_width} cols; 0 leftover slot-list rows"
+        );
+    }
+
+    #[test]
+    fn gender_number_without_strength_and_case_only_render_as_tables() {
+        let styler = Styler::new(ColorMode::Never);
+
+        let det = make_paradigm(
+            "gem-pro/hwaz-1",
+            "hwaz",
+            Pos::Pron,
+            Some("pron.full"),
+            vec![
+                make_row("Case=Nom|Gender=Masc|Number=Sing", &["hwaz"]),
+                make_row("Case=Nom|Gender=Fem|Number=Sing", &["hwō"]),
+                make_row("Case=Nom|Gender=Neut|Number=Sing", &["hwat"]),
+                make_row("Case=Gen|Gender=Masc|Number=Sing", &["hwas"]),
+                make_row("Case=Gen|Gender=Neut|Number=Sing", &["hwas"]),
+            ],
+        );
+        let (det_lines, det_leftovers) = format_paradigm_lines_with_leftovers(&det, &styler, false);
+        assert_eq!(det_leftovers, 0);
+        assert_eq!(
+            det_lines.join("\n"),
+            concat!(
+                "*hwaz, pronoun, full (gem-pro/hwaz-1)\n",
+                "\n",
+                "               Masculine  Feminine  Neuter\n",
+                "Nominative sg  hwaz       hwō       hwat\n",
+                "Genitive sg    hwas       \u{2013}         hwas",
+            )
+        );
+
+        let refl = make_paradigm(
+            "gem-pro/se-1",
+            "se-",
+            Pos::Pron,
+            Some("pron.full"),
+            vec![
+                make_row("Case=Acc", &["sek"]),
+                make_row("Case=Dat", &["siz"]),
+                make_row("Case=Ins", &["siz"]),
+            ],
+        );
+        let (refl_lines, refl_leftovers) =
+            format_paradigm_lines_with_leftovers(&refl, &styler, false);
+        assert_eq!(refl_leftovers, 0);
+        assert_eq!(
+            refl_lines.join("\n"),
+            concat!(
+                "*se-, pronoun, full (gem-pro/se-1)\n",
+                "\n",
+                "              Form\n",
+                "Accusative    sek\n",
+                "Dative        siz\n",
+                "Instrumental  siz",
+            )
         );
     }
 }

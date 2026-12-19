@@ -912,4 +912,39 @@ fn cli_forms_full_pack_tables_and_invariants() {
             "Instrumental   miz        unkiz   unsiz\n",
         )
     );
+
+    let sa = run_cli(&["--pack", &pack_path, "forms", "sa"], &[]);
+    assert_eq!(sa.status.code(), Some(0));
+    assert_eq!(
+        String::from_utf8_lossy(&sa.stdout),
+        concat!(
+            "*sa, determiner, full (gem-pro/sa-1)\n",
+            "\n",
+            "                 Masculine  Feminine  Neuter\n",
+            "Nominative sg    sa         sō        þat\n",
+            "Accusative sg    þanǭ       þǭ        þat\n",
+            "Genitive sg      þas        þaizōz    þas\n",
+            "Dative sg        þammai     þaizōi    þammai\n",
+            "Instrumental sg  þanō       þaizō     þanō\n",
+            "Nominative pl    þai        þôz       þō\n",
+            "Accusative pl    þanz       þōz       þō\n",
+            "Genitive pl      þaizǫ̂      þaizǫ̂     þaizǫ̂\n",
+            "Dative pl        þaimaz     þaimaz    þaimaz\n",
+            "Instrumental pl  þaimiz     þaimiz    þaimiz\n",
+        )
+    );
+
+    let se = run_cli(&["--pack", &pack_path, "forms", "se-"], &[]);
+    assert_eq!(se.status.code(), Some(0));
+    assert_eq!(
+        String::from_utf8_lossy(&se.stdout),
+        concat!(
+            "*se-, pronoun, full (gem-pro/se-1)\n",
+            "\n",
+            "              Form\n",
+            "Accusative    sek\n",
+            "Dative        siz\n",
+            "Instrumental  siz\n",
+        )
+    );
 }
