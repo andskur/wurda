@@ -16,13 +16,13 @@ The maintainer decided **not** to rotate the temporary read-only Ed25519 SSH dep
 
 ## Step 2: Generate Production Signing Key Pair and Embed Public Key
 
-1. On the release signer's offline/personal machine (never on CI or in git), generate the Ed25519 minisign key pair per [docs/signing.md](signing.md):
+1. On the release signer's offline/personal machine (never on CI or in git), generate the Ed25519 minisign key pair per [docs/signing.md](signing.md) (pass `-E` on `minisign 2.x` so Ed25519 is selected instead of SLH-DSA):
    ```sh
-   minisign -G -p wurda-release.pub -s wurda-release.key
+   minisign -G -E -p wurda-release.pub -s wurda-release.key
    ```
-2. Store `wurda-release.key` encrypted with a strong passphrase offline (never commit it or upload it to GitHub Secrets). Record the fingerprint and date in the maintainer's offline key log.
-3. Copy the base64 public key line from `wurda-release.pub` into `BUILTIN_RELEASE_PUBKEY` in `src/cli/loader.rs` (line `14`, currently `pub(crate) const BUILTIN_RELEASE_PUBKEY: Option<&str> = None;`):
-   - Note: `src/cli/signing.rs` (line `366`) and `src/cli/authoring.rs` (line `220`) both read `BUILTIN_RELEASE_PUBKEY` from `src/cli/loader.rs`.
+2. Store `wurda-release.key` encrypted with a strong passphrase offline (never commit it or upload it to GitHub Secrets). Record the key ID, public key, fingerprint, and date in the key log.
+3. Copy the base64 public key line from `wurda-release.pub` into `BUILTIN_RELEASE_PUBKEY` in `src/cli/loader.rs` (completed for v0.1 with Key ID `92C302CDDA0F3753`, public key committed at [docs/wurda-release.pub](wurda-release.pub)):
+   - Note: `src/cli/signing.rs` and `src/cli/authoring.rs` both read `BUILTIN_RELEASE_PUBKEY` from `src/cli/loader.rs`.
 4. Merge the PR updating `BUILTIN_RELEASE_PUBKEY` and re-run `cargo test --all-features` (verify `tests/cli_dict.rs` and `tests/cli_sign.rs` pass with a real embedded key).
 
 ## Step 3: Finalize and Sign `wurda-lexicon-data` `2026.10.01-1`
