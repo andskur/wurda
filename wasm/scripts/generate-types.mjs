@@ -85,7 +85,7 @@ function primitiveOrComposite(schema, indent) {
 function emitDefs(defs) {
   return Object.entries(defs).map(([name, schema]) => {
     const body = schemaToTs(schema, "");
-    if (body.startsWith("{\n")) {
+    if (schema.type === "object" && !schema.oneOf && body.startsWith("{\n")) {
       return `export interface ${name} ${body}`;
     }
     return `export type ${name} = ${body};`;
