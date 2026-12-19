@@ -355,3 +355,17 @@ Component-specific implementation and data decisions live in each engine reposit
   3. Use a 2-space column gap in verb and adjective blocks (matching the agreed layout and keeping every verb block in the `2026.10.01-1` pack at most 56 display columns wide).
 - **Reason:** Avoids new dependencies and keeps `wasm32` untouched, preserves every stored form across every entry in the pack, aligns combining-mark columns such as `ǫ̂` and `į̄` accurately, and leaves existing noun/pronoun tables and `--json` output unchanged.
 - **Spec section:** [docs/book/src/cli-guide.md](book/src/cli-guide.md) (`wurda forms`)
+
+## 2026-12-19: Descendant tree view (`wurda entry --tree`) and vendored language-name table
+
+- **Question:** How to display full nested descendant trees with English language names in `wurda entry --tree [--depth N]` without changing JSON output, adding runtime crates, touching `wasm32` size, or inventing names outside the pinned `2026-10-01` Wiktionary extract.
+- **Options:**
+  1. Depend on an external ISO/Wiktionary language-name crate vs vendor the generated `data/language-names.tsv` from `wurda-lexicon-data` via `include_str!("language-names.tsv")` inside the `cli`-gated `src/cli/` module.
+  2. Merge only adjacent siblings vs merge any sibling at the same level with identical `(lang, uncertain, merged_children)` bottom-up, preserving first-seen order and deduplicating repeated terms.
+  3. Guess a name for the `und` sentinel code vs exclude `und` and `unknown` so undetermined nodes fall back to printing the code alone.
+- **Choice:**
+  1. Vendor `src/cli/language-names.tsv` verbatim from `wurda-lexicon-data` commit `815ac1e070317d38caedc63c7e89035301dfe2b3` (`SHA-256 c7513c559679794e6f4a33dd77a7e4f2036c554434d31e1f596d761268835383`, 405 codes, CC BY-SA 4.0 header) and verify the digest in unit tests with a zero-dependency pure-Rust SHA-256 helper.
+  2. Merge bottom-up across siblings with identical `(lang, uncertain, merged_children)`, keeping terms in data order and deduplicating identical spellings inside a merged node (verified line counts on `2026.10.01-1`: `wulfaz` 45, `fadēr` 41, `berganą` 30).
+  3. Count hidden *merged* lines in `└─ … N more` when `--depth N` cuts a branch, keep non-`--tree` and `--json` output unchanged, and fall back to the code alone for unknown codes (including `und`).
+- **Reason:** Keeps `wurda` offline, deterministic, dependency-free, and zero-cost on `wasm32`, strictly sources every language name from the pinned Wiktionary extract, and preserves original scripts (Proto-Norse runes, Gothic) verbatim.
+- **Spec section:** [docs/book/src/cli-guide.md](book/src/cli-guide.md) (`wurda entry`)

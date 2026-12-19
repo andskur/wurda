@@ -948,3 +948,277 @@ fn cli_forms_full_pack_tables_and_invariants() {
         )
     );
 }
+
+#[test]
+fn cli_entry_descendant_tree_flags_and_json() {
+    use std::collections::BTreeMap;
+    use wurda_lexicon::Pos as LexPos;
+    use wurda_lexicon_builder::{
+        DescendantInput, EntryInput, EtymologyInput, FactInput, PackInput, PackMetaInput,
+        PackWriter, ReviewInput, SourceInput,
+    };
+
+    let src = SourceInput::Wiktionary {
+        page: "Reconstruction:Proto-Germanic/heruz".to_owned(),
+        url: "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/heruz".to_owned(),
+        dump_date: "2026-10-01".to_owned(),
+    };
+    let rev = ReviewInput {
+        status: wurda_lexicon::ReviewStatus::Imported,
+        by: None,
+        date: None,
+    };
+    let d =
+        |lang: &str, term: &str, uncertain: bool, children: Vec<DescendantInput>| DescendantInput {
+            lang: lang.to_owned(),
+            term: term.to_owned(),
+            target_id: None,
+            uncertain,
+            source: src.clone(),
+            review: rev.clone(),
+            children,
+        };
+
+    let bytes = PackWriter::write(&PackInput {
+        meta: PackMetaInput {
+            data_version: "2026.10.01-1".to_owned(),
+            languages: vec!["gem-pro".to_owned()],
+            sources: vec![],
+            licence: "CC BY-SA 4.0".to_owned(),
+            attribution: "Tree test pack".to_owned(),
+            builder_version: "0.1.0".to_owned(),
+            alphabet_rule_pack: None,
+            morphology_table_pack: None,
+            orthography_majors: BTreeMap::new(),
+        },
+        entries: vec![EntryInput {
+            id: "gem-pro/heruz-1".to_owned(),
+            lang: "gem-pro".to_owned(),
+            lemma: "heruz".to_owned(),
+            pos: LexPos::Noun,
+            affix: None,
+            gender: Some(FactInput {
+                value: wurda_lexicon::Gender::Masc,
+                source: src.clone(),
+                review: rev.clone(),
+            }),
+            class: Some(FactInput {
+                value: "noun.u.m".to_owned(),
+                source: src.clone(),
+                review: rev.clone(),
+            }),
+            stems: None,
+            overrides: vec![],
+            senses: vec![],
+            name: None,
+            wiktionary_forms: vec![],
+            rune_keys: vec![],
+            sources: vec![src.clone()],
+            review: rev.clone(),
+            forms: vec![],
+            etymology: EtymologyInput {
+                text: None,
+                links: vec![],
+                descendants: vec![
+                    d(
+                        "gmw-pro",
+                        "*heru",
+                        false,
+                        vec![
+                            d("ang", "heoru", false, vec![]),
+                            d(
+                                "osx",
+                                "*heru",
+                                false,
+                                vec![d("osx", "heruband", false, vec![])],
+                            ),
+                        ],
+                    ),
+                    d(
+                        "gmq-pro",
+                        "*ᚺᛖᚱᚢᛉ",
+                        false,
+                        vec![d(
+                            "non",
+                            "hjǫrr",
+                            false,
+                            vec![d("is", "hjör", false, vec![])],
+                        )],
+                    ),
+                    d("got", "𐌷𐌰𐌹𐍂𐌿𐍃", false, vec![]),
+                ],
+            },
+        }],
+        redirects: vec![],
+    })
+    .expect("write tree pack");
+
+    let tmp = TempDir::new("entry-tree");
+    let pack_path = tmp.path().join("tree.wpk");
+    fs::write(&pack_path, bytes).expect("write pack");
+    let wpk = pack_path.to_str().expect("utf8");
+
+    // Without --tree, entry keeps the flat Descendants: line byte-for-byte.
+    let flat = run_cli(&["--pack", wpk, "entry", "heruz", "--no-runes"], &[]);
+    assert_eq!(flat.status.code(), Some(0));
+    assert_eq!(
+        String::from_utf8_lossy(&flat.stdout),
+        concat!(
+            "*heruz (gem-pro/heruz-1)  noun, masculine, u-stem  reconstructed, no inscriptions checked yet\n",
+            "Descendants: gmw-pro: *heru, gmq-pro: *ᚺᛖᚱᚢᛉ, got: 𐌷𐌰𐌹𐍂𐌿𐍃\n",
+            "Sources: Wiktionary: Reconstruction:Proto-Germanic/heruz (https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/heruz, dump 2026-10-01) (imported)\n",
+        )
+    );
+
+    // With --tree, full tree is printed under a Descendants heading.
+    let full = run_cli(
+        &["--pack", wpk, "entry", "heruz", "--no-runes", "--tree"],
+        &[],
+    );
+    assert_eq!(full.status.code(), Some(0));
+    assert_eq!(
+        String::from_utf8_lossy(&full.stdout),
+        concat!(
+            "*heruz (gem-pro/heruz-1)  noun, masculine, u-stem  reconstructed, no inscriptions checked yet\n",
+            "Descendants\n",
+            "├─ gmw-pro  Proto-West Germanic  *heru\n",
+            "│  ├─ ang  Old English  heoru\n",
+            "│  └─ osx  Old Saxon  *heru\n",
+            "│     └─ osx  Old Saxon  heruband\n",
+            "├─ gmq-pro  Proto-Norse  *ᚺᛖᚱᚢᛉ\n",
+            "│  └─ non  Old Norse  hjǫrr\n",
+            "│     └─ is  Icelandic  hjör\n",
+            "└─ got  Gothic  𐌷𐌰𐌹𐍂𐌿𐍃\n",
+            "Sources: Wiktionary: Reconstruction:Proto-Germanic/heruz (https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/heruz, dump 2026-10-01) (imported)\n",
+        )
+    );
+
+    // With --tree --depth 2, cut branches show `└─ … N more`.
+    let d2 = run_cli(
+        &[
+            "--pack",
+            wpk,
+            "entry",
+            "heruz",
+            "--no-runes",
+            "--tree",
+            "--depth",
+            "2",
+        ],
+        &[],
+    );
+    assert_eq!(d2.status.code(), Some(0));
+    assert_eq!(
+        String::from_utf8_lossy(&d2.stdout),
+        concat!(
+            "*heruz (gem-pro/heruz-1)  noun, masculine, u-stem  reconstructed, no inscriptions checked yet\n",
+            "Descendants\n",
+            "├─ gmw-pro  Proto-West Germanic  *heru\n",
+            "│  ├─ ang  Old English  heoru\n",
+            "│  └─ osx  Old Saxon  *heru\n",
+            "│     └─ \u{2026} 1 more\n",
+            "├─ gmq-pro  Proto-Norse  *ᚺᛖᚱᚢᛉ\n",
+            "│  └─ non  Old Norse  hjǫrr\n",
+            "│     └─ \u{2026} 1 more\n",
+            "└─ got  Gothic  𐌷𐌰𐌹𐍂𐌿𐍃\n",
+            "Sources: Wiktionary: Reconstruction:Proto-Germanic/heruz (https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/heruz, dump 2026-10-01) (imported)\n",
+        )
+    );
+
+    // --json output is byte-for-byte identical with or without --tree and --depth.
+    let j_plain = run_cli(&["--pack", wpk, "--json", "entry", "heruz"], &[]);
+    let j_tree = run_cli(&["--pack", wpk, "--json", "entry", "heruz", "--tree"], &[]);
+    let j_depth = run_cli(
+        &[
+            "--pack", wpk, "--json", "entry", "heruz", "--tree", "--depth", "2",
+        ],
+        &[],
+    );
+    assert_eq!(j_plain.status.code(), Some(0));
+    assert_eq!(j_tree.stdout, j_plain.stdout);
+    assert_eq!(j_depth.stdout, j_plain.stdout);
+
+    // --depth without --tree is a clap usage error (exit 2).
+    let no_tree = run_cli(&["--pack", wpk, "entry", "heruz", "--depth", "2"], &[]);
+    assert_eq!(no_tree.status.code(), Some(2));
+    let no_tree_json = run_cli(
+        &["--pack", wpk, "--json", "entry", "heruz", "--depth", "2"],
+        &[],
+    );
+    assert_eq!(no_tree_json.status.code(), Some(2));
+    let ntj = parse_json(&no_tree_json);
+    assert_eq!(ntj["ok"], false);
+    assert_eq!(ntj["error"]["code"], "invalid_input");
+
+    // --depth 0 --tree is a clap usage error (exit 2).
+    let zero_depth = run_cli(
+        &["--pack", wpk, "entry", "heruz", "--tree", "--depth", "0"],
+        &[],
+    );
+    assert_eq!(zero_depth.status.code(), Some(2));
+}
+
+#[test]
+#[ignore = "requires WURDA_FULL_PGMC_PACK pointing to the released Proto-Germanic pack"]
+fn cli_entry_tree_full_pack_goldens() {
+    let pack_path = std::env::var("WURDA_FULL_PGMC_PACK")
+        .expect("set WURDA_FULL_PGMC_PACK to the released .wpk path");
+
+    let count_desc_lines = |stdout: &str| -> usize {
+        let mut inside = false;
+        let mut count = 0usize;
+        for line in stdout.lines() {
+            if line == "Descendants" {
+                inside = true;
+                continue;
+            }
+            if inside {
+                if line.starts_with('├')
+                    || line.starts_with('└')
+                    || line.starts_with('│')
+                    || line.starts_with(' ')
+                {
+                    count += 1;
+                } else {
+                    break;
+                }
+            }
+        }
+        count
+    };
+
+    let wulfaz = run_cli(&["--pack", &pack_path, "entry", "wulfaz", "--tree"], &[]);
+    assert_eq!(wulfaz.status.code(), Some(0));
+    let wulfaz_txt = String::from_utf8(wulfaz.stdout).expect("utf8");
+    assert_eq!(count_desc_lines(&wulfaz_txt), 45);
+    assert!(wulfaz_txt.contains("├─ gmw-pro  Proto-West Germanic  *wulf\n"));
+    assert!(wulfaz_txt.contains("│  ├─ ang  Old English  wulf\n"));
+    assert!(wulfaz_txt.contains("├─ gmq-pro  Proto-Norse  *ᚹᚢᛚᚠᚨᛉ\n"));
+    assert!(wulfaz_txt.contains("│  └─ non  Old Norse  ulfr, úlfr\n"));
+    assert!(wulfaz_txt.contains("└─ got  Gothic  𐍅𐌿𐌻𐍆𐍃\n"));
+
+    let fader = run_cli(&["--pack", &pack_path, "entry", "fadēr", "--tree"], &[]);
+    assert_eq!(fader.status.code(), Some(0));
+    assert_eq!(
+        count_desc_lines(&String::from_utf8(fader.stdout).expect("utf8")),
+        41
+    );
+
+    let fader_d2 = run_cli(
+        &[
+            "--pack", &pack_path, "entry", "fadēr", "--tree", "--depth", "2",
+        ],
+        &[],
+    );
+    assert_eq!(fader_d2.status.code(), Some(0));
+    let fader_d2_txt = String::from_utf8(fader_d2.stdout).expect("utf8");
+    assert!(fader_d2_txt.contains("   ├─ ang  Old English  fæder\n   │  └─ \u{2026} 7 more\n"));
+    assert!(fader_d2_txt.contains("   └─ odt  Old Dutch  fadar\n      └─ \u{2026} 23 more\n"));
+
+    let bergana = run_cli(&["--pack", &pack_path, "entry", "berganą", "--tree"], &[]);
+    assert_eq!(bergana.status.code(), Some(0));
+    let bergana_txt = String::from_utf8(bergana.stdout).expect("utf8");
+    assert_eq!(count_desc_lines(&bergana_txt), 30);
+    assert!(bergana_txt.contains("│  │        └─ fi  Finnish  pärjätä (uncertain)\n"));
+    assert!(bergana_txt.contains("└─ got  Gothic  𐌱𐌰𐌹𐍂𐌲𐌰𐌽\n"));
+}

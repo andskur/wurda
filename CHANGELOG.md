@@ -6,6 +6,10 @@ The format follows Keep a Changelog (`https://keepachangelog.com/en/1.1.0/`), an
 
 ## [Unreleased]
 
+### Added
+
+- `wurda entry --tree` and `--depth <N>` (`N >= 1`, requires `--tree`): replace the flat first-level `Descendants:` line with a merged box-drawing descendant tree showing language code, English name (from the vendored `2026-10-01` Wiktionary extract table, falling back to the code alone when unknown), terms in their stored script without transliteration, and ` (uncertain)` markers. Siblings with identical language, uncertainty flag, and merged subtrees are combined bottom-up with duplicate terms removed in data order. Cut branches show `… N more` with the hidden merged line count. Non-`--tree` output and `--json` output are unchanged.
+
 ### Changed
 
 - `wurda forms` now renders verb paradigms as a non-finite summary line (`Infinitive`, `Present participle`, `Past participle`) followed by `Present active`, `Past active`, and `Present passive` tables, adjective paradigms (and `Strength`-marked determiners/numerals/pronouns) as a `Comparative` / `Superlative` line followed by `Strong` and `Weak` tables (`Masculine`, `Feminine`, `Neuter`), `Case+Gender+Number` determiners/pronouns without `Strength` as one headingless `Masculine` / `Feminine` / `Neuter` table, and `Case`-only entries (such as `se-`) as a two-column case and `Form` table. Empty rows and blocks are dropped, empty cells render as `U+2013`, combining marks have zero display width for visual column alignment, and any unmatched slot falls back to the list format below the tables. Noun and `Case+Number` pronoun tables and `--json` output are unchanged.

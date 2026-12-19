@@ -7,7 +7,8 @@ use wurda::{
 };
 
 use super::output::{
-    Styler, print_analyse, print_entry, print_json_ok, print_paradigm, print_search,
+    EntryPrintOptions, Styler, print_analyse, print_entry, print_json_ok, print_paradigm,
+    print_search,
 };
 use super::{Cli, CliError};
 
@@ -50,6 +51,17 @@ pub struct EntryArgs {
     /// Omit rune rendering from the entry output.
     #[arg(long)]
     pub no_runes: bool,
+    /// Print the full nested descendant tree instead of the flat first-level line.
+    #[arg(long)]
+    pub tree: bool,
+    /// Limit descendant tree depth (N >= 1; requires --tree).
+    #[arg(
+        long,
+        value_name = "N",
+        requires = "tree",
+        value_parser = clap::value_parser!(u32).range(1..)
+    )]
+    pub depth: Option<u32>,
 }
 
 #[derive(Debug, Args)]
@@ -99,7 +111,11 @@ pub fn run_entry(core: &Core, cli: &Cli, args: &EntryArgs) -> Result<(), CliErro
         print_json_ok("entry", &res)
     } else {
         let styler = Styler::new(cli.color);
-        print_entry(&res, &styler, cli.quiet)
+        let opts = EntryPrintOptions {
+            tree: args.tree,
+            depth: args.depth.map(|d| d as usize),
+        };
+        print_entry(&res, &styler, cli.quiet, opts)
     }
 }
 
