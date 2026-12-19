@@ -378,3 +378,126 @@ fn cli_data_dirs_signatures_errors_and_broken_pipe() {
     let status = child.wait().expect("wait child");
     assert_eq!(status.code(), Some(0));
 }
+
+#[test]
+fn cli_strong_j_present_class_labels() {
+    use std::collections::BTreeMap;
+    use wurda_lexicon::{Pos as LexPos, ReviewStatus};
+    use wurda_lexicon_builder::{
+        EntryInput, EtymologyInput, FactInput, GlossInput, PackInput, PackMetaInput, PackWriter,
+        ReviewInput, SenseInput, SourceInput,
+    };
+
+    let make_verb = |id: &str, lemma: &str, class: &str, gloss: &str| {
+        let src = SourceInput::Wiktionary {
+            page: format!("Reconstruction:Proto-Germanic/{lemma}"),
+            url: format!("https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/{lemma}"),
+            dump_date: "2026-10-01".to_owned(),
+        };
+        let rev = ReviewInput {
+            status: ReviewStatus::Imported,
+            by: None,
+            date: None,
+        };
+        EntryInput {
+            id: id.to_owned(),
+            lang: "gem-pro".to_owned(),
+            lemma: lemma.to_owned(),
+            pos: LexPos::Verb,
+            affix: None,
+            gender: None,
+            class: Some(FactInput {
+                value: class.to_owned(),
+                source: src.clone(),
+                review: rev.clone(),
+            }),
+            stems: None,
+            overrides: vec![],
+            senses: vec![SenseInput {
+                id: "s1".to_owned(),
+                glosses: vec![GlossInput {
+                    lang: "en".to_owned(),
+                    text: gloss.to_owned(),
+                    source: src.clone(),
+                    review: rev.clone(),
+                }],
+                tags: vec![],
+            }],
+            name: None,
+            wiktionary_forms: vec![],
+            rune_keys: vec![],
+            sources: vec![src],
+            review: rev,
+            forms: vec![],
+            etymology: EtymologyInput::default(),
+        }
+    };
+
+    let bytes = PackWriter::write(&PackInput {
+        meta: PackMetaInput {
+            data_version: "2026.10.01-1".to_owned(),
+            languages: vec!["gem-pro".to_owned()],
+            sources: vec![],
+            licence: "CC BY-SA 4.0".to_owned(),
+            attribution: "Class label test pack".to_owned(),
+            builder_version: "0.1.0".to_owned(),
+            alphabet_rule_pack: None,
+            morphology_table_pack: None,
+            orthography_majors: BTreeMap::new(),
+        },
+        entries: vec![
+            make_verb(
+                "gem-pro/bidjana-1",
+                "bidjaną",
+                "verb.st-j.5",
+                "to make a request (of/for);",
+            ),
+            make_verb(
+                "gem-pro/swarjana-1",
+                "swarjaną",
+                "verb.st-j.6",
+                "to swear (an oath)",
+            ),
+            make_verb(
+                "gem-pro/arjana-1",
+                "arjaną",
+                "verb.st-j.7",
+                "to plough/plow",
+            ),
+        ],
+        redirects: vec![],
+    })
+    .expect("write class label pack");
+
+    let tmp = TempDir::new("st-j-labels");
+    let pack_path = tmp.path().join("st-j.wpk");
+    fs::write(&pack_path, bytes).expect("write pack");
+    let wpk = pack_path.to_str().expect("utf8");
+
+    for (lemma, expected) in [
+        ("bidjaną", "verb, strong class 5, j-present"),
+        ("swarjaną", "verb, strong class 6, j-present"),
+        ("arjaną", "verb, strong class 7, j-present"),
+    ] {
+        let entry_out = run_cli(&["--pack", wpk, "entry", lemma], &[]);
+        assert_eq!(entry_out.status.code(), Some(0));
+        assert!(
+            String::from_utf8_lossy(&entry_out.stdout).contains(expected),
+            "entry {lemma}: {}",
+            String::from_utf8_lossy(&entry_out.stdout)
+        );
+        let search_out = run_cli(&["--pack", wpk, "search", lemma], &[]);
+        assert_eq!(search_out.status.code(), Some(0));
+        assert!(
+            String::from_utf8_lossy(&search_out.stdout).contains(expected),
+            "search {lemma}: {}",
+            String::from_utf8_lossy(&search_out.stdout)
+        );
+    }
+
+    let rhyme_out = run_cli(&["--pack", wpk, "rhyme", "harjaz"], &[]);
+    assert_eq!(rhyme_out.status.code(), Some(0));
+    let rhyme_txt = String::from_utf8_lossy(&rhyme_out.stdout);
+    assert!(rhyme_txt.contains("verb, strong class 6, j-present"));
+    assert!(rhyme_txt.contains("verb, strong class 7, j-present"));
+}
