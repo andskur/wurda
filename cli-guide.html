@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-5814ee57.js";
+            window.path_to_searchindex_js = "searchindex-ec1703d3.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-27dc109e.js"></script>
@@ -200,7 +200,7 @@
 <p>Example output:</p>
 <pre><code class="language-json">{
   "format": 1,
-  "wurda": "0.1.0",
+  "wurda": "0.1.1",
   "command": "analyse",
   "ok": true,
   "result": {
@@ -261,14 +261,36 @@ wurda --pack fixture.wpk search sword --mode gloss --no-typos
 <p>Show full details for an entry by stable ID (<code>gem-pro/swerda-1</code>) or headword lemma (<code>hildiz</code>). Ambiguous lemmas list candidate IDs cleanly.</p>
 <pre><code class="language-sh">wurda --pack fixture.wpk entry gem-pro/hildiz-1
 wurda --pack fixture.wpk entry ab --no-runes
+wurda --pack fixture.wpk entry heruz --tree --depth 2
 </code></pre>
-<p>Options: <code>--no-runes</code>. Exits <code>3</code> (<code>not_found</code>) when no matching entry exists.</p>
+<p>Example output for <code>wurda --pack fixture.wpk entry heruz --tree --depth 2</code>:</p>
+<pre><code class="language-txt">*heruz (gem-pro/heruz-1)  noun, masculine, u-stem  reconstructed, no inscriptions checked yet
+Runes: ᚺᛖᚱᚢᛉ (heruz)
+1. sword, dagger
+Etymology: From a Proto-Indo-European *ḱérus or *ḱérh₂us (“pointed stick, arrow, spear, sword”), possibly from the root *ḱerh₂- (“head; horn”) or from *(s)ker- (“to cut”). Cognate with Sanskrit शरु (śáru, “missile, dart, arrow”).
+Links: ine-pro: *ḱérus, sa: शरु
+Descendants
+├─ gmw-pro  Proto-West Germanic  *heru
+│  ├─ ang  Old English  heoru
+│  └─ osx  Old Saxon  *heru
+│     └─ … 1 more
+├─ gmq-pro  Proto-Norse  *ᚺᛖᚱᚢᛉ
+│  ├─ gmq-pro  Proto-Norse  ᚺᛡᛖᚱᚢᚹᚢᛚᚨᚠᛁᛉ
+│  └─ non  Old Norse  hjǫrr
+│     └─ … 1 more
+└─ got  Gothic  𐌷𐌰𐌹𐍂𐌿𐍃
+Sources: Wiktionary: Reconstruction:Proto-Germanic/heruz (https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/heruz, dump 2026-10-01) (imported)
+</code></pre>
+<p>Options: <code>--no-runes</code>, <code>--tree</code> (replace the flat first-level <code>Descendants:</code> line with a merged box-drawing descendant tree with English language names from the pinned <code>2026-10-01</code> Wiktionary extract), <code>--depth &lt;N&gt;</code> (<code>N &gt;= 1</code>, requires <code>--tree</code>; cut branches print <code>… N more</code> with the hidden merged line count). Without <code>--tree</code>, human output is unchanged. <code>--json</code> output does not change with or without <code>--tree</code> or <code>--depth</code>. Exits <code>3</code> (<code>not_found</code>) when no matching entry exists, and <code>2</code> on invalid <code>--depth</code> usage.</p>
+<p>Known data limits: descendant nodes carry no borrowing flag (loanwords appear alongside inherited descendants), <code>target_id</code> is empty when a single pack is loaded, and Proto-Norse terms in runes and Gothic terms in Gothic script are shown as stored without transliteration. Terms starting with <code>*</code> are reconstructed; the rest are attested.</p>
 <h3 id="wurda-forms"><a class="header" href="#wurda-forms"><code>wurda forms</code></a></h3>
-<p>Print the full inflectional paradigm table for an entry ID or unambiguous lemma.</p>
+<p>Print the full inflectional paradigm table for an entry ID or unambiguous lemma. Nouns and pronouns with case and number rows print a case-by-number table. Verbs print an optional non-finite line (<code>Infinitive</code>, <code>Present participle</code>, <code>Past participle</code>) followed by <code>Present active</code> (<code>Indicative</code>, <code>Subjunctive</code>, <code>Imperative</code>), <code>Past active</code> (<code>Indicative</code>, <code>Subjunctive</code>), and <code>Present passive</code> (<code>Indicative</code>, <code>Subjunctive</code>) blocks with rows <code>1st sg</code> to <code>3rd pl</code> (including dual). Adjectives (and determiners, numerals, or pronouns with <code>Strength</code>) print an optional <code>Comparative</code> / <code>Superlative</code> line followed by <code>Strong</code> and <code>Weak</code> blocks (<code>Masculine</code>, <code>Feminine</code>, <code>Neuter</code>) with rows <code>Nominative sg</code> to <code>Instrumental pl</code>. Gendered determiners and pronouns without <code>Strength</code> print one <code>Masculine</code> / <code>Feminine</code> / <code>Neuter</code> block without a heading, and case-only entries (such as reflexive <code>se-</code>) print a two-column case and <code>Form</code> table. Empty rows and empty blocks are dropped, missing cells show an en dash (<code>U+2013</code>), multiple forms in one slot are joined with <code>, </code>, column widths ignore combining marks, and any slot that does not fit a table cell is printed after the tables in the flat list format.</p>
 <pre><code class="language-sh">wurda --pack fixture.wpk forms swerdą
 wurda --pack fixture.wpk forms gem-pro/swerda-1
+wurda --pack fixture.wpk forms beraną
+wurda --pack fixture.wpk forms gōdaz
 </code></pre>
-<p>Example output:</p>
+<p>Example output for <code>wurda --pack fixture.wpk forms swerdą</code>:</p>
 <pre><code class="language-txt">*swerdą, noun, neuter, a-stem (gem-pro/swerda-1)
 
                Singular           Plural
@@ -383,7 +405,7 @@ Transliteration profiles
 <pre><code class="language-sh">wurda --pack fixture.wpk info
 </code></pre>
 <p>Example output:</p>
-<pre><code class="language-txt">wurda 0.1.0 (alphabet 0.1.0, morphology 0.1.0, lexicon 0.1.0)
+<pre><code class="language-txt">wurda 0.1.1 (alphabet 0.1.0, morphology 0.1.0, lexicon 0.1.0)
 Rule/table packs: alphabet rules 2026.12.6, morphology tables 2026.12.7
 Packs
   2026.10.01-1   gem-pro   29 entries, 40 senses, 644 forms   CC BY-SA 4.0
