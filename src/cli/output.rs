@@ -9,23 +9,13 @@ use serde::Serialize;
 use wurda::{
     AlliterateResponse, AnalyseResponse, AnalysisSource, BasisKind, CandidateSourceKind, Core,
     CoreInfo, Direction, EntryDetail, EntryResponse, EtymologyLinkInfo, EtymologyRelation, Gender,
-    Label, LabelKind, ParadigmResponse, Pos, ProfileSummary, ProfilesResponse, ProsodyHit,
-    ReadCandidate, ReadResponse, ReviewStatus, RhymeKindInfo, RhymeResponse, RuleToggleInfo,
-    ScriptSummary, SearchResponse, Separator, SourceInfo, StaveInfo, TraceStage, TraceStepInfo,
-    TranslitResponse, WriteResponse, WurdaError,
+    JsonEnvelope, Label, LabelKind, ParadigmResponse, Pos, ProfileSummary, ProfilesResponse,
+    ProsodyHit, ReadCandidate, ReadResponse, ReviewStatus, RhymeKindInfo, RhymeResponse,
+    RuleToggleInfo, ScriptSummary, SearchResponse, Separator, SourceInfo, StaveInfo, TraceStage,
+    TraceStepInfo, TranslitResponse, WriteResponse, WurdaError,
 };
 
 use super::{CliError, ColorMode, write_stdout_line};
-
-#[derive(Serialize)]
-struct JsonEnvelope<'a, T: Serialize> {
-    format: u8,
-    wurda: &'static str,
-    command: &'a str,
-    ok: bool,
-    result: Option<T>,
-    error: Option<&'a WurdaError>,
-}
 
 pub(crate) fn json_path(path: &Path) -> String {
     json_path_str(&path.to_string_lossy())
@@ -36,28 +26,14 @@ pub(crate) fn json_path_str(raw: &str) -> String {
 }
 
 pub fn print_json_ok<T: Serialize>(command: &str, result: &T) -> Result<(), CliError> {
-    let env = JsonEnvelope {
-        format: 1,
-        wurda: wurda::version(),
-        command,
-        ok: true,
-        result: Some(result),
-        error: None,
-    };
+    let env = JsonEnvelope::ok(command, result);
     let json = serde_json::to_string_pretty(&env)
         .map_err(|err| CliError::data(format!("JSON serialization failed: {err}")))?;
     write_stdout_line(&json)
 }
 
 pub fn print_json_error(command: &str, err: &WurdaError) -> Result<(), CliError> {
-    let env: JsonEnvelope<'_, ()> = JsonEnvelope {
-        format: 1,
-        wurda: wurda::version(),
-        command,
-        ok: false,
-        result: None,
-        error: Some(err),
-    };
+    let env = JsonEnvelope::error(command, err);
     let json = serde_json::to_string_pretty(&env)
         .map_err(|e| CliError::data(format!("JSON serialization failed: {e}")))?;
     write_stdout_line(&json)

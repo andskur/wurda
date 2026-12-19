@@ -1,0 +1,394 @@
+//! WebAssembly bindings wrapping `wurda::Core` and release verification.
+
+use std::sync::Arc;
+
+use js_sys::{JSON, Uint8Array};
+use serde::{Deserialize, Serialize, de::DeserializeOwned};
+use wasm_bindgen::prelude::*;
+use wurda::{
+    AlliterateRequest, AnalyseRequest, Core, Direction, EntryRequest, ErrorCode, ErrorDetails,
+    JsonEnvelope, Pos, ReadRequest, RhymeRequest, SearchMode, SearchRequest, Separator,
+    TranslitRequest, WriteRequest, WurdaError, verify_release_pack,
+};
+
+const DEFAULT_ETYMOLOGY_DEPTH: u8 = 4;
+const DEFAULT_WRITE_ALTERNATIVES: u8 = 4;
+
+fn default_true() -> bool {
+    true
+}
+
+fn default_etymology_depth() -> u8 {
+    DEFAULT_ETYMOLOGY_DEPTH
+}
+
+fn default_write_alternatives() -> u8 {
+    DEFAULT_WRITE_ALTERNATIVES
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SearchInput {
+    query: String,
+    #[serde(default)]
+    language: Option<String>,
+    #[serde(default)]
+    mode: SearchMode,
+    #[serde(default)]
+    limit: u16,
+    #[serde(default = "default_true")]
+    typos: bool,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct EntryInput {
+    id_or_lemma: String,
+    #[serde(default)]
+    language: Option<String>,
+    #[serde(default = "default_true")]
+    with_runes: bool,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct EtymologyInput {
+    id: String,
+    #[serde(default = "default_etymology_depth")]
+    max_depth: u8,
+}
+
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum ParadigmInput {
+    Id(String),
+    Obj(ParadigmObj),
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ParadigmObj {
+    id: String,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct AnalyseInput {
+    form: String,
+    #[serde(default)]
+    language: Option<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct WriteInput {
+    text_or_id: String,
+    #[serde(default)]
+    pairing: Option<String>,
+    #[serde(default)]
+    separator: Option<Separator>,
+    #[serde(default)]
+    direction: Option<Direction>,
+    #[serde(default = "default_write_alternatives")]
+    max_alternatives: u8,
+    #[serde(default = "default_true")]
+    trace: bool,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ReadInput {
+    runes: String,
+    #[serde(default)]
+    pairing: Option<String>,
+    #[serde(default)]
+    max_candidates: u8,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct TranslitInput {
+    text: String,
+    #[serde(default)]
+    script: Option<String>,
+    #[serde(default)]
+    reverse: bool,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct AlliterateInput {
+    word: String,
+    #[serde(default)]
+    language: Option<String>,
+    #[serde(default)]
+    pos: Vec<Pos>,
+    #[serde(default)]
+    limit: u16,
+    #[serde(default = "default_true")]
+    prefix_skip: bool,
+    #[serde(default)]
+    same_vowel: bool,
+    #[serde(default)]
+    norse: bool,
+    #[serde(default)]
+    same_root: bool,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RhymeInput {
+    word: String,
+    #[serde(default)]
+    language: Option<String>,
+    #[serde(default)]
+    pos: Vec<Pos>,
+    #[serde(default)]
+    limit: u16,
+    #[serde(default = "default_true")]
+    prefix_skip: bool,
+    #[serde(default)]
+    half: bool,
+    #[serde(default)]
+    loose: bool,
+    #[serde(default)]
+    same_root: bool,
+}
+
+/// WebAssembly facade over `wurda::Core`.
+#[wasm_bindgen]
+pub struct Wurda {
+    core: Core,
+}
+
+#[wasm_bindgen]
+impl Wurda {
+    /// Opens a `Wurda` instance from one or more `.wpk` pack buffers with verification enabled.
+    #[wasm_bindgen(constructor)]
+    pub fn new(packs: Vec<Uint8Array>) -> Result<Wurda, JsValue> {
+        if packs.is_empty() {
+            return Err(js_error(
+                ErrorCode::InvalidInput,
+                "at least one lexicon pack buffer is required",
+            ));
+        }
+        let mut buffers = Vec::with_capacity(packs.len());
+        for buf in packs {
+            buffers.push(Arc::from(buf.to_vec()));
+        }
+        let core = Core::open_builtin(buffers, true).map_err(|err| {
+            serde_json::to_string(&JsonEnvelope::error("open", &err))
+                .map(JsValue::from)
+                .unwrap_or_else(|_| JsValue::from_str(&err.message))
+        })?;
+        Ok(Self { core })
+    }
+
+    /// Returns engine versions, loaded packs, licences, attribution, and warnings.
+    pub fn info(&self) -> Result<JsValue, JsValue> {
+        envelope_ok("info", &self.core.info())
+    }
+
+    /// Lists all scripts in the loaded Alphabet rule pack.
+    pub fn scripts(&self) -> Result<JsValue, JsValue> {
+        envelope_ok("scripts", &self.core.scripts())
+    }
+
+    /// Lists all language-to-script pairings in the loaded Alphabet rule pack.
+    pub fn pairings(&self) -> Result<JsValue, JsValue> {
+        envelope_ok("pairings", &self.core.pairings())
+    }
+
+    /// Lists pairings alongside phonology, orthography, and transliteration profiles.
+    pub fn profiles(&self) -> Result<JsValue, JsValue> {
+        envelope_ok("profiles", &self.core.profiles())
+    }
+
+    /// Searches headwords, inflected forms, and English glosses.
+    pub fn search(&self, req: JsValue) -> Result<JsValue, JsValue> {
+        run_json("search", req, |input: SearchInput| {
+            self.core.search(&SearchRequest {
+                query: input.query,
+                language: input.language,
+                mode: input.mode,
+                limit: input.limit,
+                typos: input.typos,
+            })
+        })
+    }
+
+    /// Looks up an entry by stable ID or headword lemma.
+    pub fn entry(&self, req: JsValue) -> Result<JsValue, JsValue> {
+        run_json("entry", req, |input: EntryInput| {
+            self.core.entry(&EntryRequest {
+                id_or_lemma: input.id_or_lemma,
+                language: input.language,
+                with_runes: input.with_runes,
+            })
+        })
+    }
+
+    /// Walks bounded etymology, cognate, and descendant links from an entry ID.
+    pub fn etymology(&self, req: JsValue) -> Result<JsValue, JsValue> {
+        run_json("etymology", req, |input: EtymologyInput| {
+            self.core.etymology(&input.id, input.max_depth)
+        })
+    }
+
+    /// Returns stored paradigm forms in slot order for an entry ID.
+    pub fn paradigm(&self, req: JsValue) -> Result<JsValue, JsValue> {
+        run_json("forms", req, |input: ParadigmInput| {
+            let id = match input {
+                ParadigmInput::Id(id) => id,
+                ParadigmInput::Obj(obj) => obj.id,
+            };
+            self.core.paradigm(&id)
+        })
+    }
+
+    /// Analyses an inflected form using the pack form index first, then Morphology.
+    pub fn analyse(&self, req: JsValue) -> Result<JsValue, JsValue> {
+        run_json("analyse", req, |input: AnalyseInput| {
+            self.core.analyse(&AnalyseRequest {
+                form: input.form,
+                language: input.language,
+            })
+        })
+    }
+
+    /// Renders text or a lexicon entry ID into runes with alternatives and trace.
+    pub fn write(&self, req: JsValue) -> Result<JsValue, JsValue> {
+        run_json("write", req, |input: WriteInput| {
+            self.core.write(&WriteRequest {
+                text_or_id: input.text_or_id,
+                pairing: input.pairing,
+                separator: input.separator,
+                direction: input.direction,
+                max_alternatives: input.max_alternatives,
+                trace: input.trace,
+            })
+        })
+    }
+
+    /// Reads runes into transliteration and ranked candidate readings.
+    pub fn read(&self, req: JsValue) -> Result<JsValue, JsValue> {
+        run_json("read", req, |input: ReadInput| {
+            self.core.read(&ReadRequest {
+                runes: input.runes,
+                pairing: input.pairing,
+                max_candidates: input.max_candidates,
+            })
+        })
+    }
+
+    /// Transliterates between runes and Latin script notation.
+    pub fn transliterate(&self, req: JsValue) -> Result<JsValue, JsValue> {
+        run_json("translit", req, |input: TranslitInput| {
+            self.core.transliterate(&TranslitRequest {
+                text: input.text,
+                script: input.script,
+                reverse: input.reverse,
+            })
+        })
+    }
+
+    /// Finds lexicon lemmas that alliterate with the query word.
+    pub fn alliterate(&self, req: JsValue) -> Result<JsValue, JsValue> {
+        run_json("alliterate", req, |input: AlliterateInput| {
+            self.core.alliterate(&AlliterateRequest {
+                word: input.word,
+                language: input.language,
+                pos: input.pos,
+                limit: input.limit,
+                prefix_skip: input.prefix_skip,
+                same_vowel: input.same_vowel,
+                norse: input.norse,
+                same_root: input.same_root,
+            })
+        })
+    }
+
+    /// Finds lexicon lemmas that rhyme with the query word.
+    pub fn rhyme(&self, req: JsValue) -> Result<JsValue, JsValue> {
+        run_json("rhyme", req, |input: RhymeInput| {
+            self.core.rhyme(&RhymeRequest {
+                word: input.word,
+                language: input.language,
+                pos: input.pos,
+                limit: input.limit,
+                prefix_skip: input.prefix_skip,
+                half: input.half,
+                loose: input.loose,
+                same_root: input.same_root,
+            })
+        })
+    }
+}
+
+/// Verifies a release manifest, its `.minisig`, a `.wpk` pack, and its `.minisig`
+/// against the built-in Ed25519 release public key.
+#[wasm_bindgen(js_name = "verifyRelease")]
+pub fn verify_release(
+    manifest: &[u8],
+    manifest_sig: &str,
+    pack: &[u8],
+    pack_sig: &str,
+) -> Result<JsValue, JsValue> {
+    match verify_release_pack(manifest, manifest_sig, pack, pack_sig) {
+        Ok(res) => envelope_ok("verify_release", &res),
+        Err(err) => envelope_err("verify_release", &err),
+    }
+}
+
+fn run_json<I, O, F>(command: &str, req: JsValue, op: F) -> Result<JsValue, JsValue>
+where
+    I: DeserializeOwned,
+    O: Serialize,
+    F: FnOnce(I) -> Result<O, WurdaError>,
+{
+    let input = match parse_request::<I>(req) {
+        Ok(parsed) => parsed,
+        Err(err) => return envelope_err(command, &err),
+    };
+    match op(input) {
+        Ok(res) => envelope_ok(command, &res),
+        Err(err) => envelope_err(command, &err),
+    }
+}
+
+fn parse_request<I: DeserializeOwned>(req: JsValue) -> Result<I, WurdaError> {
+    let raw = JSON::stringify(&req)
+        .map_err(|_| invalid_input("request could not be serialized to JSON"))?
+        .as_string()
+        .ok_or_else(|| invalid_input("request must be a JSON value"))?;
+    serde_json::from_str(&raw).map_err(|err| invalid_input(format!("invalid request: {err}")))
+}
+
+fn envelope_ok<T: Serialize>(command: &str, result: &T) -> Result<JsValue, JsValue> {
+    let json = serde_json::to_string(&JsonEnvelope::ok(command, result))
+        .map_err(|err| JsValue::from_str(&format!("envelope serialization failed: {err}")))?;
+    JSON::parse(&json)
+}
+
+fn envelope_err(command: &str, err: &WurdaError) -> Result<JsValue, JsValue> {
+    let json = serde_json::to_string(&JsonEnvelope::error(command, err))
+        .map_err(|e| JsValue::from_str(&format!("envelope serialization failed: {e}")))?;
+    JSON::parse(&json)
+}
+
+fn invalid_input(message: impl Into<String>) -> WurdaError {
+    WurdaError {
+        code: ErrorCode::InvalidInput,
+        message: message.into(),
+        details: Box::new(ErrorDetails::default()),
+    }
+}
+
+fn js_error(code: ErrorCode, message: impl Into<String>) -> JsValue {
+    let err = WurdaError {
+        code,
+        message: message.into(),
+        details: Box::new(ErrorDetails::default()),
+    };
+    JsValue::from_str(&err.to_string())
+}

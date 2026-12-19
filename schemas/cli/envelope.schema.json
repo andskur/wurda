@@ -22,8 +22,11 @@
         "read",
         "translit",
         "scripts",
+        "pairings",
         "profiles",
         "info",
+        "etymology",
+        "verify_release",
         "data",
         "data extract",
         "data install",
@@ -108,6 +111,25 @@
           }
         }
       }
+    },
+    {
+      "if": { "properties": { "ok": { "const": true }, "command": { "const": "pairings" } } },
+      "then": {
+        "properties": {
+          "result": {
+            "type": "array",
+            "items": { "$ref": "#/$defs/PairingSummary" }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "ok": { "const": true }, "command": { "const": "etymology" } } },
+      "then": { "properties": { "result": { "$ref": "#/$defs/EtymologyResult" } } }
+    },
+    {
+      "if": { "properties": { "ok": { "const": true }, "command": { "const": "verify_release" } } },
+      "then": { "properties": { "result": { "$ref": "#/$defs/VerifyReleaseResult" } } }
     },
     {
       "if": { "properties": { "ok": { "const": true }, "command": { "const": "profiles" } } },
@@ -224,13 +246,30 @@
         "details": { "$ref": "#/$defs/ErrorDetails" }
       }
     },
+    "InscriptionRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "reading_id"],
+      "properties": {
+        "id": { "type": "string" },
+        "reading_id": { "type": ["string", "null"] }
+      }
+    },
     "Label": {
       "type": "object",
       "additionalProperties": false,
       "required": ["kind", "inscriptions", "checked_against"],
       "properties": {
         "kind": { "type": "string", "enum": ["reconstructed", "attested", "mixed"] },
-        "inscriptions": { "type": "array", "items": { "type": "string" } },
+        "inscriptions": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              { "type": "string" },
+              { "$ref": "#/$defs/InscriptionRef" }
+            ]
+          }
+        },
         "checked_against": { "type": ["string", "null"] }
       }
     },
@@ -245,7 +284,8 @@
         "dump_date": { "type": ["string", "null"] },
         "work": { "type": ["string", "null"] },
         "locator": { "type": ["string", "null"] },
-        "citation": { "type": ["string", "null"] }
+        "citation": { "type": ["string", "null"] },
+        "inscription": { "type": ["string", "null"] }
       }
     },
     "ReviewInfo": {
@@ -265,7 +305,7 @@
       "properties": {
         "kind": {
           "type": "string",
-          "enum": ["headword_exact", "headword_prefix", "headword_typo", "gloss", "form"]
+          "enum": ["headword", "headword_exact", "headword_prefix", "headword_typo", "gloss", "form"]
         },
         "edits": { "type": "integer", "minimum": 1 },
         "sense": { "type": "string" },
@@ -544,7 +584,7 @@
       "additionalProperties": false,
       "required": ["char", "letter", "variant", "input_span"],
       "properties": {
-        "char": { "type": "string" },
+        "char": { "type": ["string", "null"] },
         "letter": { "type": ["string", "null"] },
         "variant": { "type": ["string", "null"] },
         "input_span": { "$ref": "#/$defs/Span" }
@@ -698,7 +738,7 @@
       "required": ["id", "char", "translit", "aett", "sounds", "disputed"],
       "properties": {
         "id": { "type": "string" },
-        "char": { "type": "string" },
+        "char": { "type": ["string", "null"] },
         "translit": { "type": "string" },
         "aett": { "type": ["integer", "null"] },
         "sounds": { "type": "array", "items": { "type": "string" } },
@@ -969,6 +1009,50 @@
         "suites": { "type": "integer", "minimum": 0 },
         "cases": { "type": "integer", "minimum": 0 },
         "files": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "EtymologyStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["entry", "depth", "via_relation", "text", "links", "descendants"],
+      "properties": {
+        "entry": { "$ref": "#/$defs/EntrySummary" },
+        "depth": { "type": "integer", "minimum": 0 },
+        "via_relation": { "type": ["string", "null"] },
+        "text": { "type": ["string", "null"] },
+        "links": { "type": "array", "items": { "$ref": "#/$defs/EtymologyLink" } },
+        "descendants": { "type": "array", "items": { "$ref": "#/$defs/DescendantNode" } }
+      }
+    },
+    "EtymologyResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["root", "steps", "cognates", "descendants", "truncated", "cycle_detected", "label"],
+      "properties": {
+        "root": { "$ref": "#/$defs/EntrySummary" },
+        "steps": { "type": "array", "items": { "$ref": "#/$defs/EtymologyStep" } },
+        "cognates": { "type": "array", "items": { "$ref": "#/$defs/EtymologyLink" } },
+        "descendants": { "type": "array", "items": { "$ref": "#/$defs/DescendantNode" } },
+        "truncated": { "type": "boolean" },
+        "cycle_detected": { "type": "boolean" },
+        "label": { "$ref": "#/$defs/Label" }
+      }
+    },
+    "VerifyReleaseResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["data_version", "min_sdk", "pack_name", "language", "format", "size", "sha256", "manifest_trusted_comment", "pack_trusted_comment", "public_key"],
+      "properties": {
+        "data_version": { "type": "string" },
+        "min_sdk": { "type": "string" },
+        "pack_name": { "type": "string" },
+        "language": { "type": "string" },
+        "format": { "type": "string" },
+        "size": { "type": "integer", "minimum": 0 },
+        "sha256": { "type": "string" },
+        "manifest_trusted_comment": { "type": "string" },
+        "pack_trusted_comment": { "type": "string" },
+        "public_key": { "type": "string" }
       }
     }
   }

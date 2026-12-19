@@ -5,16 +5,20 @@
 
 mod adapter;
 mod core;
+pub mod envelope;
 pub mod errors;
 pub mod labels;
 pub mod limits;
 mod ops;
 mod prosody_ops;
+pub mod release;
 pub mod types;
 
 pub use crate::core::Core;
+pub use crate::envelope::{ENVELOPE_FORMAT, JsonEnvelope};
 pub use crate::errors::{ErrorCode, ErrorDetails, ErrorSpan, WurdaError};
 pub use crate::labels::{InscriptionRef, Label, LabelKind};
+pub use crate::release::{BUILTIN_RELEASE_PUBKEY, ReleaseVerification, verify_release_pack};
 pub use crate::types::{
     AlliterateRequest, AlliterateResponse, AlternativeInfo, AnalyseRequest, AnalyseResponse,
     AnalysisHit, AnalysisSource, Attestation, BasisInfo, BasisKind, CandidateSourceKind,
