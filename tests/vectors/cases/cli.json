@@ -44,6 +44,34 @@
       }
     },
     {
+      "id": "cli/alliterate-harjaz",
+      "op": "cli.run",
+      "request": {
+        "argv": ["--json", "--pack", "fixture.wpk", "alliterate", "harjaz"]
+      }
+    },
+    {
+      "id": "cli/rhyme-berana",
+      "op": "cli.run",
+      "request": {
+        "argv": ["--json", "--pack", "fixture.wpk", "rhyme", "beraną"]
+      }
+    },
+    {
+      "id": "cli/rhyme-berana-half",
+      "op": "cli.run",
+      "request": {
+        "argv": ["--json", "--pack", "fixture.wpk", "rhyme", "beraną", "--half"]
+      }
+    },
+    {
+      "id": "cli/alliterate-affix-error",
+      "op": "cli.run",
+      "request": {
+        "argv": ["--json", "--pack", "fixture.wpk", "alliterate", "-āną"]
+      }
+    },
+    {
       "id": "cli/write-hildiz",
       "op": "cli.run",
       "request": {

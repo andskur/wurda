@@ -111,9 +111,12 @@ fn allows_packless(cli: &Cli) -> bool {
         Commands::Scripts | Commands::Profiles | Commands::Translit(_) | Commands::Info => true,
         Commands::Write(args) => !is_entry_id(args.text_or_id.trim()),
         Commands::Read(_) => cli.pairing.as_deref() == Some("none"),
-        Commands::Search(_) | Commands::Entry(_) | Commands::Forms(_) | Commands::Analyse(_) => {
-            false
-        }
+        Commands::Search(_)
+        | Commands::Entry(_)
+        | Commands::Forms(_)
+        | Commands::Analyse(_)
+        | Commands::Alliterate(_)
+        | Commands::Rhyme(_) => false,
         #[cfg(feature = "authoring")]
         Commands::Vectors(_) => true,
         #[cfg(feature = "authoring")]

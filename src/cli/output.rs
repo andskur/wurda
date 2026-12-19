@@ -7,11 +7,12 @@ use std::path::Path;
 
 use serde::Serialize;
 use wurda::{
-    AnalyseResponse, AnalysisSource, BasisKind, CandidateSourceKind, Core, CoreInfo, Direction,
-    EntryDetail, EntryResponse, EtymologyLinkInfo, EtymologyRelation, Gender, Label, LabelKind,
-    ParadigmResponse, Pos, ProfileSummary, ProfilesResponse, ReadCandidate, ReadResponse,
-    ReviewStatus, RuleToggleInfo, ScriptSummary, SearchResponse, Separator, SourceInfo, TraceStage,
-    TraceStepInfo, TranslitResponse, WriteResponse, WurdaError,
+    AlliterateResponse, AnalyseResponse, AnalysisSource, BasisKind, CandidateSourceKind, Core,
+    CoreInfo, Direction, EntryDetail, EntryResponse, EtymologyLinkInfo, EtymologyRelation, Gender,
+    Label, LabelKind, ParadigmResponse, Pos, ProfileSummary, ProfilesResponse, ProsodyHit,
+    ReadCandidate, ReadResponse, ReviewStatus, RhymeKindInfo, RhymeResponse, RuleToggleInfo,
+    ScriptSummary, SearchResponse, Separator, SourceInfo, StaveInfo, TraceStage, TraceStepInfo,
+    TranslitResponse, WriteResponse, WurdaError,
 };
 
 use super::{CliError, ColorMode, write_stdout_line};
@@ -278,6 +279,119 @@ pub fn print_analyse(res: &AnalyseResponse, styler: &Styler, quiet: bool) -> Res
         })
         .collect();
     print_aligned_rows_styled(&rows, styler)
+}
+
+pub fn print_alliterate(
+    res: &AlliterateResponse,
+    info: &CoreInfo,
+    styler: &Styler,
+    quiet: bool,
+) -> Result<(), CliError> {
+    let word_disp = match &res.skipped_prefix {
+        Some(p) => format!("{p}-{}", res.stressed),
+        None => res.stressed.clone(),
+    };
+    let stave_str = match &res.stave {
+        StaveInfo::Consonant(c) | StaveInfo::Vowel(c) => c.as_str(),
+    };
+    write_stdout_line(&styler.wrap("1", &format!("Stave {stave_str}- ({word_disp})")))?;
+    print_prosody_hits(&res.hits, res.total, res.truncated, info, styler, quiet)
+}
+
+pub fn print_rhyme(
+    res: &RhymeResponse,
+    info: &CoreInfo,
+    styler: &Styler,
+    quiet: bool,
+) -> Result<(), CliError> {
+    let mode = match res.kind {
+        RhymeKindInfo::Full => "aðalhending",
+        RhymeKindInfo::Half => "skothending",
+    };
+    let loose_suffix = if res.loose { ", loose" } else { "" };
+    let rime_str = match res.kind {
+        RhymeKindInfo::Full => format!("-{}{}-", res.rime.nucleus, res.rime.coda),
+        RhymeKindInfo::Half if res.rime.coda.is_empty() => "(no coda)".to_owned(),
+        RhymeKindInfo::Half => format!("-{}-", res.rime.coda),
+    };
+    write_stdout_line(&styler.wrap("1", &format!("Rhyme {rime_str} ({mode}{loose_suffix})")))?;
+    print_prosody_hits(&res.hits, res.total, res.truncated, info, styler, quiet)
+}
+
+fn print_prosody_hits(
+    hits: &[ProsodyHit],
+    total: usize,
+    truncated: bool,
+    info: &CoreInfo,
+    styler: &Styler,
+    quiet: bool,
+) -> Result<(), CliError> {
+    let base_rows: Vec<[String; 5]> = hits
+        .iter()
+        .map(|h| {
+            [
+                display_lemma(&h.lemma, &h.label),
+                h.entry_id.clone(),
+                human_pos_gender_class(h.pos, h.gender, h.class.as_deref()),
+                h.gloss_preview.clone(),
+                label_word(&h.label).to_owned(),
+            ]
+        })
+        .collect();
+    if !base_rows.is_empty() {
+        let mut widths = [0usize; 5];
+        for row in &base_rows {
+            for (i, cell) in row.iter().enumerate() {
+                widths[i] = widths[i].max(cell.chars().count());
+            }
+        }
+        for (row, hit) in base_rows.iter().zip(hits.iter()) {
+            let mut line = String::new();
+            for (i, cell) in row.iter().enumerate() {
+                if i > 0 {
+                    line.push_str("   ");
+                }
+                let formatted = if i < 4 || hit.skipped_prefix.is_some() {
+                    pad_display(cell, widths[i])
+                } else {
+                    cell.clone()
+                };
+                if i == 0 {
+                    line.push_str(&styler.wrap("1", &formatted));
+                } else {
+                    line.push_str(&formatted);
+                }
+            }
+            if let Some(p) = &hit.skipped_prefix {
+                line.push_str(&format!("   {p}- skipped"));
+            }
+            write_stdout_line(&line)?;
+        }
+    }
+
+    let attr = if info.attribution.is_empty() {
+        String::new()
+    } else {
+        format!("Data: {}", info.attribution.join("; "))
+    };
+    if quiet {
+        if !hits.is_empty() && !attr.is_empty() {
+            write_stdout_line(&attr)?;
+        }
+    } else {
+        let noun = if hits.len() == 1 { "result" } else { "results" };
+        let count_part = if truncated {
+            format!("{} {noun} ({} of {}).", hits.len(), hits.len(), total)
+        } else {
+            format!("{} {noun}.", hits.len())
+        };
+        if attr.is_empty() {
+            write_stdout_line(&count_part)?;
+        } else {
+            write_stdout_line(&format!("{count_part} {attr}"))?;
+        }
+    }
+    Ok(())
 }
 
 pub fn print_write(
