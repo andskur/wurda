@@ -99,9 +99,33 @@ Show full details for an entry by stable ID (`gem-pro/swerda-1`) or headword lem
 ```sh
 wurda --pack fixture.wpk entry gem-pro/hildiz-1
 wurda --pack fixture.wpk entry ab --no-runes
+wurda --pack fixture.wpk entry heruz --tree --depth 2
 ```
 
-Options: `--no-runes`. Exits `3` (`not_found`) when no matching entry exists.
+Example output for `wurda --pack fixture.wpk entry heruz --tree --depth 2`:
+
+```txt
+*heruz (gem-pro/heruz-1)  noun, masculine, u-stem  reconstructed, no inscriptions checked yet
+Runes: ᚺᛖᚱᚢᛉ (heruz)
+1. sword, dagger
+Etymology: From a Proto-Indo-European *ḱérus or *ḱérh₂us (“pointed stick, arrow, spear, sword”), possibly from the root *ḱerh₂- (“head; horn”) or from *(s)ker- (“to cut”). Cognate with Sanskrit शरु (śáru, “missile, dart, arrow”).
+Links: ine-pro: *ḱérus, sa: शरु
+Descendants
+├─ gmw-pro  Proto-West Germanic  *heru
+│  ├─ ang  Old English  heoru
+│  └─ osx  Old Saxon  *heru
+│     └─ … 1 more
+├─ gmq-pro  Proto-Norse  *ᚺᛖᚱᚢᛉ
+│  ├─ gmq-pro  Proto-Norse  ᚺᛡᛖᚱᚢᚹᚢᛚᚨᚠᛁᛉ
+│  └─ non  Old Norse  hjǫrr
+│     └─ … 1 more
+└─ got  Gothic  𐌷𐌰𐌹𐍂𐌿𐍃
+Sources: Wiktionary: Reconstruction:Proto-Germanic/heruz (https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/heruz, dump 2026-10-01) (imported)
+```
+
+Options: `--no-runes`, `--tree` (replace the flat first-level `Descendants:` line with a merged box-drawing descendant tree with English language names from the pinned `2026-10-01` Wiktionary extract), `--depth <N>` (`N >= 1`, requires `--tree`; cut branches print `… N more` with the hidden merged line count). Without `--tree`, human output is unchanged. `--json` output does not change with or without `--tree` or `--depth`. Exits `3` (`not_found`) when no matching entry exists, and `2` on invalid `--depth` usage.
+
+Known data limits: descendant nodes carry no borrowing flag (loanwords appear alongside inherited descendants), `target_id` is empty when a single pack is loaded, and Proto-Norse terms in runes and Gothic terms in Gothic script are shown as stored without transliteration. Terms starting with `*` are reconstructed; the rest are attested.
 
 ### `wurda forms`
 

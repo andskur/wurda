@@ -4,16 +4,50 @@ use std::collections::BTreeMap;
 use std::env;
 use std::io::IsTerminal;
 use std::path::Path;
+use std::sync::OnceLock;
 
 use serde::Serialize;
 use wurda::{
     AlliterateResponse, AnalyseResponse, AnalysisSource, BasisKind, CandidateSourceKind, Core,
-    CoreInfo, Direction, EntryDetail, EntryResponse, EtymologyLinkInfo, EtymologyRelation, Gender,
-    JsonEnvelope, Label, LabelKind, ParadigmResponse, Pos, ProfileSummary, ProfilesResponse,
-    ProsodyHit, ReadCandidate, ReadResponse, ReviewStatus, RhymeKindInfo, RhymeResponse,
-    RuleToggleInfo, ScriptSummary, SearchResponse, Separator, SourceInfo, StaveInfo, TraceStage,
-    TraceStepInfo, TranslitResponse, WriteResponse, WurdaError,
+    CoreInfo, DescendantInfo, Direction, EntryDetail, EntryResponse, EtymologyLinkInfo,
+    EtymologyRelation, Gender, JsonEnvelope, Label, LabelKind, ParadigmResponse, Pos,
+    ProfileSummary, ProfilesResponse, ProsodyHit, ReadCandidate, ReadResponse, ReviewStatus,
+    RhymeKindInfo, RhymeResponse, RuleToggleInfo, ScriptSummary, SearchResponse, Separator,
+    SourceInfo, StaveInfo, TraceStage, TraceStepInfo, TranslitResponse, WriteResponse, WurdaError,
 };
+
+const LANGUAGE_NAMES_TSV: &str = include_str!("language-names.tsv");
+
+#[derive(Debug, Clone, Copy, Default)]
+pub struct EntryPrintOptions {
+    pub tree: bool,
+    pub depth: Option<usize>,
+}
+
+fn language_names() -> &'static BTreeMap<&'static str, &'static str> {
+    static MAP: OnceLock<BTreeMap<&'static str, &'static str>> = OnceLock::new();
+    MAP.get_or_init(|| {
+        let mut map = BTreeMap::new();
+        let mut skipped_header = false;
+        for line in LANGUAGE_NAMES_TSV.lines() {
+            if line.is_empty() || line.starts_with('#') {
+                continue;
+            }
+            if !skipped_header && line == "code\tname" {
+                skipped_header = true;
+                continue;
+            }
+            if let Some((code, name)) = line.split_once('\t') {
+                map.insert(code, name);
+            }
+        }
+        map
+    })
+}
+
+fn language_name(code: &str) -> Option<&'static str> {
+    language_names().get(code).copied()
+}
 
 use super::{CliError, ColorMode, write_stdout_line};
 
@@ -108,9 +142,14 @@ pub fn print_search(
     Ok(())
 }
 
-pub fn print_entry(res: &EntryResponse, styler: &Styler, quiet: bool) -> Result<(), CliError> {
+pub fn print_entry(
+    res: &EntryResponse,
+    styler: &Styler,
+    quiet: bool,
+    opts: EntryPrintOptions,
+) -> Result<(), CliError> {
     match res {
-        EntryResponse::Found(d) => print_entry_detail(d, styler),
+        EntryResponse::Found(d) => print_entry_detail(d, styler, opts),
         EntryResponse::Ambiguous(choices) => {
             if !quiet {
                 write_stdout_line(
@@ -134,7 +173,11 @@ pub fn print_entry(res: &EntryResponse, styler: &Styler, quiet: bool) -> Result<
     }
 }
 
-fn print_entry_detail(d: &EntryDetail, styler: &Styler) -> Result<(), CliError> {
+fn print_entry_detail(
+    d: &EntryDetail,
+    styler: &Styler,
+    opts: EntryPrintOptions,
+) -> Result<(), CliError> {
     let head = display_lemma(&d.lemma, &d.label);
     let desc = human_pos_gender_class(d.pos, d.gender, d.class.as_deref());
     write_stdout_line(&format!(
@@ -163,13 +206,20 @@ fn print_entry_detail(d: &EntryDetail, styler: &Styler) -> Result<(), CliError> 
         write_stdout_line(&format!("Links: {}", links.join(", ")))?;
     }
     if !d.etymology.descendants.is_empty() {
-        let desc_list: Vec<String> = d
-            .etymology
-            .descendants
-            .iter()
-            .map(|x| format!("{}: {}", x.lang, x.term))
-            .collect();
-        write_stdout_line(&format!("Descendants: {}", desc_list.join(", ")))?;
+        if opts.tree {
+            write_stdout_line(&styler.wrap("1", "Descendants"))?;
+            for line in format_descendant_tree_lines(&d.etymology.descendants, opts.depth) {
+                write_stdout_line(&line)?;
+            }
+        } else {
+            let desc_list: Vec<String> = d
+                .etymology
+                .descendants
+                .iter()
+                .map(|x| format!("{}: {}", x.lang, x.term))
+                .collect();
+            write_stdout_line(&format!("Descendants: {}", desc_list.join(", ")))?;
+        }
     }
     if !d.sources.is_empty() {
         let sources: Vec<String> = d.sources.iter().map(format_source).collect();
@@ -181,6 +231,86 @@ fn print_entry_detail(d: &EntryDetail, styler: &Styler) -> Result<(), CliError> 
         write_stdout_line(&format!("Sources: {} ({rev})", sources.join("; ")))?;
     }
     Ok(())
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct MergedDescendant<'a> {
+    lang: &'a str,
+    terms: Vec<&'a str>,
+    uncertain: bool,
+    children: Vec<MergedDescendant<'a>>,
+}
+
+fn merge_descendants<'a>(nodes: &'a [DescendantInfo]) -> Vec<MergedDescendant<'a>> {
+    let mut merged: Vec<MergedDescendant<'a>> = Vec::new();
+    for node in nodes {
+        let children = merge_descendants(&node.children);
+        if let Some(existing) = merged.iter_mut().find(|m| {
+            m.lang == node.lang.as_str() && m.uncertain == node.uncertain && m.children == children
+        }) {
+            if !existing.terms.contains(&node.term.as_str()) {
+                existing.terms.push(node.term.as_str());
+            }
+        } else {
+            merged.push(MergedDescendant {
+                lang: node.lang.as_str(),
+                terms: vec![node.term.as_str()],
+                uncertain: node.uncertain,
+                children,
+            });
+        }
+    }
+    merged
+}
+
+fn count_merged_nodes(nodes: &[MergedDescendant<'_>]) -> usize {
+    nodes
+        .iter()
+        .map(|n| 1 + count_merged_nodes(&n.children))
+        .sum()
+}
+
+pub(crate) fn format_descendant_tree_lines(
+    nodes: &[DescendantInfo],
+    max_depth: Option<usize>,
+) -> Vec<String> {
+    let merged = merge_descendants(nodes);
+    let mut out = Vec::new();
+    emit_descendant_tree(&merged, "", 1, max_depth, &mut out);
+    out
+}
+
+fn emit_descendant_tree(
+    nodes: &[MergedDescendant<'_>],
+    prefix: &str,
+    depth: usize,
+    max_depth: Option<usize>,
+    out: &mut Vec<String>,
+) {
+    for (idx, node) in nodes.iter().enumerate() {
+        let is_last = idx + 1 == nodes.len();
+        let branch = if is_last { "└─ " } else { "├─ " };
+        let child_prefix = if is_last {
+            format!("{prefix}   ")
+        } else {
+            format!("{prefix}│  ")
+        };
+        let terms = node.terms.join(", ");
+        let unc = if node.uncertain { " (uncertain)" } else { "" };
+        let line = match language_name(node.lang) {
+            Some(name) => format!("{prefix}{branch}{}  {name}  {terms}{unc}", node.lang),
+            None => format!("{prefix}{branch}{}  {terms}{unc}", node.lang),
+        };
+        out.push(line);
+        if !node.children.is_empty() {
+            if max_depth == Some(depth) {
+                let hidden = count_merged_nodes(&node.children);
+                out.push(format!("{child_prefix}└─ \u{2026} {hidden} more"));
+            } else {
+                emit_descendant_tree(&node.children, &child_prefix, depth + 1, max_depth, out);
+            }
+        }
+    }
 }
 
 pub fn print_paradigm(p: &ParadigmResponse, styler: &Styler, quiet: bool) -> Result<(), CliError> {
@@ -2140,5 +2270,403 @@ mod tests {
                 "Instrumental  siz",
             )
         );
+    }
+
+    const PINNED_LANGUAGE_NAMES_COMMIT: &str = "815ac1e070317d38caedc63c7e89035301dfe2b3";
+    const PINNED_LANGUAGE_NAMES_SHA256: &str =
+        "c7513c559679794e6f4a33dd77a7e4f2036c554434d31e1f596d761268835383";
+
+    // Minimal FIPS 180-4 SHA-256 for verifying the vendored TSV without adding a runtime dependency.
+    fn sha256_hex(data: &[u8]) -> String {
+        const K: [u32; 64] = [
+            0x428a_2f98,
+            0x7137_4491,
+            0xb5c0_fbcf,
+            0xe9b5_dba5,
+            0x3956_c25b,
+            0x59f1_11f1,
+            0x923f_82a4,
+            0xab1c_5ed5,
+            0xd807_aa98,
+            0x1283_5b01,
+            0x2431_85be,
+            0x550c_7dc3,
+            0x72be_5d74,
+            0x80de_b1fe,
+            0x9bdc_06a7,
+            0xc19b_f174,
+            0xe49b_69c1,
+            0xefbe_4786,
+            0x0fc1_9dc6,
+            0x240c_a1cc,
+            0x2de9_2c6f,
+            0x4a74_84aa,
+            0x5cb0_a9dc,
+            0x76f9_88da,
+            0x983e_5152,
+            0xa831_c66d,
+            0xb003_27c8,
+            0xbf59_7fc7,
+            0xc6e0_0bf3,
+            0xd5a7_9147,
+            0x06ca_6351,
+            0x1429_2967,
+            0x27b7_0a85,
+            0x2e1b_2138,
+            0x4d2c_6dfc,
+            0x5338_0d13,
+            0x650a_7354,
+            0x766a_0abb,
+            0x81c2_c92e,
+            0x9272_2c85,
+            0xa2bf_e8a1,
+            0xa81a_664b,
+            0xc24b_8b70,
+            0xc76c_51a3,
+            0xd192_e819,
+            0xd699_0624,
+            0xf40e_3585,
+            0x106a_a070,
+            0x19a4_c116,
+            0x1e37_6c08,
+            0x2748_774c,
+            0x34b0_bcb5,
+            0x391c_0cb3,
+            0x4ed8_aa4a,
+            0x5b9c_ca4f,
+            0x682e_6ff3,
+            0x748f_82ee,
+            0x78a5_636f,
+            0x84c8_7814,
+            0x8cc7_0208,
+            0x90be_fffa,
+            0xa450_6ceb,
+            0xbef9_a3f7,
+            0xc671_78f2,
+        ];
+        let mut h: [u32; 8] = [
+            0x6a09_e667,
+            0xbb67_ae85,
+            0x3c6e_f372,
+            0xa54f_f53a,
+            0x510e_527f,
+            0x9b05_688c,
+            0x1f83_d9ab,
+            0x5be0_cd19,
+        ];
+        let bit_len = (data.len() as u64) * 8;
+        let mut msg = data.to_vec();
+        msg.push(0x80);
+        while (msg.len() % 64) != 56 {
+            msg.push(0);
+        }
+        msg.extend_from_slice(&bit_len.to_be_bytes());
+        for chunk in msg.as_chunks::<64>().0 {
+            let mut w = [0u32; 64];
+            for (i, word) in w.iter_mut().take(16).enumerate() {
+                *word = u32::from_be_bytes(chunk[i * 4..i * 4 + 4].try_into().unwrap());
+            }
+            for i in 16..64 {
+                let s0 = w[i - 15].rotate_right(7) ^ w[i - 15].rotate_right(18) ^ (w[i - 15] >> 3);
+                let s1 = w[i - 2].rotate_right(17) ^ w[i - 2].rotate_right(19) ^ (w[i - 2] >> 10);
+                w[i] = w[i - 16]
+                    .wrapping_add(s0)
+                    .wrapping_add(w[i - 7])
+                    .wrapping_add(s1);
+            }
+            let [mut a, mut b, mut c, mut d, mut e, mut f, mut g, mut hh] = h;
+            for i in 0..64 {
+                let s1 = e.rotate_right(6) ^ e.rotate_right(11) ^ e.rotate_right(25);
+                let ch = (e & f) ^ ((!e) & g);
+                let t1 = hh
+                    .wrapping_add(s1)
+                    .wrapping_add(ch)
+                    .wrapping_add(K[i])
+                    .wrapping_add(w[i]);
+                let s0 = a.rotate_right(2) ^ a.rotate_right(13) ^ a.rotate_right(22);
+                let maj = (a & b) ^ (a & c) ^ (b & c);
+                let t2 = s0.wrapping_add(maj);
+                hh = g;
+                g = f;
+                f = e;
+                e = d.wrapping_add(t1);
+                d = c;
+                c = b;
+                b = a;
+                a = t1.wrapping_add(t2);
+            }
+            h[0] = h[0].wrapping_add(a);
+            h[1] = h[1].wrapping_add(b);
+            h[2] = h[2].wrapping_add(c);
+            h[3] = h[3].wrapping_add(d);
+            h[4] = h[4].wrapping_add(e);
+            h[5] = h[5].wrapping_add(f);
+            h[6] = h[6].wrapping_add(g);
+            h[7] = h[7].wrapping_add(hh);
+        }
+        h.iter().map(|w| format!("{w:08x}")).collect()
+    }
+
+    fn make_desc(
+        lang: &str,
+        term: &str,
+        uncertain: bool,
+        children: Vec<wurda::DescendantInfo>,
+    ) -> wurda::DescendantInfo {
+        wurda::DescendantInfo {
+            lang: lang.to_owned(),
+            term: term.to_owned(),
+            target_id: None,
+            uncertain,
+            source: wurda::SourceInfo::Wiktionary {
+                page: "test".to_owned(),
+                url: "https://example.org".to_owned(),
+                dump_date: "2026-10-01".to_owned(),
+            },
+            review: wurda::ReviewInfo {
+                status: wurda::ReviewStatus::Imported,
+                by: None,
+                date: None,
+            },
+            children,
+        }
+    }
+
+    #[test]
+    fn vendored_language_names_tsv_is_valid_and_matches_pinned_commit() {
+        let mut lines = super::LANGUAGE_NAMES_TSV.lines();
+        let comment = lines.next().expect("comment line");
+        assert!(comment.contains("Wiktionary"), "missing source: {comment}");
+        assert!(
+            comment.contains("2026-10-01"),
+            "missing dump date: {comment}"
+        );
+        assert!(
+            comment.contains("CC BY-SA 4.0"),
+            "missing licence: {comment}"
+        );
+        assert_eq!(lines.next(), Some("code\tname"));
+
+        let mut prev_code = "";
+        let mut count = 0usize;
+        for line in lines {
+            let (code, name) = line.split_once('\t').expect("tab-separated row");
+            assert!(
+                !code.is_empty() && !name.is_empty(),
+                "empty field: {line:?}"
+            );
+            assert!(
+                !name.contains('\t'),
+                "unexpected extra tab in row: {line:?}"
+            );
+            assert!(
+                code > prev_code,
+                "codes must be strictly sorted: {prev_code:?} >= {code:?}"
+            );
+            prev_code = code;
+            count += 1;
+        }
+        assert_eq!(count, 405);
+        assert_eq!(super::language_name("ang"), Some("Old English"));
+        assert_eq!(super::language_name("gmw-pro"), Some("Proto-West Germanic"));
+        assert_eq!(super::language_name("gmq-pro"), Some("Proto-Norse"));
+        assert_eq!(super::language_name("got"), Some("Gothic"));
+        assert_eq!(super::language_name("non"), Some("Old Norse"));
+        assert_eq!(super::language_name("ine-pro"), Some("Proto-Indo-European"));
+        assert_eq!(super::language_name("la"), Some("Latin"));
+        assert_eq!(super::language_name("unknown"), None);
+        assert_eq!(super::language_name("und"), None);
+        assert_eq!(
+            sha256_hex(super::LANGUAGE_NAMES_TSV.as_bytes()),
+            PINNED_LANGUAGE_NAMES_SHA256,
+            "vendored language-names.tsv differs from wurda-lexicon-data@{PINNED_LANGUAGE_NAMES_COMMIT}"
+        );
+
+        let sibling = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../wurda-lexicon-data/data/language-names.tsv");
+        if sibling.is_file() {
+            let sibling_bytes = std::fs::read(&sibling).expect("read sibling TSV");
+            if sha256_hex(&sibling_bytes) == PINNED_LANGUAGE_NAMES_SHA256 {
+                assert_eq!(
+                    super::LANGUAGE_NAMES_TSV.as_bytes(),
+                    sibling_bytes.as_slice()
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn descendant_tree_merges_bottom_up_handles_uncertain_unknown_and_depth() {
+        // Two `non` siblings with identical merged child subtree merge into one line;
+        // a third with `uncertain = true` stays separate; an unknown code prints code alone;
+        // Proto-Norse runes and Gothic script stay verbatim.
+        let nodes = vec![
+            make_desc(
+                "gmq-pro",
+                "*ᚹᚢᛚᚠᚨᛉ",
+                false,
+                vec![
+                    make_desc(
+                        "non",
+                        "ulfr",
+                        false,
+                        vec![make_desc("is", "úlfur", false, vec![])],
+                    ),
+                    make_desc(
+                        "non",
+                        "úlfr",
+                        false,
+                        vec![make_desc("is", "úlfur", false, vec![])],
+                    ),
+                    make_desc(
+                        "non",
+                        "ulfr",
+                        false,
+                        vec![make_desc("is", "úlfur", false, vec![])],
+                    ),
+                    make_desc(
+                        "non",
+                        "olfr",
+                        true,
+                        vec![make_desc("is", "úlfur", false, vec![])],
+                    ),
+                    make_desc(
+                        "non",
+                        "alfr",
+                        false,
+                        vec![make_desc("fo", "úlvur", false, vec![])],
+                    ),
+                ],
+            ),
+            make_desc("got", "𐍅𐌿𐌻𐍆𐍃", false, vec![]),
+            make_desc("zzz", "foo", false, vec![]),
+        ];
+
+        let full = super::format_descendant_tree_lines(&nodes, None);
+        assert_eq!(
+            full.join("\n"),
+            concat!(
+                "├─ gmq-pro  Proto-Norse  *ᚹᚢᛚᚠᚨᛉ\n",
+                "│  ├─ non  Old Norse  ulfr, úlfr\n",
+                "│  │  └─ is  Icelandic  úlfur\n",
+                "│  ├─ non  Old Norse  olfr (uncertain)\n",
+                "│  │  └─ is  Icelandic  úlfur\n",
+                "│  └─ non  Old Norse  alfr\n",
+                "│     └─ fo  Faroese  úlvur\n",
+                "├─ got  Gothic  𐍅𐌿𐌻𐍆𐍃\n",
+                "└─ zzz  foo",
+            )
+        );
+
+        let depth1 = super::format_descendant_tree_lines(&nodes, Some(1));
+        assert_eq!(
+            depth1.join("\n"),
+            concat!(
+                "├─ gmq-pro  Proto-Norse  *ᚹᚢᛚᚠᚨᛉ\n",
+                "│  └─ \u{2026} 6 more\n",
+                "├─ got  Gothic  𐍅𐌿𐌻𐍆𐍃\n",
+                "└─ zzz  foo",
+            )
+        );
+
+        let depth2 = super::format_descendant_tree_lines(&nodes, Some(2));
+        assert_eq!(
+            depth2.join("\n"),
+            concat!(
+                "├─ gmq-pro  Proto-Norse  *ᚹᚢᛚᚠᚨᛉ\n",
+                "│  ├─ non  Old Norse  ulfr, úlfr\n",
+                "│  │  └─ \u{2026} 1 more\n",
+                "│  ├─ non  Old Norse  olfr (uncertain)\n",
+                "│  │  └─ \u{2026} 1 more\n",
+                "│  └─ non  Old Norse  alfr\n",
+                "│     └─ \u{2026} 1 more\n",
+                "├─ got  Gothic  𐍅𐌿𐌻𐍆𐍃\n",
+                "└─ zzz  foo",
+            )
+        );
+    }
+
+    #[test]
+    #[ignore = "requires WURDA_FULL_PGMC_PACK pointing to the released Proto-Germanic pack"]
+    fn full_pack_descendant_tree_counts_and_language_name_coverage() {
+        use std::collections::BTreeSet;
+        use std::sync::Arc;
+        use wurda_lexicon::Pack;
+
+        let pack_path = std::env::var("WURDA_FULL_PGMC_PACK")
+            .expect("set WURDA_FULL_PGMC_PACK to the released .wpk path");
+        let bytes: Arc<[u8]> = Arc::from(std::fs::read(&pack_path).expect("read full pack"));
+        let pack = Pack::open(Arc::clone(&bytes)).expect("open full pack");
+        let core = wurda::Core::open_builtin(vec![bytes], true).expect("open core");
+
+        fn collect_codes(nodes: &[wurda::DescendantInfo], out: &mut BTreeSet<String>) {
+            for n in nodes {
+                out.insert(n.lang.clone());
+                collect_codes(&n.children, out);
+            }
+        }
+
+        let mut codes = BTreeSet::new();
+        for idx in 0..pack.entry_count() {
+            let entry = pack.entry_by_index(idx).expect("entry");
+            let res = core
+                .entry(&wurda::EntryRequest {
+                    id_or_lemma: entry.id().to_owned(),
+                    language: None,
+                    with_runes: false,
+                })
+                .expect("entry lookup");
+            if let wurda::EntryResponse::Found(detail) = res {
+                collect_codes(&detail.etymology.descendants, &mut codes);
+            }
+        }
+
+        let missing: Vec<&String> = codes
+            .iter()
+            .filter(|c| c.as_str() != "und" && super::language_name(c).is_none())
+            .collect();
+        assert!(
+            missing.is_empty(),
+            "descendant language codes missing names: {missing:?}"
+        );
+        assert!(
+            super::language_name("und").is_none(),
+            "sentinel code `und` must fall back to code alone"
+        );
+        eprintln!(
+            "Checked {} unique descendant language codes across {} entries (all named except sentinel `und`).",
+            codes.len(),
+            pack.entry_count()
+        );
+
+        for (lemma, expected_lines) in [("wulfaz", 45usize), ("fadēr", 41), ("berganą", 30)] {
+            let res = core
+                .entry(&wurda::EntryRequest {
+                    id_or_lemma: lemma.to_owned(),
+                    language: Some("gem-pro".to_owned()),
+                    with_runes: false,
+                })
+                .expect("entry");
+            let wurda::EntryResponse::Found(detail) = res else {
+                panic!("expected single entry for {lemma}");
+            };
+            let lines = super::format_descendant_tree_lines(&detail.etymology.descendants, None);
+            assert_eq!(
+                lines.len(),
+                expected_lines,
+                "unexpected merged line count for {lemma}"
+            );
+        }
+
+        let sibling = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../wurda-lexicon-data/data/language-names.tsv");
+        if sibling.is_file() {
+            let sibling_bytes = std::fs::read(&sibling).expect("read sibling TSV");
+            assert_eq!(
+                super::LANGUAGE_NAMES_TSV.as_bytes(),
+                sibling_bytes.as_slice(),
+                "vendored TSV must match ../wurda-lexicon-data/data/language-names.tsv"
+            );
+        }
     }
 }
