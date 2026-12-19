@@ -1060,6 +1060,11 @@ fn human_class(cls: &str) -> Option<String> {
         if let Some(num) = rest.strip_prefix("st.") {
             return Some(format!("strong class {num}"));
         }
+        if let Some(num) = rest.strip_prefix("st-j.")
+            && !num.is_empty()
+        {
+            return Some(format!("strong class {num}, j-present"));
+        }
         if let Some(num) = rest.strip_prefix("wk.") {
             return Some(format!("weak class {num}"));
         }
@@ -1139,7 +1144,8 @@ pub fn human_slot(slot: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::json_path_str;
+    use super::{human_class, human_pos_gender_class, json_path_str};
+    use wurda::Pos;
 
     #[test]
     fn json_path_normalizes_backslashes_to_forward_slashes() {
@@ -1150,6 +1156,26 @@ mod tests {
         assert_eq!(
             json_path_str("out/build/manifest.json"),
             "out/build/manifest.json"
+        );
+    }
+
+    #[test]
+    fn human_class_formats_strong_j_present_verbs() {
+        assert_eq!(
+            human_class("verb.st-j.5").as_deref(),
+            Some("strong class 5, j-present")
+        );
+        assert_eq!(
+            human_class("verb.st-j.6").as_deref(),
+            Some("strong class 6, j-present")
+        );
+        assert_eq!(
+            human_class("verb.st-j.7").as_deref(),
+            Some("strong class 7, j-present")
+        );
+        assert_eq!(
+            human_pos_gender_class(Pos::Verb, None, Some("verb.st-j.6")),
+            "verb, strong class 6, j-present"
         );
     }
 }
