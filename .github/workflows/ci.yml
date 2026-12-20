@@ -16,3 +16,37 @@ permissions:
 jobs:
   ci:
     uses: andskur/wurda-ci/.github/workflows/rust-ci.yml@97df496bdfb74bf51fddba7985879f854dae3af8
+
+  cli-only:
+    name: CLI-Only Build and Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Read toolchain pin
+        id: pin
+        run: |
+          channel=$(sed -nE 's/^[[:space:]]*channel[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' rust-toolchain.toml | head -n 1)
+          test -n "$channel"
+          echo "channel=$channel" >> "$GITHUB_OUTPUT"
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: ${{ steps.pin.outputs.channel }}
+          components: clippy
+
+      - name: Cache Rust build artifacts
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: "cli-only"
+
+      - name: Run clippy (cli only)
+        run: cargo clippy --no-default-features --features cli --all-targets --locked -- -D warnings
+
+      - name: Run tests (cli only)
+        run: cargo test --no-default-features --features cli --locked

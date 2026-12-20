@@ -2,6 +2,7 @@
 
 #[cfg(feature = "authoring")]
 mod authoring;
+mod data;
 mod dict;
 mod inscriptions;
 #[cfg(feature = "authoring")]
@@ -23,7 +24,8 @@ use clap::{Parser, Subcommand, ValueEnum};
 use wurda::{Core, ErrorCode, ErrorDetails, WurdaError};
 
 #[cfg(feature = "authoring")]
-use self::authoring::{BuildArgs, DataArgs, DiffArgs, ValidateArgs};
+use self::authoring::{BuildArgs, DiffArgs, ValidateArgs};
+use self::data::DataArgs;
 use self::dict::{AnalyseArgs, EntryArgs, FormsArgs, SearchArgs};
 use self::inscriptions::{AttestsArgs, InscriptionArgs};
 use self::output::print_json_error;
@@ -111,8 +113,7 @@ pub enum Commands {
     Profiles,
     /// Show crate versions, rule/table packs, loaded packs, and attribution.
     Info,
-    /// Extract raw dumps or install packs into the data directory.
-    #[cfg(feature = "authoring")]
+    /// Verify and install packs into the data directory (or extract dumps with `authoring`).
     Data(DataArgs),
     /// Build a lexicon pack and release exports.
     #[cfg(feature = "authoring")]
@@ -151,10 +152,12 @@ impl Commands {
             Self::Scripts => "scripts",
             Self::Profiles => "profiles",
             Self::Info => "info",
-            #[cfg(feature = "authoring")]
             Self::Data(d) => match &d.command {
-                authoring::DataCommands::Extract(_) => "data extract",
-                authoring::DataCommands::Install(_) => "data install",
+                #[cfg(feature = "authoring")]
+                data::DataCommands::Extract(_) => "data extract",
+                #[cfg(not(feature = "authoring"))]
+                data::DataCommands::Extract { .. } => "data extract",
+                data::DataCommands::Install(_) => "data install",
             },
             #[cfg(feature = "authoring")]
             Self::Build(b) => match &b.command {
@@ -369,7 +372,6 @@ fn infer_command_from_args() -> Option<&'static str> {
             "scripts" => return Some("scripts"),
             "profiles" => return Some("profiles"),
             "info" => return Some("info"),
-            #[cfg(feature = "authoring")]
             "data" => {
                 let mut rest = std::env::args().skip(2);
                 if rest.any(|a| a == "extract") {
@@ -415,9 +417,11 @@ fn infer_command_from_args() -> Option<&'static str> {
 }
 
 fn dispatch(cli: &Cli) -> Result<(), CliError> {
+    if let Commands::Data(args) = &cli.command {
+        return data::run_data(cli, args);
+    }
     #[cfg(feature = "authoring")]
     match &cli.command {
-        Commands::Data(args) => return authoring::run_data(cli, args),
         Commands::Build(args) => return authoring::run_build_cmd(cli, args),
         Commands::Validate(args) => return authoring::run_validate(cli, args),
         Commands::Diff(args) => return authoring::run_diff(cli, args),
@@ -454,9 +458,9 @@ fn dispatch(cli: &Cli) -> Result<(), CliError> {
         Commands::Scripts => runes::run_scripts(&core, cli),
         Commands::Profiles => runes::run_profiles(&core, cli),
         Commands::Info => runes::run_info(&core, cli),
+        Commands::Data(_) => Ok(()),
         #[cfg(feature = "authoring")]
-        Commands::Data(_)
-        | Commands::Build(_)
+        Commands::Build(_)
         | Commands::Validate(_)
         | Commands::Diff(_)
         | Commands::Sign(_)

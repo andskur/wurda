@@ -1,5 +1,15 @@
 # Installation and Data Packs
 
+## Installing the CLI
+
+From crates.io:
+
+```sh
+cargo install wurda --features cli --locked
+```
+
+Prebuilt binaries for macOS, Linux, and Windows are also attached to each [GitHub Release](https://github.com/andskur/wurda/releases).
+
 ## Building from Source
 
 Engine dependencies resolve from `crates.io`:
@@ -8,7 +18,7 @@ Engine dependencies resolve from `crates.io`:
 git clone https://github.com/andskur/wurda.git
 cd wurda
 
-# Build the user CLI (`search`, `entry`, `forms`, `analyse`, `alliterate`, `rhyme`, `attests`, `inscription`, `write`, `read`, `translit`, `scripts`, `profiles`, `info`)
+# Build the user CLI (`search`, `entry`, `forms`, `analyse`, `alliterate`, `rhyme`, `attests`, `inscription`, `write`, `read`, `translit`, `scripts`, `profiles`, `info`, `data install`)
 cargo build --release --features cli
 
 # Build the full CLI including authoring, signing, and conformance subcommands
@@ -49,21 +59,32 @@ The v0.1 production Ed25519 release public key (Key ID `92C302CDDA0F3753`, see [
 
 - Packs and release manifests accompanied by a `.minisig` signature are verified automatically against the embedded release key without passing `--pubkey`.
 - Any pack with a `.minisig` that fails verification against the embedded key is rejected with exit code `6`.
-- For non-release keys (such as local test keys), pass `wurda verify <FILE> --pubkey <FILE>`.
+- For non-release keys (such as local test keys), pass `wurda verify <FILE> --pubkey <FILE>` (available with `--features authoring` or the prebuilt release binaries).
 - Unsigned development or preview `.wpk` packs (with no sibling `.minisig`) load and install with an informational warning on stderr (suppressed by `-q` / `--quiet`).
 
 ### Obtaining a Pack or Building a Preview Pack
 
-Download the signed Proto-Germanic lexicon pack from [`2026.10.01-1`](https://github.com/andskur/wurda-lexicon-data/releases/tag/2026.10.01-1) in `wurda-lexicon-data` (`4,713,081 B` format `2.0` `.wpk`, verified automatically against the embedded key `92C302CDDA0F3753`), and optionally the signed Proto-Norse inscriptions pack from [`2026.12.20-1`](https://github.com/andskur/wurda-inscriptions/releases/tag/2026.12.20-1) in `wurda-inscriptions` (`213,032 B` format `1.0` `.wpk`, verified against the same embedded key), or build a local preview pack from `tests/fixture/` (or your own `wurda-lexicon-data` checkout) with `wurda build lexicon --preview`.
-
-Once you have the `.wpk` and `.minisig` files:
+Download the signed Proto-Germanic lexicon pack and its `.minisig` from [`2026.10.01-1`](https://github.com/andskur/wurda-lexicon-data/releases/tag/2026.10.01-1) in `wurda-lexicon-data` (`4,713,081 B` format `2.0` `.wpk`, verified automatically against the embedded key `92C302CDDA0F3753`), and optionally the signed Proto-Norse inscriptions pack and its `.minisig` from [`2026.12.20-1`](https://github.com/andskur/wurda-inscriptions/releases/tag/2026.12.20-1) in `wurda-inscriptions` (`213,032 B` format `1.0` `.wpk`, verified against the same embedded key):
 
 ```sh
-wurda data install path/to/wurda-lexicon-gem-pro-2026.10.01-1.wpk
-wurda data install path/to/wurda-inscriptions-2026.12.20-1.wpk
+curl -fLO https://github.com/andskur/wurda-lexicon-data/releases/download/2026.10.01-1/wurda-lexicon-gem-pro-2026.10.01-1.wpk
+curl -fLO https://github.com/andskur/wurda-lexicon-data/releases/download/2026.10.01-1/wurda-lexicon-gem-pro-2026.10.01-1.wpk.minisig
+curl -fLO https://github.com/andskur/wurda-inscriptions/releases/download/2026.12.20-1/wurda-inscriptions-2026.12.20-1.wpk
+curl -fLO https://github.com/andskur/wurda-inscriptions/releases/download/2026.12.20-1/wurda-inscriptions-2026.12.20-1.wpk.minisig
 ```
 
-To build a local preview pack from the included test fixture subset (`tests/fixture/`):
+Then install both packs (each `.minisig` must sit next to its `.wpk`):
+
+```sh
+wurda data install wurda-lexicon-gem-pro-2026.10.01-1.wpk
+wurda data install wurda-inscriptions-2026.12.20-1.wpk
+```
+
+`wurda data install` is included in the normal `--features cli` build.
+
+Manual fallback: copy both each `.wpk` file and its `.minisig` file directly into the platform data directory (`~/.local/share/wurda` on Linux, `~/Library/Application Support/wurda` on macOS, `%APPDATA%\wurda` on Windows), or into the directory named by `WURDA_DATA`.
+
+To build a local preview pack from the included test fixture subset (`tests/fixture/`, requires `--features authoring`):
 
 1. Compress `tests/fixture/gem-pro-subset.jsonl` via `wurda data extract` (from a `.jsonl.gz`) or standard `zstd`.
 2. Update `extract_sha256` in a working copy of `tests/fixture/config/build.toml` to match the compressed `.jsonl.zst` SHA-256.

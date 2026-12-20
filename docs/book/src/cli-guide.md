@@ -432,6 +432,16 @@ Licences: CC BY-SA 4.0; ODbL-1.0 AND DbCL-1.0
 Attribution: English Wiktionary contributors via kaikki.org (wiktextract; Tatu Ylonen, LREC 2022) and Wurda contributors, CC BY-SA 4.0; Based on the Scandinavian Runic-text Database, Uppsala University (ODbL), https://www.uu.se/institution/nordiska-sprak/forskning/projekt/samnordisk-runtextdatabas
 ```
 
+### `wurda data install`
+
+Verify a `.wpk` pack's bytes and section hashes (and `.minisig` if present) and atomically install it into `--data` / `WURDA_DATA` / platform data directory, replacing any older pack of the same kind and language.
+
+```sh
+wurda --data /tmp/wurda-data data install dist/wurda-lexicon-gem-pro-2026.10.01-1.wpk
+```
+
+Supports both lexicon (`WURDAPK\0`) and inscriptions (`WURDAIP\0`) packs. When a `.minisig` file sits next to the `.wpk`, it is verified against the embedded `BUILTIN_RELEASE_PUBKEY` (rejecting invalid signatures with exit `6`). Unsigned packs install with a stderr warning.
+
 ---
 
 ## Authoring and Release Commands (`--features authoring`)
@@ -443,16 +453,6 @@ Filter a raw wiktextract `.jsonl.gz` dump into a deterministic `.jsonl.zst` lang
 ```sh
 wurda data extract --dump raw-wiktextract.jsonl.gz --lang gem-pro --out gem-pro-2026-10-01.jsonl.zst
 ```
-
-### `wurda data install`
-
-Verify a `.wpk` pack's bytes and section hashes (and `.minisig` if present) and atomically install it into `--data` / `WURDA_DATA` / platform data directory, removing older same-language `.wpk` packs.
-
-```sh
-wurda --data /tmp/wurda-data data install dist/wurda-lexicon-gem-pro-2026.10.01-1.wpk
-```
-
-When a `.minisig` file sits next to the `.wpk`, it is verified against the embedded `BUILTIN_RELEASE_PUBKEY` (rejecting invalid signatures with exit `6`). Unsigned packs install with a stderr warning.
 
 ### `wurda build lexicon`
 

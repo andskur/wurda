@@ -6,6 +6,10 @@ The format follows Keep a Changelog (`https://keepachangelog.com/en/1.1.0/`), an
 
 ## [Unreleased]
 
+### Fixed
+
+- `wurda data install` is now part of the normal CLI.
+
 ### Changed
 
 - Updated `docs/book/` after `v0.3.0` with the `0.3.0` overview, attested `search --attested-only`, `entry` (`Attested in:`), `attests`, `inscription`, and `info` outputs from signed packs `2026.10.01-1` and `2026.12.20-1`, and sibling/licence listings (`wurda-prosody`, `wurda-inscriptions`), and published from `main`.

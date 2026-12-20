@@ -1,4 +1,4 @@
-//! Authoring and release-maintenance subcommands: `data`, `build`, `validate`, `diff`.
+//! Authoring and release-maintenance subcommands: `data extract`, `build`, `validate`, `diff`.
 
 use std::collections::BTreeMap;
 use std::fmt::Display;
@@ -13,7 +13,6 @@ use wurda_alphabet::Alphabet;
 use wurda_alphabet::authoring::{compile_rule_pack_from_dir, parse_pack};
 use wurda_lexicon::{
     Fact, Pack, PackError, ResolvedDescendant, ResolvedReview, ResolvedSource, ReviewId, SourceId,
-    sha256_hex,
 };
 use wurda_lexicon_builder::{
     BuildConfig, BuildError, BuildMode, BuildReport, BuildRequest, CuratedChange, CuratedFile,
@@ -27,23 +26,8 @@ use wurda_morphology::authoring::compile_data_dir;
 use wurda_morphology::tags::Slot;
 
 use super::inscriptions_build::{BuildInscriptionsArgs, run_build_inscriptions};
-use super::loader::{BUILTIN_RELEASE_PUBKEY, resolve_data_dir, verify_pack_signature_action};
 use super::output::{json_path, print_json_ok};
 use super::{Cli, CliError, write_stdout_line};
-
-#[derive(Debug, Args)]
-pub struct DataArgs {
-    #[command(subcommand)]
-    pub command: DataCommands,
-}
-
-#[derive(Debug, Subcommand)]
-pub enum DataCommands {
-    /// Filter a raw wiktextract .jsonl.gz dump into a deterministic .jsonl.zst extract.
-    Extract(DataExtractArgs),
-    /// Verify a .wpk pack (and .minisig if present) and install it into the data directory.
-    Install(DataInstallArgs),
-}
 
 #[derive(Debug, Args)]
 pub struct DataExtractArgs {
@@ -53,11 +37,6 @@ pub struct DataExtractArgs {
     pub lang: Option<String>,
     #[arg(long, value_name = "FILE")]
     pub out: PathBuf,
-}
-
-#[derive(Debug, Args)]
-pub struct DataInstallArgs {
-    pub file: PathBuf,
 }
 
 #[derive(Debug, Args)]
@@ -144,14 +123,7 @@ fn write_lines(lines: &[String]) -> Result<(), CliError> {
     lines.iter().try_for_each(|l| write_stdout_line(l))
 }
 
-pub fn run_data(cli: &Cli, args: &DataArgs) -> Result<(), CliError> {
-    match &args.command {
-        DataCommands::Extract(a) => run_data_extract(cli, a),
-        DataCommands::Install(a) => run_data_install(cli, a),
-    }
-}
-
-fn run_data_extract(cli: &Cli, args: &DataExtractArgs) -> Result<(), CliError> {
+pub(crate) fn run_data_extract(cli: &Cli, args: &DataExtractArgs) -> Result<(), CliError> {
     let lang = args
         .lang
         .as_deref()
@@ -200,180 +172,6 @@ fn run_data_extract(cli: &Cli, args: &DataExtractArgs) -> Result<(), CliError> {
         format!("extract_sha256: {}", summary.compressed_sha256_hex),
         format!("extract_content_sha256: {}", summary.extract.sha256_hex),
     ])
-}
-
-fn run_data_install(cli: &Cli, args: &DataInstallArgs) -> Result<(), CliError> {
-    let file_name = args
-        .file
-        .file_name()
-        .and_then(|n| n.to_str())
-        .filter(|n| n.ends_with(".wpk"))
-        .ok_or_else(|| {
-            CliError::with_id(
-                3,
-                ErrorCode::InvalidInput,
-                format!("expected a .wpk pack file, got '{}'", args.file.display()),
-                args.file.display().to_string(),
-            )
-        })?;
-    let bytes = read_input_bytes(&args.file)?;
-    let sig_text = verify_pack_signature_action(
-        &args.file,
-        &bytes,
-        BUILTIN_RELEASE_PUBKEY,
-        cli.quiet,
-        "installed",
-    )?;
-
-    let sha256 = sha256_hex(&bytes);
-    if bytes.starts_with(&wurda::inscriptions::INSCRIPTIONS_PACK_MAGIC) {
-        wurda::inscriptions::InscriptionsPack::verify_bytes(&bytes).map_err(CliError::from_sdk)?;
-        let opened = wurda::inscriptions::InscriptionsPack::open(Arc::from(bytes.clone()))
-            .map_err(CliError::from_sdk)?;
-        let data_version = opened.meta().data_version.clone();
-        let (dest_dir, _) = resolve_data_dir(cli)?;
-        fs::create_dir_all(&dest_dir).map_err(data_err("failed creating data directory"))?;
-        let dest = dest_dir.join(file_name);
-        let tmp = dest_dir.join(format!(".{file_name}.tmp.{}", std::process::id()));
-        fs::write(&tmp, &bytes)
-            .and_then(|()| fs::rename(&tmp, &dest))
-            .map_err(|err| {
-                let _ = fs::remove_file(&tmp);
-                CliError::data(format!("failed installing inscriptions pack: {err}"))
-            })?;
-        let mut sig_dest_os = dest.as_os_str().to_os_string();
-        sig_dest_os.push(".minisig");
-        let sig_dest = PathBuf::from(sig_dest_os);
-        if let Some(sig) = &sig_text {
-            let sig_tmp = dest_dir.join(format!(".{file_name}.minisig.tmp.{}", std::process::id()));
-            fs::write(&sig_tmp, sig)
-                .and_then(|()| fs::rename(&sig_tmp, &sig_dest))
-                .map_err(|err| {
-                    let _ = fs::remove_file(&sig_tmp);
-                    CliError::data(format!("failed installing signature: {err}"))
-                })?;
-        } else if sig_dest.exists() {
-            let _ = fs::remove_file(&sig_dest);
-        }
-        let dest_str = json_path(&dest);
-        if cli.json {
-            return print_json_ok(
-                "data install",
-                &json!({
-                    "data_version": data_version,
-                    "languages": [],
-                    "path": dest_str,
-                    "sha256": sha256,
-                    "signed": sig_text.is_some(),
-                    "replaced": [],
-                }),
-            );
-        }
-        write_stdout_line(&format!(
-            "Installed inscriptions {data_version} -> {dest_str}"
-        ))?;
-        if !cli.quiet {
-            write_stdout_line(&format!("sha256: {sha256}"))?;
-        }
-        return Ok(());
-    }
-    let pack_arc: Arc<[u8]> = Arc::from(bytes);
-    Pack::verify_bytes(&pack_arc).map_err(|e| CliError::from_sdk(e.into()))?;
-    let pack = Pack::open(Arc::clone(&pack_arc)).map_err(|e| CliError::from_sdk(e.into()))?;
-    let meta = pack.meta();
-
-    let (dest_dir, _) = resolve_data_dir(cli)?;
-    fs::create_dir_all(&dest_dir).map_err(data_err("failed creating data directory"))?;
-    let dest = dest_dir.join(file_name);
-    let tmp = dest_dir.join(format!(".{file_name}.tmp.{}", std::process::id()));
-    fs::write(&tmp, &*pack_arc)
-        .and_then(|()| fs::rename(&tmp, &dest))
-        .map_err(|err| {
-            let _ = fs::remove_file(&tmp);
-            CliError::data(format!("failed installing pack: {err}"))
-        })?;
-
-    let mut sig_dest_os = dest.as_os_str().to_os_string();
-    sig_dest_os.push(".minisig");
-    let sig_dest = PathBuf::from(sig_dest_os);
-    if let Some(sig) = &sig_text {
-        let sig_tmp = dest_dir.join(format!(".{file_name}.minisig.tmp.{}", std::process::id()));
-        fs::write(&sig_tmp, sig)
-            .and_then(|()| fs::rename(&sig_tmp, &sig_dest))
-            .map_err(|err| {
-                let _ = fs::remove_file(&sig_tmp);
-                CliError::data(format!("failed installing signature: {err}"))
-            })?;
-    } else if sig_dest.exists() {
-        let _ = fs::remove_file(&sig_dest);
-    }
-
-    let replaced = remove_same_language_packs(&dest_dir, &dest, &meta.languages)?;
-    let dest_str = json_path(&dest);
-    if cli.json {
-        return print_json_ok(
-            "data install",
-            &json!({
-                "data_version": meta.data_version, "languages": meta.languages,
-                "path": dest_str, "sha256": sha256, "signed": sig_text.is_some(),
-                "replaced": replaced,
-            }),
-        );
-    }
-    write_stdout_line(&format!(
-        "Installed {} ({}) -> {dest_str}",
-        meta.data_version,
-        meta.languages.join(",")
-    ))?;
-    if !replaced.is_empty() && !cli.quiet {
-        write_stdout_line(&format!("Replaced: {}", replaced.join(", ")))?;
-    }
-    if !cli.quiet {
-        write_stdout_line(&format!("sha256: {sha256}"))?;
-    }
-    Ok(())
-}
-
-fn remove_same_language_packs(
-    dir: &Path,
-    keep: &Path,
-    languages: &[String],
-) -> Result<Vec<String>, CliError> {
-    let mut paths: Vec<PathBuf> = fs::read_dir(dir)
-        .map_err(data_err("failed scanning data directory"))?
-        .filter_map(Result::ok)
-        .map(|e| e.path())
-        .filter(|p| {
-            p != keep && p.is_file() && p.extension().and_then(|e| e.to_str()) == Some("wpk")
-        })
-        .collect();
-    paths.sort();
-
-    let mut replaced = Vec::new();
-    for path in paths {
-        let Ok(bytes) = fs::read(&path) else { continue };
-        let Ok(existing) = Pack::open(Arc::from(bytes)) else {
-            continue;
-        };
-        if existing
-            .meta()
-            .languages
-            .iter()
-            .any(|l| languages.contains(l))
-        {
-            fs::remove_file(&path).map_err(data_err("failed removing older pack"))?;
-            let mut sig_os = path.as_os_str().to_os_string();
-            sig_os.push(".minisig");
-            let sig_path = PathBuf::from(sig_os);
-            if sig_path.exists() {
-                let _ = fs::remove_file(&sig_path);
-            }
-            if let Some(name) = path.file_name().and_then(|n| n.to_str()) {
-                replaced.push(name.to_owned());
-            }
-        }
-    }
-    Ok(replaced)
 }
 
 pub fn run_build_cmd(cli: &Cli, args: &BuildArgs) -> Result<(), CliError> {
