@@ -1186,6 +1186,10 @@ pub struct Attestation {
     pub signum: String,
     /// Object type verbatim from Rundata, if present.
     pub object_type: Option<String>,
+    /// Object type verbatim in Swedish from Rundata, if present.
+    pub object_type_sv: Option<String>,
+    /// Plain-English object type translation, if present.
+    pub object_type_en: Option<String>,
     /// Compact find place label (place, district, country).
     pub find_place: Option<String>,
     /// Dating string verbatim from Rundata.
@@ -1247,10 +1251,22 @@ pub struct InscriptionFindPlace {
 pub struct InscriptionObjectInfo {
     /// Object type verbatim from Rundata.
     pub object_type: Option<String>,
+    /// Object type verbatim in Swedish from Rundata.
+    pub object_type_sv: Option<String>,
+    /// Plain-English object type translation.
+    pub object_type_en: Option<String>,
     /// Material category verbatim from Rundata.
     pub material_type: Option<String>,
+    /// Material category verbatim in Swedish from Rundata.
+    pub material_type_sv: Option<String>,
+    /// Plain-English material category translation.
+    pub material_type_en: Option<String>,
     /// Specific material verbatim from Rundata.
     pub material: Option<String>,
+    /// Specific material verbatim in Swedish from Rundata.
+    pub material_sv: Option<String>,
+    /// Plain-English material translation.
+    pub material_en: Option<String>,
     /// Find place details.
     pub find_place: InscriptionFindPlace,
     /// Current museum or location.

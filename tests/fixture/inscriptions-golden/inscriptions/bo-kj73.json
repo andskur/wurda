@@ -10,8 +10,14 @@
   ],
   "object": {
     "type": "runsten",
+    "object_type_sv": "runsten",
+    "object_type_en": "runestone",
     "material_type": "sten",
+    "material_type_sv": "sten",
+    "material_type_en": "stone",
     "material": "granit",
+    "material_sv": "granit",
+    "material_en": "granite",
     "find_place": {
       "place": "Rö",
       "parish": "Tanums sn",

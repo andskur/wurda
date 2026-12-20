@@ -1,9 +1,12 @@
 mod common;
 
-use std::fs;
+use std::fs::{self, File};
+use std::io::Write;
 use std::path::Path;
+use std::process::{Command, Stdio};
 use std::sync::Arc;
 
+use minisign::KeyPair;
 use serde_json::{Value, json};
 use wurda::inscriptions::InscriptionsPack;
 
@@ -177,8 +180,14 @@ fn write_corpus(root: &Path, entry_id: &str, include_bad_schema: bool) {
             "other_signa": ["KJ 26"],
             "object": {
                 "type": "kam",
+                "object_type_sv": "kam",
+                "object_type_en": "comb",
                 "material_type": "ben/horn",
+                "material_type_sv": "ben/horn",
+                "material_type_en": "bone/horn",
                 "material": "ben",
+                "material_sv": "ben",
+                "material_en": "bone",
                 "find_place": {
                     "place": "Vimose",
                     "parish": "Næsbyhoved Broby sn",
@@ -351,6 +360,102 @@ fn build_inscriptions_is_reproducible_strips_proposals_and_reports_lacunae() {
     );
     assert_eq!(ver.status.code(), Some(0));
     assert_eq!(parse_json(&ver)["result"]["kind"], "inscriptions_pack");
+
+    // Verify manifest.json was emitted, can be signed, and verifies with --require-packs.
+    let manifest_path = out1.join("manifest.json");
+    assert!(
+        manifest_path.is_file(),
+        "manifest.json must be emitted for YYYY.MM.DD-N versions"
+    );
+    let sums = fs::read_to_string(out1.join("SHA256SUMS")).expect("read SHA256SUMS");
+    assert!(sums.contains("manifest.json"));
+    let uns_manifest = run_cli(
+        &[
+            "--json",
+            "verify",
+            "--unsigned",
+            "--require-packs",
+            manifest_path.to_str().expect("utf8"),
+        ],
+        &[],
+    );
+    assert_eq!(
+        uns_manifest.status.code(),
+        Some(0),
+        "stdout: {}\nstderr: {}",
+        String::from_utf8_lossy(&uns_manifest.stdout),
+        String::from_utf8_lossy(&uns_manifest.stderr)
+    );
+    assert_eq!(
+        parse_json(&uns_manifest)["result"]["verified_packs"],
+        json!(["inscriptions-gmq-pro"])
+    );
+
+    let key_dir = tmp.path().join("keys");
+    fs::create_dir_all(&key_dir).expect("mkdir keys");
+    let pk_path = key_dir.join("test.pub");
+    let sk_path = key_dir.join("test.key");
+    KeyPair::generate_and_write_encrypted_keypair(
+        File::create(&pk_path).expect("pub"),
+        File::create(&sk_path).expect("key"),
+        Some("wurda-test-key-do-not-trust"),
+        Some("pw".to_owned()),
+    )
+    .expect("generate test keypair");
+
+    let mut sign_cmd = Command::new(env!("CARGO_BIN_EXE_wurda"));
+    sign_cmd
+        .args([
+            "--json",
+            "sign",
+            out1.join("wurda-inscriptions-2026.12.19-1.wpk")
+                .to_str()
+                .expect("utf8"),
+            manifest_path.to_str().expect("utf8"),
+            "--key",
+            sk_path.to_str().expect("utf8"),
+        ])
+        .env_remove("CI")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+    let mut child = sign_cmd.spawn().expect("spawn sign");
+    child
+        .stdin
+        .take()
+        .expect("stdin")
+        .write_all(b"pw\n")
+        .expect("write pw");
+    let sign_out = child.wait_with_output().expect("wait sign");
+    assert_eq!(
+        sign_out.status.code(),
+        Some(0),
+        "stderr: {}",
+        String::from_utf8_lossy(&sign_out.stderr)
+    );
+
+    let signed_ver = run_cli(
+        &[
+            "--json",
+            "verify",
+            "--require-packs",
+            manifest_path.to_str().expect("utf8"),
+            "--pubkey",
+            pk_path.to_str().expect("utf8"),
+        ],
+        &[],
+    );
+    assert_eq!(
+        signed_ver.status.code(),
+        Some(0),
+        "stdout: {}\nstderr: {}",
+        String::from_utf8_lossy(&signed_ver.stdout),
+        String::from_utf8_lossy(&signed_ver.stderr)
+    );
+    assert_eq!(
+        parse_json(&signed_ver)["result"]["verified_packs"],
+        json!(["inscriptions-gmq-pro"])
+    );
 }
 
 #[test]

@@ -253,7 +253,7 @@ fn print_entry_detail(
     Ok(())
 }
 
-pub fn print_attests(res: &AttestsResponse, styler: &Styler) -> Result<(), CliError> {
+pub fn print_attests(res: &AttestsResponse, core: &Core, styler: &Styler) -> Result<(), CliError> {
     let head = display_lemma(&res.lemma, &res.label);
     let pos_str = human_pos_gender_class(res.pos, None, None);
     let gloss = if res.gloss_preview.is_empty() {
@@ -273,7 +273,17 @@ pub fn print_attests(res: &AttestsResponse, styler: &Styler) -> Result<(), CliEr
             .attestations
             .iter()
             .map(|a| {
-                let obj_place = match (a.object_type.as_deref(), a.find_place.as_deref()) {
+                let obj = a
+                    .object_type_en
+                    .as_deref()
+                    .or(a.object_type_sv.as_deref())
+                    .or(a.object_type.as_deref());
+                let place = core
+                    .inscription(&a.inscription_id)
+                    .ok()
+                    .and_then(|ins| format_compact_find_place(&ins.signum, &ins.object.find_place))
+                    .or_else(|| a.find_place.clone());
+                let obj_place = match (obj, place.as_deref()) {
                     (Some(obj), Some(place)) => format!("{obj}, {place}"),
                     (Some(obj), None) => obj.to_owned(),
                     (None, Some(place)) => place.to_owned(),
@@ -287,7 +297,7 @@ pub fn print_attests(res: &AttestsResponse, styler: &Styler) -> Result<(), CliEr
                 [
                     format!("  {}", a.signum),
                     obj_place,
-                    a.dating.clone(),
+                    format_dating_en(&a.dating),
                     token_col,
                 ]
             })
@@ -306,11 +316,23 @@ pub fn print_inscription(d: &InscriptionDetail, styler: &Styler) -> Result<(), C
     write_stdout_line(&header)?;
 
     let mut obj_parts = Vec::new();
-    if let Some(t) = &d.object.object_type {
-        obj_parts.push(t.as_str());
+    if let Some(t) = d
+        .object
+        .object_type_en
+        .as_deref()
+        .or(d.object.object_type_sv.as_deref())
+        .or(d.object.object_type.as_deref())
+    {
+        obj_parts.push(t);
     }
-    if let Some(m) = &d.object.material {
-        obj_parts.push(m.as_str());
+    if let Some(m) = d
+        .object
+        .material_en
+        .as_deref()
+        .or(d.object.material_sv.as_deref())
+        .or(d.object.material.as_deref())
+    {
+        obj_parts.push(m);
     }
     if d.object.lost {
         obj_parts.push("lost");
@@ -319,35 +341,23 @@ pub fn print_inscription(d: &InscriptionDetail, styler: &Styler) -> Result<(), C
         write_stdout_line(&format!("Object: {}", obj_parts.join(", ")))?;
     }
 
-    let mut place_parts = Vec::new();
-    if let Some(p) = &d.object.find_place.place {
-        place_parts.push(p.as_str());
-    }
-    if let Some(p) = &d.object.find_place.parish {
-        place_parts.push(p.as_str());
-    }
-    if let Some(p) = &d.object.find_place.district {
-        place_parts.push(p.as_str());
-    }
-    if let Some(p) = &d.object.find_place.country {
-        place_parts.push(p.as_str());
-    }
+    let place_parts = format_detail_find_place(&d.signum, &d.object.find_place);
     if !place_parts.is_empty() {
         write_stdout_line(&format!("Find place: {}", place_parts.join(", ")))?;
     }
     if let Some(loc) = &d.object.current_location {
         write_stdout_line(&format!("Location: {loc}"))?;
     }
-    write_stdout_line(&format!("Dating: {}", d.dating.text))?;
+    write_stdout_line(&format!("Dating: {}", format_dating_en(&d.dating.text)))?;
     write_stdout_line(&format!("Transliteration: {}", d.transliteration))?;
     if let Some(runes) = &d.runes {
         write_stdout_line(&format!("Runes: {runes}"))?;
     }
     for r in &d.readings {
         let label = match r.kind.as_str() {
-            "fornspr" => "Normalisation (FORNSPR)",
-            "fvn" => "Normalisation (FVN)",
-            "english" => "Translation (EN)",
+            "fornspr" => "Normalisation (National Old Nordic)",
+            "fvn" => "Normalisation (Old West Norse)",
+            "english" => "Translation (English)",
             other => other,
         };
         write_stdout_line(&format!("{label}: {}", r.text))?;
@@ -371,6 +381,221 @@ pub fn print_inscription(d: &InscriptionDetail, styler: &Styler) -> Result<(), C
     }
     write_stdout_line(&d.source.attribution)?;
     Ok(())
+}
+
+fn country_name(code: &str) -> &str {
+    match code {
+        "DK" => "Denmark",
+        "SE" => "Sweden",
+        "NO" => "Norway",
+        "DE" => "Germany",
+        other => other,
+    }
+}
+
+fn swedish_province_from_signum(signum: &str) -> Option<&'static str> {
+    let prefix = signum.split_whitespace().next()?;
+    match prefix {
+        "Bo" => Some("Bohuslän"),
+        "D" => Some("Dalarna"),
+        "Ds" => Some("Dalsland"),
+        "G" => Some("Gotland"),
+        "Hr" => Some("Härjedalen"),
+        "Hs" => Some("Hälsingland"),
+        "J" => Some("Jämtland"),
+        "Lp" => Some("Lappland"),
+        "M" => Some("Medelpad"),
+        "Nä" => Some("Närke"),
+        "Sm" => Some("Småland"),
+        "Sö" => Some("Södermanland"),
+        "U" => Some("Uppland"),
+        "Vg" => Some("Västergötland"),
+        "Vr" => Some("Värmland"),
+        "Ån" => Some("Ångermanland"),
+        "Ög" => Some("Östergötland"),
+        "Öl" => Some("Öland"),
+        _ => None,
+    }
+}
+
+fn is_unknown_place(raw: &str) -> bool {
+    let trimmed = raw.trim();
+    trimmed.is_empty() || trimmed == "?" || trimmed == "?, Sverige"
+}
+
+fn format_compact_find_place(signum: &str, fp: &wurda::InscriptionFindPlace) -> Option<String> {
+    let mut parts: Vec<&str> = Vec::new();
+    if let Some(p) = fp.place.as_deref()
+        && !is_unknown_place(p)
+    {
+        parts.push(p);
+    }
+    if let Some(prov) = swedish_province_from_signum(signum) {
+        parts.push(prov);
+    } else if let Some(d) = fp.district.as_deref()
+        && !is_unknown_place(d)
+    {
+        let region = d
+            .rsplit_once("hd, ")
+            .map(|(_, rest)| rest.trim())
+            .unwrap_or(d);
+        if !region.is_empty() {
+            parts.push(region);
+        }
+    }
+    if let Some(c) = fp.country.as_deref() {
+        parts.push(country_name(c));
+    }
+    (!parts.is_empty()).then(|| parts.join(", "))
+}
+
+fn format_detail_find_place(signum: &str, fp: &wurda::InscriptionFindPlace) -> Vec<String> {
+    let mut parts: Vec<String> = Vec::new();
+    if let Some(p) = fp.place.as_deref()
+        && !is_unknown_place(p)
+    {
+        parts.push(p.to_owned());
+    }
+    if let Some(p) = fp.parish.as_deref()
+        && !is_unknown_place(p)
+    {
+        parts.push(p.to_owned());
+    }
+    if let Some(d) = fp.district.as_deref()
+        && !is_unknown_place(d)
+    {
+        parts.push(d.to_owned());
+    }
+    if let Some(prov) = swedish_province_from_signum(signum)
+        && !parts.iter().any(|p| p.contains(prov))
+    {
+        parts.push(prov.to_owned());
+    }
+    if let Some(c) = fp.country.as_deref() {
+        parts.push(country_name(c).to_owned());
+    }
+    parts
+}
+
+fn format_dating_en(raw: &str) -> String {
+    let trimmed = raw.trim();
+    if trimmed.contains(" ; ") {
+        return trimmed
+            .split(" ; ")
+            .map(format_dating_clause)
+            .collect::<Vec<_>>()
+            .join("; ");
+    }
+    if trimmed.starts_with('§') && trimmed.contains(", §") {
+        return trimmed
+            .split(", ")
+            .map(|part| {
+                if let Some((sec, rest)) = part.split_once('=') {
+                    format!("{sec}: {}", format_dating_clause(rest))
+                } else {
+                    format_dating_clause(part)
+                }
+            })
+            .collect::<Vec<_>>()
+            .join(", ");
+    }
+    format_dating_clause(trimmed)
+}
+
+fn format_dating_clause(clause: &str) -> String {
+    let s = clause.trim();
+    if s == "U eller sentida?" {
+        return "Proto-Norse period or post-medieval?".to_owned();
+    }
+    let (period_label, rest) = if let Some(r) = s.strip_prefix("U/V") {
+        ("Proto-Norse or Viking Age", r)
+    } else if let Some(r) = s.strip_prefix("U?") {
+        ("Proto-Norse period?", r)
+    } else if s == "U" {
+        ("Proto-Norse period", "")
+    } else if let Some(r) = s.strip_prefix("U ") {
+        ("Proto-Norse period", r)
+    } else if s == "V" {
+        ("Viking Age", "")
+    } else if let Some(r) = s.strip_prefix("V ") {
+        ("Viking Age", r)
+    } else if s == "M" {
+        ("Medieval period", "")
+    } else if let Some(r) = s.strip_prefix("M ") {
+        ("Medieval period", r)
+    } else {
+        return format_dating_remainder(s);
+    };
+
+    let rest_trimmed = rest.trim();
+    if rest_trimmed.is_empty() {
+        return period_label.to_owned();
+    }
+    let formatted_rest = format_dating_remainder(rest_trimmed);
+    if formatted_rest.starts_with('(') {
+        format!("{period_label} {formatted_rest}")
+    } else {
+        format!("{period_label}, {formatted_rest}")
+    }
+}
+
+fn format_dating_remainder(rest: &str) -> String {
+    let s = rest
+        .replace(
+            "föremålet är från 600-t, inskriften kan vara urnordisk eller övergångsform",
+            "object from 600s, inscription may be Proto-Norse or transitional",
+        )
+        .replace("oviss datering", "uncertain dating")
+        .replace("osäker datering", "uncertain dating")
+        .replace("ej äldre än", "not older than")
+        .replace("något yngre än", "slightly younger than")
+        .replace("s 400-t - b 500-t", "late 400s\u{2013}early 500s")
+        .replace("m 500-t", "mid-500s")
+        .replace(" - ca ", "\u{2013}ca ");
+
+    // Replace century shorthand `<digits>-t` -> `<digits>s` (and `<c1>-<c2>-t` -> `<c1>s–<c2>s`),
+    // plus numeric range hyphens like `160-375/400` with en dash.
+    let chars: Vec<char> = s.chars().collect();
+    let mut out = String::with_capacity(s.len() + 4);
+    let mut i = 0;
+    while i < chars.len() {
+        if chars[i] == '-'
+            && i + 1 < chars.len()
+            && chars[i + 1] == 't'
+            && i > 0
+            && chars[i - 1].is_ascii_digit()
+            && (i + 2 == chars.len() || !chars[i + 2].is_alphabetic())
+        {
+            out.push('s');
+            i += 2;
+            continue;
+        }
+        if chars[i] == '-'
+            && i > 0
+            && i + 1 < chars.len()
+            && chars[i - 1].is_ascii_digit()
+            && chars[i + 1].is_ascii_digit()
+        {
+            // Check if this starts a short century range like `400-500-t`.
+            let mut j = i + 1;
+            while j < chars.len() && chars[j].is_ascii_digit() {
+                j += 1;
+            }
+            if j + 1 < chars.len()
+                && chars[j] == '-'
+                && chars[j + 1] == 't'
+                && (j + 2 == chars.len() || !chars[j + 2].is_alphabetic())
+            {
+                out.push('s');
+            }
+            out.push('\u{2013}');
+            i += 1;
+            continue;
+        }
+        out.push(chars[i]);
+        i += 1;
+    }
+    out
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -2821,5 +3046,116 @@ mod tests {
                 "vendored TSV must match ../wurda-lexicon-data/data/language-names.tsv"
             );
         }
+    }
+
+    #[test]
+    fn dating_country_and_province_formatters_cover_rundata_patterns() {
+        assert_eq!(super::format_dating_en("U"), "Proto-Norse period");
+        assert_eq!(
+            super::format_dating_en("U ca 160 (Imer 2007)"),
+            "Proto-Norse period, ca 160 (Imer 2007)"
+        );
+        assert_eq!(
+            super::format_dating_en("U 160-375/400 (Imer 2007)"),
+            "Proto-Norse period, 160\u{2013}375/400 (Imer 2007)"
+        );
+        assert_eq!(
+            super::format_dating_en("U 520/530-560/570 (Imer 2007) ; U 550-700 (Fv 2011)"),
+            "Proto-Norse period, 520/530\u{2013}560/570 (Imer 2007); Proto-Norse period, 550\u{2013}700 (Fv 2011)"
+        );
+        assert_eq!(
+            super::format_dating_en("U 400-500-t"),
+            "Proto-Norse period, 400s\u{2013}500s"
+        );
+        assert_eq!(
+            super::format_dating_en("U 400-t, något yngre än G 204"),
+            "Proto-Norse period, 400s, slightly younger than G 204"
+        );
+        assert_eq!(
+            super::format_dating_en("U ca 650 - ca 700"),
+            "Proto-Norse period, ca 650\u{2013}ca 700"
+        );
+        assert_eq!(
+            super::format_dating_en("U ej äldre än m 500-t"),
+            "Proto-Norse period, not older than mid-500s"
+        );
+        assert_eq!(
+            super::format_dating_en("U eller sentida?"),
+            "Proto-Norse period or post-medieval?"
+        );
+        assert_eq!(
+            super::format_dating_en("U s 400-t - b 500-t"),
+            "Proto-Norse period, late 400s\u{2013}early 500s"
+        );
+        assert_eq!(
+            super::format_dating_en("U/V 560/570-775/800 (Imer 2007)"),
+            "Proto-Norse or Viking Age, 560/570\u{2013}775/800 (Imer 2007)"
+        );
+        assert_eq!(
+            super::format_dating_en("U? (oviss datering)"),
+            "Proto-Norse period? (uncertain dating)"
+        );
+        assert_eq!(
+            super::format_dating_en(
+                "U? föremålet är från 600-t, inskriften kan vara urnordisk eller övergångsform"
+            ),
+            "Proto-Norse period?, object from 600s, inscription may be Proto-Norse or transitional"
+        );
+        assert_eq!(
+            super::format_dating_en("U? osäker datering"),
+            "Proto-Norse period?, uncertain dating"
+        );
+        assert_eq!(
+            super::format_dating_en("§A=U 375/400-560/570 (Imer 2007), §B=V"),
+            "§A: Proto-Norse period, 375/400\u{2013}560/570 (Imer 2007), §B: Viking Age"
+        );
+        assert_eq!(
+            super::format_dating_en("M 1100-1200"),
+            "Medieval period, 1100\u{2013}1200"
+        );
+        assert_eq!(super::format_dating_en("V 800-t"), "Viking Age, 800s");
+
+        assert_eq!(super::country_name("DK"), "Denmark");
+        assert_eq!(super::country_name("SE"), "Sweden");
+        assert_eq!(super::country_name("NO"), "Norway");
+        assert_eq!(super::country_name("DE"), "Germany");
+        assert_eq!(
+            super::swedish_province_from_signum("Bo KJ73"),
+            Some("Bohuslän")
+        );
+        assert_eq!(super::swedish_province_from_signum("DR 207"), None);
+        assert_eq!(super::swedish_province_from_signum("SE 1"), None);
+
+        let dr207_fp = wurda::InscriptionFindPlace {
+            place: Some("Vimose".to_owned()),
+            parish: Some("Næsbyhoved Broby sn".to_owned()),
+            district: Some("Odense hd, Fyn".to_owned()),
+            municipality: Some("Odense".to_owned()),
+            country: Some("DK".to_owned()),
+        };
+        assert_eq!(
+            super::format_compact_find_place("DR 207", &dr207_fp).as_deref(),
+            Some("Vimose, Fyn, Denmark")
+        );
+        assert_eq!(
+            super::format_detail_find_place("DR 207", &dr207_fp).join(", "),
+            "Vimose, Næsbyhoved Broby sn, Odense hd, Fyn, Denmark"
+        );
+
+        let bo_fp = wurda::InscriptionFindPlace {
+            place: Some("Rö".to_owned()),
+            parish: Some("Tanums sn".to_owned()),
+            district: Some("Tanums hd".to_owned()),
+            municipality: Some("Tanum".to_owned()),
+            country: Some("SE".to_owned()),
+        };
+        assert_eq!(
+            super::format_compact_find_place("Bo KJ73", &bo_fp).as_deref(),
+            Some("Rö, Bohuslän, Sweden")
+        );
+        assert_eq!(
+            super::format_detail_find_place("Bo KJ73", &bo_fp).join(", "),
+            "Rö, Tanums sn, Tanums hd, Bohuslän, Sweden"
+        );
     }
 }

@@ -718,8 +718,14 @@ fn cli_guide_covers_all_commands_and_matches_live_outputs() {
             "other_signa": ["KJ 26"],
             "object": {
                 "type": "kam",
+                "object_type_sv": "kam",
+                "object_type_en": "comb",
                 "material_type": "ben/horn",
+                "material_type_sv": "ben/horn",
+                "material_type_en": "bone/horn",
                 "material": "ben",
+                "material_sv": "ben",
+                "material_en": "bone",
                 "find_place": { "place": "Vimose", "parish": null, "district": "Fyn", "municipality": null, "country": "DK" },
                 "current_location": null,
                 "lost": false

@@ -503,6 +503,7 @@ export interface BuildInscriptionsResult {
   format: string;
   pack_path: string;
   pack_sha256: string;
+  manifest_path?: string | null;
   report_json_path: string;
   report_md_path: string;
   sha256sums_path: string;
@@ -667,6 +668,8 @@ export interface Attestation {
   inscription_id: string;
   signum: string;
   object_type: string | null;
+  object_type_sv?: string | null;
+  object_type_en?: string | null;
   find_place: string | null;
   dating: string;
   token_raw: string;
@@ -699,8 +702,14 @@ export interface InscriptionFindPlace {
 
 export interface InscriptionObjectInfo {
   object_type: string | null;
+  object_type_sv?: string | null;
+  object_type_en?: string | null;
   material_type: string | null;
+  material_type_sv?: string | null;
+  material_type_en?: string | null;
   material: string | null;
+  material_sv?: string | null;
+  material_en?: string | null;
   find_place: InscriptionFindPlace;
   current_location: string | null;
   lost: boolean;

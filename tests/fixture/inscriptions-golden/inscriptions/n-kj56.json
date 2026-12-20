@@ -8,8 +8,14 @@
   ],
   "object": {
     "type": "runhäll",
+    "object_type_sv": "runhäll",
+    "object_type_en": "runic rock surface",
     "material_type": "sten",
+    "material_type_sv": "sten",
+    "material_type_en": "stone",
     "material": null,
+    "material_sv": null,
+    "material_en": null,
     "find_place": {
       "place": "Veblungsnes",
       "parish": "Grytten sn",

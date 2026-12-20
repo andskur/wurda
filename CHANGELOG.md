@@ -6,21 +6,22 @@ The format follows Keep a Changelog (`https://keepachangelog.com/en/1.1.0/`), an
 
 ## [Unreleased]
 
-## [0.2.0] - 2026-12-19
+## [0.2.0] - Unreleased
 
 ### Added
 
 - Optional inscriptions pack (`WURDAIP\0`) support in `Core` (`CoreConfig.inscriptions_pack`, `CoreConfig::with_inscriptions_pack`, `CoreInfo.inscriptions_pack`, `InscriptionsPackSummary`, `InscriptionsCountsSummary`). Without an inscriptions pack, all behaviour stays identical with `Label { kind: Reconstructed, checked_against: None }`.
-- Filled-in `Attestation` (with `AttestationKind`, `AttestationSource`, `InscriptionSourceInfo`), `AttestsResponse`, `InscriptionDetail`, `Core::attestations`, `Core::inscription`, and `EntryDetail.attestations`.
+- Filled-in `Attestation` (with `AttestationKind`, `AttestationSource`, `InscriptionSourceInfo`, plus `object_type_sv` and `object_type_en`), `AttestsResponse`, `InscriptionDetail` (with `*_sv` and `*_en` object and material fields), `Core::attestations`, `Core::inscription`, and `EntryDetail.attestations`.
 - Real `Label` computation (`Attested` with unique direct-first `InscriptionRef`s and `checked_against: Some(<pack version>)`, or `Reconstructed` with `checked_against`) across `search`, `entry`, `etymology`, `paradigm`, `analyse`, `write`, `read`, `alliterate`, and `rhyme` when an inscriptions pack is loaded.
 - Weight-400 `HitKind::InscriptionReading` readings in `PackLexiconAdapter::by_rune_key` when an inscriptions pack is loaded.
 - CLI commands `wurda attests <LEMMA|ID>` (direct hits first, then compounds as `in <compound>`) and `wurda inscription <SIGNUM|ID>` (object, place, dating, transliteration, runes from Alphabet, Rundata normalisations and English translation, linked tokens).
 - `wurda entry` now displays an `Attested in:` line (direct, then `in <compound>`) and the required Rundata attribution line when an entry has accepted attestations; `wurda info` displays the loaded inscriptions pack summary.
 - `src/cli/loader.rs` detects `WURDAPK\0` vs `WURDAIP\0` packs by 8-byte magic, verifying `.minisig` for both from data directories.
-- `build inscriptions` now reports `exempt_tokens_by_reason` counts in `report.json`, `report.md`, and `--json` output.
+- `build inscriptions` now reports `exempt_tokens_by_reason` counts in `report.json`, `report.md`, and `--json` output, and emits `manifest.json` (included in `SHA256SUMS`) for `YYYY.MM.DD-N` release versions; `wurda verify` validates `kind: "inscriptions"` manifest entries.
 
 ### Changed
 
+- Plain-English inscriptions output: `wurda attests` and `wurda inscription` display English object types and materials from the corpus vocabulary table, full country names (`Denmark`, `Sweden`, `Norway`, `Germany`), Swedish provinces/Danish regions from Rundata signa and districts, spelled-out Rundata dating period codes (`U`, `U/V`, `U?`, `V`, `M`), all entry glosses joined with `; ` in the `attests` header, and plain-English normalisation labels (`Normalisation (National Old Nordic)`, `Normalisation (Old West Norse)`, `Translation (English)`). JSON output preserves every existing verbatim field and adds `*_sv` and `*_en` properties.
 - Bumped `wurda` to `0.2.0` for additive fields on `CoreConfig`, `CoreInfo`, `EntryDetail`, and the expanded `Attestation` struct. Engine crates remain at `0.1.0`.
 
 ## [0.1.1] - 2026-12-19

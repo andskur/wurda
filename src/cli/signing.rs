@@ -12,7 +12,7 @@ use clap::Args;
 use minisign::SecretKey;
 use serde_json::json;
 use wurda::ErrorCode;
-use wurda::inscriptions::{INSCRIPTIONS_PACK_MAGIC, InscriptionsPack};
+use wurda::inscriptions::{INSCRIPTIONS_FORMAT_MAJOR, INSCRIPTIONS_PACK_MAGIC, InscriptionsPack};
 use wurda_lexicon::{
     MAX_SIGNATURE_BYTES, PACK_MAGIC, Pack, ReleaseManifest, ReleasePublicKey, VerifiedManifest,
     sha256_hex,
@@ -224,6 +224,7 @@ fn verify_signed_target(
             &verified.manifest().data_version,
             &verified.manifest().packs,
             Some(&verified),
+            Some(pubkey),
             require_packs,
         )?;
         return Ok((ok_packs, skipped, "manifest"));
@@ -260,6 +261,7 @@ fn verify_unsigned_target(
             &manifest.data_version,
             &manifest.packs,
             None,
+            None,
             require_packs,
         )?;
         return Ok((ok_packs, skipped, "manifest"));
@@ -272,6 +274,7 @@ fn verify_sibling_manifest_packs(
     expected_data_version: &str,
     packs: &[wurda_lexicon::ManifestPack],
     verified_manifest: Option<&VerifiedManifest>,
+    pubkey: Option<&ReleasePublicKey>,
     require_packs: bool,
 ) -> Result<(Vec<String>, Vec<String>), CliError> {
     let dir = manifest_path.parent().unwrap_or_else(|| Path::new("."));
@@ -296,6 +299,58 @@ fn verify_sibling_manifest_packs(
         let bytes = fs::read(&pack_path).map_err(|err| {
             CliError::data(format!("failed reading '{}': {err}", pack_path.display()))
         })?;
+        let is_inscriptions =
+            pack.kind == "inscriptions" || bytes.starts_with(&INSCRIPTIONS_PACK_MAGIC);
+        if is_inscriptions {
+            let major = pack
+                .format
+                .split('.')
+                .next()
+                .and_then(|s| s.parse::<u16>().ok());
+            if major != Some(INSCRIPTIONS_FORMAT_MAJOR) {
+                return Err(CliError::signature(format!(
+                    "manifest pack '{}' has unsupported inscriptions format '{}'",
+                    pack.name, pack.format
+                )));
+            }
+            if bytes.len() as u64 != pack.size {
+                return Err(CliError::signature(format!(
+                    "manifest pack '{}' size mismatch: expected {}, got {}",
+                    pack.name,
+                    pack.size,
+                    bytes.len()
+                )));
+            }
+            let actual = sha256_hex(&bytes);
+            if actual != pack.sha256 {
+                return Err(CliError::signature(format!(
+                    "manifest pack '{}' sha256 mismatch: expected {}, got {actual}",
+                    pack.name, pack.sha256
+                )));
+            }
+            if verified_manifest.is_some()
+                && let Some(pk) = pubkey
+            {
+                let sig = read_capped_sig(&dir.join(&pack.signature))?;
+                pk.verify_bytes(&bytes, &sig).map_err(|err| {
+                    CliError::signature(format!(
+                        "manifest pack '{}' failed verification: {err}",
+                        pack.name
+                    ))
+                })?;
+            }
+            let pack_arc: Arc<[u8]> = Arc::from(bytes);
+            InscriptionsPack::verify_bytes(&pack_arc).map_err(CliError::from_sdk)?;
+            let opened = InscriptionsPack::open(pack_arc).map_err(CliError::from_sdk)?;
+            if opened.meta().data_version != expected_data_version {
+                return Err(CliError::signature(format!(
+                    "manifest pack '{}' metadata mismatch",
+                    pack.name
+                )));
+            }
+            verified_packs.push(pack.name.clone());
+            continue;
+        }
         match verified_manifest {
             Some(verified) => {
                 let sig = read_capped_sig(&dir.join(&pack.signature))?;

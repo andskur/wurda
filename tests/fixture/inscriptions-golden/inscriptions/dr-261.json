@@ -9,8 +9,14 @@
   ],
   "object": {
     "type": "amulett",
+    "object_type_sv": "amulett",
+    "object_type_en": "amulet",
     "material_type": "ben/horn",
+    "material_type_sv": "ben/horn",
+    "material_type_en": "bone/horn",
     "material": "ben",
+    "material_sv": "ben",
+    "material_en": "bone",
     "find_place": {
       "place": "Lindholmen",
       "parish": "Svedala sn",

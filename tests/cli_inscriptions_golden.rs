@@ -83,12 +83,70 @@ fn build_golden_lexicon_pack() -> Arc<[u8]> {
             wurda_lexicon::Pos::Verb,
             "to color, paint",
         ),
-        make_entry(
-            "gem-pro/harjaz-1",
-            "harjaz",
-            wurda_lexicon::Pos::Noun,
-            "army",
-        ),
+        EntryInput {
+            id: "gem-pro/harjaz-1".to_owned(),
+            lang: "gem-pro".to_owned(),
+            lemma: "harjaz".to_owned(),
+            pos: wurda_lexicon::Pos::Noun,
+            affix: None,
+            gender: None,
+            class: None,
+            stems: None,
+            overrides: vec![],
+            senses: vec![
+                SenseInput {
+                    id: "s1".to_owned(),
+                    glosses: vec![GlossInput {
+                        lang: "en".to_owned(),
+                        text: "army".to_owned(),
+                        source: SourceInput::Wiktionary {
+                            page: "Reconstruction:Proto-Germanic/harjaz".to_owned(),
+                            url: "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/harjaz".to_owned(),
+                            dump_date: "2026-10-01".to_owned(),
+                        },
+                        review: ReviewInput {
+                            status: wurda_lexicon::ReviewStatus::Imported,
+                            by: None,
+                            date: None,
+                        },
+                    }],
+                    tags: vec![],
+                },
+                SenseInput {
+                    id: "s2".to_owned(),
+                    glosses: vec![GlossInput {
+                        lang: "en".to_owned(),
+                        text: "army leader; commander; warrior".to_owned(),
+                        source: SourceInput::Wiktionary {
+                            page: "Reconstruction:Proto-Germanic/harjaz".to_owned(),
+                            url: "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/harjaz".to_owned(),
+                            dump_date: "2026-10-01".to_owned(),
+                        },
+                        review: ReviewInput {
+                            status: wurda_lexicon::ReviewStatus::Imported,
+                            by: None,
+                            date: None,
+                        },
+                    }],
+                    tags: vec![],
+                },
+            ],
+            name: None,
+            wiktionary_forms: vec![],
+            rune_keys: vec![],
+            sources: vec![SourceInput::Wiktionary {
+                page: "Reconstruction:Proto-Germanic/harjaz".to_owned(),
+                url: "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/harjaz".to_owned(),
+                dump_date: "2026-10-01".to_owned(),
+            }],
+            review: ReviewInput {
+                status: wurda_lexicon::ReviewStatus::Imported,
+                by: None,
+                date: None,
+            },
+            forms: vec![],
+            etymology: EtymologyInput::default(),
+        },
         make_entry(
             "gem-pro/hrozaz-1",
             "hrōzaz",
@@ -224,11 +282,31 @@ fn golden_real_rundata_cli_and_sdk() {
     );
     assert_eq!(h_txt.status.code(), Some(0));
     let h_out = String::from_utf8_lossy(&h_txt.stdout);
+    assert!(
+        h_out.contains("harjaz  noun, \"army; army leader; commander; warrior\"  attested"),
+        "expected all glosses joined in attests header:\n{h_out}"
+    );
     let dr207_pos = h_out.find("DR 207").expect("DR 207 present");
     let kj73_pos = h_out.find("Bo KJ73").expect("Bo KJ73 present");
     assert!(
         dr207_pos < kj73_pos,
         "direct hit must precede compound hit:\n{h_out}"
+    );
+    assert!(
+        h_out.contains("comb, Vimose, Fyn, Denmark"),
+        "expected English object, region, and full country for DR 207:\n{h_out}"
+    );
+    assert!(
+        h_out.contains("Proto-Norse period, ca 160 (Imer 2007)"),
+        "expected English dating for DR 207:\n{h_out}"
+    );
+    assert!(
+        h_out.contains("runestone, Rö, Bohuslän, Sweden"),
+        "expected English object, province, and full country for Bo KJ73:\n{h_out}"
+    );
+    assert!(
+        h_out.contains("Proto-Norse period, 160\u{2013}375/400 (Imer 2007)"),
+        "expected English dating for Bo KJ73:\n{h_out}"
     );
     assert!(h_out.contains("harja"), "{h_out}");
     assert!(h_out.contains("in swabaharjaz"), "{h_out}");
@@ -251,10 +329,29 @@ fn golden_real_rundata_cli_and_sdk() {
         h_env["result"]["label"]["checked_against"],
         "2026.12.19-golden"
     );
+    assert_eq!(
+        h_env["result"]["gloss_preview"],
+        "army; army leader; commander; warrior"
+    );
     assert_eq!(h_env["result"]["attestations"][0]["signum"], "DR 207");
     assert_eq!(h_env["result"]["attestations"][0]["kind"], "direct");
+    assert_eq!(h_env["result"]["attestations"][0]["object_type"], "kam");
+    assert_eq!(h_env["result"]["attestations"][0]["object_type_sv"], "kam");
+    assert_eq!(h_env["result"]["attestations"][0]["object_type_en"], "comb");
+    assert_eq!(
+        h_env["result"]["attestations"][0]["dating"],
+        "U ca 160 (Imer 2007)"
+    );
     assert_eq!(h_env["result"]["attestations"][1]["signum"], "Bo KJ73");
     assert_eq!(h_env["result"]["attestations"][1]["kind"], "compound");
+    assert_eq!(
+        h_env["result"]["attestations"][1]["object_type_sv"],
+        "runsten"
+    );
+    assert_eq!(
+        h_env["result"]["attestations"][1]["object_type_en"],
+        "runestone"
+    );
 
     // 2. attests swēbaharjaz.
     let sw_out = run_cli(
@@ -303,10 +400,25 @@ fn golden_real_rundata_cli_and_sdk() {
     assert_eq!(ins_txt.status.code(), Some(0));
     let i_out = String::from_utf8_lossy(&ins_txt.stdout);
     assert!(i_out.contains("DR 207 (DR 207 U)"), "{i_out}");
-    assert!(i_out.contains("Vimose"), "{i_out}");
-    assert!(i_out.contains("U ca 160 (Imer 2007)"), "{i_out}");
+    assert!(i_out.contains("Object: comb, bone"), "{i_out}");
+    assert!(
+        i_out.contains("Find place: Vimose, Næsbyhoved Broby sn, Odense hd, Fyn, Denmark"),
+        "{i_out}"
+    );
+    assert!(
+        i_out.contains("Dating: Proto-Norse period, ca 160 (Imer 2007)"),
+        "{i_out}"
+    );
     assert!(i_out.contains("ᚺᚨᚱᛃᚨ"), "{i_out}");
-    assert!(i_out.contains("Harja."), "{i_out}");
+    assert!(
+        i_out.contains("Normalisation (National Old Nordic): \"Harja."),
+        "{i_out}"
+    );
+    assert!(
+        i_out.contains("Normalisation (Old West Norse): \"Harja."),
+        "{i_out}"
+    );
+    assert!(i_out.contains("Translation (English): Harja."), "{i_out}");
     assert!(i_out.contains("gem-pro/harjaz-1"), "{i_out}");
     assert!(i_out.trim_end().ends_with(RUNDATA_ATTR), "{i_out}");
 
@@ -328,6 +440,12 @@ fn golden_real_rundata_cli_and_sdk() {
         validator.is_valid(&i_env),
         "invalid inscription schema: {i_env}"
     );
+    assert_eq!(i_env["result"]["object"]["object_type_sv"], "kam");
+    assert_eq!(i_env["result"]["object"]["object_type_en"], "comb");
+    assert_eq!(i_env["result"]["object"]["material_sv"], "ben");
+    assert_eq!(i_env["result"]["object"]["material_en"], "bone");
+    assert_eq!(i_env["result"]["object"]["find_place"]["country"], "DK");
+    assert_eq!(i_env["result"]["dating"]["text"], "U ca 160 (Imer 2007)");
 
     // 5. Unattested entry swerdą.
     let un_out = run_cli(

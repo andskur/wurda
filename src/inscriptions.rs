@@ -109,10 +109,16 @@ pub struct PackedFindPlace {
 pub struct PackedObject {
     /// Object type verbatim from Rundata.
     pub object_type: Option<String>,
+    /// Plain-English object type translation, if available.
+    pub object_type_en: Option<String>,
     /// Material category verbatim from Rundata.
     pub material_type: Option<String>,
+    /// Plain-English material category translation, if available.
+    pub material_type_en: Option<String>,
     /// Specific material verbatim from Rundata.
     pub material: Option<String>,
+    /// Plain-English material translation, if available.
+    pub material_en: Option<String>,
     /// Find place.
     pub find_place: PackedFindPlace,
     /// Current museum/location.
