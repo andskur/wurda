@@ -6,9 +6,9 @@ use js_sys::{JSON, Uint8Array};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use wasm_bindgen::prelude::*;
 use wurda::{
-    AlliterateRequest, AnalyseRequest, Core, Direction, EntryRequest, ErrorCode, ErrorDetails,
-    JsonEnvelope, Pos, ReadRequest, RhymeRequest, SearchMode, SearchRequest, Separator,
-    TranslitRequest, WriteRequest, WurdaError, verify_release_pack,
+    AlliterateRequest, AnalyseRequest, Core, CoreConfig, Direction, EntryRequest, ErrorCode,
+    ErrorDetails, JsonEnvelope, Pos, ReadRequest, RhymeRequest, SearchMode, SearchRequest,
+    Separator, TranslitRequest, WriteRequest, WurdaError, verify_release_pack,
 };
 
 #[wasm_bindgen(typescript_custom_section)]
@@ -18,12 +18,14 @@ import type {
   AlliterateResult,
   AnalyseRequest,
   AnalyseResult,
+  AttestsResult,
   EntryRequest,
   EntryResult,
   Envelope,
   EtymologyRequest,
   EtymologyResult,
   InfoResult,
+  InscriptionResult,
   PairingSummary,
   ParadigmRequest,
   ParadigmResult,
@@ -71,6 +73,8 @@ struct SearchInput {
     limit: u16,
     #[serde(default = "default_true")]
     typos: bool,
+    #[serde(default)]
+    attested_only: bool,
 }
 
 #[derive(Deserialize)]
@@ -196,25 +200,24 @@ pub struct Wurda {
 
 #[wasm_bindgen]
 impl Wurda {
-    /// Opens a `Wurda` instance from one or more `.wpk` pack buffers with verification enabled.
+    /// Opens a `Wurda` instance from one or more lexicon `.wpk` buffers and an optional
+    /// inscriptions `.wpk` buffer (`WURDAIP\0`), with verification enabled.
     #[wasm_bindgen(constructor)]
-    pub fn new(packs: Vec<Uint8Array>) -> Result<Wurda, JsValue> {
-        if packs.is_empty() {
-            return Err(js_error(
-                ErrorCode::InvalidInput,
-                "at least one lexicon pack buffer is required",
-            ));
-        }
-        let mut buffers = Vec::with_capacity(packs.len());
-        for buf in packs {
-            buffers.push(Arc::from(buf.to_vec()));
-        }
-        let core = Core::open_builtin(buffers, true).map_err(|err| {
-            serde_json::to_string(&JsonEnvelope::error("open", &err))
-                .map(JsValue::from)
-                .unwrap_or_else(|_| JsValue::from_str(&err.message))
-        })?;
-        Ok(Self { core })
+    pub fn new(
+        packs: Vec<Uint8Array>,
+        inscriptions_pack: Option<Uint8Array>,
+    ) -> Result<Wurda, JsValue> {
+        open_core(packs, inscriptions_pack)
+    }
+
+    /// Opens a `Wurda` instance with one or more lexicon packs and a required inscriptions pack,
+    /// with verification enabled.
+    #[wasm_bindgen(js_name = "withInscriptions")]
+    pub fn with_inscriptions(
+        packs: Vec<Uint8Array>,
+        inscriptions_pack: Uint8Array,
+    ) -> Result<Wurda, JsValue> {
+        open_core(packs, Some(inscriptions_pack))
     }
 
     /// Returns engine versions, loaded packs, licences, attribution, and warnings.
@@ -254,6 +257,7 @@ impl Wurda {
                 mode: input.mode,
                 limit: input.limit,
                 typos: input.typos,
+                attested_only: input.attested_only,
             })
         })
     }
@@ -381,6 +385,30 @@ impl Wurda {
         })
     }
 
+    /// Returns accepted attesting inscriptions for an entry ID or headword lemma.
+    #[wasm_bindgen(unchecked_return_type = "Envelope<AttestsResult, \"attests\">")]
+    pub fn attestations(
+        &self,
+        #[wasm_bindgen(unchecked_param_type = "string")] id_or_lemma: &str,
+    ) -> Result<JsValue, JsValue> {
+        match self.core.attests(id_or_lemma, None) {
+            Ok(res) => envelope_ok("attests", &res),
+            Err(err) => envelope_err("attests", &err),
+        }
+    }
+
+    /// Returns full details for an inscription by stable ID, signum, Rundata signum, or alternate signum.
+    #[wasm_bindgen(unchecked_return_type = "Envelope<InscriptionResult, \"inscription\">")]
+    pub fn inscription(
+        &self,
+        #[wasm_bindgen(unchecked_param_type = "string")] id_or_signum: &str,
+    ) -> Result<JsValue, JsValue> {
+        match self.core.inscription(id_or_signum) {
+            Ok(res) => envelope_ok("inscription", &res),
+            Err(err) => envelope_err("inscription", &err),
+        }
+    }
+
     /// Finds lexicon lemmas that rhyme with the query word.
     #[wasm_bindgen(unchecked_return_type = "Envelope<RhymeResult, \"rhyme\">")]
     pub fn rhyme(
@@ -418,6 +446,32 @@ pub fn verify_release(
         Ok(res) => envelope_ok("verify_release", &res),
         Err(err) => envelope_err("verify_release", &err),
     }
+}
+
+fn open_core(
+    packs: Vec<Uint8Array>,
+    inscriptions_pack: Option<Uint8Array>,
+) -> Result<Wurda, JsValue> {
+    if packs.is_empty() {
+        return Err(js_error(
+            ErrorCode::InvalidInput,
+            "at least one lexicon pack buffer is required",
+        ));
+    }
+    let mut buffers = Vec::with_capacity(packs.len());
+    for buf in packs {
+        buffers.push(Arc::from(buf.to_vec()));
+    }
+    let mut config = CoreConfig::new(buffers);
+    if let Some(ins_buf) = inscriptions_pack {
+        config = config.with_inscriptions_pack(Arc::from(ins_buf.to_vec()));
+    }
+    let core = Core::open(config).map_err(|err| {
+        serde_json::to_string(&JsonEnvelope::error("open", &err))
+            .map(JsValue::from)
+            .unwrap_or_else(|_| JsValue::from_str(&err.message))
+    })?;
+    Ok(Wurda { core })
 }
 
 fn run_json<I, O, F>(command: &str, req: JsValue, op: F) -> Result<JsValue, JsValue>

@@ -586,6 +586,7 @@ fn core_multi_pack_search_entry_etymology_and_paradigm() {
             mode: SearchMode::Headword,
             limit: 10,
             typos: true,
+            attested_only: false,
         })
         .expect("headword search");
     assert_eq!(pgmc_only.hits[0].entry_id, "gem-pro/swerda-1");
@@ -1015,6 +1016,7 @@ fn core_limits_error_codes_ms2_ms3_stubs_and_canonical_json() {
             mode: SearchMode::Auto,
             limit: 101,
             typos: true,
+            attested_only: false,
         })
         .expect_err("limit > 100")
         .code,
@@ -1116,6 +1118,7 @@ fn core_limits_error_codes_ms2_ms3_stubs_and_canonical_json() {
             mode: SearchMode::Auto,
             limit: 10,
             typos: true,
+            attested_only: false,
         })
         .expect_err("unknown language")
         .code,

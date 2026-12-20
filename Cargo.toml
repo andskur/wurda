@@ -9,7 +9,13 @@ readme = "README.md"
 rust-version = "1.100.1"
 keywords = ["runes", "proto-germanic", "elder-futhark", "linguistics", "cli"]
 categories = ["command-line-utilities", "text-processing", "internationalization", "wasm"]
-exclude = [".github/*", "benches/*", "docs/book/*", "tests/fixture/gem-pro-subset.jsonl", "tests/fixture/inscriptions-golden/*", "tests/vectors/*", "wasm/*"]
+include = [
+    "/src/**",
+    "/docs/wurda-release.pub",
+    "/README.md",
+    "/LICENSE",
+    "/CHANGELOG.md",
+]
 
 [features]
 default = []

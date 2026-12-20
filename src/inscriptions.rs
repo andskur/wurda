@@ -445,6 +445,11 @@ impl InscriptionsPack {
         self.by_entry.contains_key(entry_id)
     }
 
+    /// Returns all distinct attested lexicon entry IDs in deterministic sorted order.
+    pub fn attested_entry_ids(&self) -> impl Iterator<Item = &str> {
+        self.by_entry.keys().map(String::as_str)
+    }
+
     /// Returns inscription tokens matching a canonical rune key.
     pub fn by_rune_key(&self, rune_key: &str) -> Vec<(&PackedInscription, &PackedToken)> {
         let Some(refs) = self.by_rune_key.get(rune_key) else {

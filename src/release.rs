@@ -1,9 +1,12 @@
 //! Release manifest and pack signature verification against the built-in public key.
 
+use std::sync::Arc;
+
 use serde::{Deserialize, Serialize};
 use wurda_lexicon::{ManifestError, ReleasePublicKey, VerifiedManifest, sha256_hex};
 
 use crate::errors::{ErrorCode, ErrorDetails, WurdaError};
+use crate::inscriptions::{INSCRIPTIONS_FORMAT_MAJOR, INSCRIPTIONS_PACK_MAGIC, InscriptionsPack};
 
 /// Production Ed25519 minisign public key embedded in `wurda` (`docs/wurda-release.pub`).
 pub const BUILTIN_RELEASE_PUBKEY: &str = "RWRTNw/azQLDkqWvKAxDrSRmBa9lweYlKvNClrJCH479SuzZe34o49Oa";
@@ -66,12 +69,89 @@ fn verify_release_pack_with_key(
         .map_err(map_manifest_error)?;
 
     let pack_entry = select_manifest_pack(&verified, pack_bytes).map_err(map_manifest_error)?;
-    verified
-        .verify_pack(&pack_entry.name, pack_bytes, pack_sig)
-        .map_err(map_manifest_error)?;
-    let pack_trusted_comment = pubkey
-        .verify_bytes(pack_bytes, pack_sig)
-        .map_err(map_manifest_error)?;
+    let is_inscriptions_manifest = pack_entry.kind == "inscriptions";
+    let is_inscriptions_magic = pack_bytes.starts_with(&INSCRIPTIONS_PACK_MAGIC);
+    if is_inscriptions_manifest != is_inscriptions_magic {
+        return Err(WurdaError::new(
+            ErrorCode::Pack,
+            format!(
+                "manifest pack '{}' kind '{}' does not match binary header",
+                pack_entry.name, pack_entry.kind
+            ),
+            ErrorDetails {
+                pack_code: Some("pack_kind".to_owned()),
+                ..ErrorDetails::default()
+            },
+        ));
+    }
+
+    let pack_trusted_comment = if is_inscriptions_manifest {
+        let major = pack_entry
+            .format
+            .split('.')
+            .next()
+            .and_then(|s| s.parse::<u16>().ok());
+        if major != Some(INSCRIPTIONS_FORMAT_MAJOR) {
+            return Err(WurdaError::new(
+                ErrorCode::Pack,
+                format!(
+                    "manifest pack '{}' has unsupported inscriptions format '{}'",
+                    pack_entry.name, pack_entry.format
+                ),
+                ErrorDetails {
+                    pack_code: Some("pack_major".to_owned()),
+                    ..ErrorDetails::default()
+                },
+            ));
+        }
+        let actual_size = pack_bytes.len() as u64;
+        if actual_size != pack_entry.size {
+            return Err(WurdaError::new(
+                ErrorCode::PackHash,
+                format!(
+                    "manifest pack '{}' size mismatch: expected {}, got {actual_size}",
+                    pack_entry.name, pack_entry.size
+                ),
+                ErrorDetails::default(),
+            ));
+        }
+        let actual_sha = sha256_hex(pack_bytes);
+        if actual_sha != pack_entry.sha256 {
+            return Err(WurdaError::new(
+                ErrorCode::PackHash,
+                format!(
+                    "manifest pack '{}' sha256 mismatch: expected {}, got {actual_sha}",
+                    pack_entry.name, pack_entry.sha256
+                ),
+                ErrorDetails::default(),
+            ));
+        }
+        let comment = pubkey
+            .verify_bytes(pack_bytes, pack_sig)
+            .map_err(map_manifest_error)?;
+        InscriptionsPack::verify_bytes(pack_bytes)?;
+        let opened = InscriptionsPack::open(Arc::from(pack_bytes.to_vec()))?;
+        if opened.meta().data_version != verified.manifest().data_version {
+            return Err(WurdaError::new(
+                ErrorCode::Manifest,
+                format!(
+                    "manifest pack '{}' data_version '{}' does not match manifest '{}'",
+                    pack_entry.name,
+                    opened.meta().data_version,
+                    verified.manifest().data_version
+                ),
+                ErrorDetails::default(),
+            ));
+        }
+        comment
+    } else {
+        verified
+            .verify_pack(&pack_entry.name, pack_bytes, pack_sig)
+            .map_err(map_manifest_error)?;
+        pubkey
+            .verify_bytes(pack_bytes, pack_sig)
+            .map_err(map_manifest_error)?
+    };
 
     Ok(ReleaseVerification {
         data_version: verified.manifest().data_version.clone(),
@@ -260,5 +340,138 @@ mod tests {
         let err = verify_release_pack_with_key(&hi_manifest, &hi_msig, &pack, &hi_psig, &hi_key)
             .expect_err("incompatible min_sdk must fail");
         assert_eq!(err.code, ErrorCode::Incompatible);
+    }
+
+    fn synthetic_inscriptions_pack(data_version: &str) -> Vec<u8> {
+        use sha2::{Digest, Sha256};
+
+        use crate::inscriptions::{
+            INSCRIPTIONS_FORMAT_MAJOR, INSCRIPTIONS_FORMAT_MINOR, INSCRIPTIONS_PACK_MAGIC,
+            InscriptionsCounts, InscriptionsPackMeta, InscriptionsPackPayload,
+            InscriptionsSourceMeta,
+        };
+
+        let payload = InscriptionsPackPayload {
+            meta: InscriptionsPackMeta {
+                data_version: data_version.to_owned(),
+                builder_version: "0.2.0".to_owned(),
+                alphabet_rule_pack: "0.1.0".to_owned(),
+                lexicon_version: "2026.10.01-1".to_owned(),
+                source: InscriptionsSourceMeta {
+                    database: "Test DB".to_owned(),
+                    version: "3.1".to_owned(),
+                    archive: "test.zip".to_owned(),
+                    sha256: "0".repeat(64),
+                    downloaded: "2026-12-20".to_owned(),
+                    url: "https://example.org/db".to_owned(),
+                    licence: "ODbL-1.0 AND DbCL-1.0".to_owned(),
+                    attribution: "Test attribution".to_owned(),
+                },
+                counts: InscriptionsCounts::default(),
+            },
+            inscriptions: Vec::new(),
+        };
+        let payload_bytes = postcard::to_allocvec(&payload).expect("encode payload");
+        let hash = Sha256::digest(&payload_bytes);
+        let mut out = Vec::new();
+        out.extend_from_slice(&INSCRIPTIONS_PACK_MAGIC);
+        out.extend_from_slice(&INSCRIPTIONS_FORMAT_MAJOR.to_le_bytes());
+        out.extend_from_slice(&INSCRIPTIONS_FORMAT_MINOR.to_le_bytes());
+        out.extend_from_slice(&(data_version.len() as u16).to_le_bytes());
+        out.extend_from_slice(data_version.as_bytes());
+        out.extend_from_slice(&hash);
+        out.extend_from_slice(&(payload_bytes.len() as u32).to_le_bytes());
+        out.extend_from_slice(&payload_bytes);
+        out
+    }
+
+    fn build_signed_inscriptions_bundle(
+        seed: u8,
+        min_sdk: &str,
+        kind: &str,
+        format: &str,
+        pack_bytes: &[u8],
+    ) -> (String, Vec<u8>, String, String) {
+        let kp = MinisignKeyPair::from_seed([seed; 32], *b"TESTKEY2");
+        let manifest = ReleaseManifest::new(
+            "2026.12.20-1",
+            min_sdk,
+            vec![ManifestPack {
+                name: "inscriptions-gmq-pro".to_owned(),
+                kind: kind.to_owned(),
+                language: "gmq-pro".to_owned(),
+                format: format.to_owned(),
+                url: "https://example.org/wurda-inscriptions-2026.12.20-1.wpk".to_owned(),
+                size: pack_bytes.len() as u64,
+                sha256: sha256_hex(pack_bytes),
+                signature: "wurda-inscriptions-2026.12.20-1.wpk.minisig".to_owned(),
+            }],
+        );
+        let manifest_bytes = manifest.to_json_vec().expect("serialize manifest");
+        let manifest_sig = kp
+            .sign_bytes(
+                &manifest_bytes,
+                "wurda-test-key",
+                "timestamp:1700000000\tfile:manifest.json",
+            )
+            .expect("sign manifest");
+        let pack_sig = kp
+            .sign_bytes(
+                pack_bytes,
+                "wurda-test-key",
+                "timestamp:1700000000\tfile:inscriptions.wpk",
+            )
+            .expect("sign pack");
+        (
+            kp.public_key_base64(),
+            manifest_bytes,
+            manifest_sig,
+            pack_sig,
+        )
+    }
+
+    #[test]
+    fn verifies_valid_inscriptions_bundle_and_rejects_tampering_and_kind_mismatch() {
+        let pack = synthetic_inscriptions_pack("2026.12.20-1");
+        let (pubkey, manifest, manifest_sig, pack_sig) =
+            build_signed_inscriptions_bundle(0x55, "0.2.0", "inscriptions", "1.0", &pack);
+
+        let ok = verify_release_pack_with_key(&manifest, &manifest_sig, &pack, &pack_sig, &pubkey)
+            .expect("valid inscriptions bundle must verify");
+        assert_eq!(ok.data_version, "2026.12.20-1");
+        assert_eq!(ok.pack_name, "inscriptions-gmq-pro");
+        assert_eq!(ok.language, "gmq-pro");
+        assert_eq!(ok.format, "1.0");
+        assert_eq!(ok.size, pack.len() as u64);
+        assert_eq!(ok.sha256, sha256_hex(&pack));
+
+        let mut bad_pack = pack.clone();
+        if let Some(last) = bad_pack.last_mut() {
+            *last ^= 0x01;
+        }
+        let err =
+            verify_release_pack_with_key(&manifest, &manifest_sig, &bad_pack, &pack_sig, &pubkey)
+                .expect_err("tampered inscriptions pack must fail");
+        assert_eq!(err.code, ErrorCode::PackHash);
+
+        let mut bad_manifest = manifest.clone();
+        bad_manifest[0] ^= 0x01;
+        let err =
+            verify_release_pack_with_key(&bad_manifest, &manifest_sig, &pack, &pack_sig, &pubkey)
+                .expect_err("tampered inscriptions manifest must fail");
+        assert_eq!(err.code, ErrorCode::Signature);
+
+        let (_, _, _, wrong_sig) =
+            build_signed_inscriptions_bundle(0x55, "0.2.0", "inscriptions", "1.0", b"other");
+        let err =
+            verify_release_pack_with_key(&manifest, &manifest_sig, &pack, &wrong_sig, &pubkey)
+                .expect_err("mismatched inscriptions signature must fail");
+        assert_eq!(err.code, ErrorCode::Signature);
+
+        let (mk, mm, mms, mps) =
+            build_signed_inscriptions_bundle(0x55, "0.2.0", "lexicon", "1.0", &pack);
+        let err = verify_release_pack_with_key(&mm, &mms, &pack, &mps, &mk)
+            .expect_err("kind mismatch must fail");
+        assert_eq!(err.code, ErrorCode::Pack);
     }
 }

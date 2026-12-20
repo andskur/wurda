@@ -777,6 +777,7 @@ export interface SearchRequest {
   mode?: SearchMode;
   limit?: number;
   typos?: boolean;
+  attested_only?: boolean;
 }
 
 export interface EntryRequest {

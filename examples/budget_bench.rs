@@ -644,6 +644,7 @@ fn run() -> Result<(), String> {
         mode: SearchMode::Auto,
         limit: 20,
         typos: true,
+        attested_only: false,
     };
     let req_search_head = SearchRequest {
         query: "swerda".into(),
@@ -651,6 +652,7 @@ fn run() -> Result<(), String> {
         mode: SearchMode::Auto,
         limit: 20,
         typos: false,
+        attested_only: false,
     };
     let req_search_typo = SearchRequest {
         query: "swerdx".into(),
@@ -658,6 +660,7 @@ fn run() -> Result<(), String> {
         mode: SearchMode::Auto,
         limit: 20,
         typos: true,
+        attested_only: false,
     };
     let req_entry_id = EntryRequest {
         id_or_lemma: "gem-pro/swerda-1".into(),
@@ -921,6 +924,7 @@ fn run() -> Result<(), String> {
         mode: SearchMode::Auto,
         limit: 20,
         typos: false,
+        attested_only: false,
     };
     let req_scale_entry_lemma = EntryRequest {
         id_or_lemma: "kalbaaabą".into(),

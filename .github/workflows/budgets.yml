@@ -130,5 +130,5 @@ jobs:
       - name: Run Node.js smoke test and CLI parity checks
         run: |
           cargo build --locked --release --features authoring --bin wurda
-          node wasm/tests/build-fixture.mjs target/release/wurda target/wasm-pkg/fixture.wpk
-          node wasm/tests/smoke.mjs --pkg target/wasm-pkg/nodejs --pack target/wasm-pkg/fixture.wpk --cli target/release/wurda
+          node wasm/tests/build-fixture.mjs target/release/wurda target/wasm-pkg/fixture.wpk --with-inscriptions target/wasm-pkg/fixture-inscriptions.wpk
+          node wasm/tests/smoke.mjs --pkg target/wasm-pkg/nodejs --pack target/wasm-pkg/fixture.wpk --inscriptions-pack target/wasm-pkg/fixture-inscriptions.wpk --cli target/release/wurda

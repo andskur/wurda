@@ -336,7 +336,7 @@ pub enum SearchMode {
 /// Request for [`crate::Core::search`].
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SearchRequest {
-    /// Search query string (at most 64 characters).
+    /// Search query string (at most 64 characters; may be empty when `attested_only` is true).
     pub query: String,
     /// Optional language code filter.
     pub language: Option<String>,
@@ -346,6 +346,9 @@ pub struct SearchRequest {
     pub limit: u16,
     /// Whether bounded typo tolerance is enabled.
     pub typos: bool,
+    /// When `true`, restrict results to entries attested in the loaded inscriptions pack.
+    #[serde(default)]
+    pub attested_only: bool,
 }
 
 impl SearchRequest {
@@ -357,6 +360,7 @@ impl SearchRequest {
             mode: SearchMode::Auto,
             limit: 0,
             typos: true,
+            attested_only: false,
         }
     }
 }

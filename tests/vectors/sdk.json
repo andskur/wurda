@@ -181,6 +181,25 @@
       }
     },
     {
+      "id": "search/attested-only",
+      "op": "search",
+      "request": {
+        "attested_only": true,
+        "language": "gem-pro",
+        "limit": 20,
+        "mode": "auto",
+        "query": "",
+        "typos": true
+      },
+      "response": {
+        "ok": true,
+        "result": {
+          "hits": [],
+          "truncated": false
+        }
+      }
+    },
+    {
       "id": "entry/swerda-1",
       "op": "entry",
       "request": {
