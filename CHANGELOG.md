@@ -6,6 +6,11 @@ The format follows Keep a Changelog (`https://keepachangelog.com/en/1.1.0/`), an
 
 ## [Unreleased]
 
+### Changed
+
+- Updated `docs/book/` after `v0.3.0` with the `0.3.0` overview, attested `search --attested-only`, `entry` (`Attested in:`), `attests`, `inscription`, and `info` outputs from signed packs `2026.10.01-1` and `2026.12.20-1`, and sibling/licence listings (`wurda-prosody`, `wurda-inscriptions`), and published from `main`.
+- Isolated `tests/docs_examples.rs` from packs installed in the user's platform data directory using a temporary `HOME`/`XDG_DATA_HOME`.
+
 ## [0.3.0] - 2026-12-20
 
 ### Added

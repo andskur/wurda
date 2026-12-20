@@ -4,7 +4,7 @@ Wurda keeps source code licensing separate from linguistic dataset licensing and
 
 ## Software Code (`MPL-2.0`)
 
-All Rust source code, schemas, and tooling in `wurda`, `wurda-alphabet`, `wurda-morphology`, `wurda-lexicon`, and `wurda-ci` are licensed under the **Mozilla Public License, version 2.0** ([LICENSE](https://github.com/andskur/wurda/blob/main/LICENSE)).
+All Rust source code, schemas, and tooling in `wurda`, `wurda-alphabet`, `wurda-morphology`, `wurda-lexicon`, `wurda-prosody`, `wurda-ci`, and `wurda-inscriptions` (scripts and schemas, see `LICENSE-MPL-2.0`) are licensed under the **Mozilla Public License, version 2.0** ([LICENSE](https://github.com/andskur/wurda/blob/main/LICENSE)).
 
 ## Lexicon Data and Fixture Subset (`CC BY-SA 4.0`)
 

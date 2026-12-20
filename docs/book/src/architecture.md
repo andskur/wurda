@@ -32,3 +32,4 @@ This mdBook covers the `wurda` SDK facade, CLI, installation, and licensing. Agg
 - `wurda-lexicon`: `docs/spec.md` and `docs/decisions.md` in `wurda-lexicon`
 - `wurda-prosody`: `docs/spec.md` and `docs/decisions.md` in `wurda-prosody`
 - `wurda-lexicon-data`: `README.md`, `CONTRIBUTING.md`, `docs/decisions.md`, and `docs/release-checklist.md` in `wurda-lexicon-data`
+- `wurda-inscriptions`: `README.md`, `CONTRIBUTING.md`, `ATTRIBUTION.md`, and `docs/` in `wurda-inscriptions`

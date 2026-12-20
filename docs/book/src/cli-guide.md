@@ -79,6 +79,7 @@ Search headwords, inflected forms, and English glosses.
 ```sh
 wurda --pack fixture.wpk search sword --limit 3
 wurda --pack fixture.wpk search sword --mode gloss --no-typos
+wurda --pack fixture.wpk --pack inscriptions.wpk search --attested-only
 ```
 
 Example output:
@@ -91,6 +92,26 @@ Example output:
 ```
 
 Options: `--mode auto|headword|gloss`, `--limit <N>`, `--no-typos`, `--attested-only` (query optional when set).
+
+#### Example output with inscriptions pack (signed packs 2026.10.01-1 and 2026.12.20-1)
+
+Output of `wurda search --attested-only --limit 5`:
+
+```txt
+after        gem-pro/after-2        adposition                     after, behind                                attested
+alhs         gem-pro/alhs-1         noun, masculine, root-s stem   shelter; building                            attested
+aljamarkiz   gem-pro/aljamarkiz-1   adjective, i-stem              foreign (literally, “other-borderland-ed”)   attested
+aljaz        gem-pro/aljaz-1        determiner, ja-stem            other, another, else                         attested
+alu          gem-pro/alu-1          noun, neuter, u-stem           beer, ale                                    attested
+5 results (truncated). Data: English Wiktionary contributors via kaikki.org (wiktextract; Tatu Ylonen, LREC 2022) and Wurda contributors, CC BY-SA 4.0; Based on the Scandinavian Runic-text Database, Uppsala University (ODbL), https://www.uu.se/institution/nordiska-sprak/forskning/projekt/samnordisk-runtextdatabas
+```
+
+Output of `wurda search sword --attested-only`:
+
+```txt
+mēkijaz   gem-pro/mekijaz-1   noun, masculine, ja-stem   sword   attested
+1 result. Data: English Wiktionary contributors via kaikki.org (wiktextract; Tatu Ylonen, LREC 2022) and Wurda contributors, CC BY-SA 4.0; Based on the Scandinavian Runic-text Database, Uppsala University (ODbL), https://www.uu.se/institution/nordiska-sprak/forskning/projekt/samnordisk-runtextdatabas
+```
 
 ### `wurda entry`
 
@@ -127,6 +148,25 @@ Options: `--no-runes`, `--tree` (replace the flat first-level `Descendants:` lin
 
 Known data limits: descendant nodes carry no borrowing flag (loanwords appear alongside inherited descendants), `target_id` is empty when a single pack is loaded, and Proto-Norse terms in runes and Gothic terms in Gothic script are shown as stored without transliteration. Terms starting with `*` are reconstructed; the rest are attested.
 
+When an inscriptions pack is loaded and an entry has accepted attestations, `wurda entry` also prints an `Attested in:` line (direct attestations first, then compounds as `in <compound>`) followed by the required Rundata attribution line.
+
+#### Example output with inscriptions pack (signed packs 2026.10.01-1 and 2026.12.20-1)
+
+Output of `wurda entry wurkijaną`:
+
+```txt
+wurkijaną (gem-pro/wurkijana-1)  verb, weak class 1  attested
+Runes: ᚹᚢᚱᚲᛁᛃᚨᚾᚨ (wurkijana)
+1. to work, to do work
+2. to make
+Etymology: From Proto-Indo-European *wr̥ǵyéti, from *werǵ-, whence also *werką and *wirkijaną.
+Links: ine-pro: *wr̥ǵyéti
+Descendants: gmw-pro: *wurkijan
+Sources: Wiktionary: Reconstruction:Proto-Germanic/wurkijaną (https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/wurkijan%C4%85, dump 2026-10-01) (imported)
+Attested in: DR IK184, N KJ71, N KJ72
+Based on the Scandinavian Runic-text Database, Uppsala University (ODbL), https://www.uu.se/institution/nordiska-sprak/forskning/projekt/samnordisk-runtextdatabas
+```
+
 ### `wurda forms`
 
 Print the full inflectional paradigm table for an entry ID or unambiguous lemma. Nouns and pronouns with case and number rows print a case-by-number table. Verbs print an optional non-finite line (`Infinitive`, `Present participle`, `Past participle`) followed by `Present active` (`Indicative`, `Subjunctive`, `Imperative`), `Past active` (`Indicative`, `Subjunctive`), and `Present passive` (`Indicative`, `Subjunctive`) blocks with rows `1st sg` to `3rd pl` (including dual). Adjectives (and determiners, numerals, or pronouns with `Strength`) print an optional `Comparative` / `Superlative` line followed by `Strong` and `Weak` blocks (`Masculine`, `Feminine`, `Neuter`) with rows `Nominative sg` to `Instrumental pl`. Gendered determiners and pronouns without `Strength` print one `Masculine` / `Feminine` / `Neuter` block without a heading, and case-only entries (such as reflexive `se-`) print a two-column case and `Form` table. Empty rows and empty blocks are dropped, missing cells show an en dash (`U+2013`), multiple forms in one slot are joined with `, `, column widths ignore combining marks, and any slot that does not fit a table cell is printed after the tables in the flat list format.
@@ -162,12 +202,42 @@ List accepted runic inscriptions attesting a lemma or entry ID (direct hits firs
 wurda --pack fixture.wpk --pack inscriptions.wpk attests swerdą
 ```
 
+#### Example output (signed packs 2026.10.01-1 and 2026.12.20-1)
+
+Output of `wurda attests þeubaz`:
+
+```txt
+þeubaz  noun, "thief"  attested
+  Vg IK639   bracteate (C-type), Trollhättan, Västergötland, Sweden   Proto-Norse period   in mariþeubaz
+Based on the Scandinavian Runic-text Database, Uppsala University (ODbL), https://www.uu.se/institution/nordiska-sprak/forskning/projekt/samnordisk-runtextdatabas
+```
+
 ### `wurda inscription`
 
 Show one inscription record by signum (such as `"DR 207"`) or stable ID (`dr-207`), including English object type and material labels, find place with full country name, spelled-out dating, verbatim transliteration, runes rendered via Alphabet, Rundata normalisations labelled `Normalisation (National Old Nordic)` (`FORNSPR`), `Normalisation (Old West Norse)` (`FVN`), and `Translation (English)` (`ENGLISH`), accepted linked tokens, and the required Rundata source line. JSON preserves every verbatim Swedish field alongside additive `*_sv` and `*_en` properties. Requires a loaded inscriptions pack (`WURDAIP\0`).
 
 ```sh
 wurda --pack fixture.wpk --pack inscriptions.wpk inscription dr-207
+```
+
+#### Example output (signed packs 2026.10.01-1 and 2026.12.20-1)
+
+Output of `wurda inscription dr-207`:
+
+```txt
+DR 207 (DR 207 U)  [KJ 26, DK Fyn 19]
+Object: comb, bone
+Find place: Vimose, Næsbyhoved Broby sn, Odense hd, Fyn, Denmark
+Location: Nationalmuseet (22657)
+Dating: Proto-Norse period, ca 160 (Imer 2007)
+Transliteration: harja
+Runes: ᚺᚨᚱᛃᚨ
+Normalisation (National Old Nordic): "Harja.
+Normalisation (Old West Norse): "Harja.
+Translation (English): Harja.
+Linked tokens
+  harja -> gem-pro/harjaz-1 (direct, sources_agree)
+Based on the Scandinavian Runic-text Database, Uppsala University (ODbL), https://www.uu.se/institution/nordiska-sprak/forskning/projekt/samnordisk-runtextdatabas
 ```
 
 ### `wurda analyse`
@@ -345,6 +415,21 @@ Packs
   2026.10.01-1   gem-pro   29 entries, 40 senses, 644 forms   CC BY-SA 4.0
 Licences: CC BY-SA 4.0
 Attribution: English Wiktionary contributors via kaikki.org (wiktextract; Tatu Ylonen, LREC 2022) and Wurda contributors, CC BY-SA 4.0
+```
+
+#### Example output with inscriptions pack (signed packs 2026.10.01-1 and 2026.12.20-1)
+
+Output of `wurda info` with both signed packs loaded:
+
+```txt
+wurda 0.3.0 (alphabet 0.1.0, morphology 0.1.0, lexicon 0.1.0)
+Rule/table packs: alphabet rules 2026.12.6, morphology tables 2026.12.7
+Packs
+  2026.10.01-1   gem-pro   5764 entries, 7790 senses, 178431 forms   CC BY-SA 4.0
+Inscriptions pack
+  2026.12.20-1  278 inscriptions, 887 tokens, 163 direct, 19 compound, 75 attested entries  ODbL-1.0 AND DbCL-1.0
+Licences: CC BY-SA 4.0; ODbL-1.0 AND DbCL-1.0
+Attribution: English Wiktionary contributors via kaikki.org (wiktextract; Tatu Ylonen, LREC 2022) and Wurda contributors, CC BY-SA 4.0; Based on the Scandinavian Runic-text Database, Uppsala University (ODbL), https://www.uu.se/institution/nordiska-sprak/forskning/projekt/samnordisk-runtextdatabas
 ```
 
 ---
