@@ -6,7 +6,7 @@ The format follows Keep a Changelog (`https://keepachangelog.com/en/1.1.0/`), an
 
 ## [Unreleased]
 
-## [0.2.0] - Unreleased
+## [0.2.0] - 2026-12-20
 
 ### Added
 
@@ -64,6 +64,7 @@ Status: Initial `0.1.0` release. Engine crates (`wurda-alphabet`, `wurda-morphol
   - Linked `wasm32` size gate (`< 500,000 B` gzip `-9`), deterministic fixture `.wpk` regression gate (`<= 8 MiB`), CLI startup gate (`< 100 ms`), per-operation latency gates, and 4,000-entry synthetic scale search/entry gate (`< 10 ms`).
   - `release-plz.toml` and `dist-workspace.toml` configured for 5 release targets (`aarch64-apple-darwin`, `x86_64-apple-darwin`, `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu`, `x86_64-pc-windows-msvc`) with `publish = false`, `git_tag_enable = false`, `git_release_enable = false`, `pr-run-mode = "skip"`, and `publish-jobs = []`.
 
-[Unreleased]: https://github.com/andskur/wurda/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/andskur/wurda/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/andskur/wurda/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/andskur/wurda/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/andskur/wurda/releases/tag/v0.1.0
