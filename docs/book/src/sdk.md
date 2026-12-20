@@ -28,9 +28,10 @@ Every operation returns deterministic integer scores and fixed ordering with no 
 | `pairings(&self)` | none | `Vec<PairingSummary>` |
 | `profiles(&self)` | none | `ProfilesResponse` |
 | `attestations(&self, id)` | `&str` | `Result<Vec<Attestation>, WurdaError>` |
+| `attests(&self, id_or_lemma, language)` | `&str, Option<&str>` | `Result<AttestsResponse, WurdaError>` |
 | `inscription(&self, id_or_signum)` | `&str` | `Result<InscriptionDetail, WurdaError>` |
 
-`attestations` and `inscription` return `ErrorCode::NotAvailable` when no inscriptions pack is loaded. Remaining placeholders (`build_name`, `check_manifest`, `install_pack`) currently return `ErrorCode::NotAvailable`.
+`attestations`, `attests`, and `inscription` return `ErrorCode::NotAvailable` when no inscriptions pack is loaded. Remaining placeholders (`build_name`, `check_manifest`, `install_pack`) currently return `ErrorCode::NotAvailable`.
 
 ## Input Limits
 

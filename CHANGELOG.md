@@ -6,6 +6,20 @@ The format follows Keep a Changelog (`https://keepachangelog.com/en/1.1.0/`), an
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-20
+
+### Added
+
+- `SearchRequest.attested_only` (`#[serde(default)]`) and CLI `wurda search --attested-only` (query optional when `--attested-only` is passed) to restrict search results to entries attested in the loaded inscriptions pack.
+- `Core::attests(id_or_lemma, language)` returning the full `AttestsResponse` (entry metadata, label, accepted attestations, and attribution source). `wurda attests` now calls `Core::attests`.
+- Inscriptions pack support in `wurda::release::verify_release_pack`, verifying both lexicon (`WURDAPK\0`) and inscriptions (`WURDAIP\0`) releases against `BUILTIN_RELEASE_PUBKEY` and rejecting manifest `kind` mismatches.
+- WebAssembly inscriptions support in the unpublished `wasm/` (`wurda-wasm`, `publish = false`) crate: optional `inscriptions_pack` on `new Wurda(packs, inscriptions_pack)`, `Wurda.withInscriptions(packs, inscriptions_pack)`, `attestations(id_or_lemma)`, `inscription(id_or_signum)`, and `attested_only` in `SearchRequest` (`schemas/cli/requests.schema.json` and `wasm/types.d.ts`).
+
+### Changed
+
+- Replaced `exclude` with an explicit `include` list in `Cargo.toml` (`/src/**`, `/docs/wurda-release.pub`, `/README.md`, `/LICENSE`, `/CHANGELOG.md`), cutting the packaged `.crate` archive from 288,037 B in `0.2.0` to about 137 KB (33 files, excluding tests, mdBook docs, benches, examples, and `wasm/`).
+- Bumped `wurda` to `0.3.0` because adding `SearchRequest.attested_only` is a breaking change on an exhaustively constructible struct (`cargo semver-checks` `constructible_struct_adds_field`). Engine crates (`wurda-alphabet`, `wurda-morphology`, `wurda-lexicon`, `wurda-lexicon-builder`, `wurda-prosody`) stay at `0.1.0`, the signed lexicon pack stays `2026.10.01-1`, and the signed inscriptions pack stays `2026.12.20-1`.
+
 ## [0.2.0] - 2026-12-20
 
 ### Added
@@ -64,7 +78,8 @@ Status: Initial `0.1.0` release. Engine crates (`wurda-alphabet`, `wurda-morphol
   - Linked `wasm32` size gate (`< 500,000 B` gzip `-9`), deterministic fixture `.wpk` regression gate (`<= 8 MiB`), CLI startup gate (`< 100 ms`), per-operation latency gates, and 4,000-entry synthetic scale search/entry gate (`< 10 ms`).
   - `release-plz.toml` and `dist-workspace.toml` configured for 5 release targets (`aarch64-apple-darwin`, `x86_64-apple-darwin`, `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu`, `x86_64-pc-windows-msvc`) with `publish = false`, `git_tag_enable = false`, `git_release_enable = false`, `pr-run-mode = "skip"`, and `publish-jobs = []`.
 
-[Unreleased]: https://github.com/andskur/wurda/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/andskur/wurda/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/andskur/wurda/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/andskur/wurda/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/andskur/wurda/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/andskur/wurda/releases/tag/v0.1.0

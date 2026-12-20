@@ -1,6 +1,6 @@
 [package]
 name = "wurda"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2024"
 license = "MPL-2.0"
 description = "SDK facade and CLI for the Wurda open core"
