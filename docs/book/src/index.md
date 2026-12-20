@@ -2,14 +2,14 @@
 
 Wurda is an open-core toolkit for working with old Germanic languages and historical runic scripts. It combines four pure-Rust engines (`wurda-alphabet`, `wurda-morphology`, `wurda-lexicon`, and `wurda-prosody`) behind a single SDK facade (`Core`) and the `wurda` command-line tool.
 
-In v0.1, Wurda supports Proto-Germanic (`gem-pro`) paired with Elder Futhark (`elder-futhark`).
+Wurda 0.3.0 supports Proto-Germanic (`gem-pro`) paired with Elder Futhark (`elder-futhark`), along with optional Proto-Norse runic inscriptions packs based on the Scandinavian Runic-text Database (Rundata).
 
 ## Attested vs. Reconstructed Labels
 
 Proto-Germanic itself is a linguistic reconstruction and was never written directly in runes; the earliest runic inscriptions are early Northwest Germanic. Every dictionary entry, inflected form, runic rendering, and reading candidate returned by Wurda carries a structured `Label`:
 
-- `reconstructed`: No corpus inscription attestation has been checked against this item (`inscriptions: []`, `checked_against: null`). All v0.1 outputs carry `reconstructed`.
-- `attested`: Linked to one or more reviewed inscription readings (planned for Milestone 2 when the inscriptions engine and corpus land).
+- `reconstructed`: No accepted corpus inscription attestation matches this item (`inscriptions: []`). Without an inscriptions pack, `checked_against` is `null`; with an inscriptions pack loaded, `checked_against` carries the pack version (for example `2026.12.20-1`).
+- `attested`: Linked to one or more accepted inscription readings from a loaded inscriptions pack (`inscriptions` lists unique direct-first `InscriptionRef`s and `checked_against` carries the pack version).
 
 Because Proto-Germanic words have no direct runic attestations, `wurda write` applies a transparent spelling convention based on Elder Futhark inscriptions of the 2nd to 5th centuries and prints the exact `Basis:` alongside every step in its rule `Trace`.
 
@@ -19,6 +19,6 @@ Every lexicon fact carries an explicit source citation (`wiktionary`, scholarly 
 
 ## Where to Start
 
-- [Installation and Data Packs](install.md): compile `wurda`, verify `wasm32`, and load or build a `.wpk` lexicon pack.
-- [CLI Guide](cli-guide.md): examples and exit codes for all 21 commands plus `--json`.
+- [Installation and Data Packs](install.md): compile `wurda`, verify `wasm32`, and install or build `.wpk` lexicon and inscriptions packs.
+- [CLI Guide](cli-guide.md): examples and exit codes for all 24 commands plus `--json`.
 - [SDK Reference](sdk.md): embedding `Core` directly from Rust.

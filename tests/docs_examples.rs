@@ -544,6 +544,10 @@ fn cli_guide_covers_all_commands_and_matches_live_outputs() {
 
     let tmp = TempDir::new("docs-guide");
     let root_tmp = tmp.path();
+    let empty_home = root_tmp.join("empty_home");
+    fs::create_dir_all(&empty_home).expect("mkdir empty_home");
+    let empty_home_str = empty_home.to_str().expect("utf8 empty_home");
+    let isolated_env = [("HOME", empty_home_str), ("XDG_DATA_HOME", empty_home_str)];
 
     // Stage preview fixture extract + repo + initial fixture.wpk
     let raw_jsonl = fs::read(fix.join("gem-pro-subset.jsonl")).expect("read fixture jsonl");
@@ -849,7 +853,7 @@ fn cli_guide_covers_all_commands_and_matches_live_outputs() {
             let output = if cmd_key == "sign" {
                 run_cli_stdin(&arg_refs, format!("{passphrase}\n").as_bytes())
             } else {
-                run_cli(&arg_refs, &[])
+                run_cli(&arg_refs, &isolated_env)
             };
             let stdout = stdout_str(&output);
             executed_commands.insert(cmd_key);
