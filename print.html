@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-ec1703d3.js";
+            window.path_to_searchindex_js = "searchindex-b0ea045a.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-27dc109e.js"></script>
@@ -177,20 +177,20 @@
                     <main>
                         <h1 id="wurda-documentation"><a class="header" href="#wurda-documentation">Wurda Documentation</a></h1>
 <p>Wurda is an open-core toolkit for working with old Germanic languages and historical runic scripts. It combines four pure-Rust engines (<code>wurda-alphabet</code>, <code>wurda-morphology</code>, <code>wurda-lexicon</code>, and <code>wurda-prosody</code>) behind a single SDK facade (<code>Core</code>) and the <code>wurda</code> command-line tool.</p>
-<p>In v0.1, Wurda supports Proto-Germanic (<code>gem-pro</code>) paired with Elder Futhark (<code>elder-futhark</code>).</p>
+<p>Wurda 0.3.0 supports Proto-Germanic (<code>gem-pro</code>) paired with Elder Futhark (<code>elder-futhark</code>), along with optional Proto-Norse runic inscriptions packs based on the Scandinavian Runic-text Database (Rundata).</p>
 <h2 id="attested-vs-reconstructed-labels"><a class="header" href="#attested-vs-reconstructed-labels">Attested vs. Reconstructed Labels</a></h2>
 <p>Proto-Germanic itself is a linguistic reconstruction and was never written directly in runes; the earliest runic inscriptions are early Northwest Germanic. Every dictionary entry, inflected form, runic rendering, and reading candidate returned by Wurda carries a structured <code>Label</code>:</p>
 <ul>
-<li><code>reconstructed</code>: No corpus inscription attestation has been checked against this item (<code>inscriptions: []</code>, <code>checked_against: null</code>). All v0.1 outputs carry <code>reconstructed</code>.</li>
-<li><code>attested</code>: Linked to one or more reviewed inscription readings (planned for Milestone 2 when the inscriptions engine and corpus land).</li>
+<li><code>reconstructed</code>: No accepted corpus inscription attestation matches this item (<code>inscriptions: []</code>). Without an inscriptions pack, <code>checked_against</code> is <code>null</code>; with an inscriptions pack loaded, <code>checked_against</code> carries the pack version (for example <code>2026.12.20-1</code>).</li>
+<li><code>attested</code>: Linked to one or more accepted inscription readings from a loaded inscriptions pack (<code>inscriptions</code> lists unique direct-first <code>InscriptionRef</code>s and <code>checked_against</code> carries the pack version).</li>
 </ul>
 <p>Because Proto-Germanic words have no direct runic attestations, <code>wurda write</code> applies a transparent spelling convention based on Elder Futhark inscriptions of the 2nd to 5th centuries and prints the exact <code>Basis:</code> alongside every step in its rule <code>Trace</code>.</p>
 <h2 id="source-and-review-policy"><a class="header" href="#source-and-review-policy">Source and Review Policy</a></h2>
 <p>Every lexicon fact carries an explicit source citation (<code>wiktionary</code>, scholarly <code>work</code>, or <code>inscription</code>) and a review status (<code>imported</code>, <code>reviewed</code>, or <code>verified</code>). Unsigned preview packs may contain <code>imported</code> records, while release builds (<code>wurda build lexicon --release</code>) enforce full sourcing and reviewer sign-off for curated entries.</p>
 <h2 id="where-to-start"><a class="header" href="#where-to-start">Where to Start</a></h2>
 <ul>
-<li><a href="#installation-and-data-packs">Installation and Data Packs</a>: compile <code>wurda</code>, verify <code>wasm32</code>, and load or build a <code>.wpk</code> lexicon pack.</li>
-<li><a href="#cli-guide">CLI Guide</a>: examples and exit codes for all 21 commands plus <code>--json</code>.</li>
+<li><a href="#installation-and-data-packs">Installation and Data Packs</a>: compile <code>wurda</code>, verify <code>wasm32</code>, and install or build <code>.wpk</code> lexicon and inscriptions packs.</li>
+<li><a href="#cli-guide">CLI Guide</a>: examples and exit codes for all 24 commands plus <code>--json</code>.</li>
 <li><a href="#sdk-reference-core">SDK Reference</a>: embedding <code>Core</code> directly from Rust.</li>
 </ul>
 <div style="break-before: page; page-break-before: always;"></div>
@@ -200,7 +200,7 @@
 <pre><code class="language-sh">git clone https://github.com/andskur/wurda.git
 cd wurda
 
-# Build the user CLI (`search`, `entry`, `forms`, `analyse`, `alliterate`, `rhyme`, `write`, `read`, `translit`, `scripts`, `profiles`, `info`)
+# Build the user CLI (`search`, `entry`, `forms`, `analyse`, `alliterate`, `rhyme`, `attests`, `inscription`, `write`, `read`, `translit`, `scripts`, `profiles`, `info`)
 cargo build --release --features cli
 
 # Build the full CLI including authoring, signing, and conformance subcommands
@@ -213,7 +213,7 @@ cargo build --release --features authoring
 </code></pre>
 <p>Pass pack and rule-pack bytes directly into <code>Core::open</code> or <code>Core::open_builtin</code> via <code>CoreConfig</code>.</p>
 <h2 id="obtaining-and-loading-data-packs-wpk"><a class="header" href="#obtaining-and-loading-data-packs-wpk">Obtaining and Loading Data Packs (<code>.wpk</code>)</a></h2>
-<p>The <code>wurda</code> CLI makes no network calls in v0.1.</p>
+<p>The <code>wurda</code> CLI makes no network calls.</p>
 <h3 id="pack-discovery-order"><a class="header" href="#pack-discovery-order">Pack Discovery Order</a></h3>
 <ol>
 <li><code>--pack &lt;FILE&gt;</code> (repeatable): loads the exact <code>.wpk</code> file(s) given on the command line and bypasses directory scanning.</li>
@@ -237,9 +237,10 @@ cargo build --release --features authoring
 <li>Unsigned development or preview <code>.wpk</code> packs (with no sibling <code>.minisig</code>) load and install with an informational warning on stderr (suppressed by <code>-q</code> / <code>--quiet</code>).</li>
 </ul>
 <h3 id="obtaining-a-pack-or-building-a-preview-pack"><a class="header" href="#obtaining-a-pack-or-building-a-preview-pack">Obtaining a Pack or Building a Preview Pack</a></h3>
-<p>Download the signed Proto-Germanic lexicon pack from <a href="https://github.com/andskur/wurda-lexicon-data/releases/tag/2026.10.01-1"><code>2026.10.01-1</code></a> in <code>wurda-lexicon-data</code> (<code>4,713,081 B</code> format <code>2.0</code> <code>.wpk</code>, verified automatically against the embedded key <code>92C302CDDA0F3753</code>), or build a local preview pack from <code>tests/fixture/</code> (or your own <code>wurda-lexicon-data</code> checkout) with <code>wurda build lexicon --preview</code>.</p>
-<p>Once you have a built or draft <code>.wpk</code> file:</p>
+<p>Download the signed Proto-Germanic lexicon pack from <a href="https://github.com/andskur/wurda-lexicon-data/releases/tag/2026.10.01-1"><code>2026.10.01-1</code></a> in <code>wurda-lexicon-data</code> (<code>4,713,081 B</code> format <code>2.0</code> <code>.wpk</code>, verified automatically against the embedded key <code>92C302CDDA0F3753</code>), and optionally the signed Proto-Norse inscriptions pack from <a href="https://github.com/andskur/wurda-inscriptions/releases/tag/2026.12.20-1"><code>2026.12.20-1</code></a> in <code>wurda-inscriptions</code> (<code>213,032 B</code> format <code>1.0</code> <code>.wpk</code>, verified against the same embedded key), or build a local preview pack from <code>tests/fixture/</code> (or your own <code>wurda-lexicon-data</code> checkout) with <code>wurda build lexicon --preview</code>.</p>
+<p>Once you have the <code>.wpk</code> and <code>.minisig</code> files:</p>
 <pre><code class="language-sh">wurda data install path/to/wurda-lexicon-gem-pro-2026.10.01-1.wpk
+wurda data install path/to/wurda-inscriptions-2026.12.20-1.wpk
 </code></pre>
 <p>To build a local preview pack from the included test fixture subset (<code>tests/fixture/</code>):</p>
 <ol>
@@ -275,7 +276,7 @@ cargo build --release --features authoring
 <p>Example output:</p>
 <pre><code class="language-json">{
   "format": 1,
-  "wurda": "0.1.1",
+  "wurda": "0.3.0",
   "command": "analyse",
   "ok": true,
   "result": {
@@ -324,6 +325,7 @@ cargo build --release --features authoring
 <p>Search headwords, inflected forms, and English glosses.</p>
 <pre><code class="language-sh">wurda --pack fixture.wpk search sword --limit 3
 wurda --pack fixture.wpk search sword --mode gloss --no-typos
+wurda --pack fixture.wpk --pack inscriptions.wpk search --attested-only
 </code></pre>
 <p>Example output:</p>
 <pre><code class="language-txt">*swerdą    gem-pro/swerda-1    noun, neuter, a-stem       sword   reconstructed
@@ -331,7 +333,20 @@ wurda --pack fixture.wpk search sword --mode gloss --no-typos
 *wibraz    gem-pro/wibraz-1    noun, masculine, a-stem    sword   reconstructed
 3 results (truncated). Data: English Wiktionary contributors via kaikki.org (wiktextract; Tatu Ylonen, LREC 2022) and Wurda contributors, CC BY-SA 4.0
 </code></pre>
-<p>Options: <code>--mode auto|headword|gloss</code>, <code>--limit &lt;N&gt;</code>, <code>--no-typos</code>.</p>
+<p>Options: <code>--mode auto|headword|gloss</code>, <code>--limit &lt;N&gt;</code>, <code>--no-typos</code>, <code>--attested-only</code> (query optional when set).</p>
+<h4 id="example-output-with-inscriptions-pack-signed-packs-20261001-1-and-20261220-1"><a class="header" href="#example-output-with-inscriptions-pack-signed-packs-20261001-1-and-20261220-1">Example output with inscriptions pack (signed packs 2026.10.01-1 and 2026.12.20-1)</a></h4>
+<p>Output of <code>wurda search --attested-only --limit 5</code>:</p>
+<pre><code class="language-txt">after        gem-pro/after-2        adposition                     after, behind                                attested
+alhs         gem-pro/alhs-1         noun, masculine, root-s stem   shelter; building                            attested
+aljamarkiz   gem-pro/aljamarkiz-1   adjective, i-stem              foreign (literally, “other-borderland-ed”)   attested
+aljaz        gem-pro/aljaz-1        determiner, ja-stem            other, another, else                         attested
+alu          gem-pro/alu-1          noun, neuter, u-stem           beer, ale                                    attested
+5 results (truncated). Data: English Wiktionary contributors via kaikki.org (wiktextract; Tatu Ylonen, LREC 2022) and Wurda contributors, CC BY-SA 4.0; Based on the Scandinavian Runic-text Database, Uppsala University (ODbL), https://www.uu.se/institution/nordiska-sprak/forskning/projekt/samnordisk-runtextdatabas
+</code></pre>
+<p>Output of <code>wurda search sword --attested-only</code>:</p>
+<pre><code class="language-txt">mēkijaz   gem-pro/mekijaz-1   noun, masculine, ja-stem   sword   attested
+1 result. Data: English Wiktionary contributors via kaikki.org (wiktextract; Tatu Ylonen, LREC 2022) and Wurda contributors, CC BY-SA 4.0; Based on the Scandinavian Runic-text Database, Uppsala University (ODbL), https://www.uu.se/institution/nordiska-sprak/forskning/projekt/samnordisk-runtextdatabas
+</code></pre>
 <h3 id="wurda-entry"><a class="header" href="#wurda-entry"><code>wurda entry</code></a></h3>
 <p>Show full details for an entry by stable ID (<code>gem-pro/swerda-1</code>) or headword lemma (<code>hildiz</code>). Ambiguous lemmas list candidate IDs cleanly.</p>
 <pre><code class="language-sh">wurda --pack fixture.wpk entry gem-pro/hildiz-1
@@ -358,6 +373,20 @@ Sources: Wiktionary: Reconstruction:Proto-Germanic/heruz (https://en.wiktionary.
 </code></pre>
 <p>Options: <code>--no-runes</code>, <code>--tree</code> (replace the flat first-level <code>Descendants:</code> line with a merged box-drawing descendant tree with English language names from the pinned <code>2026-10-01</code> Wiktionary extract), <code>--depth &lt;N&gt;</code> (<code>N &gt;= 1</code>, requires <code>--tree</code>; cut branches print <code>… N more</code> with the hidden merged line count). Without <code>--tree</code>, human output is unchanged. <code>--json</code> output does not change with or without <code>--tree</code> or <code>--depth</code>. Exits <code>3</code> (<code>not_found</code>) when no matching entry exists, and <code>2</code> on invalid <code>--depth</code> usage.</p>
 <p>Known data limits: descendant nodes carry no borrowing flag (loanwords appear alongside inherited descendants), <code>target_id</code> is empty when a single pack is loaded, and Proto-Norse terms in runes and Gothic terms in Gothic script are shown as stored without transliteration. Terms starting with <code>*</code> are reconstructed; the rest are attested.</p>
+<p>When an inscriptions pack is loaded and an entry has accepted attestations, <code>wurda entry</code> also prints an <code>Attested in:</code> line (direct attestations first, then compounds as <code>in &lt;compound&gt;</code>) followed by the required Rundata attribution line.</p>
+<h4 id="example-output-with-inscriptions-pack-signed-packs-20261001-1-and-20261220-1-1"><a class="header" href="#example-output-with-inscriptions-pack-signed-packs-20261001-1-and-20261220-1-1">Example output with inscriptions pack (signed packs 2026.10.01-1 and 2026.12.20-1)</a></h4>
+<p>Output of <code>wurda entry wurkijaną</code>:</p>
+<pre><code class="language-txt">wurkijaną (gem-pro/wurkijana-1)  verb, weak class 1  attested
+Runes: ᚹᚢᚱᚲᛁᛃᚨᚾᚨ (wurkijana)
+1. to work, to do work
+2. to make
+Etymology: From Proto-Indo-European *wr̥ǵyéti, from *werǵ-, whence also *werką and *wirkijaną.
+Links: ine-pro: *wr̥ǵyéti
+Descendants: gmw-pro: *wurkijan
+Sources: Wiktionary: Reconstruction:Proto-Germanic/wurkijaną (https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/wurkijan%C4%85, dump 2026-10-01) (imported)
+Attested in: DR IK184, N KJ71, N KJ72
+Based on the Scandinavian Runic-text Database, Uppsala University (ODbL), https://www.uu.se/institution/nordiska-sprak/forskning/projekt/samnordisk-runtextdatabas
+</code></pre>
 <h3 id="wurda-forms"><a class="header" href="#wurda-forms"><code>wurda forms</code></a></h3>
 <p>Print the full inflectional paradigm table for an entry ID or unambiguous lemma. Nouns and pronouns with case and number rows print a case-by-number table. Verbs print an optional non-finite line (<code>Infinitive</code>, <code>Present participle</code>, <code>Past participle</code>) followed by <code>Present active</code> (<code>Indicative</code>, <code>Subjunctive</code>, <code>Imperative</code>), <code>Past active</code> (<code>Indicative</code>, <code>Subjunctive</code>), and <code>Present passive</code> (<code>Indicative</code>, <code>Subjunctive</code>) blocks with rows <code>1st sg</code> to <code>3rd pl</code> (including dual). Adjectives (and determiners, numerals, or pronouns with <code>Strength</code>) print an optional <code>Comparative</code> / <code>Superlative</code> line followed by <code>Strong</code> and <code>Weak</code> blocks (<code>Masculine</code>, <code>Feminine</code>, <code>Neuter</code>) with rows <code>Nominative sg</code> to <code>Instrumental pl</code>. Gendered determiners and pronouns without <code>Strength</code> print one <code>Masculine</code> / <code>Feminine</code> / <code>Neuter</code> block without a heading, and case-only entries (such as reflexive <code>se-</code>) print a two-column case and <code>Form</code> table. Empty rows and empty blocks are dropped, missing cells show an en dash (<code>U+2013</code>), multiple forms in one slot are joined with <code>, </code>, column widths ignore combining marks, and any slot that does not fit a table cell is printed after the tables in the flat list format.</p>
 <pre><code class="language-sh">wurda --pack fixture.wpk forms swerdą
@@ -377,6 +406,36 @@ Dative         swerdai            swerdamaz
 Instrumental   swerdō             swerdamiz
 </code></pre>
 <p>If given an ambiguous lemma (such as <code>ab</code>), <code>wurda forms</code> exits <code>3</code> and populates structured candidate IDs in <code>error.details.candidates</code>.</p>
+<h3 id="wurda-attests"><a class="header" href="#wurda-attests"><code>wurda attests</code></a></h3>
+<p>List accepted runic inscriptions attesting a lemma or entry ID (direct hits first, then compounds shown as <code>in &lt;compound&gt;</code>). Human output shows every gloss in the header joined with <code>; </code>, English object types, region or Swedish province where Rundata specifies it, full country names, and spelled-out Rundata period codes (for example <code>Proto-Norse period, ca 160 (Imer 2007)</code>). JSON keeps the verbatim Swedish fields alongside additive <code>object_type_sv</code> and <code>object_type_en</code>, verbatim <code>dating</code>, and ISO country codes. Requires a loaded inscriptions pack (<code>WURDAIP\0</code>) via <code>--pack</code> or <code>WURDA_DATA</code>. Every human output ends with the required Rundata source line; <code>--json</code> carries the same metadata under <code>result.source</code>.</p>
+<pre><code class="language-sh">wurda --pack fixture.wpk --pack inscriptions.wpk attests swerdą
+</code></pre>
+<h4 id="example-output-signed-packs-20261001-1-and-20261220-1"><a class="header" href="#example-output-signed-packs-20261001-1-and-20261220-1">Example output (signed packs 2026.10.01-1 and 2026.12.20-1)</a></h4>
+<p>Output of <code>wurda attests þeubaz</code>:</p>
+<pre><code class="language-txt">þeubaz  noun, "thief"  attested
+  Vg IK639   bracteate (C-type), Trollhättan, Västergötland, Sweden   Proto-Norse period   in mariþeubaz
+Based on the Scandinavian Runic-text Database, Uppsala University (ODbL), https://www.uu.se/institution/nordiska-sprak/forskning/projekt/samnordisk-runtextdatabas
+</code></pre>
+<h3 id="wurda-inscription"><a class="header" href="#wurda-inscription"><code>wurda inscription</code></a></h3>
+<p>Show one inscription record by signum (such as <code>"DR 207"</code>) or stable ID (<code>dr-207</code>), including English object type and material labels, find place with full country name, spelled-out dating, verbatim transliteration, runes rendered via Alphabet, Rundata normalisations labelled <code>Normalisation (National Old Nordic)</code> (<code>FORNSPR</code>), <code>Normalisation (Old West Norse)</code> (<code>FVN</code>), and <code>Translation (English)</code> (<code>ENGLISH</code>), accepted linked tokens, and the required Rundata source line. JSON preserves every verbatim Swedish field alongside additive <code>*_sv</code> and <code>*_en</code> properties. Requires a loaded inscriptions pack (<code>WURDAIP\0</code>).</p>
+<pre><code class="language-sh">wurda --pack fixture.wpk --pack inscriptions.wpk inscription dr-207
+</code></pre>
+<h4 id="example-output-signed-packs-20261001-1-and-20261220-1-1"><a class="header" href="#example-output-signed-packs-20261001-1-and-20261220-1-1">Example output (signed packs 2026.10.01-1 and 2026.12.20-1)</a></h4>
+<p>Output of <code>wurda inscription dr-207</code>:</p>
+<pre><code class="language-txt">DR 207 (DR 207 U)  [KJ 26, DK Fyn 19]
+Object: comb, bone
+Find place: Vimose, Næsbyhoved Broby sn, Odense hd, Fyn, Denmark
+Location: Nationalmuseet (22657)
+Dating: Proto-Norse period, ca 160 (Imer 2007)
+Transliteration: harja
+Runes: ᚺᚨᚱᛃᚨ
+Normalisation (National Old Nordic): "Harja.
+Normalisation (Old West Norse): "Harja.
+Translation (English): Harja.
+Linked tokens
+  harja -&gt; gem-pro/harjaz-1 (direct, sources_agree)
+Based on the Scandinavian Runic-text Database, Uppsala University (ODbL), https://www.uu.se/institution/nordiska-sprak/forskning/projekt/samnordisk-runtextdatabas
+</code></pre>
 <h3 id="wurda-analyse"><a class="header" href="#wurda-analyse"><code>wurda analyse</code></a></h3>
 <p>Analyse an inflected surface form into ranked entry/slot analyses (<code>from the pack</code>, <code>from the analyser</code>, or <code>guess</code>).</p>
 <pre><code class="language-sh">wurda --pack fixture.wpk analyse swerdamaz
@@ -480,12 +539,23 @@ Transliteration profiles
 <pre><code class="language-sh">wurda --pack fixture.wpk info
 </code></pre>
 <p>Example output:</p>
-<pre><code class="language-txt">wurda 0.1.1 (alphabet 0.1.0, morphology 0.1.0, lexicon 0.1.0)
+<pre><code class="language-txt">wurda 0.3.0 (alphabet 0.1.0, morphology 0.1.0, lexicon 0.1.0)
 Rule/table packs: alphabet rules 2026.12.6, morphology tables 2026.12.7
 Packs
   2026.10.01-1   gem-pro   29 entries, 40 senses, 644 forms   CC BY-SA 4.0
 Licences: CC BY-SA 4.0
 Attribution: English Wiktionary contributors via kaikki.org (wiktextract; Tatu Ylonen, LREC 2022) and Wurda contributors, CC BY-SA 4.0
+</code></pre>
+<h4 id="example-output-with-inscriptions-pack-signed-packs-20261001-1-and-20261220-1-2"><a class="header" href="#example-output-with-inscriptions-pack-signed-packs-20261001-1-and-20261220-1-2">Example output with inscriptions pack (signed packs 2026.10.01-1 and 2026.12.20-1)</a></h4>
+<p>Output of <code>wurda info</code> with both signed packs loaded:</p>
+<pre><code class="language-txt">wurda 0.3.0 (alphabet 0.1.0, morphology 0.1.0, lexicon 0.1.0)
+Rule/table packs: alphabet rules 2026.12.6, morphology tables 2026.12.7
+Packs
+  2026.10.01-1   gem-pro   5764 entries, 7790 senses, 178431 forms   CC BY-SA 4.0
+Inscriptions pack
+  2026.12.20-1  278 inscriptions, 887 tokens, 163 direct, 19 compound, 75 attested entries  ODbL-1.0 AND DbCL-1.0
+Licences: CC BY-SA 4.0; ODbL-1.0 AND DbCL-1.0
+Attribution: English Wiktionary contributors via kaikki.org (wiktextract; Tatu Ylonen, LREC 2022) and Wurda contributors, CC BY-SA 4.0; Based on the Scandinavian Runic-text Database, Uppsala University (ODbL), https://www.uu.se/institution/nordiska-sprak/forskning/projekt/samnordisk-runtextdatabas
 </code></pre>
 <hr>
 <h2 id="authoring-and-release-commands---features-authoring"><a class="header" href="#authoring-and-release-commands---features-authoring">Authoring and Release Commands (<code>--features authoring</code>)</a></h2>
@@ -504,6 +574,11 @@ Attribution: English Wiktionary contributors via kaikki.org (wiktextract; Tatu Y
 wurda build lexicon --config repo/config/build.toml --release --prev-pack prev/gem-pro.wpk --out dist
 </code></pre>
 <p>Fails with exit <code>5</code> (<code>build_failed</code>) if <code>--release</code> encounters unreviewed curated changes or unexplained blocking errors, and exits <code>6</code> (<code>pack_hash</code>) if the extract SHA-256 disagrees with <code>build.toml</code>.</p>
+<h3 id="wurda-build-inscriptions"><a class="header" href="#wurda-build-inscriptions"><code>wurda build inscriptions</code></a></h3>
+<p>Validate an inscriptions corpus repository against its Draft 2020-12 JSON Schema, check <code>reviewers.yaml</code> for any <code>reviewed</code> links, verify every linked entry ID against the given lexicon <code>.wpk</code> pack, check transliteration tokens against Alphabet’s Elder Futhark profile (reporting lacunae without failing), strip <code>proposed</code> links, and write a deterministic <code>WURDAIP\0</code> inscriptions pack alongside <code>manifest.json</code> (when <code>--data-version</code> uses <code>YYYY.MM.DD-N</code>), <code>report.json</code>, <code>report.md</code>, and <code>SHA256SUMS</code>.</p>
+<pre><code class="language-sh">wurda build inscriptions --corpus inscriptions-repo --lexicon fixture.wpk --out dist-inscriptions --data-version 2026.12.19-1
+</code></pre>
+<p>Fails with exit <code>5</code> (<code>build_failed</code>) if any inscription fails schema validation, references an unknown or retired lexicon entry ID, cites an unknown reviewer, or contains a clean token whose raw or normalised transliteration fails strict Elder Futhark conversion. Tokens marked with lacuna, uncertainty, Latin-script, or non-lexical markers are reported in <code>report.json</code> and <code>report.md</code> without failing the build.</p>
 <h3 id="wurda-validate"><a class="header" href="#wurda-validate"><code>wurda validate</code></a></h3>
 <p>Validate Alphabet rule files (<code>rules</code>), Morphology paradigm tables (<code>tables</code>), curated YAML and cross-references (<code>curated</code>), build configuration and ID maps (<code>config</code>), or <code>all</code> in a single run.</p>
 <pre><code class="language-sh">wurda validate config repo
@@ -540,7 +615,7 @@ wurda --pack fixture.wpk vectors check tests/vectors --cases tests/vectors/cases
 <p>The <code>wurda</code> library exposes a single immutable, thread-safe (<code>Send + Sync</code>) facade type, <code>Core</code>, backed by <code>Arc&lt;CoreInner&gt;</code> and plain serde-serializable request and response types.</p>
 <h2 id="opening-core"><a class="header" href="#opening-core">Opening <code>Core</code></a></h2>
 <ul>
-<li><code>Core::open(config: CoreConfig) -&gt; Result&lt;Core, WurdaError&gt;</code>: opens <code>Core</code> from caller-supplied lexicon pack byte buffers (<code>Vec&lt;Arc&lt;[u8]&gt;&gt;</code>), optional custom <code>alphabet_rules</code> (<code>WURDARP\0</code>), <code>morphology_tables</code> (<code>WURDATP\0</code>), and <code>prosody_rules</code> (<code>WURDAPP\0</code>) bytes, and <code>verify_packs: bool</code> (defaults to <code>true</code> via <code>CoreConfig::new(packs)</code>).</li>
+<li><code>Core::open(config: CoreConfig) -&gt; Result&lt;Core, WurdaError&gt;</code>: opens <code>Core</code> from caller-supplied lexicon pack byte buffers (<code>Vec&lt;Arc&lt;[u8]&gt;&gt;</code>), optional custom <code>alphabet_rules</code> (<code>WURDARP\0</code>), <code>morphology_tables</code> (<code>WURDATP\0</code>), <code>prosody_rules</code> (<code>WURDAPP\0</code>), and <code>inscriptions_pack</code> (<code>WURDAIP\0</code>) bytes, and <code>verify_packs: bool</code> (defaults to <code>true</code> via <code>CoreConfig::new(packs)</code>). Use <code>CoreConfig::with_inscriptions_pack</code> to attach an inscriptions pack cleanly.</li>
 <li><code>Core::open_builtin(packs: Vec&lt;Arc&lt;[u8]&gt;&gt;, verify_packs: bool) -&gt; Result&lt;Core, WurdaError&gt;</code>: convenience constructor using compiled-in Alphabet, Morphology, and Prosody packs.</li>
 </ul>
 <p>Every operation returns deterministic integer scores and fixed ordering with no floats, I/O, clock access, or <code>unsafe</code> code.</p>
@@ -565,10 +640,13 @@ wurda --pack fixture.wpk vectors check tests/vectors --cases tests/vectors/cases
 <tr><td><code>scripts(&amp;self)</code></td><td>none</td><td><code>Vec&lt;ScriptSummary&gt;</code></td></tr>
 <tr><td><code>pairings(&amp;self)</code></td><td>none</td><td><code>Vec&lt;PairingSummary&gt;</code></td></tr>
 <tr><td><code>profiles(&amp;self)</code></td><td>none</td><td><code>ProfilesResponse</code></td></tr>
+<tr><td><code>attestations(&amp;self, id)</code></td><td><code>&amp;str</code></td><td><code>Result&lt;Vec&lt;Attestation&gt;, WurdaError&gt;</code></td></tr>
+<tr><td><code>attests(&amp;self, id_or_lemma, language)</code></td><td><code>&amp;str, Option&lt;&amp;str&gt;</code></td><td><code>Result&lt;AttestsResponse, WurdaError&gt;</code></td></tr>
+<tr><td><code>inscription(&amp;self, id_or_signum)</code></td><td><code>&amp;str</code></td><td><code>Result&lt;InscriptionDetail, WurdaError&gt;</code></td></tr>
 </tbody>
 </table>
 </div>
-<p>Milestone 2 and Milestone 3 placeholders (<code>attestations</code>, <code>build_name</code>, <code>check_manifest</code>, <code>install_pack</code>) currently return <code>ErrorCode::NotAvailable</code>.</p>
+<p><code>attestations</code>, <code>attests</code>, and <code>inscription</code> return <code>ErrorCode::NotAvailable</code> when no inscriptions pack is loaded. Remaining placeholders (<code>build_name</code>, <code>check_manifest</code>, <code>install_pack</code>) currently return <code>ErrorCode::NotAvailable</code>.</p>
 <h2 id="input-limits"><a class="header" href="#input-limits">Input Limits</a></h2>
 <p>All input limits are enforced before calling the underlying engines (<code>src/limits.rs</code>):</p>
 <div class="table-wrapper">
@@ -590,13 +668,7 @@ wurda --pack fixture.wpk vectors check tests/vectors --cases tests/vectors/cases
 </table>
 </div>
 <h2 id="epistemic-labels"><a class="header" href="#epistemic-labels">Epistemic Labels</a></h2>
-<p>Every <code>SearchHit</code>, <code>EntryDetail</code>, <code>EntrySummary</code>, <code>ParadigmForm</code>, <code>ParadigmResponse</code>, <code>AnalysisHit</code>, <code>WriteResponse</code>, <code>ReadCandidate</code>, and <code>ReadResponse</code> includes a <code>Label</code>:</p>
-<pre><code class="language-json">{
-  "kind": "reconstructed",
-  "inscriptions": [],
-  "checked_against": null
-}
-</code></pre>
+<p>When no inscriptions pack is loaded, every <code>Label</code> stays <code>reconstructed</code> with <code>checked_against: null</code>. When an inscriptions pack is loaded, entries with at least one accepted link (direct or compound) return <code>kind: "attested"</code>, unique direct-first <code>InscriptionRef</code>s, and <code>checked_against</code> set to the pack version; unchecked or unattested entries stay <code>reconstructed</code> with <code>checked_against</code> set.</p>
 <h2 id="typed-error-codes-errorcode"><a class="header" href="#typed-error-codes-errorcode">Typed Error Codes (<code>ErrorCode</code>)</a></h2>
 <p>Errors carry a snake_case <code>ErrorCode</code>, a plain-English <code>message</code>, and structured <code>ErrorDetails</code> (with explicit <code>null</code> for unused fields):</p>
 <ul>
@@ -648,12 +720,13 @@ wurda --pack fixture.wpk vectors check tests/vectors --cases tests/vectors/cases
 <li><code>wurda-lexicon</code>: <code>docs/spec.md</code> and <code>docs/decisions.md</code> in <code>wurda-lexicon</code></li>
 <li><code>wurda-prosody</code>: <code>docs/spec.md</code> and <code>docs/decisions.md</code> in <code>wurda-prosody</code></li>
 <li><code>wurda-lexicon-data</code>: <code>README.md</code>, <code>CONTRIBUTING.md</code>, <code>docs/decisions.md</code>, and <code>docs/release-checklist.md</code> in <code>wurda-lexicon-data</code></li>
+<li><code>wurda-inscriptions</code>: <code>README.md</code>, <code>CONTRIBUTING.md</code>, <code>ATTRIBUTION.md</code>, and <code>docs/</code> in <code>wurda-inscriptions</code></li>
 </ul>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="attribution-and-licences"><a class="header" href="#attribution-and-licences">Attribution and Licences</a></h1>
 <p>Wurda keeps source code licensing separate from linguistic dataset licensing and carries upstream attribution inside built <code>.wpk</code> packs, exports, and <code>wurda info</code>.</p>
 <h2 id="software-code-mpl-20"><a class="header" href="#software-code-mpl-20">Software Code (<code>MPL-2.0</code>)</a></h2>
-<p>All Rust source code, schemas, and tooling in <code>wurda</code>, <code>wurda-alphabet</code>, <code>wurda-morphology</code>, <code>wurda-lexicon</code>, and <code>wurda-ci</code> are licensed under the <strong>Mozilla Public License, version 2.0</strong> (<a href="https://github.com/andskur/wurda/blob/main/LICENSE">LICENSE</a>).</p>
+<p>All Rust source code, schemas, and tooling in <code>wurda</code>, <code>wurda-alphabet</code>, <code>wurda-morphology</code>, <code>wurda-lexicon</code>, <code>wurda-prosody</code>, <code>wurda-ci</code>, and <code>wurda-inscriptions</code> (scripts and schemas, see <code>LICENSE-MPL-2.0</code>) are licensed under the <strong>Mozilla Public License, version 2.0</strong> (<a href="https://github.com/andskur/wurda/blob/main/LICENSE">LICENSE</a>).</p>
 <h2 id="lexicon-data-and-fixture-subset-cc-by-sa-40"><a class="header" href="#lexicon-data-and-fixture-subset-cc-by-sa-40">Lexicon Data and Fixture Subset (<code>CC BY-SA 4.0</code>)</a></h2>
 <p>Lexicon packs built from <code>wurda-lexicon-data</code> and the verification fixture in <code>tests/fixture/</code> are derived from:</p>
 <ul>
@@ -691,13 +764,20 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 </code></pre>
+<h2 id="inscriptions-corpus-odbl-10-and-dbcl-10"><a class="header" href="#inscriptions-corpus-odbl-10-and-dbcl-10">Inscriptions Corpus (<code>ODbL-1.0</code> AND <code>DbCL-1.0</code>)</a></h2>
+<p>Optional inscriptions packs (<code>WURDAIP\0</code>) built from <code>wurda-inscriptions</code> are based on:</p>
+<ul>
+<li><strong>Samnordisk runtextdatabas (Scandinavian Runic-text Database)</strong>, Uppsala University, <a href="https://www.uu.se/institution/nordiska-sprak/forskning/projekt/samnordisk-runtextdatabas">https://www.uu.se/institution/nordiska-sprak/forskning/projekt/samnordisk-runtextdatabas</a>, archive <code>srd2014.zip</code> (Rundata 3.1, updated <code>2018-01-19</code>), released under <strong>ODbL 1.0</strong> with its contents under <strong>DbCL 1.0</strong>.</li>
+<li>Required attribution line emitted by every human CLI output displaying inscription data:
+<code>Based on the Scandinavian Runic-text Database, Uppsala University (ODbL), https://www.uu.se/institution/nordiska-sprak/forskning/projekt/samnordisk-runtextdatabas</code>.</li>
+<li>The corpus data remains separate from the <code>MPL-2.0</code> Rust code and the <code>CC BY-SA 4.0</code> Wiktionary lexicon packs.</li>
+</ul>
 <h2 id="runic-rule-and-corpus-editions-wurda-alphabet"><a class="header" href="#runic-rule-and-corpus-editions-wurda-alphabet">Runic Rule and Corpus Editions (<code>wurda-alphabet</code>)</a></h2>
 <p>Alphabet script, phonology, and orthography definitions in <code>wurda-alphabet</code> cite standard runological editions (<code>wurda-alphabet/data/sources.toml</code>), including:</p>
 <ul>
-<li><strong><a href="https://www.runforum.nordiska.uu.se/srd/">Scandinavian Runic-text Database (Rundata)</a></strong>, Uppsala University.</li>
+<li><strong><a href="https://www.uu.se/institution/nordiska-sprak/forskning/projekt/samnordisk-runtextdatabas">Scandinavian Runic-text Database (Rundata)</a></strong>, Uppsala University.</li>
 <li><strong>Wolfgang Krause and Herbert Jankuhn</strong>, <em>Die Runeninschriften im älteren Futhark</em>, Vandenhoeck &amp; Ruprecht, Göttingen, 1966.</li>
 </ul>
-<p>Planned Milestone 2 inscription corpus packages from Rundata (<code>wurda-inscriptions</code>, marked <em>proposed</em> in the high-level architecture) are intended to carry separate <code>ODbL</code> (<em>proposed</em>) corpus licensing, independent from Rust code and Wiktionary lexicon data.</p>
 
                     </main>
 

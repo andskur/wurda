@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-ec1703d3.js";
+            window.path_to_searchindex_js = "searchindex-b0ea045a.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-27dc109e.js"></script>
@@ -200,7 +200,7 @@
 <p>Example output:</p>
 <pre><code class="language-json">{
   "format": 1,
-  "wurda": "0.1.1",
+  "wurda": "0.3.0",
   "command": "analyse",
   "ok": true,
   "result": {
@@ -249,6 +249,7 @@
 <p>Search headwords, inflected forms, and English glosses.</p>
 <pre><code class="language-sh">wurda --pack fixture.wpk search sword --limit 3
 wurda --pack fixture.wpk search sword --mode gloss --no-typos
+wurda --pack fixture.wpk --pack inscriptions.wpk search --attested-only
 </code></pre>
 <p>Example output:</p>
 <pre><code class="language-txt">*swerdą    gem-pro/swerda-1    noun, neuter, a-stem       sword   reconstructed
@@ -256,7 +257,20 @@ wurda --pack fixture.wpk search sword --mode gloss --no-typos
 *wibraz    gem-pro/wibraz-1    noun, masculine, a-stem    sword   reconstructed
 3 results (truncated). Data: English Wiktionary contributors via kaikki.org (wiktextract; Tatu Ylonen, LREC 2022) and Wurda contributors, CC BY-SA 4.0
 </code></pre>
-<p>Options: <code>--mode auto|headword|gloss</code>, <code>--limit &lt;N&gt;</code>, <code>--no-typos</code>.</p>
+<p>Options: <code>--mode auto|headword|gloss</code>, <code>--limit &lt;N&gt;</code>, <code>--no-typos</code>, <code>--attested-only</code> (query optional when set).</p>
+<h4 id="example-output-with-inscriptions-pack-signed-packs-20261001-1-and-20261220-1"><a class="header" href="#example-output-with-inscriptions-pack-signed-packs-20261001-1-and-20261220-1">Example output with inscriptions pack (signed packs 2026.10.01-1 and 2026.12.20-1)</a></h4>
+<p>Output of <code>wurda search --attested-only --limit 5</code>:</p>
+<pre><code class="language-txt">after        gem-pro/after-2        adposition                     after, behind                                attested
+alhs         gem-pro/alhs-1         noun, masculine, root-s stem   shelter; building                            attested
+aljamarkiz   gem-pro/aljamarkiz-1   adjective, i-stem              foreign (literally, “other-borderland-ed”)   attested
+aljaz        gem-pro/aljaz-1        determiner, ja-stem            other, another, else                         attested
+alu          gem-pro/alu-1          noun, neuter, u-stem           beer, ale                                    attested
+5 results (truncated). Data: English Wiktionary contributors via kaikki.org (wiktextract; Tatu Ylonen, LREC 2022) and Wurda contributors, CC BY-SA 4.0; Based on the Scandinavian Runic-text Database, Uppsala University (ODbL), https://www.uu.se/institution/nordiska-sprak/forskning/projekt/samnordisk-runtextdatabas
+</code></pre>
+<p>Output of <code>wurda search sword --attested-only</code>:</p>
+<pre><code class="language-txt">mēkijaz   gem-pro/mekijaz-1   noun, masculine, ja-stem   sword   attested
+1 result. Data: English Wiktionary contributors via kaikki.org (wiktextract; Tatu Ylonen, LREC 2022) and Wurda contributors, CC BY-SA 4.0; Based on the Scandinavian Runic-text Database, Uppsala University (ODbL), https://www.uu.se/institution/nordiska-sprak/forskning/projekt/samnordisk-runtextdatabas
+</code></pre>
 <h3 id="wurda-entry"><a class="header" href="#wurda-entry"><code>wurda entry</code></a></h3>
 <p>Show full details for an entry by stable ID (<code>gem-pro/swerda-1</code>) or headword lemma (<code>hildiz</code>). Ambiguous lemmas list candidate IDs cleanly.</p>
 <pre><code class="language-sh">wurda --pack fixture.wpk entry gem-pro/hildiz-1
@@ -283,6 +297,20 @@ Sources: Wiktionary: Reconstruction:Proto-Germanic/heruz (https://en.wiktionary.
 </code></pre>
 <p>Options: <code>--no-runes</code>, <code>--tree</code> (replace the flat first-level <code>Descendants:</code> line with a merged box-drawing descendant tree with English language names from the pinned <code>2026-10-01</code> Wiktionary extract), <code>--depth &lt;N&gt;</code> (<code>N &gt;= 1</code>, requires <code>--tree</code>; cut branches print <code>… N more</code> with the hidden merged line count). Without <code>--tree</code>, human output is unchanged. <code>--json</code> output does not change with or without <code>--tree</code> or <code>--depth</code>. Exits <code>3</code> (<code>not_found</code>) when no matching entry exists, and <code>2</code> on invalid <code>--depth</code> usage.</p>
 <p>Known data limits: descendant nodes carry no borrowing flag (loanwords appear alongside inherited descendants), <code>target_id</code> is empty when a single pack is loaded, and Proto-Norse terms in runes and Gothic terms in Gothic script are shown as stored without transliteration. Terms starting with <code>*</code> are reconstructed; the rest are attested.</p>
+<p>When an inscriptions pack is loaded and an entry has accepted attestations, <code>wurda entry</code> also prints an <code>Attested in:</code> line (direct attestations first, then compounds as <code>in &lt;compound&gt;</code>) followed by the required Rundata attribution line.</p>
+<h4 id="example-output-with-inscriptions-pack-signed-packs-20261001-1-and-20261220-1-1"><a class="header" href="#example-output-with-inscriptions-pack-signed-packs-20261001-1-and-20261220-1-1">Example output with inscriptions pack (signed packs 2026.10.01-1 and 2026.12.20-1)</a></h4>
+<p>Output of <code>wurda entry wurkijaną</code>:</p>
+<pre><code class="language-txt">wurkijaną (gem-pro/wurkijana-1)  verb, weak class 1  attested
+Runes: ᚹᚢᚱᚲᛁᛃᚨᚾᚨ (wurkijana)
+1. to work, to do work
+2. to make
+Etymology: From Proto-Indo-European *wr̥ǵyéti, from *werǵ-, whence also *werką and *wirkijaną.
+Links: ine-pro: *wr̥ǵyéti
+Descendants: gmw-pro: *wurkijan
+Sources: Wiktionary: Reconstruction:Proto-Germanic/wurkijaną (https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/wurkijan%C4%85, dump 2026-10-01) (imported)
+Attested in: DR IK184, N KJ71, N KJ72
+Based on the Scandinavian Runic-text Database, Uppsala University (ODbL), https://www.uu.se/institution/nordiska-sprak/forskning/projekt/samnordisk-runtextdatabas
+</code></pre>
 <h3 id="wurda-forms"><a class="header" href="#wurda-forms"><code>wurda forms</code></a></h3>
 <p>Print the full inflectional paradigm table for an entry ID or unambiguous lemma. Nouns and pronouns with case and number rows print a case-by-number table. Verbs print an optional non-finite line (<code>Infinitive</code>, <code>Present participle</code>, <code>Past participle</code>) followed by <code>Present active</code> (<code>Indicative</code>, <code>Subjunctive</code>, <code>Imperative</code>), <code>Past active</code> (<code>Indicative</code>, <code>Subjunctive</code>), and <code>Present passive</code> (<code>Indicative</code>, <code>Subjunctive</code>) blocks with rows <code>1st sg</code> to <code>3rd pl</code> (including dual). Adjectives (and determiners, numerals, or pronouns with <code>Strength</code>) print an optional <code>Comparative</code> / <code>Superlative</code> line followed by <code>Strong</code> and <code>Weak</code> blocks (<code>Masculine</code>, <code>Feminine</code>, <code>Neuter</code>) with rows <code>Nominative sg</code> to <code>Instrumental pl</code>. Gendered determiners and pronouns without <code>Strength</code> print one <code>Masculine</code> / <code>Feminine</code> / <code>Neuter</code> block without a heading, and case-only entries (such as reflexive <code>se-</code>) print a two-column case and <code>Form</code> table. Empty rows and empty blocks are dropped, missing cells show an en dash (<code>U+2013</code>), multiple forms in one slot are joined with <code>, </code>, column widths ignore combining marks, and any slot that does not fit a table cell is printed after the tables in the flat list format.</p>
 <pre><code class="language-sh">wurda --pack fixture.wpk forms swerdą
@@ -302,6 +330,36 @@ Dative         swerdai            swerdamaz
 Instrumental   swerdō             swerdamiz
 </code></pre>
 <p>If given an ambiguous lemma (such as <code>ab</code>), <code>wurda forms</code> exits <code>3</code> and populates structured candidate IDs in <code>error.details.candidates</code>.</p>
+<h3 id="wurda-attests"><a class="header" href="#wurda-attests"><code>wurda attests</code></a></h3>
+<p>List accepted runic inscriptions attesting a lemma or entry ID (direct hits first, then compounds shown as <code>in &lt;compound&gt;</code>). Human output shows every gloss in the header joined with <code>; </code>, English object types, region or Swedish province where Rundata specifies it, full country names, and spelled-out Rundata period codes (for example <code>Proto-Norse period, ca 160 (Imer 2007)</code>). JSON keeps the verbatim Swedish fields alongside additive <code>object_type_sv</code> and <code>object_type_en</code>, verbatim <code>dating</code>, and ISO country codes. Requires a loaded inscriptions pack (<code>WURDAIP\0</code>) via <code>--pack</code> or <code>WURDA_DATA</code>. Every human output ends with the required Rundata source line; <code>--json</code> carries the same metadata under <code>result.source</code>.</p>
+<pre><code class="language-sh">wurda --pack fixture.wpk --pack inscriptions.wpk attests swerdą
+</code></pre>
+<h4 id="example-output-signed-packs-20261001-1-and-20261220-1"><a class="header" href="#example-output-signed-packs-20261001-1-and-20261220-1">Example output (signed packs 2026.10.01-1 and 2026.12.20-1)</a></h4>
+<p>Output of <code>wurda attests þeubaz</code>:</p>
+<pre><code class="language-txt">þeubaz  noun, "thief"  attested
+  Vg IK639   bracteate (C-type), Trollhättan, Västergötland, Sweden   Proto-Norse period   in mariþeubaz
+Based on the Scandinavian Runic-text Database, Uppsala University (ODbL), https://www.uu.se/institution/nordiska-sprak/forskning/projekt/samnordisk-runtextdatabas
+</code></pre>
+<h3 id="wurda-inscription"><a class="header" href="#wurda-inscription"><code>wurda inscription</code></a></h3>
+<p>Show one inscription record by signum (such as <code>"DR 207"</code>) or stable ID (<code>dr-207</code>), including English object type and material labels, find place with full country name, spelled-out dating, verbatim transliteration, runes rendered via Alphabet, Rundata normalisations labelled <code>Normalisation (National Old Nordic)</code> (<code>FORNSPR</code>), <code>Normalisation (Old West Norse)</code> (<code>FVN</code>), and <code>Translation (English)</code> (<code>ENGLISH</code>), accepted linked tokens, and the required Rundata source line. JSON preserves every verbatim Swedish field alongside additive <code>*_sv</code> and <code>*_en</code> properties. Requires a loaded inscriptions pack (<code>WURDAIP\0</code>).</p>
+<pre><code class="language-sh">wurda --pack fixture.wpk --pack inscriptions.wpk inscription dr-207
+</code></pre>
+<h4 id="example-output-signed-packs-20261001-1-and-20261220-1-1"><a class="header" href="#example-output-signed-packs-20261001-1-and-20261220-1-1">Example output (signed packs 2026.10.01-1 and 2026.12.20-1)</a></h4>
+<p>Output of <code>wurda inscription dr-207</code>:</p>
+<pre><code class="language-txt">DR 207 (DR 207 U)  [KJ 26, DK Fyn 19]
+Object: comb, bone
+Find place: Vimose, Næsbyhoved Broby sn, Odense hd, Fyn, Denmark
+Location: Nationalmuseet (22657)
+Dating: Proto-Norse period, ca 160 (Imer 2007)
+Transliteration: harja
+Runes: ᚺᚨᚱᛃᚨ
+Normalisation (National Old Nordic): "Harja.
+Normalisation (Old West Norse): "Harja.
+Translation (English): Harja.
+Linked tokens
+  harja -&gt; gem-pro/harjaz-1 (direct, sources_agree)
+Based on the Scandinavian Runic-text Database, Uppsala University (ODbL), https://www.uu.se/institution/nordiska-sprak/forskning/projekt/samnordisk-runtextdatabas
+</code></pre>
 <h3 id="wurda-analyse"><a class="header" href="#wurda-analyse"><code>wurda analyse</code></a></h3>
 <p>Analyse an inflected surface form into ranked entry/slot analyses (<code>from the pack</code>, <code>from the analyser</code>, or <code>guess</code>).</p>
 <pre><code class="language-sh">wurda --pack fixture.wpk analyse swerdamaz
@@ -405,12 +463,23 @@ Transliteration profiles
 <pre><code class="language-sh">wurda --pack fixture.wpk info
 </code></pre>
 <p>Example output:</p>
-<pre><code class="language-txt">wurda 0.1.1 (alphabet 0.1.0, morphology 0.1.0, lexicon 0.1.0)
+<pre><code class="language-txt">wurda 0.3.0 (alphabet 0.1.0, morphology 0.1.0, lexicon 0.1.0)
 Rule/table packs: alphabet rules 2026.12.6, morphology tables 2026.12.7
 Packs
   2026.10.01-1   gem-pro   29 entries, 40 senses, 644 forms   CC BY-SA 4.0
 Licences: CC BY-SA 4.0
 Attribution: English Wiktionary contributors via kaikki.org (wiktextract; Tatu Ylonen, LREC 2022) and Wurda contributors, CC BY-SA 4.0
+</code></pre>
+<h4 id="example-output-with-inscriptions-pack-signed-packs-20261001-1-and-20261220-1-2"><a class="header" href="#example-output-with-inscriptions-pack-signed-packs-20261001-1-and-20261220-1-2">Example output with inscriptions pack (signed packs 2026.10.01-1 and 2026.12.20-1)</a></h4>
+<p>Output of <code>wurda info</code> with both signed packs loaded:</p>
+<pre><code class="language-txt">wurda 0.3.0 (alphabet 0.1.0, morphology 0.1.0, lexicon 0.1.0)
+Rule/table packs: alphabet rules 2026.12.6, morphology tables 2026.12.7
+Packs
+  2026.10.01-1   gem-pro   5764 entries, 7790 senses, 178431 forms   CC BY-SA 4.0
+Inscriptions pack
+  2026.12.20-1  278 inscriptions, 887 tokens, 163 direct, 19 compound, 75 attested entries  ODbL-1.0 AND DbCL-1.0
+Licences: CC BY-SA 4.0; ODbL-1.0 AND DbCL-1.0
+Attribution: English Wiktionary contributors via kaikki.org (wiktextract; Tatu Ylonen, LREC 2022) and Wurda contributors, CC BY-SA 4.0; Based on the Scandinavian Runic-text Database, Uppsala University (ODbL), https://www.uu.se/institution/nordiska-sprak/forskning/projekt/samnordisk-runtextdatabas
 </code></pre>
 <hr>
 <h2 id="authoring-and-release-commands---features-authoring"><a class="header" href="#authoring-and-release-commands---features-authoring">Authoring and Release Commands (<code>--features authoring</code>)</a></h2>
@@ -429,6 +498,11 @@ Attribution: English Wiktionary contributors via kaikki.org (wiktextract; Tatu Y
 wurda build lexicon --config repo/config/build.toml --release --prev-pack prev/gem-pro.wpk --out dist
 </code></pre>
 <p>Fails with exit <code>5</code> (<code>build_failed</code>) if <code>--release</code> encounters unreviewed curated changes or unexplained blocking errors, and exits <code>6</code> (<code>pack_hash</code>) if the extract SHA-256 disagrees with <code>build.toml</code>.</p>
+<h3 id="wurda-build-inscriptions"><a class="header" href="#wurda-build-inscriptions"><code>wurda build inscriptions</code></a></h3>
+<p>Validate an inscriptions corpus repository against its Draft 2020-12 JSON Schema, check <code>reviewers.yaml</code> for any <code>reviewed</code> links, verify every linked entry ID against the given lexicon <code>.wpk</code> pack, check transliteration tokens against Alphabet’s Elder Futhark profile (reporting lacunae without failing), strip <code>proposed</code> links, and write a deterministic <code>WURDAIP\0</code> inscriptions pack alongside <code>manifest.json</code> (when <code>--data-version</code> uses <code>YYYY.MM.DD-N</code>), <code>report.json</code>, <code>report.md</code>, and <code>SHA256SUMS</code>.</p>
+<pre><code class="language-sh">wurda build inscriptions --corpus inscriptions-repo --lexicon fixture.wpk --out dist-inscriptions --data-version 2026.12.19-1
+</code></pre>
+<p>Fails with exit <code>5</code> (<code>build_failed</code>) if any inscription fails schema validation, references an unknown or retired lexicon entry ID, cites an unknown reviewer, or contains a clean token whose raw or normalised transliteration fails strict Elder Futhark conversion. Tokens marked with lacuna, uncertainty, Latin-script, or non-lexical markers are reported in <code>report.json</code> and <code>report.md</code> without failing the build.</p>
 <h3 id="wurda-validate"><a class="header" href="#wurda-validate"><code>wurda validate</code></a></h3>
 <p>Validate Alphabet rule files (<code>rules</code>), Morphology paradigm tables (<code>tables</code>), curated YAML and cross-references (<code>curated</code>), build configuration and ID maps (<code>config</code>), or <code>all</code> in a single run.</p>
 <pre><code class="language-sh">wurda validate config repo

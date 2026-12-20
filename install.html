@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-5814ee57.js";
+            window.path_to_searchindex_js = "searchindex-b0ea045a.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-27dc109e.js"></script>
@@ -180,7 +180,7 @@
 <pre><code class="language-sh">git clone https://github.com/andskur/wurda.git
 cd wurda
 
-# Build the user CLI (`search`, `entry`, `forms`, `analyse`, `alliterate`, `rhyme`, `write`, `read`, `translit`, `scripts`, `profiles`, `info`)
+# Build the user CLI (`search`, `entry`, `forms`, `analyse`, `alliterate`, `rhyme`, `attests`, `inscription`, `write`, `read`, `translit`, `scripts`, `profiles`, `info`)
 cargo build --release --features cli
 
 # Build the full CLI including authoring, signing, and conformance subcommands
@@ -193,7 +193,7 @@ cargo build --release --features authoring
 </code></pre>
 <p>Pass pack and rule-pack bytes directly into <code>Core::open</code> or <code>Core::open_builtin</code> via <code>CoreConfig</code>.</p>
 <h2 id="obtaining-and-loading-data-packs-wpk"><a class="header" href="#obtaining-and-loading-data-packs-wpk">Obtaining and Loading Data Packs (<code>.wpk</code>)</a></h2>
-<p>The <code>wurda</code> CLI makes no network calls in v0.1.</p>
+<p>The <code>wurda</code> CLI makes no network calls.</p>
 <h3 id="pack-discovery-order"><a class="header" href="#pack-discovery-order">Pack Discovery Order</a></h3>
 <ol>
 <li><code>--pack &lt;FILE&gt;</code> (repeatable): loads the exact <code>.wpk</code> file(s) given on the command line and bypasses directory scanning.</li>
@@ -217,9 +217,10 @@ cargo build --release --features authoring
 <li>Unsigned development or preview <code>.wpk</code> packs (with no sibling <code>.minisig</code>) load and install with an informational warning on stderr (suppressed by <code>-q</code> / <code>--quiet</code>).</li>
 </ul>
 <h3 id="obtaining-a-pack-or-building-a-preview-pack"><a class="header" href="#obtaining-a-pack-or-building-a-preview-pack">Obtaining a Pack or Building a Preview Pack</a></h3>
-<p>Download the signed Proto-Germanic lexicon pack from <a href="https://github.com/andskur/wurda-lexicon-data/releases/tag/2026.10.01-1"><code>2026.10.01-1</code></a> in <code>wurda-lexicon-data</code> (<code>4,713,081 B</code> format <code>2.0</code> <code>.wpk</code>, verified automatically against the embedded key <code>92C302CDDA0F3753</code>), or build a local preview pack from <code>tests/fixture/</code> (or your own <code>wurda-lexicon-data</code> checkout) with <code>wurda build lexicon --preview</code>.</p>
-<p>Once you have a built or draft <code>.wpk</code> file:</p>
+<p>Download the signed Proto-Germanic lexicon pack from <a href="https://github.com/andskur/wurda-lexicon-data/releases/tag/2026.10.01-1"><code>2026.10.01-1</code></a> in <code>wurda-lexicon-data</code> (<code>4,713,081 B</code> format <code>2.0</code> <code>.wpk</code>, verified automatically against the embedded key <code>92C302CDDA0F3753</code>), and optionally the signed Proto-Norse inscriptions pack from <a href="https://github.com/andskur/wurda-inscriptions/releases/tag/2026.12.20-1"><code>2026.12.20-1</code></a> in <code>wurda-inscriptions</code> (<code>213,032 B</code> format <code>1.0</code> <code>.wpk</code>, verified against the same embedded key), or build a local preview pack from <code>tests/fixture/</code> (or your own <code>wurda-lexicon-data</code> checkout) with <code>wurda build lexicon --preview</code>.</p>
+<p>Once you have the <code>.wpk</code> and <code>.minisig</code> files:</p>
 <pre><code class="language-sh">wurda data install path/to/wurda-lexicon-gem-pro-2026.10.01-1.wpk
+wurda data install path/to/wurda-inscriptions-2026.12.20-1.wpk
 </code></pre>
 <p>To build a local preview pack from the included test fixture subset (<code>tests/fixture/</code>):</p>
 <ol>

@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-5814ee57.js";
+            window.path_to_searchindex_js = "searchindex-b0ea045a.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-27dc109e.js"></script>
@@ -178,7 +178,7 @@
 <p>The <code>wurda</code> library exposes a single immutable, thread-safe (<code>Send + Sync</code>) facade type, <code>Core</code>, backed by <code>Arc&lt;CoreInner&gt;</code> and plain serde-serializable request and response types.</p>
 <h2 id="opening-core"><a class="header" href="#opening-core">Opening <code>Core</code></a></h2>
 <ul>
-<li><code>Core::open(config: CoreConfig) -&gt; Result&lt;Core, WurdaError&gt;</code>: opens <code>Core</code> from caller-supplied lexicon pack byte buffers (<code>Vec&lt;Arc&lt;[u8]&gt;&gt;</code>), optional custom <code>alphabet_rules</code> (<code>WURDARP\0</code>), <code>morphology_tables</code> (<code>WURDATP\0</code>), and <code>prosody_rules</code> (<code>WURDAPP\0</code>) bytes, and <code>verify_packs: bool</code> (defaults to <code>true</code> via <code>CoreConfig::new(packs)</code>).</li>
+<li><code>Core::open(config: CoreConfig) -&gt; Result&lt;Core, WurdaError&gt;</code>: opens <code>Core</code> from caller-supplied lexicon pack byte buffers (<code>Vec&lt;Arc&lt;[u8]&gt;&gt;</code>), optional custom <code>alphabet_rules</code> (<code>WURDARP\0</code>), <code>morphology_tables</code> (<code>WURDATP\0</code>), <code>prosody_rules</code> (<code>WURDAPP\0</code>), and <code>inscriptions_pack</code> (<code>WURDAIP\0</code>) bytes, and <code>verify_packs: bool</code> (defaults to <code>true</code> via <code>CoreConfig::new(packs)</code>). Use <code>CoreConfig::with_inscriptions_pack</code> to attach an inscriptions pack cleanly.</li>
 <li><code>Core::open_builtin(packs: Vec&lt;Arc&lt;[u8]&gt;&gt;, verify_packs: bool) -&gt; Result&lt;Core, WurdaError&gt;</code>: convenience constructor using compiled-in Alphabet, Morphology, and Prosody packs.</li>
 </ul>
 <p>Every operation returns deterministic integer scores and fixed ordering with no floats, I/O, clock access, or <code>unsafe</code> code.</p>
@@ -203,10 +203,13 @@
 <tr><td><code>scripts(&amp;self)</code></td><td>none</td><td><code>Vec&lt;ScriptSummary&gt;</code></td></tr>
 <tr><td><code>pairings(&amp;self)</code></td><td>none</td><td><code>Vec&lt;PairingSummary&gt;</code></td></tr>
 <tr><td><code>profiles(&amp;self)</code></td><td>none</td><td><code>ProfilesResponse</code></td></tr>
+<tr><td><code>attestations(&amp;self, id)</code></td><td><code>&amp;str</code></td><td><code>Result&lt;Vec&lt;Attestation&gt;, WurdaError&gt;</code></td></tr>
+<tr><td><code>attests(&amp;self, id_or_lemma, language)</code></td><td><code>&amp;str, Option&lt;&amp;str&gt;</code></td><td><code>Result&lt;AttestsResponse, WurdaError&gt;</code></td></tr>
+<tr><td><code>inscription(&amp;self, id_or_signum)</code></td><td><code>&amp;str</code></td><td><code>Result&lt;InscriptionDetail, WurdaError&gt;</code></td></tr>
 </tbody>
 </table>
 </div>
-<p>Milestone 2 and Milestone 3 placeholders (<code>attestations</code>, <code>build_name</code>, <code>check_manifest</code>, <code>install_pack</code>) currently return <code>ErrorCode::NotAvailable</code>.</p>
+<p><code>attestations</code>, <code>attests</code>, and <code>inscription</code> return <code>ErrorCode::NotAvailable</code> when no inscriptions pack is loaded. Remaining placeholders (<code>build_name</code>, <code>check_manifest</code>, <code>install_pack</code>) currently return <code>ErrorCode::NotAvailable</code>.</p>
 <h2 id="input-limits"><a class="header" href="#input-limits">Input Limits</a></h2>
 <p>All input limits are enforced before calling the underlying engines (<code>src/limits.rs</code>):</p>
 <div class="table-wrapper">
@@ -228,13 +231,7 @@
 </table>
 </div>
 <h2 id="epistemic-labels"><a class="header" href="#epistemic-labels">Epistemic Labels</a></h2>
-<p>Every <code>SearchHit</code>, <code>EntryDetail</code>, <code>EntrySummary</code>, <code>ParadigmForm</code>, <code>ParadigmResponse</code>, <code>AnalysisHit</code>, <code>WriteResponse</code>, <code>ReadCandidate</code>, and <code>ReadResponse</code> includes a <code>Label</code>:</p>
-<pre><code class="language-json">{
-  "kind": "reconstructed",
-  "inscriptions": [],
-  "checked_against": null
-}
-</code></pre>
+<p>When no inscriptions pack is loaded, every <code>Label</code> stays <code>reconstructed</code> with <code>checked_against: null</code>. When an inscriptions pack is loaded, entries with at least one accepted link (direct or compound) return <code>kind: "attested"</code>, unique direct-first <code>InscriptionRef</code>s, and <code>checked_against</code> set to the pack version; unchecked or unattested entries stay <code>reconstructed</code> with <code>checked_against</code> set.</p>
 <h2 id="typed-error-codes-errorcode"><a class="header" href="#typed-error-codes-errorcode">Typed Error Codes (<code>ErrorCode</code>)</a></h2>
 <p>Errors carry a snake_case <code>ErrorCode</code>, a plain-English <code>message</code>, and structured <code>ErrorDetails</code> (with explicit <code>null</code> for unused fields):</p>
 <ul>
