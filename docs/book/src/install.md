@@ -8,7 +8,7 @@ Engine dependencies resolve from `crates.io`:
 git clone https://github.com/andskur/wurda.git
 cd wurda
 
-# Build the user CLI (`search`, `entry`, `forms`, `analyse`, `alliterate`, `rhyme`, `write`, `read`, `translit`, `scripts`, `profiles`, `info`)
+# Build the user CLI (`search`, `entry`, `forms`, `analyse`, `alliterate`, `rhyme`, `attests`, `inscription`, `write`, `read`, `translit`, `scripts`, `profiles`, `info`)
 cargo build --release --features cli
 
 # Build the full CLI including authoring, signing, and conformance subcommands
@@ -29,7 +29,7 @@ Pass pack and rule-pack bytes directly into `Core::open` or `Core::open_builtin`
 
 ## Obtaining and Loading Data Packs (`.wpk`)
 
-The `wurda` CLI makes no network calls in v0.1.
+The `wurda` CLI makes no network calls.
 
 ### Pack Discovery Order
 
@@ -54,12 +54,13 @@ The v0.1 production Ed25519 release public key (Key ID `92C302CDDA0F3753`, see [
 
 ### Obtaining a Pack or Building a Preview Pack
 
-Download the signed Proto-Germanic lexicon pack from [`2026.10.01-1`](https://github.com/andskur/wurda-lexicon-data/releases/tag/2026.10.01-1) in `wurda-lexicon-data` (`4,713,081 B` format `2.0` `.wpk`, verified automatically against the embedded key `92C302CDDA0F3753`), or build a local preview pack from `tests/fixture/` (or your own `wurda-lexicon-data` checkout) with `wurda build lexicon --preview`.
+Download the signed Proto-Germanic lexicon pack from [`2026.10.01-1`](https://github.com/andskur/wurda-lexicon-data/releases/tag/2026.10.01-1) in `wurda-lexicon-data` (`4,713,081 B` format `2.0` `.wpk`, verified automatically against the embedded key `92C302CDDA0F3753`), and optionally the signed Proto-Norse inscriptions pack from [`2026.12.20-1`](https://github.com/andskur/wurda-inscriptions/releases/tag/2026.12.20-1) in `wurda-inscriptions` (`213,032 B` format `1.0` `.wpk`, verified against the same embedded key), or build a local preview pack from `tests/fixture/` (or your own `wurda-lexicon-data` checkout) with `wurda build lexicon --preview`.
 
-Once you have a built or draft `.wpk` file:
+Once you have the `.wpk` and `.minisig` files:
 
 ```sh
 wurda data install path/to/wurda-lexicon-gem-pro-2026.10.01-1.wpk
+wurda data install path/to/wurda-inscriptions-2026.12.20-1.wpk
 ```
 
 To build a local preview pack from the included test fixture subset (`tests/fixture/`):
