@@ -27,7 +27,7 @@ Example output:
 ```json
 {
   "format": 1,
-  "wurda": "0.2.0",
+  "wurda": "0.3.0",
   "command": "analyse",
   "ok": true,
   "result": {
@@ -90,7 +90,7 @@ Example output:
 3 results (truncated). Data: English Wiktionary contributors via kaikki.org (wiktextract; Tatu Ylonen, LREC 2022) and Wurda contributors, CC BY-SA 4.0
 ```
 
-Options: `--mode auto|headword|gloss`, `--limit <N>`, `--no-typos`.
+Options: `--mode auto|headword|gloss`, `--limit <N>`, `--no-typos`, `--attested-only` (query optional when set).
 
 ### `wurda entry`
 
@@ -339,7 +339,7 @@ wurda --pack fixture.wpk info
 Example output:
 
 ```txt
-wurda 0.2.0 (alphabet 0.1.0, morphology 0.1.0, lexicon 0.1.0)
+wurda 0.3.0 (alphabet 0.1.0, morphology 0.1.0, lexicon 0.1.0)
 Rule/table packs: alphabet rules 2026.12.6, morphology tables 2026.12.7
 Packs
   2026.10.01-1   gem-pro   29 entries, 40 senses, 644 forms   CC BY-SA 4.0
