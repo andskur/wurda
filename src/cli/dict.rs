@@ -31,7 +31,8 @@ impl From<CliSearchMode> for SearchMode {
 
 #[derive(Debug, Args)]
 pub struct SearchArgs {
-    /// Search query (headword, form, or English gloss).
+    /// Search query (headword, form, or English gloss; optional with --attested-only).
+    #[arg(required_unless_present = "attested_only", default_value = "")]
     pub query: String,
     /// Search routing mode.
     #[arg(long, value_enum, default_value_t = CliSearchMode::Auto)]
@@ -42,6 +43,9 @@ pub struct SearchArgs {
     /// Disable typo tolerance on headword search.
     #[arg(long)]
     pub no_typos: bool,
+    /// Restrict results to entries attested in the loaded inscriptions pack.
+    #[arg(long)]
+    pub attested_only: bool,
 }
 
 #[derive(Debug, Args)]
@@ -83,6 +87,7 @@ pub fn run_search(core: &Core, cli: &Cli, args: &SearchArgs) -> Result<(), CliEr
         mode: args.mode.into(),
         limit: args.limit,
         typos: !args.no_typos,
+        attested_only: args.attested_only,
     };
     let res = core.search(&req).map_err(CliError::from_sdk)?;
     if cli.json {

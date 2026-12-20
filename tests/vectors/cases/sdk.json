@@ -24,6 +24,18 @@
       }
     },
     {
+      "id": "search/attested-only",
+      "op": "search",
+      "request": {
+        "query": "",
+        "language": "gem-pro",
+        "mode": "auto",
+        "limit": 20,
+        "typos": true,
+        "attested_only": true
+      }
+    },
+    {
       "id": "entry/swerda-1",
       "op": "entry",
       "request": {

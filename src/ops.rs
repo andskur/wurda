@@ -17,7 +17,7 @@ use crate::core::{
     CoreInner, default_pairing, default_pairing_for_language, default_script, map_basis,
     map_inscription_source, map_pairing_ref,
 };
-use crate::errors::{ErrorSpan, WurdaError};
+use crate::errors::{ErrorCode, ErrorDetails, ErrorSpan, WurdaError};
 use crate::inscriptions::{PackedInscription, PackedLinkSource, PackedToken, PackedTokenLink};
 use crate::labels::{InscriptionRef, Label, LabelKind};
 use crate::limits::{
@@ -28,19 +28,17 @@ use crate::limits::{
 };
 use crate::types::{
     AlternativeInfo, AnalyseRequest, AnalyseResponse, AnalysisHit, AnalysisSource, Attestation,
-    AttestationKind, AttestationSource, CandidateSourceKind, EntryDetail, EntryEtymologySummary,
-    EntryGloss, EntryRequest, EntryResponse, EntrySense, EntrySummary, EtymologyResponse,
-    EtymologyStepInfo, Gender, GlyphInfo, InscriptionDatingInfo, InscriptionDetail,
-    InscriptionFindPlace, InscriptionObjectInfo, InscriptionReadingInfo, InscriptionTokenInfo,
-    InscriptionTokenLinkInfo, ParadigmForm, ParadigmResponse, ParadigmRow, Pos, ReadCandidate,
-    ReadRequest, ReadResponse, ReadWord, RuleToggleInfo, SearchHit, SearchMatchKind, SearchMode,
-    SearchRequest, SearchResponse, TraceStepInfo, TranslitRequest, TranslitResponse, WarningInfo,
-    WriteRequest, WriteResponse,
+    AttestationKind, AttestationSource, AttestsResponse, CandidateSourceKind, EntryDetail,
+    EntryEtymologySummary, EntryGloss, EntryRequest, EntryResponse, EntrySense, EntrySummary,
+    EtymologyResponse, EtymologyStepInfo, Gender, GlyphInfo, InscriptionDatingInfo,
+    InscriptionDetail, InscriptionFindPlace, InscriptionObjectInfo, InscriptionReadingInfo,
+    InscriptionTokenInfo, InscriptionTokenLinkInfo, ParadigmForm, ParadigmResponse, ParadigmRow,
+    Pos, ReadCandidate, ReadRequest, ReadResponse, ReadWord, RuleToggleInfo, SearchHit,
+    SearchMatchKind, SearchMode, SearchRequest, SearchResponse, TraceStepInfo, TranslitRequest,
+    TranslitResponse, WarningInfo, WriteRequest, WriteResponse,
 };
 
 pub(crate) fn search(inner: &CoreInner, req: &SearchRequest) -> Result<SearchResponse, WurdaError> {
-    let trimmed = require_non_empty("query", &req.query)?;
-    check_max_chars("query", trimmed, MAX_SEARCH_QUERY_CHARS)?;
     if req.limit > MAX_SEARCH_LIMIT {
         return Err(WurdaError::input_too_long(
             "limit",
@@ -54,6 +52,67 @@ pub(crate) fn search(inner: &CoreInner, req: &SearchRequest) -> Result<SearchRes
     };
 
     let pack_indices = target_pack_indices(inner, req.language.as_deref())?;
+    let trimmed = req.query.trim();
+
+    if req.attested_only {
+        if !trimmed.is_empty() {
+            check_max_chars("query", trimmed, MAX_SEARCH_QUERY_CHARS)?;
+        }
+        let Some(ip) = inner.inscriptions.as_ref() else {
+            return Ok(SearchResponse {
+                hits: Vec::new(),
+                truncated: false,
+            });
+        };
+        if trimmed.is_empty() {
+            let mut hits = Vec::new();
+            for entry_id in ip.attested_entry_ids() {
+                for &idx in &pack_indices {
+                    let pack = &inner.packs[idx].pack;
+                    if let Some(view) = pack.entry(entry_id) {
+                        let (gender, class) = view_meta(&view);
+                        let gloss_preview = view
+                            .record()
+                            .senses
+                            .first()
+                            .and_then(|s| s.glosses.first())
+                            .and_then(|g| pack.string(g.text))
+                            .unwrap_or_default();
+                        let label = label_for_entry(inner, entry_id);
+                        hits.push(SearchHit {
+                            entry_id: view.id().to_owned(),
+                            language: view.lang().unwrap_or_default().to_owned(),
+                            lemma: view.lemma().to_owned(),
+                            pos: view.record().pos.into(),
+                            gender,
+                            class,
+                            matched: SearchMatchKind::Headword,
+                            score: 1000,
+                            gloss_preview,
+                            label,
+                        });
+                        break;
+                    }
+                }
+            }
+            hits.sort_by(|a, b| {
+                a.lemma
+                    .to_lowercase()
+                    .cmp(&b.lemma.to_lowercase())
+                    .then_with(|| a.entry_id.cmp(&b.entry_id))
+            });
+            let mut truncated = false;
+            if hits.len() > usize::from(effective_limit) {
+                truncated = true;
+                hits.truncate(usize::from(effective_limit));
+            }
+            return Ok(SearchResponse { hits, truncated });
+        }
+    } else {
+        require_non_empty("query", &req.query)?;
+        check_max_chars("query", trimmed, MAX_SEARCH_QUERY_CHARS)?;
+    }
+
     let lex_mode = match req.mode {
         SearchMode::Auto => LexSearchMode::Auto,
         SearchMode::Headword => LexSearchMode::Headword,
@@ -64,7 +123,11 @@ pub(crate) fn search(inner: &CoreInner, req: &SearchRequest) -> Result<SearchRes
         text: trimmed,
         language: req.language.as_deref(),
         mode: lex_mode,
-        limit: effective_limit,
+        limit: if req.attested_only {
+            MAX_SEARCH_LIMIT
+        } else {
+            effective_limit
+        },
         typos: req.typos,
     };
 
@@ -77,6 +140,14 @@ pub(crate) fn search(inner: &CoreInner, req: &SearchRequest) -> Result<SearchRes
             truncated = true;
         }
         for hit in res.hits {
+            if req.attested_only
+                && !inner
+                    .inscriptions
+                    .as_ref()
+                    .is_some_and(|ip| ip.is_attested(&hit.entry.id))
+            {
+                continue;
+            }
             let (gender, class) = entry_meta(pack, &hit.entry.id);
             let label = label_for_entry(inner, &hit.entry.id);
             hits.push(SearchHit {
@@ -657,6 +728,69 @@ fn build_entry_detail(
         review,
         label,
         attestations: entry_attestations,
+    })
+}
+
+pub(crate) fn attests(
+    inner: &CoreInner,
+    id_or_lemma: &str,
+    language: Option<&str>,
+) -> Result<AttestsResponse, WurdaError> {
+    let Some(ip) = inner.inscriptions.as_ref() else {
+        return Err(WurdaError::not_available(
+            "attestations",
+            "inscriptions pack not loaded",
+        ));
+    };
+    let trimmed = id_or_lemma.trim();
+    let resolved_lang = if is_entry_id(trimmed) && language.is_none() {
+        None
+    } else {
+        Some(language.unwrap_or(DEFAULT_LANGUAGE).to_owned())
+    };
+    let res = entry(
+        inner,
+        &EntryRequest {
+            id_or_lemma: id_or_lemma.to_owned(),
+            language: resolved_lang,
+            with_runes: false,
+        },
+    )?;
+    let detail = match res {
+        EntryResponse::Found(d) => *d,
+        EntryResponse::Ambiguous(choices) => {
+            let ids: Vec<String> = choices.into_iter().map(|c| c.id).collect();
+            return Err(WurdaError {
+                code: ErrorCode::InvalidInput,
+                message: format!(
+                    "ambiguous lemma '{}'; specify an entry ID ({})",
+                    trimmed,
+                    ids.join(", ")
+                ),
+                details: Box::new(ErrorDetails {
+                    field: Some("lemma_or_id".to_owned()),
+                    candidates: Some(ids),
+                    ..ErrorDetails::default()
+                }),
+            });
+        }
+    };
+    let gloss_preview = detail
+        .senses
+        .iter()
+        .flat_map(|s| s.glosses.iter().map(|g| g.text.as_str()))
+        .filter(|t| !t.is_empty())
+        .collect::<Vec<_>>()
+        .join("; ");
+    let attestations = attestations_for_entry_id(inner, &detail.id);
+    Ok(AttestsResponse {
+        entry_id: detail.id,
+        lemma: detail.lemma,
+        pos: detail.pos,
+        gloss_preview,
+        label: detail.label,
+        attestations,
+        source: map_inscription_source(&ip.meta().source),
     })
 }
 

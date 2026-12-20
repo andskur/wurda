@@ -15,14 +15,14 @@ use crate::limits::{DEFAULT_PAIRING, DEFAULT_SCRIPT};
 use crate::ops;
 use crate::prosody_ops;
 use crate::types::{
-    AlliterateRequest, AlliterateResponse, AnalyseRequest, AnalyseResponse, Attestation, BasisInfo,
-    CoreConfig, CoreInfo, EntryRequest, EntryResponse, EtymologyResponse, InscriptionDetail,
-    InscriptionSourceInfo, InscriptionsCountsSummary, InscriptionsPackSummary, InstalledPack,
-    LetterSummary, NameRequest, NameResponse, PackCountsSummary, PackSourceSummary, PackSummary,
-    PairingRefInfo, PairingSummary, ParadigmResponse, ProfileRefInfo, ProfileSummary,
-    ProfilesResponse, ReadRequest, ReadResponse, RhymeRequest, RhymeResponse, ScriptSummary,
-    SearchRequest, SearchResponse, TranslitRequest, TranslitResponse, UpdatePlan, WriteRequest,
-    WriteResponse,
+    AlliterateRequest, AlliterateResponse, AnalyseRequest, AnalyseResponse, Attestation,
+    AttestsResponse, BasisInfo, CoreConfig, CoreInfo, EntryRequest, EntryResponse,
+    EtymologyResponse, InscriptionDetail, InscriptionSourceInfo, InscriptionsCountsSummary,
+    InscriptionsPackSummary, InstalledPack, LetterSummary, NameRequest, NameResponse,
+    PackCountsSummary, PackSourceSummary, PackSummary, PairingRefInfo, PairingSummary,
+    ParadigmResponse, ProfileRefInfo, ProfileSummary, ProfilesResponse, ReadRequest, ReadResponse,
+    RhymeRequest, RhymeResponse, ScriptSummary, SearchRequest, SearchResponse, TranslitRequest,
+    TranslitResponse, UpdatePlan, WriteRequest, WriteResponse,
 };
 
 #[derive(Debug)]
@@ -361,6 +361,18 @@ impl Core {
     /// Returns [`ErrorCode::NotAvailable`](crate::ErrorCode::NotAvailable) when no inscriptions pack is loaded.
     pub fn attestations(&self, id: &str) -> Result<Vec<Attestation>, WurdaError> {
         ops::attestations(&self.inner, id)
+    }
+
+    /// Resolves an entry ID or headword lemma and returns the full attestation response
+    /// including entry metadata, label, accepted attestations, and attribution source.
+    ///
+    /// Returns [`ErrorCode::NotAvailable`](crate::ErrorCode::NotAvailable) when no inscriptions pack is loaded.
+    pub fn attests(
+        &self,
+        id_or_lemma: &str,
+        language: Option<&str>,
+    ) -> Result<AttestsResponse, WurdaError> {
+        ops::attests(&self.inner, id_or_lemma, language)
     }
 
     /// Returns a full inscription record by stable ID, signum, Rundata signum, or alternate signum.

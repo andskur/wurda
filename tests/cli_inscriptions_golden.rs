@@ -549,4 +549,118 @@ fn golden_real_rundata_cli_and_sdk() {
     assert_eq!(det.label.kind, LabelKind::Reconstructed);
     assert_eq!(det.label.checked_against, None);
     assert!(det.attestations.is_empty());
+
+    // 9. attested_only search filter (with and without inscriptions pack).
+    let att_empty = core_with
+        .search(&wurda::SearchRequest {
+            query: String::new(),
+            language: Some("gem-pro".to_owned()),
+            mode: wurda::SearchMode::Auto,
+            limit: 100,
+            typos: true,
+            attested_only: true,
+        })
+        .expect("empty attested_only search");
+    assert!(!att_empty.truncated);
+    assert!(
+        att_empty
+            .hits
+            .iter()
+            .any(|h| h.entry_id == "gem-pro/harjaz-1")
+    );
+    assert!(
+        !att_empty
+            .hits
+            .iter()
+            .any(|h| h.entry_id == "gem-pro/swerda-1")
+    );
+    assert!(
+        att_empty
+            .hits
+            .iter()
+            .all(|h| h.label.kind == LabelKind::Attested)
+    );
+
+    let att_query = core_with
+        .search(&wurda::SearchRequest {
+            query: "harjaz".to_owned(),
+            language: Some("gem-pro".to_owned()),
+            mode: wurda::SearchMode::Auto,
+            limit: 20,
+            typos: true,
+            attested_only: true,
+        })
+        .expect("harjaz attested_only search");
+    assert!(
+        att_query
+            .hits
+            .iter()
+            .any(|h| h.entry_id == "gem-pro/harjaz-1")
+    );
+    assert!(
+        att_query
+            .hits
+            .iter()
+            .all(|h| h.label.kind == LabelKind::Attested)
+    );
+
+    let att_miss = core_with
+        .search(&wurda::SearchRequest {
+            query: "swerdą".to_owned(),
+            language: Some("gem-pro".to_owned()),
+            mode: wurda::SearchMode::Auto,
+            limit: 20,
+            typos: true,
+            attested_only: true,
+        })
+        .expect("swerda attested_only search");
+    assert!(att_miss.hits.is_empty());
+
+    let att_no_pack = core_without
+        .search(&wurda::SearchRequest {
+            query: String::new(),
+            language: Some("gem-pro".to_owned()),
+            mode: wurda::SearchMode::Auto,
+            limit: 20,
+            typos: true,
+            attested_only: true,
+        })
+        .expect("attested_only without pack");
+    assert!(att_no_pack.hits.is_empty());
+    assert!(!att_no_pack.truncated);
+
+    // Core::attests matches CLI JSON envelope result.
+    let attests_sdk = core_with.attests("harjaz", None).expect("core.attests");
+    assert_eq!(attests_sdk.entry_id, "gem-pro/harjaz-1");
+    assert_eq!(
+        attests_sdk.gloss_preview,
+        "army; army leader; commander; warrior"
+    );
+    assert_eq!(attests_sdk.attestations.len(), 2);
+
+    // CLI search --attested-only (with no query).
+    let cli_att = run_cli(
+        &[
+            "--json",
+            "--pack",
+            lex_str,
+            "--pack",
+            ins_str,
+            "search",
+            "--attested-only",
+            "--limit",
+            "100",
+        ],
+        &[],
+    );
+    assert_eq!(cli_att.status.code(), Some(0));
+    let cli_att_env = parse_json(&cli_att);
+    assert!(
+        validator.is_valid(&cli_att_env),
+        "invalid search --attested-only schema: {cli_att_env}"
+    );
+    assert_eq!(
+        cli_att_env["result"]["hits"].as_array().unwrap().len(),
+        att_empty.hits.len()
+    );
 }

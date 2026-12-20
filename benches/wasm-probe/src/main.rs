@@ -19,6 +19,7 @@ fn exercise(core: &Core) {
         mode: SearchMode::Auto,
         limit: 10,
         typos: true,
+        attested_only: false,
     })));
     let _ = black_box(core.entry(black_box(&EntryRequest {
         id_or_lemma: "gem-pro/swerda-1".into(),

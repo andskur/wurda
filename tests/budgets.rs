@@ -118,6 +118,7 @@ fn fixture_pack_size_and_core_ops_smoke() {
                 mode: SearchMode::Auto,
                 limit: 10,
                 typos: true,
+                attested_only: false,
             })
             .expect("search")
             .hits

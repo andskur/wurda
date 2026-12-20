@@ -29,7 +29,8 @@
         "language": { "type": ["string", "null"] },
         "mode": { "$ref": "#/$defs/SearchMode" },
         "limit": { "type": "integer", "minimum": 0 },
-        "typos": { "type": "boolean" }
+        "typos": { "type": "boolean" },
+        "attested_only": { "type": "boolean" }
       }
     },
     "EntryRequest": {

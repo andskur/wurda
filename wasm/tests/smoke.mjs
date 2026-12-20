@@ -27,14 +27,17 @@ function parseArgs(argv) {
     out[key.slice(2)] = val;
   }
   if (!out.pkg || !out.pack || !out.cli) {
-    throw new Error("Usage: node wasm/tests/smoke.mjs --pkg <nodejs-dir> --pack <fixture.wpk> --cli <wurda-bin>");
+    throw new Error(
+      "Usage: node wasm/tests/smoke.mjs --pkg <nodejs-dir> --pack <fixture.wpk> --cli <wurda-bin> [--inscriptions-pack <ins.wpk>] [--inscriptions-manifest <manifest.json> --inscriptions-manifest-sig <manifest.minisig> --inscriptions-pack-sig <pack.minisig>] [--expect-attested-count <N>]",
+    );
   }
   return out;
 }
 
-function runCliJson(cliBin, packPath, args, allowFailure = false) {
+function runCliJson(cliBin, packPaths, args, allowFailure = false) {
+  const packArgs = packPaths.flatMap((p) => ["--pack", p]);
   try {
-    const stdout = execFileSync(cliBin, ["--json", "--pack", packPath, ...args], {
+    const stdout = execFileSync(cliBin, ["--json", ...packArgs, ...args], {
       encoding: "utf8",
     });
     return JSON.parse(stdout);
@@ -74,6 +77,19 @@ const cliParityCases = [
     "search (headword swerda)",
     () => wurda.search({ query: "swerda", language: "gem-pro", mode: "headword", limit: 10, typos: false }),
     ["search", "--mode", "headword", "--limit", "10", "--no-typos", "swerda"],
+  ],
+  [
+    "search (attested_only without inscriptions pack)",
+    () =>
+      wurda.search({
+        query: "",
+        language: "gem-pro",
+        mode: "auto",
+        limit: 20,
+        typos: true,
+        attested_only: true,
+      }),
+    ["search", "--attested-only", "--limit", "20"],
   ],
   [
     "entry (id)",
@@ -161,10 +177,20 @@ const cliParityCases = [
 for (const [label, invoke, cliArgs, allowFailure = false] of cliParityCases) {
   const wasmEnv = invoke();
   assertValidEnvelope(schema, wasmEnv, `wasm ${label}`);
-  const cliEnv = runCliJson(args.cli, args.pack, cliArgs, allowFailure);
+  const cliEnv = runCliJson(args.cli, [args.pack], cliArgs, allowFailure);
   assertValidEnvelope(schema, cliEnv, `cli ${label}`);
   assert.deepStrictEqual(wasmEnv, cliEnv, `Mismatch between wasm and CLI for ${label}`);
 }
+
+const noInsAtt = wurda.attestations("gem-pro/swerda-1");
+assertValidEnvelope(schema, noInsAtt, "wasm attestations without pack");
+assert.equal(noInsAtt.ok, false);
+assert.equal(noInsAtt.error.code, "not_available");
+
+const noInsDet = wurda.inscription("DR 207");
+assertValidEnvelope(schema, noInsDet, "wasm inscription without pack");
+assert.equal(noInsDet.ok, false);
+assert.equal(noInsDet.error.code, "not_available");
 
 const pairingsEnv = wurda.pairings();
 assertValidEnvelope(schema, pairingsEnv, "wasm pairings");
@@ -190,4 +216,142 @@ assertValidEnvelope(schema, badVerifyEnv, "wasm verifyRelease invalid");
 assert.equal(badVerifyEnv.ok, false);
 assert.equal(badVerifyEnv.error.code, "signature");
 
-console.log(`PASS: ${cliParityCases.length} CLI-parity cases + pairings + etymology + invalid request + verifyRelease`);
+let insChecks = 0;
+if (args["inscriptions-pack"]) {
+  const insBytes = new Uint8Array(fs.readFileSync(args["inscriptions-pack"]));
+  const wIns = Wurda.withInscriptions([packBytes], insBytes);
+  const wCtor = new Wurda([packBytes], insBytes);
+  assert.deepStrictEqual(wIns.info(), wCtor.info(), "withInscriptions and constructor must match");
+
+  const insParityCases = [
+    ["info (with inscriptions)", () => wIns.info(), ["info"]],
+    ["attests (harjaz by id)", () => wIns.attestations("gem-pro/harjaz-1"), ["attests", "gem-pro/harjaz-1"]],
+    ["attests (harjaz by lemma)", () => wIns.attestations("harjaz"), ["attests", "harjaz"]],
+    ["attests (swerda none)", () => wIns.attestations("gem-pro/swerda-1"), ["attests", "gem-pro/swerda-1"]],
+    ["inscription (DR 207)", () => wIns.inscription("DR 207"), ["inscription", "DR 207"]],
+    ["inscription (dr-207)", () => wIns.inscription("dr-207"), ["inscription", "dr-207"]],
+    ["entry (harjaz)", () => wIns.entry({ id_or_lemma: "gem-pro/harjaz-1", with_runes: true }), ["entry", "gem-pro/harjaz-1"]],
+    [
+      "search (attested_only empty)",
+      () =>
+        wIns.search({
+          query: "",
+          language: "gem-pro",
+          mode: "auto",
+          limit: 100,
+          typos: true,
+          attested_only: true,
+        }),
+      ["search", "--attested-only", "--limit", "100"],
+    ],
+    [
+      "search (attested_only harjaz)",
+      () =>
+        wIns.search({
+          query: "harjaz",
+          language: "gem-pro",
+          mode: "auto",
+          limit: 20,
+          typos: true,
+          attested_only: true,
+        }),
+      ["search", "--attested-only", "--limit", "20", "harjaz"],
+    ],
+    [
+      "error (inscription not found)",
+      () => wIns.inscription("XX 999"),
+      ["inscription", "XX 999"],
+      true,
+    ],
+  ];
+
+  for (const [label, invoke, cliArgs, allowFailure = false] of insParityCases) {
+    const wasmEnv = invoke();
+    assertValidEnvelope(schema, wasmEnv, `wasm ${label}`);
+    const cliEnv = runCliJson(args.cli, [args.pack, args["inscriptions-pack"]], cliArgs, allowFailure);
+    assertValidEnvelope(schema, cliEnv, `cli ${label}`);
+    assert.deepStrictEqual(wasmEnv, cliEnv, `Mismatch between wasm and CLI for ${label}`);
+    insChecks += 1;
+  }
+
+  const harjazAtt = wIns.attestations("gem-pro/harjaz-1");
+  assert.equal(harjazAtt.result.attestations.length, 2);
+  assert.equal(harjazAtt.result.attestations[0].signum, "DR 207");
+  assert.equal(harjazAtt.result.attestations[0].kind, "direct");
+  assert.equal(harjazAtt.result.attestations[1].signum, "Bo KJ73");
+  assert.equal(harjazAtt.result.attestations[1].kind, "compound");
+
+  const dr207 = wIns.inscription("DR 207");
+  assert.equal(dr207.result.runes, "ᚺᚨᚱᛃᚨ");
+  assert.equal(dr207.result.object.object_type_en, "comb");
+  assert.equal(dr207.result.object.material_en, "bone");
+  assert.ok(dr207.result.readings.some((r) => r.kind === "english" && r.text === "Harja."));
+  assert.ok(
+    dr207.result.tokens.some((t) => t.links.some((l) => l.entry === "gem-pro/harjaz-1")),
+  );
+
+  const swerdaAtt = wIns.attestations("gem-pro/swerda-1");
+  assert.equal(swerdaAtt.ok, true);
+  assert.equal(swerdaAtt.result.attestations.length, 0);
+  assert.equal(swerdaAtt.result.label.kind, "reconstructed");
+
+  const allAttested = wIns.search({
+    query: "",
+    language: "gem-pro",
+    mode: "auto",
+    limit: 100,
+    typos: true,
+    attested_only: true,
+  });
+  assert.ok(allAttested.result.hits.length >= 2);
+  assert.ok(allAttested.result.hits.every((h) => h.label.kind === "attested"));
+  assert.ok(allAttested.result.hits.some((h) => h.entry_id === "gem-pro/harjaz-1"));
+  if (args["expect-attested-count"] !== undefined) {
+    assert.equal(
+      allAttested.result.hits.length,
+      Number(args["expect-attested-count"]),
+      "unexpected attested_only entry count",
+    );
+  }
+
+  if (
+    args["inscriptions-manifest"] &&
+    args["inscriptions-manifest-sig"] &&
+    args["inscriptions-pack-sig"]
+  ) {
+    const manifestBytes = new Uint8Array(fs.readFileSync(args["inscriptions-manifest"]));
+    const manifestSig = fs.readFileSync(args["inscriptions-manifest-sig"], "utf8");
+    const packSig = fs.readFileSync(args["inscriptions-pack-sig"], "utf8");
+
+    const okVerify = verifyRelease(manifestBytes, manifestSig, insBytes, packSig);
+    assertValidEnvelope(schema, okVerify, "wasm verifyRelease inscriptions ok");
+    assert.equal(okVerify.ok, true);
+    assert.equal(okVerify.result.pack_name, "inscriptions-gmq-pro");
+    assert.equal(okVerify.result.data_version, "2026.12.20-1");
+
+    const tamperedPack = new Uint8Array(insBytes);
+    tamperedPack[tamperedPack.length - 1] ^= 0x01;
+    const badPackVerify = verifyRelease(manifestBytes, manifestSig, tamperedPack, packSig);
+    assertValidEnvelope(schema, badPackVerify, "wasm verifyRelease inscriptions tampered pack");
+    assert.equal(badPackVerify.ok, false);
+    assert.equal(badPackVerify.error.code, "pack_hash");
+
+    const tamperedManifest = new Uint8Array(manifestBytes);
+    tamperedManifest[0] ^= 0x01;
+    const badManifestVerify = verifyRelease(tamperedManifest, manifestSig, insBytes, packSig);
+    assertValidEnvelope(schema, badManifestVerify, "wasm verifyRelease inscriptions tampered manifest");
+    assert.equal(badManifestVerify.ok, false);
+    assert.equal(badManifestVerify.error.code, "signature");
+
+    const badSigVerify = verifyRelease(manifestBytes, manifestSig, insBytes, "invalid-sig");
+    assertValidEnvelope(schema, badSigVerify, "wasm verifyRelease inscriptions tampered sig");
+    assert.equal(badSigVerify.ok, false);
+    assert.equal(badSigVerify.error.code, "signature");
+    insChecks += 4;
+  }
+}
+
+console.log(
+  `PASS: ${cliParityCases.length} CLI-parity cases + pairings + etymology + invalid request + verifyRelease` +
+    (insChecks > 0 ? ` + ${insChecks} inscriptions checks` : ""),
+);
