@@ -735,8 +735,14 @@ pub(crate) fn inscription(
         other_signa: ins.other_signa.clone(),
         object: InscriptionObjectInfo {
             object_type: ins.object.object_type.clone(),
+            object_type_sv: ins.object.object_type.clone(),
+            object_type_en: ins.object.object_type_en.clone(),
             material_type: ins.object.material_type.clone(),
+            material_type_sv: ins.object.material_type.clone(),
+            material_type_en: ins.object.material_type_en.clone(),
             material: ins.object.material.clone(),
+            material_sv: ins.object.material.clone(),
+            material_en: ins.object.material_en.clone(),
             find_place: InscriptionFindPlace {
                 place: ins.object.find_place.place.clone(),
                 parish: ins.object.find_place.parish.clone(),
@@ -890,6 +896,8 @@ fn map_attestation(
         inscription_id: ins.id.clone(),
         signum: ins.signum.clone(),
         object_type: ins.object.object_type.clone(),
+        object_type_sv: ins.object.object_type.clone(),
+        object_type_en: ins.object.object_type_en.clone(),
         find_place,
         dating: ins.dating.text.clone(),
         token_raw: tok.raw.clone(),

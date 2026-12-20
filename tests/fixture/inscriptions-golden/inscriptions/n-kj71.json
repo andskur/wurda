@@ -6,8 +6,14 @@
   "other_signa": [],
   "object": {
     "type": "runsten",
+    "object_type_sv": "runsten",
+    "object_type_en": "runestone",
     "material_type": "sten",
+    "material_type_sv": "sten",
+    "material_type_en": "stone",
     "material": "granulit",
+    "material_sv": "granulit",
+    "material_en": "granulite",
     "find_place": {
       "place": "By",
       "parish": "Sigdal sn",

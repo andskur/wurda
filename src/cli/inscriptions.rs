@@ -72,10 +72,11 @@ pub fn run_attests(core: &Core, cli: &Cli, args: &AttestsArgs) -> Result<(), Cli
 
     let gloss_preview = detail
         .senses
-        .first()
-        .and_then(|s| s.glosses.first())
-        .map(|g| g.text.clone())
-        .unwrap_or_default();
+        .iter()
+        .flat_map(|s| s.glosses.iter().map(|g| g.text.as_str()))
+        .filter(|t| !t.is_empty())
+        .collect::<Vec<_>>()
+        .join("; ");
     let attestations = core.attestations(&detail.id).map_err(CliError::from_sdk)?;
     let response = AttestsResponse {
         entry_id: detail.id,
@@ -91,7 +92,7 @@ pub fn run_attests(core: &Core, cli: &Cli, args: &AttestsArgs) -> Result<(), Cli
         print_json_ok("attests", &response)
     } else {
         let styler = Styler::new(cli.color);
-        print_attests(&response, &styler)
+        print_attests(&response, core, &styler)
     }
 }
 

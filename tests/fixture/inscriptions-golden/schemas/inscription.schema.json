@@ -70,16 +70,28 @@
       "additionalProperties": false,
       "required": [
         "type",
+        "object_type_sv",
+        "object_type_en",
         "material_type",
+        "material_type_sv",
+        "material_type_en",
         "material",
+        "material_sv",
+        "material_en",
         "find_place",
         "current_location",
         "lost"
       ],
       "properties": {
         "type": { "type": ["string", "null"] },
+        "object_type_sv": { "type": ["string", "null"] },
+        "object_type_en": { "type": ["string", "null"] },
         "material_type": { "type": ["string", "null"] },
+        "material_type_sv": { "type": ["string", "null"] },
+        "material_type_en": { "type": ["string", "null"] },
         "material": { "type": ["string", "null"] },
+        "material_sv": { "type": ["string", "null"] },
+        "material_en": { "type": ["string", "null"] },
         "find_place": { "$ref": "#/$defs/FindPlace" },
         "current_location": { "type": ["string", "null"] },
         "lost": { "type": "boolean" }

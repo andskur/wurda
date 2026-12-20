@@ -156,7 +156,7 @@ If given an ambiguous lemma (such as `ab`), `wurda forms` exits `3` and populate
 
 ### `wurda attests`
 
-List accepted runic inscriptions attesting a lemma or entry ID (direct hits first, then compounds shown as `in <compound>`). Requires a loaded inscriptions pack (`WURDAIP\0`) via `--pack` or `WURDA_DATA`. Every human output ends with the required Rundata source line; `--json` carries the same metadata under `result.source`.
+List accepted runic inscriptions attesting a lemma or entry ID (direct hits first, then compounds shown as `in <compound>`). Human output shows every gloss in the header joined with `; `, English object types, region or Swedish province where Rundata specifies it, full country names, and spelled-out Rundata period codes (for example `Proto-Norse period, ca 160 (Imer 2007)`). JSON keeps the verbatim Swedish fields alongside additive `object_type_sv` and `object_type_en`, verbatim `dating`, and ISO country codes. Requires a loaded inscriptions pack (`WURDAIP\0`) via `--pack` or `WURDA_DATA`. Every human output ends with the required Rundata source line; `--json` carries the same metadata under `result.source`.
 
 ```sh
 wurda --pack fixture.wpk --pack inscriptions.wpk attests swerdą
@@ -164,7 +164,7 @@ wurda --pack fixture.wpk --pack inscriptions.wpk attests swerdą
 
 ### `wurda inscription`
 
-Show one inscription record by signum (such as `"DR 207"`) or stable ID (`dr-207`), including object metadata, find place, dating, verbatim transliteration, runes rendered via Alphabet, Rundata normalisations and English translation, accepted linked tokens, and the required Rundata source line. Requires a loaded inscriptions pack (`WURDAIP\0`).
+Show one inscription record by signum (such as `"DR 207"`) or stable ID (`dr-207`), including English object type and material labels, find place with full country name, spelled-out dating, verbatim transliteration, runes rendered via Alphabet, Rundata normalisations labelled `Normalisation (National Old Nordic)` (`FORNSPR`), `Normalisation (Old West Norse)` (`FVN`), and `Translation (English)` (`ENGLISH`), accepted linked tokens, and the required Rundata source line. JSON preserves every verbatim Swedish field alongside additive `*_sv` and `*_en` properties. Requires a loaded inscriptions pack (`WURDAIP\0`).
 
 ```sh
 wurda --pack fixture.wpk --pack inscriptions.wpk inscription dr-207
@@ -382,7 +382,7 @@ Fails with exit `5` (`build_failed`) if `--release` encounters unreviewed curate
 
 ### `wurda build inscriptions`
 
-Validate an inscriptions corpus repository against its Draft 2020-12 JSON Schema, check `reviewers.yaml` for any `reviewed` links, verify every linked entry ID against the given lexicon `.wpk` pack, check transliteration tokens against Alphabet's Elder Futhark profile (reporting lacunae without failing), strip `proposed` links, and write a deterministic `WURDAIP\0` inscriptions pack alongside `report.json`, `report.md`, and `SHA256SUMS`.
+Validate an inscriptions corpus repository against its Draft 2020-12 JSON Schema, check `reviewers.yaml` for any `reviewed` links, verify every linked entry ID against the given lexicon `.wpk` pack, check transliteration tokens against Alphabet's Elder Futhark profile (reporting lacunae without failing), strip `proposed` links, and write a deterministic `WURDAIP\0` inscriptions pack alongside `manifest.json` (when `--data-version` uses `YYYY.MM.DD-N`), `report.json`, `report.md`, and `SHA256SUMS`.
 
 ```sh
 wurda build inscriptions --corpus inscriptions-repo --lexicon fixture.wpk --out dist-inscriptions --data-version 2026.12.19-1

@@ -15,7 +15,7 @@ use wurda::inscriptions::{
     PackedSection, PackedToken, PackedTokenLink,
 };
 use wurda_alphabet::{Alphabet, RuneKey};
-use wurda_lexicon::{Pack, PackError};
+use wurda_lexicon::{DataVersion, ManifestPack, Pack, PackError, ReleaseManifest};
 use wurda_lexicon_builder::{ReviewersFile, sha256_file};
 
 use super::output::{json_path, print_json_ok};
@@ -83,8 +83,20 @@ struct RawFindPlace {
 struct RawObject {
     #[serde(rename = "type")]
     object_type: Option<String>,
+    #[serde(default)]
+    object_type_sv: Option<String>,
+    #[serde(default)]
+    object_type_en: Option<String>,
     material_type: Option<String>,
+    #[serde(default)]
+    material_type_sv: Option<String>,
+    #[serde(default)]
+    material_type_en: Option<String>,
     material: Option<String>,
+    #[serde(default)]
+    material_sv: Option<String>,
+    #[serde(default)]
+    material_en: Option<String>,
     find_place: RawFindPlace,
     current_location: Option<String>,
     lost: bool,
@@ -617,9 +629,12 @@ pub fn run_build_inscriptions(cli: &Cli, args: &BuildInscriptionsArgs) -> Result
             rundata_signum: rec.rundata_signum,
             other_signa: rec.other_signa,
             object: PackedObject {
-                object_type: rec.object.object_type,
-                material_type: rec.object.material_type,
-                material: rec.object.material,
+                object_type: rec.object.object_type_sv.or(rec.object.object_type),
+                object_type_en: rec.object.object_type_en,
+                material_type: rec.object.material_type_sv.or(rec.object.material_type),
+                material_type_en: rec.object.material_type_en,
+                material: rec.object.material_sv.or(rec.object.material),
+                material_en: rec.object.material_en,
                 find_place: PackedFindPlace {
                     place: rec.object.find_place.place,
                     parish: rec.object.find_place.parish,
@@ -752,8 +767,42 @@ pub fn run_build_inscriptions(cli: &Cli, args: &BuildInscriptionsArgs) -> Result
     fs::write(&report_md_path, format_report_md(&report))
         .map_err(|e| CliError::data(format!("failed writing report.md: {e}")))?;
 
+    let mut sums_lines = vec![format!("{pack_sha256}  {pack_name}")];
+    let manifest_path = if DataVersion::parse(&args.data_version).is_ok() {
+        let manifest_url = format!(
+            "https://github.com/andskur/wurda-inscriptions/releases/download/{}/{pack_name}",
+            args.data_version
+        );
+        let manifest = ReleaseManifest::new(
+            args.data_version.clone(),
+            "0.2.0",
+            vec![ManifestPack {
+                name: "inscriptions-gmq-pro".to_owned(),
+                kind: "inscriptions".to_owned(),
+                language: "gmq-pro".to_owned(),
+                format: format!("{INSCRIPTIONS_FORMAT_MAJOR}.{INSCRIPTIONS_FORMAT_MINOR}"),
+                url: manifest_url,
+                size: pack_bytes.len() as u64,
+                sha256: pack_sha256.clone(),
+                signature: format!("{pack_name}.minisig"),
+            }],
+        );
+        let manifest_bytes = manifest
+            .to_json_vec()
+            .map_err(|e| CliError::build("manifest_invalid", e.to_string()))?;
+        let path = args.out.join("manifest.json");
+        fs::write(&path, &manifest_bytes)
+            .map_err(|e| CliError::data(format!("failed writing manifest.json: {e}")))?;
+        let manifest_sha256 = sha256_file(&path)
+            .map_err(|e| CliError::data(format!("failed hashing manifest.json: {e}")))?;
+        sums_lines.push(format!("{manifest_sha256}  manifest.json"));
+        Some(path)
+    } else {
+        None
+    };
+
     let sums_path = args.out.join("SHA256SUMS");
-    fs::write(&sums_path, format!("{pack_sha256}  {pack_name}\n"))
+    fs::write(&sums_path, format!("{}\n", sums_lines.join("\n")))
         .map_err(|e| CliError::data(format!("failed writing SHA256SUMS: {e}")))?;
 
     if cli.json {
@@ -765,6 +814,7 @@ pub fn run_build_inscriptions(cli: &Cli, args: &BuildInscriptionsArgs) -> Result
                 "format": report.format,
                 "pack_path": json_path(&pack_path),
                 "pack_sha256": pack_sha256,
+                "manifest_path": manifest_path.as_deref().map(json_path),
                 "report_json_path": json_path(&report_json_path),
                 "report_md_path": json_path(&report_md_path),
                 "sha256sums_path": json_path(&sums_path),
@@ -783,6 +833,9 @@ pub fn run_build_inscriptions(cli: &Cli, args: &BuildInscriptionsArgs) -> Result
     write_stdout_line(&format!("Built inscriptions pack {}", report.data_version))?;
     write_stdout_line(&format!("pack: {}", pack_path.display()))?;
     write_stdout_line(&format!("sha256: {pack_sha256}"))?;
+    if let Some(path) = &manifest_path {
+        write_stdout_line(&format!("manifest: {}", path.display()))?;
+    }
     write_stdout_line(&format!("report: {}", report_md_path.display()))?;
     write_stdout_line(&format!("SHA256SUMS: {}", sums_path.display()))?;
     write_stdout_line(&format!(
