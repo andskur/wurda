@@ -74,7 +74,7 @@ Use the reusable checklist below for patch and minor releases of `wurda`. The in
 1. Verify `cargo install wurda --version X.Y.Z --features cli --locked` into a clean temp dir (and `--features authoring` for `data install`), install the signed data pack with its `.minisig`, and smoke-test `wurda --version`, `wurda entry`, and `wurda forms`.
 2. Verify the shell installer from the GitHub Release on Linux with the same commands.
 3. Verify docs.rs finishes building `wurda X.Y.Z`.
-4. Republish `docs/book/` to `gh-pages` (or notify the maintainer if manual deploy is required).
+4. The docs deploy runs from the tag, check that the site shows the new version (`https://andskur.com/wurda/`).
 5. If `wurda-web` pins a `wurda` git SHA in `wurda.config.json`, open a PR there bumping it to the release tag commit and run its CI/E2E suite.
 
 ---

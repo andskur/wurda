@@ -82,7 +82,7 @@ wurda data install wurda-inscriptions-2026.12.20-1.wpk
 
 `wurda data install` is included in the normal `--features cli` build.
 
-Manual fallback: copy both each `.wpk` file and its `.minisig` file directly into the platform data directory (`~/.local/share/wurda` on Linux, `~/Library/Application Support/wurda` on macOS, `%APPDATA%\wurda` on Windows), or into the directory named by `WURDA_DATA`.
+Manual fallback: copy each `.wpk` file and its `.minisig` file directly into the platform data directory (`~/.local/share/wurda` on Linux, `~/Library/Application Support/wurda` on macOS, `%APPDATA%\wurda` on Windows), or into the directory named by `WURDA_DATA`.
 
 To build a local preview pack from the included test fixture subset (`tests/fixture/`, requires `--features authoring`):
 

@@ -6,6 +6,10 @@ The format follows Keep a Changelog (`https://keepachangelog.com/en/1.1.0/`), an
 
 ## [Unreleased]
 
+### Added
+
+- Added `.github/workflows/docs.yml` to build `docs/book/` with `mdbook@0.5.4`, run an offline internal link check (`lychee`), and deploy to `gh-pages` on `v*` tags and `workflow_dispatch`.
+
 ### Fixed
 
 - `wurda data install` is now part of the normal CLI.
