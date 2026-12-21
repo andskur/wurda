@@ -1,7 +1,7 @@
 {
   "vector_format": 1,
   "suite": "morphology",
-  "wurda": "0.4.0",
+  "wurda": "0.4.1",
   "inputs": {
     "alphabet_rules": "2026.12.6",
     "morphology_tables": "2026.12.7",
