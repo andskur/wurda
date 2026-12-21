@@ -4,6 +4,8 @@
 //! Wurda SDK facade crate.
 
 mod adapter;
+#[cfg(feature = "bindings")]
+pub mod bindings;
 mod core;
 pub mod envelope;
 pub mod errors;
@@ -23,7 +25,10 @@ pub use crate::core::Core;
 pub use crate::envelope::{ENVELOPE_FORMAT, JsonEnvelope};
 pub use crate::errors::{ErrorCode, ErrorDetails, ErrorSpan, WurdaError};
 pub use crate::labels::{InscriptionRef, Label, LabelKind};
-pub use crate::release::{BUILTIN_RELEASE_PUBKEY, ReleaseVerification, verify_release_pack};
+pub use crate::release::{
+    BUILTIN_RELEASE_PUBKEY, PackVerification, ReleaseVerification, verify_pack_signature,
+    verify_pack_signature_with_key, verify_release_pack,
+};
 pub use crate::types::{
     AlliterateRequest, AlliterateResponse, AlternativeInfo, AnalyseRequest, AnalyseResponse,
     AnalysisHit, AnalysisSource, Attestation, AttestationContext, AttestationKind,

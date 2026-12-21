@@ -56,7 +56,7 @@ const schema = JSON.parse(
 runValidatorSelfTests(schema);
 
 const pkgEntry = path.resolve(args.pkg, "wurda_wasm.js");
-const { Wurda, verifyRelease } = require(pkgEntry);
+const { Wurda, verifyPack, verifyRelease } = require(pkgEntry);
 const packBytes = new Uint8Array(fs.readFileSync(args.pack));
 
 assert.throws(() => new Wurda([]), "empty pack array must throw");
@@ -378,7 +378,22 @@ if (args["inscriptions-pack"]) {
     assertValidEnvelope(schema, badSigVerify, "wasm verifyRelease inscriptions tampered sig");
     assert.equal(badSigVerify.ok, false);
     assert.equal(badSigVerify.error.code, "signature");
-    insChecks += 4;
+
+    const okPackVerify = verifyPack(insBytes, packSig);
+    assertValidEnvelope(schema, okPackVerify, "wasm verifyPack inscriptions ok");
+    assert.equal(okPackVerify.ok, true);
+    assert.equal(okPackVerify.result.size, insBytes.length);
+
+    const badPackOnly = verifyPack(tamperedPack, packSig);
+    assertValidEnvelope(schema, badPackOnly, "wasm verifyPack inscriptions tampered pack");
+    assert.equal(badPackOnly.ok, false);
+    assert.equal(badPackOnly.error.code, "signature");
+
+    const badPackSigOnly = verifyPack(insBytes, "invalid-sig");
+    assertValidEnvelope(schema, badPackSigOnly, "wasm verifyPack inscriptions invalid sig");
+    assert.equal(badPackSigOnly.ok, false);
+    assert.equal(badPackSigOnly.error.code, "signature");
+    insChecks += 7;
   }
 
   // Name builder parity cases when the fixture lexicon pack carries NAME_ELEMENTS.

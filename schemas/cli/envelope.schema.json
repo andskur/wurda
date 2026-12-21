@@ -32,6 +32,7 @@
         "info",
         "etymology",
         "verify_release",
+        "verify_pack",
         "data",
         "data extract",
         "data install",
@@ -156,6 +157,10 @@
     {
       "if": { "properties": { "ok": { "const": true }, "command": { "const": "verify_release" } } },
       "then": { "properties": { "result": { "$ref": "#/$defs/VerifyReleaseResult" } } }
+    },
+    {
+      "if": { "properties": { "ok": { "const": true }, "command": { "const": "verify_pack" } } },
+      "then": { "properties": { "result": { "$ref": "#/$defs/VerifyPackResult" } } }
     },
     {
       "if": { "properties": { "ok": { "const": true }, "command": { "const": "profiles" } } },
@@ -1125,6 +1130,17 @@
         "sha256": { "type": "string" },
         "manifest_trusted_comment": { "type": "string" },
         "pack_trusted_comment": { "type": "string" },
+        "public_key": { "type": "string" }
+      }
+    },
+    "VerifyPackResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["size", "sha256", "trusted_comment", "public_key"],
+      "properties": {
+        "size": { "type": "integer", "minimum": 0 },
+        "sha256": { "type": "string" },
+        "trusted_comment": { "type": "string" },
         "public_key": { "type": "string" }
       }
     },
