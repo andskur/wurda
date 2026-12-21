@@ -20,10 +20,25 @@ Attested in a runic inscription (DR 12, Gallehus gold horn):
 ```text
 $ wurda name hlewaz gastiz
 Hlewagastiz  masculine, i-stem (like *gastiz)
-attested  DR 12, gold horn, Gallehus, U 375/400-460/470 (Imer 2007), carved: hlewagastiz
+attested  DR 12, gold horn, Gallehus, Sønderjylland, Denmark, Proto-Norse period, 375/400-460/470 (Imer 2007), carved: hlewagastiz
 hlewa-   *hlewaz "fame"   attested first-part form (DR 12)
 -gastiz  *gastiz "stranger, guest"   attested name ending
 runes    ᚺᛚᛖᚹᚨᚷᚨᛊᛏᛁᛉ
+
+Trace
+  x l e w a g a s t i z   sounds from hlewagastiz
+  eld.z                   z is written ᛉ; it never starts a word
+  ᚺ ᛚ ᛖ ᚹ ᚨ ᚷ ᚨ ᛊ ᛏ ᛁ ᛉ   letters
+
+Paradigm
+               Singular      Plural
+Nominative     hlewagastiz   hlewagastīz
+Vocative       hlewagasti    hlewagastīz
+Accusative     hlewagastį    hlewagastinz
+Genitive       hlewagastīz   hlewagastijǫ̂
+Dative         hlewagastī    hlewagastimaz
+Instrumental   hlewagastī    hlewagastimiz
+
 Based on the Scandinavian Runic-text Database, Uppsala University (ODbL), https://www.uu.se/institution/nordiska-sprak/forskning/projekt/samnordisk-runtextdatabas
 ```
 
@@ -32,7 +47,7 @@ Both attested in an inscription and recorded as a Wiktionary entry:
 ```text
 $ wurda name swebaz harjaz
 Swēbaharjaz  masculine, ja-stem (like *harjaz)
-attested  Bo KJ73, granite runestone, Rö, U 160-375/400 (Imer 2007), carved: swabaharjaz
+attested  Bo KJ73, granite runestone, Rö, Bohuslän, Sweden, Proto-Norse period, 160-375/400 (Imer 2007), carved: swabaharjaz
 known     gem-pro/swebaharjaz-1
 swēba-   *swēbaz "someone of the Suebi (a Swabian, but this has a modern meaning)"   attested first-part form
 -harjaz  *harjaz "army"   attested name ending

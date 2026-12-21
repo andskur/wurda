@@ -87,9 +87,40 @@ fn cli_name_golden_cases_and_schema() {
         assert_eq!(r["runes"]["text"], "ᚺᛚᛖᚹᚨᚷᚨᛊᛏᛁᛉ");
         assert_eq!(r["inscriptions"][0]["signum"], "DR 12");
         assert_eq!(r["inscriptions"][0]["object"], "gold horn");
-        assert_eq!(r["inscriptions"][0]["find_place"], "Gallehus");
+        assert_eq!(
+            r["inscriptions"][0]["find_place"],
+            "Gallehus, Sønderjylland, Denmark"
+        );
+        assert_eq!(
+            r["inscriptions"][0]["dating"],
+            "Proto-Norse period, 375/400\u{2013}460/470 (Imer 2007)"
+        );
         assert_eq!(r["inscriptions_attribution"], RUNDATA_ATTR);
-        assert!(r["paradigm"].as_array().is_some_and(|p| !p.is_empty()));
+        let paradigm = r["paradigm"].as_array().expect("paradigm array");
+        assert!(!paradigm.is_empty());
+        let nom_sg = paradigm
+            .iter()
+            .find(|row| row["slot"] == "Case=Nom|Number=Sing")
+            .expect("nom sg row");
+        assert_eq!(nom_sg["forms"][0]["form"], "hlewagastiz");
+        assert_eq!(nom_sg["forms"][0]["label"]["kind"], "attested");
+        assert_eq!(
+            nom_sg["forms"][0]["label"]["inscriptions"][0]["id"],
+            "dr-12"
+        );
+        assert_eq!(
+            nom_sg["forms"][0]["label"]["checked_against"],
+            "2026.12.19-fixture"
+        );
+        let gen_sg = paradigm
+            .iter()
+            .find(|row| row["slot"] == "Case=Gen|Number=Sing")
+            .expect("gen sg row");
+        assert_eq!(gen_sg["forms"][0]["label"]["kind"], "reconstructed");
+        assert_eq!(
+            gen_sg["forms"][0]["label"]["checked_against"],
+            "2026.12.19-fixture"
+        );
         assert!(r["warnings"].as_array().is_some_and(|w| w.is_empty()));
     }
     let out_h = run_with_packs(
@@ -100,11 +131,18 @@ fn cli_name_golden_cases_and_schema() {
     assert_eq!(out_h.status.code(), Some(0));
     let txt = String::from_utf8(out_h.stdout).expect("utf8");
     assert!(txt.contains("Hlewagastiz  masculine, i-stem (like *gastiz)"));
-    assert!(txt.contains("attested  DR 12, gold horn, Gallehus"));
-    assert!(txt.contains("carved: hlewagastiz"));
+    assert!(txt.contains(
+        "attested  DR 12, gold horn, Gallehus, Sønderjylland, Denmark, Proto-Norse period, 375/400\u{2013}460/470 (Imer 2007), carved: hlewagastiz"
+    ));
     assert!(txt.contains("hlewa-"));
     assert!(txt.contains("-gastiz"));
     assert!(txt.contains("ᚺᛚᛖᚹᚨᚷᚨᛊᛏᛁᛉ"));
+    assert!(txt.contains("Trace"));
+    assert!(txt.contains("letters"));
+    assert!(txt.contains("Paradigm"));
+    assert!(txt.contains("Singular"));
+    assert!(txt.contains("Plural"));
+    assert!(txt.contains("Nominative"));
     assert!(txt.contains(RUNDATA_ATTR));
 
     // 2. Swēbaharjaz -> attested, Bo KJ73 + known entry

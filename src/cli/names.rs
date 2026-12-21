@@ -2,11 +2,12 @@
 
 use clap::Args;
 use wurda::{
-    Core, ErrorCode, Gender, NameElementPartInfo, NameElementsResponse, NameEvidenceInfo,
-    NameLabelKind, NamePartOrigin, NameRequest, NameResponse,
+    Core, ErrorCode, Gender, Label, LabelKind, NameElementPartInfo, NameElementsResponse,
+    NameEvidenceInfo, NameLabelKind, NamePartOrigin, NameRequest, NameResponse, ParadigmResponse,
+    Pos,
 };
 
-use super::output::{Styler, print_json_ok};
+use super::output::{Styler, format_paradigm_lines, print_json_ok, print_write_trace};
 use super::{Cli, CliError, write_stdout_line};
 
 #[derive(Debug, Args)]
@@ -189,7 +190,48 @@ fn print_name_result(res: &NameResponse, styler: &Styler) -> Result<(), CliError
     ))?;
     write_stdout_line(&format!("runes    {}", res.runes.text))?;
 
+    if !res.runes.trace.is_empty() {
+        let letters: Vec<String> = res.runes.text.chars().map(|c| c.to_string()).collect();
+        print_write_trace(&res.runes.trace, &letters, styler)?;
+    }
+
+    if !res.paradigm.is_empty() {
+        let pr = ParadigmResponse {
+            entry_id: res
+                .wiktionary_entry_id
+                .clone()
+                .unwrap_or_else(|| res.nominative.clone()),
+            language: res.language.clone(),
+            lemma: res.nominative.clone(),
+            pos: Pos::Propn,
+            gender: Some(res.gender),
+            class: Some(res.class.clone()),
+            rows: res.paradigm.clone(),
+            label: Label {
+                kind: if !res.inscriptions.is_empty() {
+                    LabelKind::Attested
+                } else {
+                    LabelKind::Reconstructed
+                },
+                inscriptions: Vec::new(),
+                checked_against: None,
+            },
+        };
+        let table_lines: Vec<String> = format_paradigm_lines(&pr, styler, false)
+            .into_iter()
+            .skip(2)
+            .collect();
+        if !table_lines.is_empty() {
+            write_stdout_line("")?;
+            write_stdout_line(&styler.wrap("1", "Paradigm"))?;
+            for line in table_lines {
+                write_stdout_line(&line)?;
+            }
+        }
+    }
+
     if let Some(attr) = &res.inscriptions_attribution {
+        write_stdout_line("")?;
         write_stdout_line(attr)?;
     }
     Ok(())

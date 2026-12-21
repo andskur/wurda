@@ -15,6 +15,8 @@ mod names_ops;
 mod ops;
 mod prosody_ops;
 pub mod release;
+#[doc(hidden)]
+pub mod rundata_fmt;
 pub mod types;
 
 pub use crate::core::Core;
