@@ -8,7 +8,7 @@ Use the reusable checklist below for patch and minor releases of `wurda`. The in
 
 - Confirm CI and Budgets are green on `main`.
 - Confirm no release PRs are already open (leave Dependabot PRs alone unless explicitly scoped).
-- Confirm engine repos (`wurda-alphabet`, `wurda-morphology`, `wurda-lexicon`, `wurda-prosody`) have published versions for any new APIs; switch `wurda/Cargo.toml` git dependencies (currently pointing at `wurda-lexicon` and `wurda-morphology` for format 2.1 `NAME_ELEMENTS` and name compounding) back to crates.io versions before tagging, and publish a signed format 2.1 lexicon pack containing `NAME_ELEMENTS`.
+- Confirm engine repos (`wurda-alphabet`, `wurda-morphology`, `wurda-lexicon`, `wurda-prosody`) have published versions for any new APIs, and publish a signed lexicon pack when the pack format changes.
 - Confirm the maintainer's crates.io login still works (`cargo owner --list wurda` and `cargo publish --dry-run --locked`). Never print or copy credentials.
 
 ### 2. Version and API Compatibility Check
