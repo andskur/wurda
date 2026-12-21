@@ -1,4 +1,9 @@
 /target
 /benches/wasm-probe/target
+/swift/target
+/swift/tests/WurdaFFI.xcframework
+/swift/tests/Sources/WurdaFFIBridge/wurda_ffi.swift
+/swift/tests/.build
+/swift/tests/.swiftpm
 **/*.rs.bk
 .DS_Store

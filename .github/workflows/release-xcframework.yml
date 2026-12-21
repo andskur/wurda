@@ -1,0 +1,80 @@
+name: Release XCFramework
+
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag to build and attach WurdaFFI.xcframework.zip to
+        required: true
+        type: string
+
+concurrency:
+  group: release-xcframework-${{ github.event.inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  attach-xcframework:
+    name: Build and Upload WurdaFFI XCFramework
+    runs-on: xcode-27
+    timeout-minutes: 45
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+    steps:
+      - name: Checkout tag
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref_name }}
+          persist-credentials: false
+
+      - name: Read toolchain pin
+        id: pin
+        run: |
+          channel=$(sed -nE 's/^[[:space:]]*channel[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' rust-toolchain.toml | head -n 1)
+          test -n "$channel"
+          echo "channel=$channel" >> "$GITHUB_OUTPUT"
+
+      - name: Install Rust toolchain and Apple targets
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: ${{ steps.pin.outputs.channel }}
+          targets: aarch64-apple-ios,aarch64-apple-ios-sim,x86_64-apple-ios,aarch64-apple-darwin,x86_64-apple-darwin,aarch64-apple-watchos,aarch64-apple-watchos-sim
+
+      - name: Cache Rust build artifacts
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: |
+            swift -> ../target-swift
+          shared-key: "swift-xcframework"
+
+      - name: Build WurdaFFI.xcframework.zip
+        env:
+          CARGO_TARGET_DIR: ${{ github.workspace }}/target-swift
+        run: |
+          ./swift/scripts/build-xcframework.sh "${{ github.workspace }}/target-swift/xcframework"
+          diff -u swift/generated/wurda_ffi.swift "${{ github.workspace }}/target-swift/xcframework/bindings/wurda_ffi.swift"
+
+      - name: Wait for GitHub Release and upload XCFramework assets
+        run: |
+          deadline=$(( $(date +%s) + 1200 ))
+          while true; do
+            if gh release view "${TAG}" --json isDraft --jq '.isDraft' 2>/dev/null | grep -qx 'false'; then
+              break
+            fi
+            if [ "$(date +%s)" -ge "${deadline}" ]; then
+              echo "::error::Timed out waiting for published GitHub Release ${TAG}" >&2
+              exit 1
+            fi
+            echo "Waiting for GitHub Release ${TAG} to be published..."
+            sleep 15
+          done
+          gh release upload "${TAG}" \
+            "${{ github.workspace }}/target-swift/xcframework/WurdaFFI.xcframework.zip" \
+            "${{ github.workspace }}/target-swift/xcframework/WurdaFFI.xcframework.zip.sha256" \
+            --clobber
