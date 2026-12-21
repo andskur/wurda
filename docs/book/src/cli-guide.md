@@ -245,6 +245,16 @@ Linked tokens
 Based on the Scandinavian Runic-text Database, Uppsala University (ODbL), https://www.uu.se/institution/nordiska-sprak/forskning/projekt/samnordisk-runtextdatabas
 ```
 
+### `wurda name`
+
+Build a two-element Proto-Germanic personal name from two lemmas, entry IDs, or bare attested forms, or list attested first and second elements with `--elements`. Pass `--female` to switch a masculine ending to a feminine form by rule (or keep inherently feminine endings such as `-hildiz` and `-bergō`). Every name carries one of four labels (`attested`, `known`, `new`, `guessed`), Elder Futhark runes, full paradigm rows, and rule warnings when any part is guessed. Requires a format 2.1 lexicon pack containing `NAME_ELEMENTS`; loading an inscriptions pack adds carved forms, object details, find places, dating, and Rundata attribution. See [Name Builder](names.md) for the full rule summary and examples.
+
+```sh
+wurda --pack names-fixture.wpk --pack names-inscriptions.wpk name hlewaz gastiz
+wurda --pack names-fixture.wpk --pack names-inscriptions.wpk name ansuz wulfaz --female
+wurda --pack names-fixture.wpk --pack names-inscriptions.wpk name --elements
+```
+
 ### `wurda analyse`
 
 Analyse an inflected surface form into ranked entry/slot analyses (`from the pack`, `from the analyser`, or `guess`).

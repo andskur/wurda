@@ -238,6 +238,20 @@
       "request": {
         "argv": ["--json", "vectors", "check", "mini_vecs_chk"]
       }
+    },
+    {
+      "id": "cli/name-not-available",
+      "op": "cli.run",
+      "request": {
+        "argv": ["--json", "--pack", "fixture.wpk", "name", "hlewaz", "gastiz"]
+      }
+    },
+    {
+      "id": "cli/name-elements-not-available",
+      "op": "cli.run",
+      "request": {
+        "argv": ["--json", "--pack", "fixture.wpk", "name", "--elements"]
+      }
     }
   ]
 }

@@ -405,6 +405,9 @@ impl From<MorphError> for WurdaError {
                     ..ErrorDetails::default()
                 },
             ),
+            MorphError::UnsupportedNameElement { part, reason } => {
+                Self::invalid_input(Some(&part), reason)
+            }
         }
     }
 }

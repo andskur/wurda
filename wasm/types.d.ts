@@ -1,7 +1,7 @@
 // GENERATED FILE - DO NOT EDIT.
 // Run `node wasm/scripts/generate-types.mjs` after editing schemas/cli/*.schema.json.
 
-export type WurdaCommand = "search" | "entry" | "forms" | "analyse" | "attests" | "inscription" | "inscriptions" | "alliterate" | "rhyme" | "write" | "read" | "translit" | "scripts" | "pairings" | "profiles" | "info" | "etymology" | "verify_release" | "data" | "data extract" | "data install" | "build" | "build lexicon" | "build inscriptions" | "validate" | "diff" | "sign" | "verify" | "vectors" | "vectors generate" | "vectors check" | "wurda";
+export type WurdaCommand = "search" | "entry" | "forms" | "analyse" | "attests" | "inscription" | "inscriptions" | "name" | "name_elements" | "alliterate" | "rhyme" | "write" | "read" | "translit" | "scripts" | "pairings" | "profiles" | "info" | "etymology" | "verify_release" | "data" | "data extract" | "data install" | "build" | "build lexicon" | "build inscriptions" | "validate" | "diff" | "sign" | "verify" | "vectors" | "vectors generate" | "vectors check" | "wurda";
 
 export interface EnvelopeOk<T, C extends WurdaCommand = WurdaCommand> {
   format: 1;
@@ -784,6 +784,114 @@ export interface InscriptionsListResult {
   source: InscriptionSourceInfo;
 }
 
+export type NameLabelKind = "attested" | "known" | "new" | "guessed";
+
+export type NamePartOrigin = {
+  kind: "attested";
+} | {
+  kind: "rule";
+  rule_id: string;
+  weak_evidence: boolean;
+};
+
+export type NameEvidenceInfo = {
+  kind: "entry";
+  entry_id: string;
+} | {
+  kind: "inscription";
+  inscription_id: string;
+  signum: string | null;
+  token_index: number;
+};
+
+export type Gender = "masc" | "fem" | "neut";
+
+export interface NameElementPartInfo {
+  entry_id: string;
+  lemma: string;
+  form: string;
+  variants: string[];
+  gloss_preview: string;
+  origin: NamePartOrigin;
+  evidence: NameEvidenceInfo[];
+}
+
+export interface NameWarningInfo {
+  part: string;
+  rule_id: string;
+  message: string;
+}
+
+export interface AttestedNameCitation {
+  inscription_id: string;
+  signum: string;
+  token_index: number;
+  object: string | null;
+  find_place: string | null;
+  dating: string | null;
+  carved_form: string;
+  carved_runes: string;
+  wiktionary_runic: string;
+  wiktionary_entry_id: string | null;
+}
+
+export interface NameRunesInfo {
+  text: string;
+  transliteration: string;
+  pairing: PairingRef;
+  rule_pack_version: string;
+  trace: TraceStep[];
+  warnings: WarningInfo[];
+}
+
+export interface NameResult {
+  name: string;
+  nominative: string;
+  language: string;
+  class: string;
+  class_label: string;
+  gender: Gender;
+  label: NameLabelKind;
+  wiktionary_entry_id: string | null;
+  inscriptions: AttestedNameCitation[];
+  carved_form: string | null;
+  carved_runes: string | null;
+  first: NameElementPartInfo;
+  second: NameElementPartInfo;
+  warnings: NameWarningInfo[];
+  runes: NameRunesInfo;
+  paradigm: ParadigmRow[];
+  inscriptions_attribution: string | null;
+}
+
+export interface NameElementListItem {
+  entry_id: string;
+  lemma: string;
+  forms: string[];
+  gloss_preview: string;
+  evidence: NameEvidenceInfo[];
+}
+
+export interface NameSecondElementListItem {
+  entry_id: string;
+  lemma: string;
+  ending_form: string;
+  class: string;
+  gender: Gender;
+  female_ending: string | null;
+  gloss_preview: string;
+  evidence: NameEvidenceInfo[];
+}
+
+export interface NameElementsResult {
+  language: string;
+  dump_date: string;
+  inscriptions_release: string;
+  first_elements: NameElementListItem[];
+  second_elements: NameSecondElementListItem[];
+  inscriptions_attribution: string | null;
+}
+
 // --- Request types from schemas/cli/requests.schema.json ---
 
 export type SearchMode = "auto" | "headword" | "gloss";
@@ -864,4 +972,12 @@ export interface RhymeRequest {
   half?: boolean;
   loose?: boolean;
   same_root?: boolean;
+}
+
+export interface NameRequest {
+  first: string;
+  second: string;
+  female?: boolean;
+  language?: string | null;
+  pairing?: string | null;
 }

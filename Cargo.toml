@@ -33,16 +33,16 @@ serde = { version = "1.0", features = ["derive"] }
 serde_json = { version = "1.0", optional = true }
 sha2 = "0.11"
 wurda-alphabet = "0.1.0"
-wurda-lexicon = "0.1.0"
-wurda-lexicon-builder = { version = "0.1.0", optional = true }
-wurda-morphology = "0.1.0"
+wurda-lexicon = { version = "0.1.0", git = "https://github.com/andskur/wurda-lexicon", rev = "605aa382472605d516f83cb29517d908d2df16d0" }
+wurda-lexicon-builder = { version = "0.1.0", git = "https://github.com/andskur/wurda-lexicon", rev = "605aa382472605d516f83cb29517d908d2df16d0", optional = true }
+wurda-morphology = { version = "0.1.0", git = "https://github.com/andskur/wurda-morphology", rev = "2944cfd5851fedb8ca260fb742d044573dfdd3de" }
 wurda-prosody = "0.1.0"
 zeroize = { version = "=1.9.2", optional = true }
 
 [dev-dependencies]
 jsonschema = { version = "0.66", default-features = false }
 serde_json = "1.0"
-wurda-lexicon-builder = { version = "0.1.0", features = ["test-signing"] }
+wurda-lexicon-builder = { version = "0.1.0", git = "https://github.com/andskur/wurda-lexicon", rev = "605aa382472605d516f83cb29517d908d2df16d0", features = ["test-signing"] }
 
 [[bin]]
 name = "wurda"

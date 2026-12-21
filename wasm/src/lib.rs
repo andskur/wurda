@@ -7,8 +7,8 @@ use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use wasm_bindgen::prelude::*;
 use wurda::{
     AlliterateRequest, AnalyseRequest, Core, CoreConfig, Direction, EntryRequest, ErrorCode,
-    ErrorDetails, JsonEnvelope, Pos, ReadRequest, RhymeRequest, SearchMode, SearchRequest,
-    Separator, TranslitRequest, WriteRequest, WurdaError, verify_release_pack,
+    ErrorDetails, JsonEnvelope, NameRequest, Pos, ReadRequest, RhymeRequest, SearchMode,
+    SearchRequest, Separator, TranslitRequest, WriteRequest, WurdaError, verify_release_pack,
 };
 
 #[wasm_bindgen(typescript_custom_section)]
@@ -27,6 +27,9 @@ import type {
   InfoResult,
   InscriptionResult,
   InscriptionsListResult,
+  NameElementsResult,
+  NameRequest,
+  NameResult,
   PairingSummary,
   ParadigmRequest,
   ParadigmResult,
@@ -416,6 +419,42 @@ impl Wurda {
         match self.core.inscriptions() {
             Ok(res) => envelope_ok("inscriptions", &res),
             Err(err) => envelope_err("inscriptions", &err),
+        }
+    }
+
+    /// Builds a dithematic Proto-Germanic personal name from two elements.
+    #[wasm_bindgen(
+        js_name = "buildName",
+        unchecked_return_type = "Envelope<NameResult, \"name\">"
+    )]
+    pub fn build_name(
+        &self,
+        first: &str,
+        second: &str,
+        female: Option<bool>,
+    ) -> Result<JsValue, JsValue> {
+        let req = NameRequest {
+            first: first.to_owned(),
+            second: second.to_owned(),
+            female: female.unwrap_or(false),
+            language: None,
+            pairing: None,
+        };
+        match self.core.build_name(&req) {
+            Ok(res) => envelope_ok("name", &res),
+            Err(err) => envelope_err("name", &err),
+        }
+    }
+
+    /// Lists attested first and second name elements from the loaded lexicon pack.
+    #[wasm_bindgen(
+        js_name = "nameElements",
+        unchecked_return_type = "Envelope<NameElementsResult, \"name_elements\">"
+    )]
+    pub fn name_elements(&self) -> Result<JsValue, JsValue> {
+        match self.core.name_elements(None) {
+            Ok(res) => envelope_ok("name_elements", &res),
+            Err(err) => envelope_err("name_elements", &err),
         }
     }
 

@@ -19,6 +19,8 @@
         "attests",
         "inscription",
         "inscriptions",
+        "name",
+        "name_elements",
         "alliterate",
         "rhyme",
         "write",
@@ -96,6 +98,14 @@
     {
       "if": { "properties": { "ok": { "const": true }, "command": { "const": "inscriptions" } } },
       "then": { "properties": { "result": { "$ref": "#/$defs/InscriptionsListResult" } } }
+    },
+    {
+      "if": { "properties": { "ok": { "const": true }, "command": { "const": "name" } } },
+      "then": { "properties": { "result": { "$ref": "#/$defs/NameResult" } } }
+    },
+    {
+      "if": { "properties": { "ok": { "const": true }, "command": { "const": "name_elements" } } },
+      "then": { "properties": { "result": { "$ref": "#/$defs/NameElementsResult" } } }
     },
     {
       "if": { "properties": { "ok": { "const": true }, "command": { "const": "alliterate" } } },
@@ -1354,6 +1364,214 @@
       "properties": {
         "inscriptions": { "type": "array", "items": { "$ref": "#/$defs/InscriptionSummary" } },
         "source": { "$ref": "#/$defs/InscriptionSourceInfo" }
+      }
+    },
+    "NameLabelKind": {
+      "type": "string",
+      "enum": ["attested", "known", "new", "guessed"]
+    },
+    "NamePartOrigin": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind"],
+          "properties": {
+            "kind": { "const": "attested" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "rule_id", "weak_evidence"],
+          "properties": {
+            "kind": { "const": "rule" },
+            "rule_id": { "type": "string" },
+            "weak_evidence": { "type": "boolean" }
+          }
+        }
+      ]
+    },
+    "NameEvidenceInfo": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "entry_id"],
+          "properties": {
+            "kind": { "const": "entry" },
+            "entry_id": { "type": "string" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "inscription_id", "signum", "token_index"],
+          "properties": {
+            "kind": { "const": "inscription" },
+            "inscription_id": { "type": "string" },
+            "signum": { "type": ["string", "null"] },
+            "token_index": { "type": "integer", "minimum": 0 }
+          }
+        }
+      ]
+    },
+    "Gender": {
+      "type": "string",
+      "enum": ["masc", "fem", "neut"]
+    },
+    "NameElementPartInfo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["entry_id", "lemma", "form", "variants", "gloss_preview", "origin", "evidence"],
+      "properties": {
+        "entry_id": { "type": "string" },
+        "lemma": { "type": "string" },
+        "form": { "type": "string" },
+        "variants": { "type": "array", "items": { "type": "string" } },
+        "gloss_preview": { "type": "string" },
+        "origin": { "$ref": "#/$defs/NamePartOrigin" },
+        "evidence": { "type": "array", "items": { "$ref": "#/$defs/NameEvidenceInfo" } }
+      }
+    },
+    "NameWarningInfo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["part", "rule_id", "message"],
+      "properties": {
+        "part": { "type": "string" },
+        "rule_id": { "type": "string" },
+        "message": { "type": "string" }
+      }
+    },
+    "AttestedNameCitation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "inscription_id",
+        "signum",
+        "token_index",
+        "object",
+        "find_place",
+        "dating",
+        "carved_form",
+        "carved_runes",
+        "wiktionary_runic",
+        "wiktionary_entry_id"
+      ],
+      "properties": {
+        "inscription_id": { "type": "string" },
+        "signum": { "type": "string" },
+        "token_index": { "type": "integer", "minimum": 0 },
+        "object": { "type": ["string", "null"] },
+        "find_place": { "type": ["string", "null"] },
+        "dating": { "type": ["string", "null"] },
+        "carved_form": { "type": "string" },
+        "carved_runes": { "type": "string" },
+        "wiktionary_runic": { "type": "string" },
+        "wiktionary_entry_id": { "type": ["string", "null"] }
+      }
+    },
+    "NameRunesInfo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["text", "transliteration", "pairing", "rule_pack_version", "trace", "warnings"],
+      "properties": {
+        "text": { "type": "string" },
+        "transliteration": { "type": "string" },
+        "pairing": { "$ref": "#/$defs/PairingRef" },
+        "rule_pack_version": { "type": "string" },
+        "trace": { "type": "array", "items": { "$ref": "#/$defs/TraceStep" } },
+        "warnings": { "type": "array", "items": { "$ref": "#/$defs/WarningInfo" } }
+      }
+    },
+    "NameResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "nominative",
+        "language",
+        "class",
+        "class_label",
+        "gender",
+        "label",
+        "wiktionary_entry_id",
+        "inscriptions",
+        "carved_form",
+        "carved_runes",
+        "first",
+        "second",
+        "warnings",
+        "runes",
+        "paradigm",
+        "inscriptions_attribution"
+      ],
+      "properties": {
+        "name": { "type": "string" },
+        "nominative": { "type": "string" },
+        "language": { "type": "string" },
+        "class": { "type": "string" },
+        "class_label": { "type": "string" },
+        "gender": { "$ref": "#/$defs/Gender" },
+        "label": { "$ref": "#/$defs/NameLabelKind" },
+        "wiktionary_entry_id": { "type": ["string", "null"] },
+        "inscriptions": { "type": "array", "items": { "$ref": "#/$defs/AttestedNameCitation" } },
+        "carved_form": { "type": ["string", "null"] },
+        "carved_runes": { "type": ["string", "null"] },
+        "first": { "$ref": "#/$defs/NameElementPartInfo" },
+        "second": { "$ref": "#/$defs/NameElementPartInfo" },
+        "warnings": { "type": "array", "items": { "$ref": "#/$defs/NameWarningInfo" } },
+        "runes": { "$ref": "#/$defs/NameRunesInfo" },
+        "paradigm": { "type": "array", "items": { "$ref": "#/$defs/ParadigmRow" } },
+        "inscriptions_attribution": { "type": ["string", "null"] }
+      }
+    },
+    "NameElementListItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["entry_id", "lemma", "forms", "gloss_preview", "evidence"],
+      "properties": {
+        "entry_id": { "type": "string" },
+        "lemma": { "type": "string" },
+        "forms": { "type": "array", "items": { "type": "string" } },
+        "gloss_preview": { "type": "string" },
+        "evidence": { "type": "array", "items": { "$ref": "#/$defs/NameEvidenceInfo" } }
+      }
+    },
+    "NameSecondElementListItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["entry_id", "lemma", "ending_form", "class", "gender", "female_ending", "gloss_preview", "evidence"],
+      "properties": {
+        "entry_id": { "type": "string" },
+        "lemma": { "type": "string" },
+        "ending_form": { "type": "string" },
+        "class": { "type": "string" },
+        "gender": { "$ref": "#/$defs/Gender" },
+        "female_ending": { "type": ["string", "null"] },
+        "gloss_preview": { "type": "string" },
+        "evidence": { "type": "array", "items": { "$ref": "#/$defs/NameEvidenceInfo" } }
+      }
+    },
+    "NameElementsResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "language",
+        "dump_date",
+        "inscriptions_release",
+        "first_elements",
+        "second_elements",
+        "inscriptions_attribution"
+      ],
+      "properties": {
+        "language": { "type": "string" },
+        "dump_date": { "type": "string" },
+        "inscriptions_release": { "type": "string" },
+        "first_elements": { "type": "array", "items": { "$ref": "#/$defs/NameElementListItem" } },
+        "second_elements": { "type": "array", "items": { "$ref": "#/$defs/NameSecondElementListItem" } },
+        "inscriptions_attribution": { "type": ["string", "null"] }
       }
     }
   }

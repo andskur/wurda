@@ -395,3 +395,14 @@ Component-specific implementation and data decisions live in each engine reposit
   6. **Release manifest for inscriptions packs:** `wurda build inscriptions` writes `manifest.json` (and includes it in `SHA256SUMS`) when `--data-version` follows `YYYY.MM.DD-N`, and `wurda verify` validates `kind: "inscriptions"` packs against `INSCRIPTIONS_FORMAT_MAJOR`.
 - **Reason:** Makes CLI output clear to English readers without losing any verbatim Rundata string in JSON or breaking existing consumers of `format: 1`.
 - **Spec section:** [docs/book/src/cli-guide.md](book/src/cli-guide.md) (`wurda attests`, `wurda inscription`, `wurda build inscriptions`)
+
+## 2026-12-21: Raise `wurda-wasm` gzip size gate from 500,000 B to 540,000 B for the name builder
+
+- **Question:** Adding the dithematic name builder (`Core::build_name`, `Core::name_elements`, format 2.1 `NAME_ELEMENTS` decoding in `wurda-lexicon`, rule-based compounding in `wurda-morphology`, and `buildName` / `nameElements` in `wurda-wasm`) pushes `wurda_wasm_bg.wasm` past the `500,000 B` `gzip -9` gate. What new gate should CI enforce?
+- **Options:** Keep the `500,000 B` gate by dropping `buildName` / `nameElements` from the web app, or raise the `wurda_wasm_bg.wasm` gate only as much as needed (rounded up to the next `10,000 B`) within the maintainer's approved `550,000 B` ceiling.
+- **Choice:** Raise the `wurda_wasm_bg.wasm` `gzip -9` gate in `.github/workflows/budgets.yml` from `500,000 B` to `540,000 B` (`532,086 B` measured locally rounded up to the next `10,000 B`), while keeping the `wurda-wasm-probe` gate at `500,000 B` (`458,036 B` measured locally).
+- **Reason:** Measurements on Rust `1.100.1` (Apple Silicon release build):
+  - `wurda-wasm-probe.wasm`: `1,164,359 B` raw / `433,265 B` gzip `-9` before -> `1,238,848 B` raw / `458,036 B` gzip `-9` after (`+24,771 B`).
+  - `wurda_wasm_bg.wasm`: `1,502,142 B` raw / `475,513 B` gzip `-9` locally (`476,783 B` CI) before -> `1,705,061 B` raw / `532,086 B` gzip `-9` after (`+56,573 B` local).
+  - `twiggy top -n 15` (unstripped build for symbol names; `function names` subsection and `.rodata` excluded from code attribution) confirmed no unexpected dependency bloat (`jsonschema` is build-only and absent from the wasm dependency tree). The largest new code items are `wurda::names_ops::build_name` (`11,990 B` shallow) and `Morphology::compound_name` (`6,668 B` shallow), alongside existing `wurda_alphabet::reader::read` (`25,509 B`), `wurda_alphabet::rulepack::validate_indexed_payload` (`20,648 B`), `Pack::search` (`9,287 B`), `sha2::compress256` (`8,415 B`), `Morphology::generate` (`8,002 B`), `minisign_verify::Blake2b::compress` (`7,430 B`), and `minisign_verify::ed25519::verify` (`7,297 B`), plus the format 2.1 `NAME_ELEMENTS` decoder and new `serde_json` serializers.
+- **Spec section:** [docs/budgets.md](budgets.md), [docs/book/src/names.md](book/src/names.md)

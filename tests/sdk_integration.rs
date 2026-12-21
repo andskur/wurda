@@ -1176,12 +1176,15 @@ fn core_limits_error_codes_ms2_ms3_stubs_and_canonical_json() {
         ErrorCode::NotAvailable
     );
     assert_eq!(
-        core.build_name(&NameRequest {
-            first: "a".into(),
-            second: "b".into(),
-        })
-        .expect_err("MS2")
-        .code,
+        core.build_name(&NameRequest::new("a", "b"))
+            .expect_err("format 2.0 pack lacks NAME_ELEMENTS")
+            .code,
+        ErrorCode::NotAvailable
+    );
+    assert_eq!(
+        core.name_elements(None)
+            .expect_err("format 2.0 pack lacks NAME_ELEMENTS")
+            .code,
         ErrorCode::NotAvailable
     );
     assert_eq!(

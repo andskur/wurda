@@ -6,6 +6,16 @@ The format follows Keep a Changelog (`https://keepachangelog.com/en/1.1.0/`), an
 
 ## [Unreleased]
 
+### Added
+
+- Dithematic Proto-Germanic name builder in `Core` (`Core::build_name`, `Core::name_elements`) and CLI (`wurda name FIRST SECOND [--female]` and `wurda name --elements`), backed by format 2.1 lexicon `NAME_ELEMENTS` data and `wurda-morphology` rule tables.
+- Four-label output (`attested`, `known`, `new`, `guessed`), accepted inscription citations with Rundata attribution, carved form and carved runes, rule warnings with supporting names and counter-examples, full paradigms, and Elder Futhark spelling traces.
+- WebAssembly bindings `buildName(first, second, female?)` and `nameElements()` in `wasm/` with updated `schemas/cli/envelope.schema.json`, `schemas/cli/requests.schema.json`, `wasm/types.d.ts`, conformance vectors, and `docs/book/src/names.md`.
+
+### Changed
+
+- Replaced the placeholder `NameRequest` and `NameResponse` types (previously returning `not_available`) with full request and response structs for the name builder. This is a breaking change to placeholder types only.
+
 ## [0.3.1] - 2026-12-21
 
 ### Added

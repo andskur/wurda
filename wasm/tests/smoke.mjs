@@ -380,6 +380,37 @@ if (args["inscriptions-pack"]) {
     assert.equal(badSigVerify.error.code, "signature");
     insChecks += 4;
   }
+
+  // Name builder parity cases when the fixture lexicon pack carries NAME_ELEMENTS.
+  const nameElementsEnv = wIns.nameElements();
+  assertValidEnvelope(schema, nameElementsEnv, "wasm nameElements");
+  if (nameElementsEnv.ok) {
+    const nameParityCases = [
+      ["name (elements)", () => wIns.nameElements(), ["name", "--elements"], false],
+      ["name (hlewaz gastiz)", () => wIns.buildName("hlewaz", "gastiz", false), ["name", "hlewaz", "gastiz"], false],
+      ["name (swebaz harjaz)", () => wIns.buildName("swebaz", "harjaz", false), ["name", "swebaz", "harjaz"], false],
+      ["name (harjaz gastiz)", () => wIns.buildName("harjaz", "gastiz", false), ["name", "harjaz", "gastiz"], false],
+      ["name (ansuz wulfaz)", () => wIns.buildName("ansuz", "wulfaz", false), ["name", "ansuz", "wulfaz"], false],
+      ["name (dagaz gastiz guessed)", () => wIns.buildName("dagaz", "gastiz", false), ["name", "dagaz", "gastiz"], false],
+      ["name (ansuz wulfaz female)", () => wIns.buildName("ansuz", "wulfaz", true), ["name", "ansuz", "wulfaz", "--female"], false],
+      ["name (verb refused)", () => wIns.buildName("beraną", "gastiz", false), ["name", "beraną", "gastiz"], true],
+      ["name (riks female refused)", () => wIns.buildName("ansuz", "rīks", true), ["name", "ansuz", "rīks", "--female"], true],
+      ["name (ambiguous waldaz)", () => wIns.buildName("waldaz", "gastiz", false), ["name", "waldaz", "gastiz"], true],
+    ];
+    for (const [label, invoke, cliArgs, allowFailure] of nameParityCases) {
+      const wasmEnv = invoke();
+      assertValidEnvelope(schema, wasmEnv, `wasm ${label}`);
+      const cliEnv = runCliJson(args.cli, [args.pack, args["inscriptions-pack"]], cliArgs, allowFailure);
+      assertValidEnvelope(schema, cliEnv, `cli ${label}`);
+      assert.deepStrictEqual(wasmEnv, cliEnv, `Mismatch between wasm and CLI for ${label}`);
+      insChecks += 1;
+    }
+    assert.equal(wIns.buildName("hlewaz", "gastiz").result.label, "attested");
+    assert.equal(wIns.buildName("hlewaz", "gastiz").result.carved_runes, "ᚺᛚᛖᚹᚨᚷᚨᛊᛏᛁᛉ");
+  } else {
+    assert.equal(nameElementsEnv.error.code, "not_available");
+    insChecks += 1;
+  }
 }
 
 console.log(

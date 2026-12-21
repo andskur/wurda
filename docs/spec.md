@@ -86,7 +86,8 @@ flowchart LR
 | `scripts`, `pairings` | Alphabet | with versions and sources |
 | `info` | all | versions, packs, licences, attribution, warnings |
 | `attestations` | Inscriptions, MS2 | returns `not_available` before MS2 |
-| `build_name` | Lexicon, Morphology, Alphabet, MS2 | returns `not_available` before MS2 |
+| `build_name` | Lexicon (2.1), Morphology, Alphabet, Inscriptions (optional) | build a two-element name with label (`attested`, `known`, `new`, `guessed`), warnings, runes, and paradigm |
+| `name_elements` | Lexicon (2.1) | list attested first and second name elements and their evidence |
 | `check_manifest`, `install_pack` | MS3 | return `not_available` before MS3 |
 
 ## Lexicon adapter
@@ -175,6 +176,7 @@ impl Core {
     // MS2
     pub fn attestations(&self, id: &str) -> Result<Vec<Attestation>, WurdaError>;
     pub fn build_name(&self, req: &NameRequest) -> Result<NameResponse, WurdaError>;
+    pub fn name_elements(&self, language: Option<&str>) -> Result<NameElementsResponse, WurdaError>;
     // MS3
     pub fn check_manifest(&self, manifest: &[u8], signature: &[u8]) -> Result<UpdatePlan, WurdaError>;
     pub fn install_pack(&self, plan: &UpdatePlan, pack: &[u8]) -> Result<InstalledPack, WurdaError>;
@@ -238,7 +240,7 @@ Data and maintenance commands (built with the `authoring` feature, shipped in th
 | `wurda vectors generate CASES --out DIR` | run the cases and write expected responses |
 | `wurda vectors check DIR` | run the vectors and compare |
 
-From MS2: `wurda name FIRST SECOND`, `wurda inscription ID`, `wurda attests ID-OR-LEMMA`. Until then they are not shown in help.
+Name builder: `wurda name FIRST SECOND [--female] [--json]` and `wurda name --elements [--json]`. Inscriptions: `wurda inscription ID`, `wurda attests ID-OR-LEMMA`.
 
 Exit codes:
 

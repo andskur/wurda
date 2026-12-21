@@ -213,6 +213,20 @@
       "id": "info/core",
       "op": "info",
       "request": {}
+    },
+    {
+      "id": "name/not-available",
+      "op": "build_name",
+      "request": {
+        "first": "hlewaz",
+        "second": "gastiz",
+        "female": false
+      }
+    },
+    {
+      "id": "name_elements/not-available",
+      "op": "name_elements",
+      "request": {}
     }
   ]
 }

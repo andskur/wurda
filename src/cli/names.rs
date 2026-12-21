@@ -1,0 +1,238 @@
+//! Name builder subcommand: `wurda name FIRST SECOND [--female]` and `wurda name --elements`.
+
+use clap::Args;
+use wurda::{
+    Core, ErrorCode, Gender, NameElementPartInfo, NameElementsResponse, NameEvidenceInfo,
+    NameLabelKind, NamePartOrigin, NameRequest, NameResponse,
+};
+
+use super::output::{Styler, print_json_ok};
+use super::{Cli, CliError, write_stdout_line};
+
+#[derive(Debug, Args)]
+pub struct NameArgs {
+    /// First element (lemma, entry ID, or bare attested form such as `hlewa`).
+    pub first: Option<String>,
+    /// Second element (lemma, entry ID, or name-ending form).
+    pub second: Option<String>,
+    /// Build a feminine name form using attested endings or the female rule table.
+    #[arg(long)]
+    pub female: bool,
+    /// List attested first and second name elements from the loaded lexicon pack.
+    #[arg(long)]
+    pub elements: bool,
+}
+
+pub fn run_name(core: &Core, cli: &Cli, args: &NameArgs) -> Result<(), CliError> {
+    if args.elements {
+        let res = core
+            .name_elements(cli.lang.as_deref())
+            .map_err(CliError::from_sdk)?;
+        if cli.json {
+            return print_json_ok("name_elements", &res);
+        }
+        let styler = Styler::new(cli.color);
+        return print_name_elements(&res, &styler);
+    }
+
+    let (Some(first), Some(second)) = (args.first.as_deref(), args.second.as_deref()) else {
+        return Err(CliError::Sdk {
+            exit: 2,
+            err: super::sdk_error(
+                ErrorCode::InvalidInput,
+                "usage: wurda name FIRST SECOND [--female]  (or: wurda name --elements)",
+            ),
+        });
+    };
+
+    let req = NameRequest {
+        first: first.to_owned(),
+        second: second.to_owned(),
+        female: args.female,
+        language: cli.lang.clone(),
+        pairing: cli.pairing.clone(),
+    };
+    let res = core.build_name(&req).map_err(CliError::from_sdk)?;
+    if cli.json {
+        print_json_ok("name", &res)
+    } else {
+        let styler = Styler::new(cli.color);
+        print_name_result(&res, &styler)
+    }
+}
+
+fn gender_word(g: Gender) -> &'static str {
+    match g {
+        Gender::Masc => "masculine",
+        Gender::Fem => "feminine",
+        Gender::Neut => "neuter",
+    }
+}
+
+fn label_word(l: NameLabelKind) -> &'static str {
+    match l {
+        NameLabelKind::Attested => "attested",
+        NameLabelKind::Known => "known",
+        NameLabelKind::New => "new",
+        NameLabelKind::Guessed => "guessed",
+    }
+}
+
+fn format_part_origin(part: &NameElementPartInfo, is_first: bool) -> String {
+    match &part.origin {
+        NamePartOrigin::Attested => {
+            let ins_list: Vec<String> = part
+                .evidence
+                .iter()
+                .filter_map(|e| match e {
+                    NameEvidenceInfo::Inscription {
+                        inscription_id,
+                        signum,
+                        ..
+                    } => Some(
+                        signum
+                            .clone()
+                            .unwrap_or_else(|| inscription_id.to_uppercase()),
+                    ),
+                    NameEvidenceInfo::Entry { .. } => None,
+                })
+                .collect();
+            let base = if is_first {
+                "attested first-part form"
+            } else {
+                "attested name ending"
+            };
+            if is_first && !ins_list.is_empty() {
+                format!("{base} ({})", ins_list.join(", "))
+            } else {
+                base.to_owned()
+            }
+        }
+        NamePartOrigin::Rule {
+            rule_id,
+            weak_evidence,
+        } => {
+            if *weak_evidence {
+                format!("guessed by rule {rule_id} (weak evidence)")
+            } else {
+                format!("guessed by rule {rule_id}")
+            }
+        }
+    }
+}
+
+fn print_name_result(res: &NameResponse, styler: &Styler) -> Result<(), CliError> {
+    write_stdout_line(&format!(
+        "{}  {}, {}",
+        styler.wrap("1", &res.name),
+        gender_word(res.gender),
+        res.class_label
+    ))?;
+
+    for w in &res.warnings {
+        write_stdout_line(&format!("warning  {}", w.message))?;
+    }
+
+    if !res.inscriptions.is_empty() {
+        for c in &res.inscriptions {
+            let mut parts = vec![c.signum.clone()];
+            if let Some(obj) = &c.object {
+                parts.push(obj.clone());
+            }
+            if let Some(place) = &c.find_place {
+                parts.push(place.clone());
+            }
+            if let Some(dating) = &c.dating {
+                parts.push(dating.clone());
+            }
+            write_stdout_line(&format!(
+                "{}  {}, carved: {}",
+                label_word(NameLabelKind::Attested),
+                parts.join(", "),
+                c.carved_form
+            ))?;
+        }
+        if let Some(id) = &res.wiktionary_entry_id {
+            write_stdout_line(&format!("known     {id}"))?;
+        }
+    } else if res.label == NameLabelKind::Known {
+        if let Some(id) = &res.wiktionary_entry_id {
+            write_stdout_line(&format!("known     {id}"))?;
+        }
+    } else {
+        write_stdout_line(label_word(res.label))?;
+    }
+
+    let first_form = format!("{}-", res.first.form);
+    let second_form = format!("-{}", res.second.form);
+    let first_gloss = if res.first.gloss_preview.is_empty() {
+        String::new()
+    } else {
+        format!(" \"{}\"", res.first.gloss_preview)
+    };
+    let second_gloss = if res.second.gloss_preview.is_empty() {
+        String::new()
+    } else {
+        format!(" \"{}\"", res.second.gloss_preview)
+    };
+    write_stdout_line(&format!(
+        "{:<8} *{}{first_gloss}   {}",
+        first_form,
+        res.first.lemma,
+        format_part_origin(&res.first, true)
+    ))?;
+    write_stdout_line(&format!(
+        "{:<8} *{}{second_gloss}   {}",
+        second_form,
+        res.second.lemma,
+        format_part_origin(&res.second, false)
+    ))?;
+    write_stdout_line(&format!("runes    {}", res.runes.text))?;
+
+    if let Some(attr) = &res.inscriptions_attribution {
+        write_stdout_line(attr)?;
+    }
+    Ok(())
+}
+
+fn print_name_elements(res: &NameElementsResponse, styler: &Styler) -> Result<(), CliError> {
+    write_stdout_line(&format!(
+        "{} ({}, {} first, {} second)",
+        styler.wrap("1", "Name elements"),
+        res.language,
+        res.first_elements.len(),
+        res.second_elements.len()
+    ))?;
+    write_stdout_line("")?;
+    write_stdout_line(&styler.wrap("1", "First elements"))?;
+    for el in &res.first_elements {
+        let forms = el
+            .forms
+            .iter()
+            .map(|f| format!("{f}-"))
+            .collect::<Vec<_>>()
+            .join(", ");
+        write_stdout_line(&format!(
+            "  {:<12} {:<24} *{:<14} \"{}\"",
+            forms, el.entry_id, el.lemma, el.gloss_preview
+        ))?;
+    }
+    write_stdout_line("")?;
+    write_stdout_line(&styler.wrap("1", "Second elements"))?;
+    for el in &res.second_elements {
+        let fem = el
+            .female_ending
+            .as_deref()
+            .map(|f| format!(" (f. -{f})"))
+            .unwrap_or_default();
+        write_stdout_line(&format!(
+            "  -{:<11} {:<24} {:<11} *{:<12} \"{}\"{fem}",
+            el.ending_form, el.entry_id, el.class, el.lemma, el.gloss_preview
+        ))?;
+    }
+    if let Some(attr) = &res.inscriptions_attribution {
+        write_stdout_line("")?;
+        write_stdout_line(attr)?;
+    }
+    Ok(())
+}

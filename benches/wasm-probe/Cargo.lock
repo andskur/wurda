@@ -591,9 +591,9 @@ checksum = "20870f649af7073d53e38067b2a84312175d56ea15217e1b15bc83506ec50afb"
 
 [[package]]
 name = "libc"
-version = "0.2.191"
+version = "0.2.192"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "65cd87c9a6d60536580b316ad985726104730a5151c99845f2490428ef91240a"
+checksum = "8cccbe505377e09edd634cc071be482879f2a2c6e8503a71693da34dba924308"
 
 [[package]]
 name = "litemap"
@@ -1345,8 +1345,7 @@ dependencies = [
 [[package]]
 name = "wurda-lexicon"
 version = "0.1.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "37cd50dce6c916a5b8bb3cd885aadbee7603a5e599661d8e057ea2a605646626"
+source = "git+https://github.com/andskur/wurda-lexicon?rev=605aa382472605d516f83cb29517d908d2df16d0#605aa382472605d516f83cb29517d908d2df16d0"
 dependencies = [
  "fst",
  "minisign-verify",
@@ -1362,8 +1361,7 @@ dependencies = [
 [[package]]
 name = "wurda-morphology"
 version = "0.1.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "bc4018a427add2ef71fd023bbc9a631aeb65d58310ad7e9ee34af3f667895087"
+source = "git+https://github.com/andskur/wurda-morphology?rev=2944cfd5851fedb8ca260fb742d044573dfdd3de#2944cfd5851fedb8ca260fb742d044573dfdd3de"
 dependencies = [
  "postcard",
  "serde",

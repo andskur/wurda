@@ -776,6 +776,22 @@ fn cli_guide_covers_all_commands_and_matches_live_outputs() {
     );
     let ins_wpk = ins_dist_dir.join("wurda-inscriptions-2026.12.19-1.wpk");
 
+    let names_fixture_wpk = root_tmp.join("names-fixture.wpk");
+    let names_ins_wpk = root_tmp.join("names-inscriptions.wpk");
+    let names_build = Command::new("node")
+        .arg(root.join("wasm/tests/build-fixture.mjs"))
+        .arg(env!("CARGO_BIN_EXE_wurda"))
+        .arg(&names_fixture_wpk)
+        .arg("--with-inscriptions")
+        .arg(&names_ins_wpk)
+        .output()
+        .expect("run build-fixture.mjs for name builder docs");
+    assert!(
+        names_build.status.success(),
+        "failed building name fixture packs: {}",
+        String::from_utf8_lossy(&names_build.stderr)
+    );
+
     let mut executed_commands = BTreeSet::new();
 
     for example in examples {
@@ -795,6 +811,8 @@ fn cli_guide_covers_all_commands_and_matches_live_outputs() {
                 .map(|tok| match tok.as_str() {
                     "fixture.wpk" | "new/gem-pro.wpk" => fixture_wpk.to_string_lossy().into_owned(),
                     "inscriptions.wpk" => ins_wpk.to_string_lossy().into_owned(),
+                    "names-fixture.wpk" => names_fixture_wpk.to_string_lossy().into_owned(),
+                    "names-inscriptions.wpk" => names_ins_wpk.to_string_lossy().into_owned(),
                     "inscriptions-repo" => ins_corpus_dir.to_string_lossy().into_owned(),
                     "dist-inscriptions" => ins_dist_dir.to_string_lossy().into_owned(),
                     "raw-wiktextract.jsonl.gz" => raw_gz.to_string_lossy().into_owned(),

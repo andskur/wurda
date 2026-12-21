@@ -12,6 +12,7 @@ use crate::adapter::LoadedPack;
 use crate::errors::WurdaError;
 use crate::inscriptions::{InscriptionsPack, InscriptionsSourceMeta};
 use crate::limits::{DEFAULT_PAIRING, DEFAULT_SCRIPT};
+use crate::names_ops;
 use crate::ops;
 use crate::prosody_ops;
 use crate::types::{
@@ -19,11 +20,12 @@ use crate::types::{
     AttestsDetailResponse, AttestsResponse, BasisInfo, CoreConfig, CoreInfo, EntryRequest,
     EntryResponse, EntryResponseWithContext, EtymologyResponse, InscriptionDetail,
     InscriptionDetailWithSpans, InscriptionSourceInfo, InscriptionsCountsSummary,
-    InscriptionsListResponse, InscriptionsPackSummary, InstalledPack, LetterSummary, NameRequest,
-    NameResponse, PackCountsSummary, PackSourceSummary, PackSummary, PairingRefInfo,
-    PairingSummary, ParadigmResponse, ProfileRefInfo, ProfileSummary, ProfilesResponse,
-    ReadRequest, ReadResponse, RhymeRequest, RhymeResponse, ScriptSummary, SearchRequest,
-    SearchResponse, TranslitRequest, TranslitResponse, UpdatePlan, WriteRequest, WriteResponse,
+    InscriptionsListResponse, InscriptionsPackSummary, InstalledPack, LetterSummary,
+    NameElementsResponse, NameRequest, NameResponse, PackCountsSummary, PackSourceSummary,
+    PackSummary, PairingRefInfo, PairingSummary, ParadigmResponse, ProfileRefInfo, ProfileSummary,
+    ProfilesResponse, ReadRequest, ReadResponse, RhymeRequest, RhymeResponse, ScriptSummary,
+    SearchRequest, SearchResponse, TranslitRequest, TranslitResponse, UpdatePlan, WriteRequest,
+    WriteResponse,
 };
 
 #[derive(Debug)]
@@ -418,9 +420,17 @@ impl Core {
         ops::inscriptions(&self.inner)
     }
 
-    /// Builds a dithematic personal name (arrives in MS2).
-    pub fn build_name(&self, _req: &NameRequest) -> Result<NameResponse, WurdaError> {
-        Err(WurdaError::not_available("build_name", "MS2"))
+    /// Builds a dithematic Proto-Germanic personal name from two elements.
+    pub fn build_name(&self, req: &NameRequest) -> Result<NameResponse, WurdaError> {
+        names_ops::build_name(&self.inner, req)
+    }
+
+    /// Lists attested first and second name elements loaded from the lexicon pack.
+    pub fn name_elements(
+        &self,
+        language: Option<&str>,
+    ) -> Result<NameElementsResponse, WurdaError> {
+        names_ops::name_elements(&self.inner, language)
     }
 
     /// Verifies a release manifest and returns an update plan (arrives in MS3).

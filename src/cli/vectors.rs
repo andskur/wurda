@@ -13,13 +13,14 @@ use minisign::KeyPair;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use wurda::{
-    AlliterateRequest, AnalyseRequest, Core, EntryRequest, ErrorCode, ReadRequest, RhymeRequest,
-    SearchRequest, TranslitRequest, WriteRequest, WurdaError,
+    AlliterateRequest, AnalyseRequest, Core, EntryRequest, ErrorCode, NameRequest, ReadRequest,
+    RhymeRequest, SearchRequest, TranslitRequest, WriteRequest, WurdaError,
 };
 use wurda_lexicon_builder::extract_gz_to_zst;
 use wurda_morphology::{
-    AnalyseRequest as MorphAnalyseRequest, GenerateRequest as MorphGenerateRequest, Morphology,
-    Override, PrincipalParts,
+    AnalyseRequest as MorphAnalyseRequest, FirstElement as MorphFirstElement,
+    GenerateRequest as MorphGenerateRequest, Morphology, NameRequest as MorphNameRequest, Override,
+    PartOfSpeech as MorphPos, PrincipalParts, SecondElement as MorphSecondElement,
     tags::{self, Slot},
 };
 
@@ -138,6 +139,36 @@ struct MorphAnalyseArgs {
     form: String,
     #[serde(default)]
     max: u8,
+}
+
+#[derive(Deserialize)]
+struct MorphNameFirstArg {
+    lemma: String,
+    pos: MorphPos,
+    #[serde(default)]
+    class: Option<String>,
+    #[serde(default)]
+    attested_stem: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct MorphNameSecondArg {
+    lemma: String,
+    class: String,
+    gender: tags::Gender,
+    #[serde(default)]
+    attested_female_lemma: Option<String>,
+    #[serde(default)]
+    attested_female_class: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct MorphNameArgs {
+    language: String,
+    first: MorphNameFirstArg,
+    second: MorphNameSecondArg,
+    #[serde(default)]
+    female: bool,
 }
 
 #[derive(Deserialize)]
@@ -799,6 +830,16 @@ fn execute_case(
         "scripts" => sdk_resp(Ok(core.scripts())),
         "profiles" => sdk_resp(Ok(core.profiles())),
         "info" => sdk_resp(Ok(core.info())),
+        "build_name" => sdk_resp(core.build_name(&parse_req::<NameRequest>(op, request)?)),
+        "name_elements" => {
+            #[derive(Default, Deserialize)]
+            struct OptLang {
+                #[serde(default)]
+                language: Option<String>,
+            }
+            let r: OptLang = parse_req(op, request)?;
+            sdk_resp(core.name_elements(r.language.as_deref()))
+        }
         "cli.run" => {
             let r: CliRunArgs = parse_req(op, request)?;
             validate_cli_argv(&r.argv)?;
@@ -860,6 +901,31 @@ fn execute_case(
                 Ok(classes) => json!({ "ok": true, "result": { "classes": classes } }),
                 Err(e) => sdk_err_json(WurdaError::from(e)),
             })
+        }
+        "morphology.compound_name" => {
+            let r: MorphNameArgs = parse_req(op, request)?;
+            Ok(
+                match morph.compound_name(&MorphNameRequest {
+                    language: &r.language,
+                    first: MorphFirstElement {
+                        lemma: &r.first.lemma,
+                        pos: r.first.pos,
+                        class: r.first.class.as_deref(),
+                        attested_stem: r.first.attested_stem.as_deref(),
+                    },
+                    second: MorphSecondElement {
+                        lemma: &r.second.lemma,
+                        class: &r.second.class,
+                        gender: r.second.gender,
+                        attested_female_lemma: r.second.attested_female_lemma.as_deref(),
+                        attested_female_class: r.second.attested_female_class.as_deref(),
+                    },
+                    female: r.female,
+                }) {
+                    Ok(res) => json!({ "ok": true, "result": res }),
+                    Err(e) => sdk_err_json(WurdaError::from(e)),
+                },
+            )
         }
         other => Err(CliError::with_id(
             5,
@@ -945,8 +1011,8 @@ fn validate_cli_argv(argv: &[String]) -> Result<(), CliError> {
     };
     let sub = argv.get(idx + 1).map(String::as_str);
     let allowed = match cmd {
-        "search" | "entry" | "forms" | "analyse" | "alliterate" | "rhyme" | "write" | "read"
-        | "translit" | "scripts" | "profiles" | "info" | "validate" | "diff" | "sign"
+        "search" | "entry" | "forms" | "analyse" | "name" | "alliterate" | "rhyme" | "write"
+        | "read" | "translit" | "scripts" | "profiles" | "info" | "validate" | "diff" | "sign"
         | "verify" => true,
         "data" => matches!(sub, Some("extract" | "install")),
         "build" => matches!(sub, Some("lexicon")),

@@ -1524,20 +1524,248 @@ pub struct InscriptionsListResponse {
     pub source: InscriptionSourceInfo,
 }
 
-/// Compound name builder request placeholder (arrives in MS2).
+/// Request for [`crate::Core::build_name`].
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct NameRequest {
-    /// First element entry ID.
+    /// First element (stable entry ID, lemma with or without `*`, or bare attested form like `hlewa`).
     pub first: String,
-    /// Second element entry ID.
+    /// Second element (stable entry ID, lemma with or without `*`, or name-ending form).
     pub second: String,
+    /// When `true`, produce a feminine name ending using attested forms or the female rule table.
+    #[serde(default)]
+    pub female: bool,
+    /// Optional target language code (defaults to `gem-pro`).
+    #[serde(default)]
+    pub language: Option<String>,
+    /// Optional orthography pairing ID used to spell the rebuilt name in runes.
+    #[serde(default)]
+    pub pairing: Option<String>,
 }
 
-/// Compound name builder response placeholder (arrives in MS2).
+impl NameRequest {
+    /// Creates a new masculine name-building request with default language and pairing.
+    pub fn new(first: impl Into<String>, second: impl Into<String>) -> Self {
+        Self {
+            first: first.into(),
+            second: second.into(),
+            female: false,
+            language: None,
+            pairing: None,
+        }
+    }
+}
+
+/// Epistemic label for a built dithematic personal name.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum NameLabelKind {
+    /// Attested in at least one runic inscription in the corpus.
+    Attested,
+    /// Reconstructed, with an existing Wiktionary given-name entry.
+    Known,
+    /// Reconstructed from attested elements only, with no recorded name entry.
+    New,
+    /// Reconstructed with at least one rule-guessed part (first-part form or female switch).
+    Guessed,
+}
+
+/// Provenance of one part (first or second element) of a built name.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum NamePartOrigin {
+    /// Derived from attested name data (Wiktionary given-name entry or inscription).
+    Attested,
+    /// Guessed by a data-driven rule in the Morphology table pack.
+    Rule {
+        /// Rule identifier applied.
+        rule_id: String,
+        /// Whether the rule carries weak empirical evidence.
+        weak_evidence: bool,
+    },
+}
+
+/// Evidence pointer justifying an attested name element form.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum NameEvidenceInfo {
+    /// Wiktionary given-name entry ID.
+    Entry {
+        /// Stable lexicon entry ID.
+        entry_id: String,
+    },
+    /// Runic inscription ID and token index.
+    Inscription {
+        /// Stable inscription ID.
+        inscription_id: String,
+        /// Human-readable signum (for example `DR 12`) when an inscriptions pack is loaded.
+        signum: Option<String>,
+        /// Zero-based token index in the inscription.
+        token_index: u32,
+    },
+}
+
+/// Metadata for one element used in a built name.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct NameElementPartInfo {
+    /// Stable lexicon entry ID.
+    pub entry_id: String,
+    /// Headword lemma without leading asterisk.
+    pub lemma: String,
+    /// Lowercase compounding stem (first) or name-ending lemma (second) used in the built name.
+    pub form: String,
+    /// Optional rule-derived stem variants (for example `hari` for `harjaz`).
+    pub variants: Vec<String>,
+    /// Preview of the element's first English gloss.
+    pub gloss_preview: String,
+    /// Whether this part came from attested data or a guessing rule.
+    pub origin: NamePartOrigin,
+    /// Evidence items supporting this attested element (empty for rule-guessed first elements).
+    pub evidence: Vec<NameEvidenceInfo>,
+}
+
+/// Warning emitted when a rule-based first-part or female-ending form was used.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct NameWarningInfo {
+    /// Part that emitted the warning (`"first"` or `"second"`).
+    pub part: String,
+    /// Rule identifier responsible for the warning.
+    pub rule_id: String,
+    /// Plain-English warning naming the rule, supporting counts, and counter-examples.
+    pub message: String,
+}
+
+/// Runic inscription citation for an attested personal name.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AttestedNameCitation {
+    /// Stable inscription ID (for example `dr-12`).
+    pub inscription_id: String,
+    /// Display signum (for example `DR 12`).
+    pub signum: String,
+    /// Zero-based token index in the inscription.
+    pub token_index: u32,
+    /// Concise object description (type and material), if available.
+    pub object: Option<String>,
+    /// Concise find-place label, if available.
+    pub find_place: Option<String>,
+    /// Dating summary, if available.
+    pub dating: Option<String>,
+    /// Carved/normalised form from the inscription token (or `agreed_form` if no inscriptions pack).
+    pub carved_form: String,
+    /// Carved runic text from the inscription token (or Wiktionary runic form if no inscriptions pack).
+    pub carved_runes: String,
+    /// Runic `gmq-pro` descendant form recorded from Wiktionary.
+    pub wiktionary_runic: String,
+    /// Matching Wiktionary compound given-name entry ID, if any.
+    pub wiktionary_entry_id: Option<String>,
+}
+
+/// Runic spelling and trace for a built name.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct NameRunesInfo {
+    /// Rendered Unicode runes.
+    pub text: String,
+    /// Standard Latin transliteration.
+    pub transliteration: String,
+    /// Resolved pairing and profile versions.
+    pub pairing: PairingRefInfo,
+    /// Loaded Alphabet rule pack content version.
+    pub rule_pack_version: String,
+    /// Pipeline trace steps.
+    pub trace: Vec<TraceStepInfo>,
+    /// Non-fatal Alphabet spelling warnings.
+    pub warnings: Vec<WarningInfo>,
+}
+
+/// Complete response returned by [`crate::Core::build_name`].
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct NameResponse {
-    /// Compounded name lemma.
+    /// Display form with initial capital (for example `Hlewagastiz`).
     pub name: String,
+    /// Lowercase NFC nominative singular form.
+    pub nominative: String,
+    /// Target language code (for example `gem-pro`).
+    pub language: String,
+    /// Morphology inflection class ID (for example `noun.i.m`).
+    pub class: String,
+    /// Human-readable class label (for example `i-stem (like *gastiz)`).
+    pub class_label: String,
+    /// Grammatical gender of the built name.
+    pub gender: Gender,
+    /// Name label (`attested`, `known`, `new`, or `guessed`).
+    pub label: NameLabelKind,
+    /// Matching Wiktionary given-name entry ID, if known.
+    pub wiktionary_entry_id: Option<String>,
+    /// Attesting inscription citations (non-empty for `attested` names).
+    pub inscriptions: Vec<AttestedNameCitation>,
+    /// Carved form from the primary attesting inscription, if attested.
+    pub carved_form: Option<String>,
+    /// Carved runes from the primary attesting inscription, if attested.
+    pub carved_runes: Option<String>,
+    /// First element (prototheme) breakdown.
+    pub first: NameElementPartInfo,
+    /// Second element (deuterotheme) breakdown.
+    pub second: NameElementPartInfo,
+    /// Rule warnings for guessed first-part or female forms.
+    pub warnings: Vec<NameWarningInfo>,
+    /// Elder Futhark spelling and Alphabet trace for the built name.
+    pub runes: NameRunesInfo,
+    /// Full generated inflectional paradigm in canonical slot order.
+    pub paradigm: Vec<ParadigmRow>,
+    /// Required Rundata attribution line when inscription citations are present.
+    pub inscriptions_attribution: Option<String>,
+}
+
+/// Attested first-element summary returned by [`crate::Core::name_elements`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct NameElementListItem {
+    /// Stable lexicon entry ID.
+    pub entry_id: String,
+    /// Headword lemma without leading asterisk.
+    pub lemma: String,
+    /// Attested first-part compounding forms.
+    pub forms: Vec<String>,
+    /// Preview of the element's first English gloss.
+    pub gloss_preview: String,
+    /// Evidence items supporting this first element.
+    pub evidence: Vec<NameEvidenceInfo>,
+}
+
+/// Attested second-element summary returned by [`crate::Core::name_elements`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct NameSecondElementListItem {
+    /// Stable lexicon entry ID of the common noun or adjective.
+    pub entry_id: String,
+    /// Headword lemma of the common noun or adjective.
+    pub lemma: String,
+    /// Lowercase name-ending form used in dithematic names.
+    pub ending_form: String,
+    /// Morphology inflection class ID of the name ending.
+    pub class: String,
+    /// Grammatical gender of the name ending.
+    pub gender: Gender,
+    /// Optional attested feminine ending form.
+    pub female_ending: Option<String>,
+    /// Preview of the element's first English gloss.
+    pub gloss_preview: String,
+    /// Evidence items supporting this second element.
+    pub evidence: Vec<NameEvidenceInfo>,
+}
+
+/// Response returned by [`crate::Core::name_elements`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct NameElementsResponse {
+    /// Language tag (for example `gem-pro`).
+    pub language: String,
+    /// Pinned Wiktionary dump date (`YYYY-MM-DD`).
+    pub dump_date: String,
+    /// Inscriptions corpus release version referenced by attested names.
+    pub inscriptions_release: String,
+    /// Attested first elements sorted by lemma then entry ID.
+    pub first_elements: Vec<NameElementListItem>,
+    /// Attested second elements sorted by ending form then entry ID.
+    pub second_elements: Vec<NameSecondElementListItem>,
+    /// Required Rundata attribution line when inscription evidence is cited.
+    pub inscriptions_attribution: Option<String>,
 }
 
 /// Pack update plan placeholder (arrives in MS3).

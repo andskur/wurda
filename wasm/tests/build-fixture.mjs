@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Builds the deterministic 29-entry fixture .wpk using the compiled `wurda` CLI
 // (with `authoring` feature). Pass `--with-inscriptions <out-ins-wpk>` to include
-// the 7 verbatim extra entries required by DR 207 and Bo KJ73 and also build a
-// matching fixture inscriptions pack.
+// the verbatim extra entries required by DR 207, DR 12, Bo KJ73, and the name
+// builder fixture, plus a matching fixture inscriptions pack.
 
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
@@ -72,6 +72,11 @@ try {
       ),
       "utf8",
     );
+    fs.mkdirSync(path.join(repoDir, "data/gem-pro"), { recursive: true });
+    fs.copyFileSync(
+      path.join(wasmFixDir, "name-elements.yaml"),
+      path.join(repoDir, "data/gem-pro/name-elements.yaml"),
+    );
   } else {
     fs.copyFileSync(path.join(fixDir, "ids/gem-pro.tsv"), idsOut);
   }
@@ -136,6 +141,10 @@ try {
         path.join(corpusDir, "inscriptions", file),
       );
     }
+    fs.copyFileSync(
+      path.join(wasmFixDir, "dr-12.json"),
+      path.join(corpusDir, "inscriptions", "dr-12.json"),
+    );
 
     const insDistDir = path.join(tmpDir, "ins-dist");
     const insOut = JSON.parse(

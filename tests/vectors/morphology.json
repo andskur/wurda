@@ -49561,6 +49561,1281 @@
           ]
         }
       }
+    },
+    {
+      "id": "morphology.compound_name/hlewagastiz",
+      "op": "morphology.compound_name",
+      "request": {
+        "female": false,
+        "first": {
+          "attested_stem": "hlewa",
+          "class": "noun.a.m",
+          "lemma": "hlewaz",
+          "pos": "Noun"
+        },
+        "language": "gem-pro",
+        "second": {
+          "class": "noun.i.m",
+          "gender": "Masc",
+          "lemma": "gastiz"
+        }
+      },
+      "response": {
+        "ok": true,
+        "result": {
+          "class": "noun.i.m",
+          "first_origin": "Attested",
+          "first_stem": "hlewa",
+          "first_stem_variants": [],
+          "gender": "Masc",
+          "nominative": "hlewagastiz",
+          "paradigm": {
+            "class": "noun.i.m",
+            "lemma": "hlewagastiz",
+            "rows": [
+              {
+                "forms": [
+                  {
+                    "origin": "Generated",
+                    "rules": [],
+                    "text": "hlewagastiz"
+                  }
+                ],
+                "slot": {
+                  "features": [
+                    [
+                      "Case",
+                      "Nom"
+                    ],
+                    [
+                      "Number",
+                      "Sing"
+                    ]
+                  ]
+                }
+              },
+              {
+                "forms": [
+                  {
+                    "origin": "Generated",
+                    "rules": [],
+                    "text": "hlewagastīz"
+                  }
+                ],
+                "slot": {
+                  "features": [
+                    [
+                      "Case",
+                      "Nom"
+                    ],
+                    [
+                      "Number",
+                      "Plur"
+                    ]
+                  ]
+                }
+              },
+              {
+                "forms": [
+                  {
+                    "origin": "Generated",
+                    "rules": [],
+                    "text": "hlewagasti"
+                  }
+                ],
+                "slot": {
+                  "features": [
+                    [
+                      "Case",
+                      "Voc"
+                    ],
+                    [
+                      "Number",
+                      "Sing"
+                    ]
+                  ]
+                }
+              },
+              {
+                "forms": [
+                  {
+                    "origin": "Generated",
+                    "rules": [],
+                    "text": "hlewagastīz"
+                  }
+                ],
+                "slot": {
+                  "features": [
+                    [
+                      "Case",
+                      "Voc"
+                    ],
+                    [
+                      "Number",
+                      "Plur"
+                    ]
+                  ]
+                }
+              },
+              {
+                "forms": [
+                  {
+                    "origin": "Generated",
+                    "rules": [],
+                    "text": "hlewagastį"
+                  }
+                ],
+                "slot": {
+                  "features": [
+                    [
+                      "Case",
+                      "Acc"
+                    ],
+                    [
+                      "Number",
+                      "Sing"
+                    ]
+                  ]
+                }
+              },
+              {
+                "forms": [
+                  {
+                    "origin": "Generated",
+                    "rules": [],
+                    "text": "hlewagastinz"
+                  }
+                ],
+                "slot": {
+                  "features": [
+                    [
+                      "Case",
+                      "Acc"
+                    ],
+                    [
+                      "Number",
+                      "Plur"
+                    ]
+                  ]
+                }
+              },
+              {
+                "forms": [
+                  {
+                    "origin": "Generated",
+                    "rules": [],
+                    "text": "hlewagastīz"
+                  }
+                ],
+                "slot": {
+                  "features": [
+                    [
+                      "Case",
+                      "Gen"
+                    ],
+                    [
+                      "Number",
+                      "Sing"
+                    ]
+                  ]
+                }
+              },
+              {
+                "forms": [
+                  {
+                    "origin": "Generated",
+                    "rules": [],
+                    "text": "hlewagastijǫ̂"
+                  }
+                ],
+                "slot": {
+                  "features": [
+                    [
+                      "Case",
+                      "Gen"
+                    ],
+                    [
+                      "Number",
+                      "Plur"
+                    ]
+                  ]
+                }
+              },
+              {
+                "forms": [
+                  {
+                    "origin": "Generated",
+                    "rules": [],
+                    "text": "hlewagastī"
+                  }
+                ],
+                "slot": {
+                  "features": [
+                    [
+                      "Case",
+                      "Dat"
+                    ],
+                    [
+                      "Number",
+                      "Sing"
+                    ]
+                  ]
+                }
+              },
+              {
+                "forms": [
+                  {
+                    "origin": "Generated",
+                    "rules": [],
+                    "text": "hlewagastimaz"
+                  }
+                ],
+                "slot": {
+                  "features": [
+                    [
+                      "Case",
+                      "Dat"
+                    ],
+                    [
+                      "Number",
+                      "Plur"
+                    ]
+                  ]
+                }
+              },
+              {
+                "forms": [
+                  {
+                    "origin": "Generated",
+                    "rules": [],
+                    "text": "hlewagastī"
+                  }
+                ],
+                "slot": {
+                  "features": [
+                    [
+                      "Case",
+                      "Ins"
+                    ],
+                    [
+                      "Number",
+                      "Sing"
+                    ]
+                  ]
+                }
+              },
+              {
+                "forms": [
+                  {
+                    "origin": "Generated",
+                    "rules": [],
+                    "text": "hlewagastimiz"
+                  }
+                ],
+                "slot": {
+                  "features": [
+                    [
+                      "Case",
+                      "Ins"
+                    ],
+                    [
+                      "Number",
+                      "Plur"
+                    ]
+                  ]
+                }
+              }
+            ],
+            "table_version": "2026.12.7"
+          },
+          "second_lemma": "gastiz",
+          "second_origin": "Attested",
+          "warnings": []
+        }
+      }
+    },
+    {
+      "id": "morphology.compound_name/dagagastiz-guessed",
+      "op": "morphology.compound_name",
+      "request": {
+        "female": false,
+        "first": {
+          "class": "noun.a.m",
+          "lemma": "dagaz",
+          "pos": "Noun"
+        },
+        "language": "gem-pro",
+        "second": {
+          "class": "noun.i.m",
+          "gender": "Masc",
+          "lemma": "gastiz"
+        }
+      },
+      "response": {
+        "ok": true,
+        "result": {
+          "class": "noun.i.m",
+          "first_origin": {
+            "Rule": {
+              "rule_id": "gem.name.first.a",
+              "weak_evidence": false
+            }
+          },
+          "first_stem": "daga",
+          "first_stem_variants": [],
+          "gender": "Masc",
+          "nominative": "dagagastiz",
+          "paradigm": {
+            "class": "noun.i.m",
+            "lemma": "dagagastiz",
+            "rows": [
+              {
+                "forms": [
+                  {
+                    "origin": "Generated",
+                    "rules": [],
+                    "text": "dagagastiz"
+                  }
+                ],
+                "slot": {
+                  "features": [
+                    [
+                      "Case",
+                      "Nom"
+                    ],
+                    [
+                      "Number",
+                      "Sing"
+                    ]
+                  ]
+                }
+              },
+              {
+                "forms": [
+                  {
+                    "origin": "Generated",
+                    "rules": [],
+                    "text": "dagagastīz"
+                  }
+                ],
+                "slot": {
+                  "features": [
+                    [
+                      "Case",
+                      "Nom"
+                    ],
+                    [
+                      "Number",
+                      "Plur"
+                    ]
+                  ]
+                }
+              },
+              {
+                "forms": [
+                  {
+                    "origin": "Generated",
+                    "rules": [],
+                    "text": "dagagasti"
+                  }
+                ],
+                "slot": {
+                  "features": [
+                    [
+                      "Case",
+                      "Voc"
+                    ],
+                    [
+                      "Number",
+                      "Sing"
+                    ]
+                  ]
+                }
+              },
+              {
+                "forms": [
+                  {
+                    "origin": "Generated",
+                    "rules": [],
+                    "text": "dagagastīz"
+                  }
+                ],
+                "slot": {
+                  "features": [
+                    [
+                      "Case",
+                      "Voc"
+                    ],
+                    [
+                      "Number",
+                      "Plur"
+                    ]
+                  ]
+                }
+              },
+              {
+                "forms": [
+                  {
+                    "origin": "Generated",
+                    "rules": [],
+                    "text": "dagagastį"
+                  }
+                ],
+                "slot": {
+                  "features": [
+                    [
+                      "Case",
+                      "Acc"
+                    ],
+                    [
+                      "Number",
+                      "Sing"
+                    ]
+                  ]
+                }
+              },
+              {
+                "forms": [
+                  {
+                    "origin": "Generated",
+                    "rules": [],
+                    "text": "dagagastinz"
+                  }
+                ],
+                "slot": {
+                  "features": [
+                    [
+                      "Case",
+                      "Acc"
+                    ],
+                    [
+                      "Number",
+                      "Plur"
+                    ]
+                  ]
+                }
+              },
+              {
+                "forms": [
+                  {
+                    "origin": "Generated",
+                    "rules": [],
+                    "text": "dagagastīz"
+                  }
+                ],
+                "slot": {
+                  "features": [
+                    [
+                      "Case",
+                      "Gen"
+                    ],
+                    [
+                      "Number",
+                      "Sing"
+                    ]
+                  ]
+                }
+              },
+              {
+                "forms": [
+                  {
+                    "origin": "Generated",
+                    "rules": [],
+                    "text": "dagagastijǫ̂"
+                  }
+                ],
+                "slot": {
+                  "features": [
+                    [
+                      "Case",
+                      "Gen"
+                    ],
+                    [
+                      "Number",
+                      "Plur"
+                    ]
+                  ]
+                }
+              },
+              {
+                "forms": [
+                  {
+                    "origin": "Generated",
+                    "rules": [],
+                    "text": "dagagastī"
+                  }
+                ],
+                "slot": {
+                  "features": [
+                    [
+                      "Case",
+                      "Dat"
+                    ],
+                    [
+                      "Number",
+                      "Sing"
+                    ]
+                  ]
+                }
+              },
+              {
+                "forms": [
+                  {
+                    "origin": "Generated",
+                    "rules": [],
+                    "text": "dagagastimaz"
+                  }
+                ],
+                "slot": {
+                  "features": [
+                    [
+                      "Case",
+                      "Dat"
+                    ],
+                    [
+                      "Number",
+                      "Plur"
+                    ]
+                  ]
+                }
+              },
+              {
+                "forms": [
+                  {
+                    "origin": "Generated",
+                    "rules": [],
+                    "text": "dagagastī"
+                  }
+                ],
+                "slot": {
+                  "features": [
+                    [
+                      "Case",
+                      "Ins"
+                    ],
+                    [
+                      "Number",
+                      "Sing"
+                    ]
+                  ]
+                }
+              },
+              {
+                "forms": [
+                  {
+                    "origin": "Generated",
+                    "rules": [],
+                    "text": "dagagastimiz"
+                  }
+                ],
+                "slot": {
+                  "features": [
+                    [
+                      "Case",
+                      "Ins"
+                    ],
+                    [
+                      "Number",
+                      "Plur"
+                    ]
+                  ]
+                }
+              }
+            ],
+            "table_version": "2026.12.7"
+          },
+          "second_lemma": "gastiz",
+          "second_origin": "Attested",
+          "warnings": [
+            {
+              "message": "guessed first-part form 'daga-' from '*dagaz' (noun.a.m) by rule 'gem.name.first.a' (16 of 18 attested); examples: gaiza-, auda-, aþala-, staina-; not: ala- (*allaz), þursa- (*þurisaz)",
+              "part": "first",
+              "rule_id": "gem.name.first.a"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "morphology.compound_name/ansuwulfo-female",
+      "op": "morphology.compound_name",
+      "request": {
+        "female": true,
+        "first": {
+          "attested_stem": "ansu",
+          "class": "noun.u.m",
+          "lemma": "ansuz",
+          "pos": "Noun"
+        },
+        "language": "gem-pro",
+        "second": {
+          "class": "noun.a.m",
+          "gender": "Masc",
+          "lemma": "wulfaz"
+        }
+      },
+      "response": {
+        "ok": true,
+        "result": {
+          "class": "noun.o.f",
+          "first_origin": "Attested",
+          "first_stem": "ansu",
+          "first_stem_variants": [],
+          "gender": "Fem",
+          "nominative": "ansuwulfō",
+          "paradigm": {
+            "class": "noun.o.f",
+            "lemma": "ansuwulfō",
+            "rows": [
+              {
+                "forms": [
+                  {
+                    "origin": "Generated",
+                    "rules": [],
+                    "text": "ansuwulfō"
+                  }
+                ],
+                "slot": {
+                  "features": [
+                    [
+                      "Case",
+                      "Nom"
+                    ],
+                    [
+                      "Number",
+                      "Sing"
+                    ]
+                  ]
+                }
+              },
+              {
+                "forms": [
+                  {
+                    "origin": "Generated",
+                    "rules": [],
+                    "text": "ansuwulfôz"
+                  }
+                ],
+                "slot": {
+                  "features": [
+                    [
+                      "Case",
+                      "Nom"
+                    ],
+                    [
+                      "Number",
+                      "Plur"
+                    ]
+                  ]
+                }
+              },
+              {
+                "forms": [
+                  {
+                    "origin": "Generated",
+                    "rules": [],
+                    "text": "ansuwulfō"
+                  }
+                ],
+                "slot": {
+                  "features": [
+                    [
+                      "Case",
+                      "Voc"
+                    ],
+                    [
+                      "Number",
+                      "Sing"
+                    ]
+                  ]
+                }
+              },
+              {
+                "forms": [
+                  {
+                    "origin": "Generated",
+                    "rules": [],
+                    "text": "ansuwulfôz"
+                  }
+                ],
+                "slot": {
+                  "features": [
+                    [
+                      "Case",
+                      "Voc"
+                    ],
+                    [
+                      "Number",
+                      "Plur"
+                    ]
+                  ]
+                }
+              },
+              {
+                "forms": [
+                  {
+                    "origin": "Generated",
+                    "rules": [],
+                    "text": "ansuwulfǭ"
+                  }
+                ],
+                "slot": {
+                  "features": [
+                    [
+                      "Case",
+                      "Acc"
+                    ],
+                    [
+                      "Number",
+                      "Sing"
+                    ]
+                  ]
+                }
+              },
+              {
+                "forms": [
+                  {
+                    "origin": "Generated",
+                    "rules": [],
+                    "text": "ansuwulfōz"
+                  }
+                ],
+                "slot": {
+                  "features": [
+                    [
+                      "Case",
+                      "Acc"
+                    ],
+                    [
+                      "Number",
+                      "Plur"
+                    ]
+                  ]
+                }
+              },
+              {
+                "forms": [
+                  {
+                    "origin": "Generated",
+                    "rules": [],
+                    "text": "ansuwulfōz"
+                  }
+                ],
+                "slot": {
+                  "features": [
+                    [
+                      "Case",
+                      "Gen"
+                    ],
+                    [
+                      "Number",
+                      "Sing"
+                    ]
+                  ]
+                }
+              },
+              {
+                "forms": [
+                  {
+                    "origin": "Generated",
+                    "rules": [],
+                    "text": "ansuwulfǫ̂"
+                  }
+                ],
+                "slot": {
+                  "features": [
+                    [
+                      "Case",
+                      "Gen"
+                    ],
+                    [
+                      "Number",
+                      "Plur"
+                    ]
+                  ]
+                }
+              },
+              {
+                "forms": [
+                  {
+                    "origin": "Generated",
+                    "rules": [],
+                    "text": "ansuwulfōi"
+                  }
+                ],
+                "slot": {
+                  "features": [
+                    [
+                      "Case",
+                      "Dat"
+                    ],
+                    [
+                      "Number",
+                      "Sing"
+                    ]
+                  ]
+                }
+              },
+              {
+                "forms": [
+                  {
+                    "origin": "Generated",
+                    "rules": [],
+                    "text": "ansuwulfōmaz"
+                  }
+                ],
+                "slot": {
+                  "features": [
+                    [
+                      "Case",
+                      "Dat"
+                    ],
+                    [
+                      "Number",
+                      "Plur"
+                    ]
+                  ]
+                }
+              },
+              {
+                "forms": [
+                  {
+                    "origin": "Generated",
+                    "rules": [],
+                    "text": "ansuwulfō"
+                  }
+                ],
+                "slot": {
+                  "features": [
+                    [
+                      "Case",
+                      "Ins"
+                    ],
+                    [
+                      "Number",
+                      "Sing"
+                    ]
+                  ]
+                }
+              },
+              {
+                "forms": [
+                  {
+                    "origin": "Generated",
+                    "rules": [],
+                    "text": "ansuwulfōmiz"
+                  }
+                ],
+                "slot": {
+                  "features": [
+                    [
+                      "Case",
+                      "Ins"
+                    ],
+                    [
+                      "Number",
+                      "Plur"
+                    ]
+                  ]
+                }
+              }
+            ],
+            "table_version": "2026.12.7"
+          },
+          "second_lemma": "wulfō",
+          "second_origin": {
+            "Rule": {
+              "rule_id": "gem.name.female.a",
+              "weak_evidence": false
+            }
+          },
+          "warnings": [
+            {
+              "message": "guessed feminine ending '-wulfō' (noun.o.f) from '-wulfaz' (noun.a.m) by rule 'gem.name.female.a'; Follows strong a/o adjective gender switch (-wulfaz -> -wulfō).",
+              "part": "second",
+              "rule_id": "gem.name.female.a"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "morphology.compound_name/ansumunduz-female",
+      "op": "morphology.compound_name",
+      "request": {
+        "female": true,
+        "first": {
+          "attested_stem": "ansu",
+          "class": "noun.u.m",
+          "lemma": "ansuz",
+          "pos": "Noun"
+        },
+        "language": "gem-pro",
+        "second": {
+          "class": "noun.u.m",
+          "gender": "Masc",
+          "lemma": "munduz"
+        }
+      },
+      "response": {
+        "ok": true,
+        "result": {
+          "class": "noun.u.f",
+          "first_origin": "Attested",
+          "first_stem": "ansu",
+          "first_stem_variants": [],
+          "gender": "Fem",
+          "nominative": "ansumunduz",
+          "paradigm": {
+            "class": "noun.u.f",
+            "lemma": "ansumunduz",
+            "rows": [
+              {
+                "forms": [
+                  {
+                    "origin": "Generated",
+                    "rules": [],
+                    "text": "ansumunduz"
+                  }
+                ],
+                "slot": {
+                  "features": [
+                    [
+                      "Case",
+                      "Nom"
+                    ],
+                    [
+                      "Number",
+                      "Sing"
+                    ]
+                  ]
+                }
+              },
+              {
+                "forms": [
+                  {
+                    "origin": "Generated",
+                    "rules": [],
+                    "text": "ansumundiwiz"
+                  }
+                ],
+                "slot": {
+                  "features": [
+                    [
+                      "Case",
+                      "Nom"
+                    ],
+                    [
+                      "Number",
+                      "Plur"
+                    ]
+                  ]
+                }
+              },
+              {
+                "forms": [
+                  {
+                    "origin": "Generated",
+                    "rules": [],
+                    "text": "ansumundu"
+                  }
+                ],
+                "slot": {
+                  "features": [
+                    [
+                      "Case",
+                      "Voc"
+                    ],
+                    [
+                      "Number",
+                      "Sing"
+                    ]
+                  ]
+                }
+              },
+              {
+                "forms": [
+                  {
+                    "origin": "Generated",
+                    "rules": [],
+                    "text": "ansumundiwiz"
+                  }
+                ],
+                "slot": {
+                  "features": [
+                    [
+                      "Case",
+                      "Voc"
+                    ],
+                    [
+                      "Number",
+                      "Plur"
+                    ]
+                  ]
+                }
+              },
+              {
+                "forms": [
+                  {
+                    "origin": "Generated",
+                    "rules": [],
+                    "text": "ansumundų"
+                  }
+                ],
+                "slot": {
+                  "features": [
+                    [
+                      "Case",
+                      "Acc"
+                    ],
+                    [
+                      "Number",
+                      "Sing"
+                    ]
+                  ]
+                }
+              },
+              {
+                "forms": [
+                  {
+                    "origin": "Generated",
+                    "rules": [],
+                    "text": "ansumundunz"
+                  }
+                ],
+                "slot": {
+                  "features": [
+                    [
+                      "Case",
+                      "Acc"
+                    ],
+                    [
+                      "Number",
+                      "Plur"
+                    ]
+                  ]
+                }
+              },
+              {
+                "forms": [
+                  {
+                    "origin": "Generated",
+                    "rules": [],
+                    "text": "ansumundauz"
+                  }
+                ],
+                "slot": {
+                  "features": [
+                    [
+                      "Case",
+                      "Gen"
+                    ],
+                    [
+                      "Number",
+                      "Sing"
+                    ]
+                  ]
+                }
+              },
+              {
+                "forms": [
+                  {
+                    "origin": "Generated",
+                    "rules": [],
+                    "text": "ansumundiwǫ̂"
+                  }
+                ],
+                "slot": {
+                  "features": [
+                    [
+                      "Case",
+                      "Gen"
+                    ],
+                    [
+                      "Number",
+                      "Plur"
+                    ]
+                  ]
+                }
+              },
+              {
+                "forms": [
+                  {
+                    "origin": "Generated",
+                    "rules": [],
+                    "text": "ansumundiwi"
+                  }
+                ],
+                "slot": {
+                  "features": [
+                    [
+                      "Case",
+                      "Dat"
+                    ],
+                    [
+                      "Number",
+                      "Sing"
+                    ]
+                  ]
+                }
+              },
+              {
+                "forms": [
+                  {
+                    "origin": "Generated",
+                    "rules": [],
+                    "text": "ansumundumaz"
+                  }
+                ],
+                "slot": {
+                  "features": [
+                    [
+                      "Case",
+                      "Dat"
+                    ],
+                    [
+                      "Number",
+                      "Plur"
+                    ]
+                  ]
+                }
+              },
+              {
+                "forms": [
+                  {
+                    "origin": "Generated",
+                    "rules": [],
+                    "text": "ansumundū"
+                  }
+                ],
+                "slot": {
+                  "features": [
+                    [
+                      "Case",
+                      "Ins"
+                    ],
+                    [
+                      "Number",
+                      "Sing"
+                    ]
+                  ]
+                }
+              },
+              {
+                "forms": [
+                  {
+                    "origin": "Generated",
+                    "rules": [],
+                    "text": "ansumundumiz"
+                  }
+                ],
+                "slot": {
+                  "features": [
+                    [
+                      "Case",
+                      "Ins"
+                    ],
+                    [
+                      "Number",
+                      "Plur"
+                    ]
+                  ]
+                }
+              }
+            ],
+            "table_version": "2026.12.7"
+          },
+          "second_lemma": "munduz",
+          "second_origin": {
+            "Rule": {
+              "rule_id": "gem.name.female.u",
+              "weak_evidence": false
+            }
+          },
+          "warnings": [
+            {
+              "message": "guessed feminine ending '-munduz' (noun.u.f) from '-munduz' (noun.u.m) by rule 'gem.name.female.u'; Same nominative singular; switches to feminine u-stem declension. Known gap: the Rosseland stone (N KJ69) has the feminine name agilamundon ending in -mundo-, while this rule keeps -munduz.",
+              "part": "second",
+              "rule_id": "gem.name.female.u"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "morphology.compound_name/riks-female-refused",
+      "op": "morphology.compound_name",
+      "request": {
+        "female": true,
+        "first": {
+          "attested_stem": "ansu",
+          "class": "noun.u.m",
+          "lemma": "ansuz",
+          "pos": "Noun"
+        },
+        "language": "gem-pro",
+        "second": {
+          "class": "noun.root.s",
+          "gender": "Masc",
+          "lemma": "rīks"
+        }
+      },
+      "response": {
+        "error": {
+          "code": "invalid_input",
+          "details": {
+            "candidates": null,
+            "character": null,
+            "detail": null,
+            "field": "second",
+            "id": null,
+            "limit": null,
+            "pack_code": null,
+            "profile": null,
+            "sound": null,
+            "span": null
+          },
+          "message": "no female ending rule supports '-rīks' (class 'noun.root.s')"
+        },
+        "ok": false
+      }
+    },
+    {
+      "id": "morphology.compound_name/verb-refused",
+      "op": "morphology.compound_name",
+      "request": {
+        "female": false,
+        "first": {
+          "class": "verb.st.4",
+          "lemma": "beraną",
+          "pos": "Verb"
+        },
+        "language": "gem-pro",
+        "second": {
+          "class": "noun.i.m",
+          "gender": "Masc",
+          "lemma": "gastiz"
+        }
+      },
+      "response": {
+        "error": {
+          "code": "invalid_input",
+          "details": {
+            "candidates": null,
+            "character": null,
+            "detail": null,
+            "field": "first",
+            "id": null,
+            "limit": null,
+            "pack_code": null,
+            "profile": null,
+            "sound": null,
+            "span": null
+          },
+          "message": "only nouns and adjectives can be used as guessed first elements (got VERB)"
+        },
+        "ok": false
+      }
     }
   ]
 }
