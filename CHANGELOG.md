@@ -4,17 +4,23 @@ All notable changes to `wurda` are documented in this file.
 
 The format follows Keep a Changelog (`https://keepachangelog.com/en/1.1.0/`), and this project adheres to Semantic Versioning (`https://semver.org/spec/v2.0.0.html`).
 
-## [Unreleased]
+## [0.4.0] - 2026-12-21
+
+Engine crates `wurda-morphology`, `wurda-lexicon`, and `wurda-lexicon-builder` are updated to `0.2.0` on crates.io (no git dependencies remain). The signed Proto-Germanic lexicon pack is updated to format `2.1` release [`2026.10.01-2`](https://github.com/andskur/wurda-lexicon-data/releases/tag/2026.10.01-2) (`4,733,478 B`, key ID `92C302CDDA0F3753`), and the inscriptions pack remains [`2026.12.20-1`](https://github.com/andskur/wurda-inscriptions/releases/tag/2026.12.20-1). `wurda/wasm` (`wurda-wasm`) remains `publish = false` and unpublished.
 
 ### Added
 
-- Dithematic Proto-Germanic name builder in `Core` (`Core::build_name`, `Core::name_elements`) and CLI (`wurda name FIRST SECOND [--female]` and `wurda name --elements`), backed by format 2.1 lexicon `NAME_ELEMENTS` data and `wurda-morphology` rule tables.
+- Dithematic Proto-Germanic name builder in `Core` (`Core::build_name`, `Core::name_elements`) and CLI (`wurda name FIRST SECOND [--female]` and `wurda name --elements`), backed by format `2.1` lexicon `NAME_ELEMENTS` data and `wurda-morphology` `0.2.0` rule tables.
 - Four-label output (`attested`, `known`, `new`, `guessed`), accepted inscription citations with Rundata attribution, carved form and carved runes, rule warnings with supporting names and counter-examples, full paradigms, and Elder Futhark spelling traces.
-- WebAssembly bindings `buildName(first, second, female?)` and `nameElements()` in `wasm/` with updated `schemas/cli/envelope.schema.json`, `schemas/cli/requests.schema.json`, `wasm/types.d.ts`, conformance vectors, and `docs/book/src/names.md`.
+- WebAssembly bindings `buildName(first, second, female?)`, `nameElements()`, and `verifyPack` in `wasm/` with updated `schemas/cli/envelope.schema.json`, `schemas/cli/requests.schema.json`, `wasm/types.d.ts`, conformance vectors, and `docs/book/src/names.md`.
+- Shared JSON request parsing and envelope dispatch module (`wurda::bindings`, behind the new `bindings` feature, enabled by `cli`) and pure pack-only signature verification (`wurda::verify_pack_signature`, `verify_pack_signature_with_key`, `PackVerification`).
 
 ### Changed
 
 - Replaced the placeholder `NameRequest` and `NameResponse` types (previously returning `not_available`) with full request and response structs for the name builder. This is a breaking change to placeholder types only.
+- Switched `wurda-morphology`, `wurda-lexicon`, and `wurda-lexicon-builder` from git dependencies to published crates.io `0.2.0` versions.
+- When `wurda name` runs against a format `2.0` pack without `NAME_ELEMENTS`, non-JSON CLI output now states that the installed pack has no name data and gives the exact `wurda data install` command to update to `2026.10.01-2`.
+- Removed the temporary git-dependency note from `docs/release-checklist.md`.
 
 ## [0.3.1] - 2026-12-21
 
@@ -106,7 +112,8 @@ Status: Initial `0.1.0` release. Engine crates (`wurda-alphabet`, `wurda-morphol
   - Linked `wasm32` size gate (`< 500,000 B` gzip `-9`), deterministic fixture `.wpk` regression gate (`<= 8 MiB`), CLI startup gate (`< 100 ms`), per-operation latency gates, and 4,000-entry synthetic scale search/entry gate (`< 10 ms`).
   - `release-plz.toml` and `dist-workspace.toml` configured for 5 release targets (`aarch64-apple-darwin`, `x86_64-apple-darwin`, `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu`, `x86_64-pc-windows-msvc`) with `publish = false`, `git_tag_enable = false`, `git_release_enable = false`, `pr-run-mode = "skip"`, and `publish-jobs = []`.
 
-[Unreleased]: https://github.com/andskur/wurda/compare/v0.3.1...HEAD
+[Unreleased]: https://github.com/andskur/wurda/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/andskur/wurda/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/andskur/wurda/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/andskur/wurda/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/andskur/wurda/compare/v0.1.1...v0.2.0

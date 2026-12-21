@@ -28,7 +28,7 @@ pub fn run_name(core: &Core, cli: &Cli, args: &NameArgs) -> Result<(), CliError>
     if args.elements {
         let res = core
             .name_elements(cli.lang.as_deref())
-            .map_err(CliError::from_sdk)?;
+            .map_err(|err| map_name_error(cli, err))?;
         if cli.json {
             return print_json_ok("name_elements", &res);
         }
@@ -53,13 +53,28 @@ pub fn run_name(core: &Core, cli: &Cli, args: &NameArgs) -> Result<(), CliError>
         language: cli.lang.clone(),
         pairing: cli.pairing.clone(),
     };
-    let res = core.build_name(&req).map_err(CliError::from_sdk)?;
+    let res = core
+        .build_name(&req)
+        .map_err(|err| map_name_error(cli, err))?;
     if cli.json {
         print_json_ok("name", &res)
     } else {
         let styler = Styler::new(cli.color);
         print_name_result(&res, &styler)
     }
+}
+
+fn map_name_error(cli: &Cli, err: wurda::WurdaError) -> CliError {
+    if !cli.json && err.code == ErrorCode::NotAvailable {
+        return CliError::Sdk {
+            exit: 4,
+            err: super::sdk_error(
+                ErrorCode::NotAvailable,
+                "the installed lexicon pack has no name data (requires format 2.1 with NAME_ELEMENTS). Update by downloading wurda-lexicon-gem-pro-2026.10.01-2.wpk and its .minisig from https://github.com/andskur/wurda-lexicon-data/releases/tag/2026.10.01-2 and running `wurda data install wurda-lexicon-gem-pro-2026.10.01-2.wpk`.",
+            ),
+        };
+    }
+    CliError::from_sdk(err)
 }
 
 fn gender_word(g: Gender) -> &'static str {

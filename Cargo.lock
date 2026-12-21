@@ -15,7 +15,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ee2b2e91eb5db869ce567ad25f44ac14e1e3d1017d9866214b4314c108909860"
 dependencies = [
  "cfg-if",
- "getrandom 0.3.4",
  "getrandom 0.4.4",
  "once_cell",
  "serde",
@@ -2010,7 +2009,7 @@ checksum = "3ad82d2a33cdc9674dc7465672f271e096168fcdbe0f799d9e6db8c5892679dc"
 
 [[package]]
 name = "wurda"
-version = "0.3.1"
+version = "0.4.0"
 dependencies = [
  "clap",
  "directories",
@@ -2024,7 +2023,7 @@ dependencies = [
  "wurda-alphabet",
  "wurda-lexicon",
  "wurda-lexicon-builder",
- "wurda-morphology 0.1.0 (git+https://github.com/andskur/wurda-morphology?rev=2944cfd5851fedb8ca260fb742d044573dfdd3de)",
+ "wurda-morphology",
  "wurda-prosody",
  "zeroize",
 ]
@@ -2046,8 +2045,9 @@ dependencies = [
 
 [[package]]
 name = "wurda-lexicon"
-version = "0.1.0"
-source = "git+https://github.com/andskur/wurda-lexicon?rev=605aa382472605d516f83cb29517d908d2df16d0#605aa382472605d516f83cb29517d908d2df16d0"
+version = "0.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "62af26ef9b612be93ab0a153b15c544401228282fcb74b8b209ed5498bd12206"
 dependencies = [
  "fst",
  "minisign-verify",
@@ -2062,8 +2062,9 @@ dependencies = [
 
 [[package]]
 name = "wurda-lexicon-builder"
-version = "0.1.0"
-source = "git+https://github.com/andskur/wurda-lexicon?rev=605aa382472605d516f83cb29517d908d2df16d0#605aa382472605d516f83cb29517d908d2df16d0"
+version = "0.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d98ac1949bac1133382ea72c9947d7a91b82bd887929b7f4281a0a79c0ba10ee"
 dependencies = [
  "base64",
  "blake2",
@@ -2082,27 +2083,15 @@ dependencies = [
  "unicode-normalization",
  "wurda-alphabet",
  "wurda-lexicon",
- "wurda-morphology 0.1.0 (registry+https://github.com/rust-lang/crates.io-index)",
+ "wurda-morphology",
  "zstd",
 ]
 
 [[package]]
 name = "wurda-morphology"
-version = "0.1.0"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "bc4018a427add2ef71fd023bbc9a631aeb65d58310ad7e9ee34af3f667895087"
-dependencies = [
- "postcard",
- "serde",
- "sha2 0.11.3",
- "toml",
- "unicode-normalization",
-]
-
-[[package]]
-name = "wurda-morphology"
-version = "0.1.0"
-source = "git+https://github.com/andskur/wurda-morphology?rev=2944cfd5851fedb8ca260fb742d044573dfdd3de#2944cfd5851fedb8ca260fb742d044573dfdd3de"
+checksum = "ab6ac8a4266b98e80bb21dfdec5ac0564b84d4f5c80e9fedbfe554344726c17a"
 dependencies = [
  "jsonschema 0.66.1",
  "postcard",

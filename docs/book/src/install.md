@@ -64,11 +64,11 @@ The v0.1 production Ed25519 release public key (Key ID `92C302CDDA0F3753`, see [
 
 ### Obtaining a Pack or Building a Preview Pack
 
-Download the signed Proto-Germanic lexicon pack and its `.minisig` from [`2026.10.01-1`](https://github.com/andskur/wurda-lexicon-data/releases/tag/2026.10.01-1) in `wurda-lexicon-data` (`4,713,081 B` format `2.0` `.wpk`, verified automatically against the embedded key `92C302CDDA0F3753`), and optionally the signed Proto-Norse inscriptions pack and its `.minisig` from [`2026.12.20-1`](https://github.com/andskur/wurda-inscriptions/releases/tag/2026.12.20-1) in `wurda-inscriptions` (`213,032 B` format `1.0` `.wpk`, verified against the same embedded key):
+Download the signed Proto-Germanic lexicon pack and its `.minisig` from [`2026.10.01-2`](https://github.com/andskur/wurda-lexicon-data/releases/tag/2026.10.01-2) in `wurda-lexicon-data` (`4,733,478 B` format `2.1` `.wpk`, verified automatically against the embedded key `92C302CDDA0F3753`), and optionally the signed Proto-Norse inscriptions pack and its `.minisig` from [`2026.12.20-1`](https://github.com/andskur/wurda-inscriptions/releases/tag/2026.12.20-1) in `wurda-inscriptions` (`213,032 B` format `1.0` `.wpk`, verified against the same embedded key):
 
 ```sh
-curl -fLO https://github.com/andskur/wurda-lexicon-data/releases/download/2026.10.01-1/wurda-lexicon-gem-pro-2026.10.01-1.wpk
-curl -fLO https://github.com/andskur/wurda-lexicon-data/releases/download/2026.10.01-1/wurda-lexicon-gem-pro-2026.10.01-1.wpk.minisig
+curl -fLO https://github.com/andskur/wurda-lexicon-data/releases/download/2026.10.01-2/wurda-lexicon-gem-pro-2026.10.01-2.wpk
+curl -fLO https://github.com/andskur/wurda-lexicon-data/releases/download/2026.10.01-2/wurda-lexicon-gem-pro-2026.10.01-2.wpk.minisig
 curl -fLO https://github.com/andskur/wurda-inscriptions/releases/download/2026.12.20-1/wurda-inscriptions-2026.12.20-1.wpk
 curl -fLO https://github.com/andskur/wurda-inscriptions/releases/download/2026.12.20-1/wurda-inscriptions-2026.12.20-1.wpk.minisig
 ```
@@ -76,7 +76,7 @@ curl -fLO https://github.com/andskur/wurda-inscriptions/releases/download/2026.1
 Then install both packs (each `.minisig` must sit next to its `.wpk`):
 
 ```sh
-wurda data install wurda-lexicon-gem-pro-2026.10.01-1.wpk
+wurda data install wurda-lexicon-gem-pro-2026.10.01-2.wpk
 wurda data install wurda-inscriptions-2026.12.20-1.wpk
 ```
 

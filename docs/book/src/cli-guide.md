@@ -27,7 +27,7 @@ Example output:
 ```json
 {
   "format": 1,
-  "wurda": "0.3.1",
+  "wurda": "0.4.0",
   "command": "analyse",
   "ok": true,
   "result": {
@@ -70,7 +70,7 @@ On failure, `ok` is `false`, `result` is `null`, and `error` holds `{ "code", "m
 
 ## User Commands (`--features cli`)
 
-Examples below use `fixture.wpk` to stand for a built or installed `.wpk` pack such as `dist/wurda-lexicon-gem-pro-2026.10.01-1.wpk` (see [Obtaining a Pack or Building a Preview Pack](install.md#obtaining-a-pack-or-building-a-preview-pack)).
+Examples below use `fixture.wpk` to stand for a built or installed `.wpk` pack such as `dist/wurda-lexicon-gem-pro-2026.10.01-2.wpk` (see [Obtaining a Pack or Building a Preview Pack](install.md#obtaining-a-pack-or-building-a-preview-pack)).
 
 ### `wurda search`
 
@@ -93,7 +93,7 @@ Example output:
 
 Options: `--mode auto|headword|gloss`, `--limit <N>`, `--no-typos`, `--attested-only` (query optional when set).
 
-#### Example output with inscriptions pack (signed packs 2026.10.01-1 and 2026.12.20-1)
+#### Example output with inscriptions pack (signed packs 2026.10.01-2 and 2026.12.20-1)
 
 Output of `wurda search --attested-only --limit 5`:
 
@@ -150,7 +150,7 @@ Known data limits: descendant nodes carry no borrowing flag (loanwords appear al
 
 When an inscriptions pack is loaded and an entry has accepted attestations, `wurda entry` shows the full attesting inscriptions (runes, full Rundata transliteration with the attesting token highlighted, and English translation, wrapped with a hanging indent) when there are 3 or fewer, or a summary line pointing to `wurda attests <lemma>` when there are more than 3, followed by the required Rundata attribution line.
 
-#### Example output with inscriptions pack (signed packs 2026.10.01-1 and 2026.12.20-1)
+#### Example output with inscriptions pack (signed packs 2026.10.01-2 and 2026.12.20-1)
 
 Output of `wurda entry þeubaz`:
 
@@ -207,7 +207,7 @@ wurda --pack fixture.wpk --pack inscriptions.wpk attests swerdą
 wurda --pack fixture.wpk --pack inscriptions.wpk attests swerdą --short
 ```
 
-#### Example output (signed packs 2026.10.01-1 and 2026.12.20-1)
+#### Example output (signed packs 2026.10.01-2 and 2026.12.20-1)
 
 Output of `wurda attests þeubaz --short`:
 
@@ -225,7 +225,7 @@ Show one inscription record by signum (such as `"DR 207"`) or stable ID (`dr-207
 wurda --pack fixture.wpk --pack inscriptions.wpk inscription dr-207
 ```
 
-#### Example output (signed packs 2026.10.01-1 and 2026.12.20-1)
+#### Example output (signed packs 2026.10.01-2 and 2026.12.20-1)
 
 Output of `wurda inscription dr-207`:
 
@@ -424,7 +424,7 @@ wurda --pack fixture.wpk info
 Example output:
 
 ```txt
-wurda 0.3.1 (alphabet 0.1.0, morphology 0.1.0, lexicon 0.1.0)
+wurda 0.4.0 (alphabet 0.1.0, morphology 0.2.0, lexicon 0.2.0)
 Rule/table packs: alphabet rules 2026.12.6, morphology tables 2026.12.7
 Packs
   2026.10.01-1   gem-pro   29 entries, 40 senses, 644 forms   CC BY-SA 4.0
@@ -432,15 +432,15 @@ Licences: CC BY-SA 4.0
 Attribution: English Wiktionary contributors via kaikki.org (wiktextract; Tatu Ylonen, LREC 2022) and Wurda contributors, CC BY-SA 4.0
 ```
 
-#### Example output with inscriptions pack (signed packs 2026.10.01-1 and 2026.12.20-1)
+#### Example output with inscriptions pack (signed packs 2026.10.01-2 and 2026.12.20-1)
 
 Output of `wurda info` with both signed packs loaded:
 
 ```txt
-wurda 0.3.1 (alphabet 0.1.0, morphology 0.1.0, lexicon 0.1.0)
+wurda 0.4.0 (alphabet 0.1.0, morphology 0.2.0, lexicon 0.2.0)
 Rule/table packs: alphabet rules 2026.12.6, morphology tables 2026.12.7
 Packs
-  2026.10.01-1   gem-pro   5764 entries, 7790 senses, 178431 forms   CC BY-SA 4.0
+  2026.10.01-2   gem-pro   5764 entries, 7790 senses, 178431 forms   CC BY-SA 4.0
 Inscriptions pack
   2026.12.20-1  278 inscriptions, 887 tokens, 163 direct, 19 compound, 75 attested entries  ODbL-1.0 AND DbCL-1.0
 Licences: CC BY-SA 4.0; ODbL-1.0 AND DbCL-1.0
