@@ -59,9 +59,16 @@ cp "${OUT_DIR}/bindings/wurda_ffiFFI.modulemap" "${OUT_DIR}/headers/wurda_ffiFFI
 
 # Strip debug symbols from staging copies without mutating cargo's target dir.
 echo "==> Stripping debug symbols from static libraries"
+STRIP_BIN="$(xcrun --find strip)"
+echo "    Using strip: ${STRIP_BIN}"
 for target in "${TARGETS[@]}"; do
-  cp "${TARGET_DIR}/${target}/release/libwurda_ffi.a" "${OUT_DIR}/stripped/${target}.a"
-  strip -S "${OUT_DIR}/stripped/${target}.a"
+  src="${TARGET_DIR}/${target}/release/libwurda_ffi.a"
+  dst="${OUT_DIR}/stripped/${target}.a"
+  cp "${src}" "${dst}"
+  before_bytes="$(stat -f%z "${dst}" 2>/dev/null || stat -c%s "${dst}")"
+  "${STRIP_BIN}" -S "${dst}"
+  after_bytes="$(stat -f%z "${dst}" 2>/dev/null || stat -c%s "${dst}")"
+  echo "    ${target}: ${before_bytes} B -> ${after_bytes} B"
 done
 
 echo "==> Combining universal slices with lipo"
@@ -99,6 +106,8 @@ CHECKSUM="$(swift package compute-checksum "${ZIP_PATH}")"
 ZIP_SIZE="$(stat -f%z "${ZIP_PATH}" 2>/dev/null || stat -c%s "${ZIP_PATH}")"
 echo "${CHECKSUM}  WurdaFFI.xcframework.zip" > "${ZIP_PATH}.sha256"
 
+echo "==> XCFramework slice sizes"
+find "${XCFRAMEWORK}" -name '*.a' -exec ls -l {} \;
 echo "==> Done"
 echo "    XCFramework: ${XCFRAMEWORK}"
 echo "    Zip:         ${ZIP_PATH} (${ZIP_SIZE} bytes)"

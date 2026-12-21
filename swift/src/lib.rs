@@ -61,7 +61,8 @@ impl WurdaCore {
     }
 
     /// Invokes any `Core` operation (plus conformance engine operations) with a JSON
-    /// request string and returns a canonical JSON envelope string. Never panics.
+    /// request string and returns a canonical JSON envelope string. Invalid input and
+    /// unknown operations return error envelopes rather than panicking.
     pub fn call(&self, op: String, request_json: String) -> String {
         match op.as_str() {
             "alphabet.write" => bindings::call(&self.core, "write", &request_json),

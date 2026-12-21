@@ -16,7 +16,7 @@ permissions:
 jobs:
   swift-xcframework:
     name: WurdaFFI XCFramework, Tests, and Size Gate
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 45
     steps:
       - name: Checkout repository
