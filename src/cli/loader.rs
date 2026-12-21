@@ -6,8 +6,10 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use directories::BaseDirs;
-use wurda::{Core, CoreConfig, inscriptions::INSCRIPTIONS_PACK_MAGIC, limits::is_entry_id};
-use wurda_lexicon::ReleasePublicKey;
+use wurda::{
+    Core, CoreConfig, inscriptions::INSCRIPTIONS_PACK_MAGIC, limits::is_entry_id,
+    verify_pack_signature_with_key,
+};
 
 use super::{Cli, CliError, Commands};
 
@@ -203,19 +205,22 @@ pub(crate) fn verify_pack_signature_action(
         )));
     };
 
-    let pubkey = ReleasePublicKey::parse(raw_key)
-        .map_err(|err| CliError::signature(format!("invalid release public key: {err}")))?;
     let sig_text = fs::read_to_string(&sig_path).map_err(|err| {
         CliError::signature(format!(
             "failed to read signature '{}': {err}",
             sig_path.display()
         ))
     })?;
-    pubkey.verify_bytes(pack_bytes, &sig_text).map_err(|err| {
-        CliError::signature(format!(
-            "signature check failed for '{}': {err}",
-            pack_path.display()
-        ))
+    verify_pack_signature_with_key(pack_bytes, &sig_text, raw_key).map_err(|err| {
+        let msg = if let Some(rest) = err.message.strip_prefix("signature check failed: ") {
+            format!(
+                "signature check failed for '{}': {rest}",
+                pack_path.display()
+            )
+        } else {
+            err.message
+        };
+        CliError::signature(msg)
     })?;
     Ok(Some(sig_text))
 }

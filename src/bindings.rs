@@ -1,0 +1,578 @@
+//! Shared JSON request parsing and envelope dispatch for language bindings.
+
+use serde::{Deserialize, Serialize, de::DeserializeOwned};
+
+use crate::core::Core;
+use crate::envelope::JsonEnvelope;
+use crate::errors::{ErrorCode, ErrorDetails, WurdaError};
+use crate::types::{
+    AlliterateRequest, AnalyseRequest, Direction, EntryRequest, NameRequest, Pos, ReadRequest,
+    RhymeRequest, SearchMode, SearchRequest, Separator, TranslitRequest, WriteRequest,
+};
+
+const DEFAULT_ETYMOLOGY_DEPTH: u8 = 4;
+const DEFAULT_WRITE_ALTERNATIVES: u8 = 4;
+
+fn default_true() -> bool {
+    true
+}
+
+fn default_etymology_depth() -> u8 {
+    DEFAULT_ETYMOLOGY_DEPTH
+}
+
+fn default_write_alternatives() -> u8 {
+    DEFAULT_WRITE_ALTERNATIVES
+}
+
+/// JSON request payload for `search`.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SearchInput {
+    /// Query text.
+    pub query: String,
+    /// Optional language filter.
+    #[serde(default)]
+    pub language: Option<String>,
+    /// Search matching mode.
+    #[serde(default)]
+    pub mode: SearchMode,
+    /// Result limit (`0` uses the SDK default).
+    #[serde(default)]
+    pub limit: u16,
+    /// Enable typo-tolerant matching.
+    #[serde(default = "default_true")]
+    pub typos: bool,
+    /// Restrict results to entries attested in inscriptions.
+    #[serde(default)]
+    pub attested_only: bool,
+}
+
+/// JSON request payload for `entry`.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct EntryInput {
+    /// Stable entry ID or headword lemma.
+    pub id_or_lemma: String,
+    /// Optional language filter.
+    #[serde(default)]
+    pub language: Option<String>,
+    /// Include runic rendering for the lemma.
+    #[serde(default = "default_true")]
+    pub with_runes: bool,
+}
+
+/// JSON request payload for `etymology`.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct EtymologyInput {
+    /// Stable entry ID.
+    pub id: String,
+    /// Maximum link walk depth.
+    #[serde(default = "default_etymology_depth")]
+    pub max_depth: u8,
+}
+
+/// JSON request payload for `paradigm` / `forms`.
+#[derive(Deserialize)]
+#[serde(untagged)]
+pub enum ParadigmInput {
+    /// Bare entry ID string.
+    Id(String),
+    /// Object carrying `{ "id": "..." }`.
+    Obj(ParadigmObj),
+}
+
+/// Object form of [`ParadigmInput`].
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ParadigmObj {
+    /// Stable entry ID.
+    pub id: String,
+}
+
+/// JSON request payload for `analyse`.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AnalyseInput {
+    /// Surface form to analyse.
+    pub form: String,
+    /// Optional language filter.
+    #[serde(default)]
+    pub language: Option<String>,
+}
+
+/// JSON request payload for `write`.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct WriteInput {
+    /// Input text or stable entry ID.
+    pub text_or_id: String,
+    /// Optional pairing ID.
+    #[serde(default)]
+    pub pairing: Option<String>,
+    /// Optional word separator.
+    #[serde(default)]
+    pub separator: Option<Separator>,
+    /// Optional writing direction.
+    #[serde(default)]
+    pub direction: Option<Direction>,
+    /// Maximum number of alternatives to emit.
+    #[serde(default = "default_write_alternatives")]
+    pub max_alternatives: u8,
+    /// Include rule trace steps.
+    #[serde(default = "default_true")]
+    pub trace: bool,
+}
+
+/// JSON request payload for `read`.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ReadInput {
+    /// Runic input text.
+    pub runes: String,
+    /// Optional pairing ID.
+    #[serde(default)]
+    pub pairing: Option<String>,
+    /// Maximum number of candidates (`0` uses the SDK default).
+    #[serde(default)]
+    pub max_candidates: u8,
+}
+
+/// JSON request payload for `transliterate` / `translit`.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TranslitInput {
+    /// Input text (runes or Latin transliteration).
+    pub text: String,
+    /// Optional script ID.
+    #[serde(default)]
+    pub script: Option<String>,
+    /// Reverse direction (Latin transliteration to runes).
+    #[serde(default)]
+    pub reverse: bool,
+}
+
+/// JSON request payload for `alliterate`.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AlliterateInput {
+    /// Query word.
+    pub word: String,
+    /// Optional language filter.
+    #[serde(default)]
+    pub language: Option<String>,
+    /// Optional part-of-speech filter.
+    #[serde(default)]
+    pub pos: Vec<Pos>,
+    /// Maximum number of hits (`0` uses the SDK default).
+    #[serde(default)]
+    pub limit: u16,
+    /// Skip unstressed prefixes when finding the stave.
+    #[serde(default = "default_true")]
+    pub prefix_skip: bool,
+    /// Match exact vowel stave instead of any vowel.
+    #[serde(default)]
+    pub same_vowel: bool,
+    /// Use Old Norse stave rules.
+    #[serde(default)]
+    pub norse: bool,
+    /// Include hits sharing the same root.
+    #[serde(default)]
+    pub same_root: bool,
+}
+
+/// JSON request payload for `rhyme`.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RhymeInput {
+    /// Query word.
+    pub word: String,
+    /// Optional language filter.
+    #[serde(default)]
+    pub language: Option<String>,
+    /// Optional part-of-speech filter.
+    #[serde(default)]
+    pub pos: Vec<Pos>,
+    /// Maximum number of hits (`0` uses the SDK default).
+    #[serde(default)]
+    pub limit: u16,
+    /// Skip unstressed prefixes when computing the rime.
+    #[serde(default = "default_true")]
+    pub prefix_skip: bool,
+    /// Match half-rhyme (coda only).
+    #[serde(default)]
+    pub half: bool,
+    /// Match loose vowel classes.
+    #[serde(default)]
+    pub loose: bool,
+    /// Include hits sharing the same root.
+    #[serde(default)]
+    pub same_root: bool,
+}
+
+/// JSON request payload for `attests` / `attestations`.
+#[derive(Deserialize)]
+#[serde(untagged)]
+pub enum AttestsInput {
+    /// Bare entry ID or headword lemma string.
+    Text(String),
+    /// Object carrying `{ "id_or_lemma": "...", "language": ... }`.
+    Obj(AttestsObj),
+}
+
+/// Object form of [`AttestsInput`].
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AttestsObj {
+    /// Entry ID or headword lemma.
+    pub id_or_lemma: String,
+    /// Optional language filter.
+    #[serde(default)]
+    pub language: Option<String>,
+}
+
+/// JSON request payload for `inscription`.
+#[derive(Deserialize)]
+#[serde(untagged)]
+pub enum InscriptionInput {
+    /// Bare inscription ID or signum string.
+    Text(String),
+    /// Object carrying `{ "id_or_signum": "..." }`.
+    Obj(InscriptionObj),
+}
+
+/// Object form of [`InscriptionInput`].
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct InscriptionObj {
+    /// Stable inscription ID, signum, Rundata signum, or alternate signum.
+    pub id_or_signum: String,
+}
+
+/// JSON request payload for `name` / `build_name`.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct NameInput {
+    /// First name element lemma or entry ID.
+    pub first: String,
+    /// Second name element lemma or entry ID.
+    pub second: String,
+    /// Whether to build the feminine form.
+    #[serde(default)]
+    pub female: bool,
+    /// Optional language code filter.
+    #[serde(default)]
+    pub language: Option<String>,
+    /// Optional script pairing ID.
+    #[serde(default)]
+    pub pairing: Option<String>,
+}
+
+/// JSON request payload for `name_elements`.
+#[derive(Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct NameElementsInput {
+    /// Optional language code filter.
+    #[serde(default)]
+    pub language: Option<String>,
+}
+
+/// Returns engine versions, loaded packs, licences, attribution, and warnings as a JSON envelope.
+pub fn info(core: &Core) -> String {
+    envelope_ok("info", &core.info())
+}
+
+/// Lists all scripts in the loaded Alphabet rule pack as a JSON envelope.
+pub fn scripts(core: &Core) -> String {
+    envelope_ok("scripts", &core.scripts())
+}
+
+/// Lists all language-to-script pairings in the loaded Alphabet rule pack as a JSON envelope.
+pub fn pairings(core: &Core) -> String {
+    envelope_ok("pairings", &core.pairings())
+}
+
+/// Lists pairings alongside phonology, orthography, and transliteration profiles as a JSON envelope.
+pub fn profiles(core: &Core) -> String {
+    envelope_ok("profiles", &core.profiles())
+}
+
+/// Lists summary metadata for every inscription in the loaded inscriptions pack as a JSON envelope.
+pub fn inscriptions(core: &Core) -> String {
+    match core.inscriptions() {
+        Ok(res) => envelope_ok("inscriptions", &res),
+        Err(err) => envelope_err("inscriptions", &err),
+    }
+}
+
+/// Executes `search` from a JSON request string and returns a JSON envelope.
+pub fn search(core: &Core, request_json: &str) -> String {
+    run_json("search", request_json, |input: SearchInput| {
+        core.search(&SearchRequest {
+            query: input.query,
+            language: input.language,
+            mode: input.mode,
+            limit: input.limit,
+            typos: input.typos,
+            attested_only: input.attested_only,
+        })
+    })
+}
+
+/// Executes `entry` with full inscription context from a JSON request string and returns a JSON envelope.
+pub fn entry(core: &Core, request_json: &str) -> String {
+    run_json("entry", request_json, |input: EntryInput| {
+        core.entry_full(&EntryRequest {
+            id_or_lemma: input.id_or_lemma,
+            language: input.language,
+            with_runes: input.with_runes,
+        })
+    })
+}
+
+/// Executes `etymology` from a JSON request string and returns a JSON envelope.
+pub fn etymology(core: &Core, request_json: &str) -> String {
+    run_json("etymology", request_json, |input: EtymologyInput| {
+        core.etymology(&input.id, input.max_depth)
+    })
+}
+
+/// Executes `paradigm` / `forms` from a JSON request string and returns a JSON envelope.
+pub fn paradigm(core: &Core, request_json: &str) -> String {
+    run_json("forms", request_json, |input: ParadigmInput| {
+        let id = match input {
+            ParadigmInput::Id(id) => id,
+            ParadigmInput::Obj(obj) => obj.id,
+        };
+        core.paradigm(&id)
+    })
+}
+
+/// Executes `analyse` from a JSON request string and returns a JSON envelope.
+pub fn analyse(core: &Core, request_json: &str) -> String {
+    run_json("analyse", request_json, |input: AnalyseInput| {
+        core.analyse(&AnalyseRequest {
+            form: input.form,
+            language: input.language,
+        })
+    })
+}
+
+/// Executes `write` from a JSON request string and returns a JSON envelope.
+pub fn write(core: &Core, request_json: &str) -> String {
+    run_json("write", request_json, |input: WriteInput| {
+        core.write(&WriteRequest {
+            text_or_id: input.text_or_id,
+            pairing: input.pairing,
+            separator: input.separator,
+            direction: input.direction,
+            max_alternatives: input.max_alternatives,
+            trace: input.trace,
+        })
+    })
+}
+
+/// Executes `read` from a JSON request string and returns a JSON envelope.
+pub fn read(core: &Core, request_json: &str) -> String {
+    run_json("read", request_json, |input: ReadInput| {
+        core.read(&ReadRequest {
+            runes: input.runes,
+            pairing: input.pairing,
+            max_candidates: input.max_candidates,
+        })
+    })
+}
+
+/// Executes `transliterate` / `translit` from a JSON request string and returns a JSON envelope.
+pub fn transliterate(core: &Core, request_json: &str) -> String {
+    run_json("translit", request_json, |input: TranslitInput| {
+        core.transliterate(&TranslitRequest {
+            text: input.text,
+            script: input.script,
+            reverse: input.reverse,
+        })
+    })
+}
+
+/// Executes `alliterate` from a JSON request string and returns a JSON envelope.
+pub fn alliterate(core: &Core, request_json: &str) -> String {
+    run_json("alliterate", request_json, |input: AlliterateInput| {
+        core.alliterate(&AlliterateRequest {
+            word: input.word,
+            language: input.language,
+            pos: input.pos,
+            limit: input.limit,
+            prefix_skip: input.prefix_skip,
+            same_vowel: input.same_vowel,
+            norse: input.norse,
+            same_root: input.same_root,
+        })
+    })
+}
+
+/// Executes `rhyme` from a JSON request string and returns a JSON envelope.
+pub fn rhyme(core: &Core, request_json: &str) -> String {
+    run_json("rhyme", request_json, |input: RhymeInput| {
+        core.rhyme(&RhymeRequest {
+            word: input.word,
+            language: input.language,
+            pos: input.pos,
+            limit: input.limit,
+            prefix_skip: input.prefix_skip,
+            half: input.half,
+            loose: input.loose,
+            same_root: input.same_root,
+        })
+    })
+}
+
+/// Executes `attests` / `attestations` with full inscription context and returns a JSON envelope.
+pub fn attests(core: &Core, request_json: &str) -> String {
+    run_json("attests", request_json, |input: AttestsInput| {
+        let (id_or_lemma, language) = match input {
+            AttestsInput::Text(s) => (s, None),
+            AttestsInput::Obj(obj) => (obj.id_or_lemma, obj.language),
+        };
+        core.attests_full(&id_or_lemma, language.as_deref())
+    })
+}
+
+/// Executes `inscription` with exact UTF-8 byte spans and returns a JSON envelope.
+pub fn inscription(core: &Core, request_json: &str) -> String {
+    run_json("inscription", request_json, |input: InscriptionInput| {
+        let id_or_signum = match input {
+            InscriptionInput::Text(s) => s,
+            InscriptionInput::Obj(obj) => obj.id_or_signum,
+        };
+        core.inscription_full(&id_or_signum)
+    })
+}
+
+/// Executes `name` / `build_name` from a JSON request string and returns a JSON envelope.
+pub fn build_name(core: &Core, request_json: &str) -> String {
+    run_json("name", request_json, |input: NameInput| {
+        core.build_name(&NameRequest {
+            first: input.first,
+            second: input.second,
+            female: input.female,
+            language: input.language,
+            pairing: input.pairing,
+        })
+    })
+}
+
+/// Executes `name_elements` from a JSON request string and returns a JSON envelope.
+pub fn name_elements(core: &Core, request_json: &str) -> String {
+    let trimmed = request_json.trim();
+    let json = if trimmed.is_empty() { "{}" } else { trimmed };
+    run_json("name_elements", json, |input: NameElementsInput| {
+        core.name_elements(input.language.as_deref())
+    })
+}
+
+/// Executes a named `Core` operation from a JSON request string and returns the
+/// canonical CLI `--json` envelope string. Never panics on invalid input or unknown ops.
+pub fn call(core: &Core, op: &str, request_json: &str) -> String {
+    match op {
+        "info" => info(core),
+        "scripts" => scripts(core),
+        "pairings" => pairings(core),
+        "profiles" => profiles(core),
+        "inscriptions" => inscriptions(core),
+        "search" => search(core, request_json),
+        "entry" => entry(core, request_json),
+        "etymology" => etymology(core, request_json),
+        "paradigm" | "forms" => paradigm(core, request_json),
+        "analyse" => analyse(core, request_json),
+        "write" => write(core, request_json),
+        "read" => read(core, request_json),
+        "transliterate" | "translit" => transliterate(core, request_json),
+        "alliterate" => alliterate(core, request_json),
+        "rhyme" => rhyme(core, request_json),
+        "attests" | "attestations" => attests(core, request_json),
+        "inscription" => inscription(core, request_json),
+        "name" | "build_name" => build_name(core, request_json),
+        "name_elements" => name_elements(core, request_json),
+        _ => envelope_err(
+            "wurda",
+            &WurdaError::new(
+                ErrorCode::InvalidInput,
+                format!("unknown operation '{op}'"),
+                ErrorDetails {
+                    field: Some("op".to_owned()),
+                    ..ErrorDetails::default()
+                },
+            ),
+        ),
+    }
+}
+
+/// Serializes a successful operation payload into a canonical JSON envelope string.
+pub fn envelope_ok<T: Serialize>(command: &str, result: &T) -> String {
+    serde_json::to_string(&JsonEnvelope::ok(command, result))
+        .unwrap_or_else(|_| "{\"format\":1,\"ok\":false}".to_owned())
+}
+
+/// Serializes an error payload into a canonical JSON envelope string.
+pub fn envelope_err(command: &str, err: &WurdaError) -> String {
+    serde_json::to_string(&JsonEnvelope::error(command, err))
+        .unwrap_or_else(|_| "{\"format\":1,\"ok\":false}".to_owned())
+}
+
+fn run_json<I, O, F>(command: &str, request_json: &str, op: F) -> String
+where
+    I: DeserializeOwned,
+    O: Serialize,
+    F: FnOnce(I) -> Result<O, WurdaError>,
+{
+    let input = match serde_json::from_str::<I>(request_json) {
+        Ok(parsed) => parsed,
+        Err(err) => {
+            let wurda_err = WurdaError::new(
+                ErrorCode::InvalidInput,
+                format!("invalid request: {err}"),
+                ErrorDetails::default(),
+            );
+            return envelope_err(command, &wurda_err);
+        }
+    };
+    match op(input) {
+        Ok(res) => envelope_ok(command, &res),
+        Err(err) => envelope_err(command, &err),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::call;
+    use crate::core::Core;
+    use crate::types::CoreConfig;
+
+    #[test]
+    fn call_dispatches_name_and_unknown_ops_as_envelopes() {
+        let core = Core::open(CoreConfig::new(vec![])).expect("open packless core");
+
+        let elements: serde_json::Value =
+            serde_json::from_str(&call(&core, "name_elements", "")).expect("parse envelope");
+        assert_eq!(elements["command"], "name_elements");
+        assert_eq!(elements["ok"], false);
+        assert_eq!(elements["error"]["code"], "unknown_language");
+
+        let name: serde_json::Value = serde_json::from_str(&call(
+            &core,
+            "build_name",
+            r#"{"first":"hlewaz","second":"gastiz"}"#,
+        ))
+        .expect("parse envelope");
+        assert_eq!(name["command"], "name");
+        assert_eq!(name["ok"], false);
+        assert_eq!(name["error"]["code"], "unknown_language");
+
+        let unknown: serde_json::Value =
+            serde_json::from_str(&call(&core, "does_not_exist", "{}")).expect("parse envelope");
+        assert_eq!(unknown["command"], "wurda");
+        assert_eq!(unknown["ok"], false);
+        assert_eq!(unknown["error"]["code"], "invalid_input");
+    }
+}

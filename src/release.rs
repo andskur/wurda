@@ -36,6 +36,57 @@ pub struct ReleaseVerification {
     pub public_key: String,
 }
 
+/// Summary returned after verifying a single `.wpk` pack and its detached `.minisig` signature.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PackVerification {
+    /// Verified pack byte length.
+    pub size: u64,
+    /// Verified lowercase hex SHA-256 digest of the pack bytes.
+    pub sha256: String,
+    /// Trusted comment embedded in the verified pack signature.
+    pub trusted_comment: String,
+    /// Base64 Ed25519 minisign public key used for verification.
+    pub public_key: String,
+}
+
+/// Verifies a `.wpk` pack and its detached `.minisig` signature against
+/// [`BUILTIN_RELEASE_PUBKEY`].
+pub fn verify_pack_signature(
+    pack_bytes: &[u8],
+    pack_sig: &str,
+) -> Result<PackVerification, WurdaError> {
+    verify_pack_signature_with_key(pack_bytes, pack_sig, BUILTIN_RELEASE_PUBKEY)
+}
+
+/// Verifies a `.wpk` pack and its detached `.minisig` signature against an explicit
+/// base64 Ed25519 minisign public key.
+pub fn verify_pack_signature_with_key(
+    pack_bytes: &[u8],
+    pack_sig: &str,
+    pubkey_raw: &str,
+) -> Result<PackVerification, WurdaError> {
+    let pubkey = ReleasePublicKey::parse(pubkey_raw).map_err(|err| {
+        WurdaError::new(
+            ErrorCode::Signature,
+            format!("invalid release public key: {err}"),
+            ErrorDetails::default(),
+        )
+    })?;
+    let trusted_comment = pubkey.verify_bytes(pack_bytes, pack_sig).map_err(|err| {
+        WurdaError::new(
+            ErrorCode::Signature,
+            format!("signature check failed: {err}"),
+            ErrorDetails::default(),
+        )
+    })?;
+    Ok(PackVerification {
+        size: pack_bytes.len() as u64,
+        sha256: sha256_hex(pack_bytes),
+        trusted_comment,
+        public_key: pubkey.as_base64().to_owned(),
+    })
+}
+
 /// Verifies a release manifest, its `.minisig`, a `.wpk` pack, and the pack's `.minisig`
 /// against [`BUILTIN_RELEASE_PUBKEY`].
 pub fn verify_release_pack(
@@ -214,7 +265,9 @@ mod tests {
     use wurda_lexicon::{ManifestPack, ReleaseManifest, ReleasePublicKey, sha256_hex};
     use wurda_lexicon_builder::{MinisignKeyPair, PackInput, PackMetaInput, PackWriter};
 
-    use super::{BUILTIN_RELEASE_PUBKEY, verify_release_pack_with_key};
+    use super::{
+        BUILTIN_RELEASE_PUBKEY, verify_pack_signature_with_key, verify_release_pack_with_key,
+    };
     use crate::errors::ErrorCode;
 
     fn synthetic_pack() -> Vec<u8> {
@@ -473,5 +526,41 @@ mod tests {
         let err = verify_release_pack_with_key(&mm, &mms, &pack, &mps, &mk)
             .expect_err("kind mismatch must fail");
         assert_eq!(err.code, ErrorCode::Pack);
+    }
+
+    #[test]
+    fn verify_pack_signature_accepts_valid_and_rejects_bad_inputs() {
+        let pack = synthetic_pack();
+        let kp = MinisignKeyPair::from_seed([0x22; 32], *b"TESTKEY3");
+        let pubkey = kp.public_key_base64();
+        let sig = kp
+            .sign_bytes(
+                &pack,
+                "wurda-test-key",
+                "timestamp:1700000000\tfile:test.wpk",
+            )
+            .expect("sign pack");
+
+        let ok = verify_pack_signature_with_key(&pack, &sig, &pubkey)
+            .expect("valid pack signature must verify");
+        assert_eq!(ok.size, pack.len() as u64);
+        assert_eq!(ok.sha256, sha256_hex(&pack));
+        assert!(ok.trusted_comment.contains("file:test.wpk"));
+        assert_eq!(ok.public_key, pubkey);
+
+        let mut tampered = pack.clone();
+        tampered[0] ^= 0xff;
+        let err = verify_pack_signature_with_key(&tampered, &sig, &pubkey)
+            .expect_err("tampered pack must fail");
+        assert_eq!(err.code, ErrorCode::Signature);
+
+        let err = verify_pack_signature_with_key(&pack, "not a signature", &pubkey)
+            .expect_err("malformed signature must fail");
+        assert_eq!(err.code, ErrorCode::Signature);
+
+        let other_kp = MinisignKeyPair::from_seed([0x33; 32], *b"TESTKEY4");
+        let err = verify_pack_signature_with_key(&pack, &sig, &other_kp.public_key_base64())
+            .expect_err("wrong public key must fail");
+        assert_eq!(err.code, ErrorCode::Signature);
     }
 }

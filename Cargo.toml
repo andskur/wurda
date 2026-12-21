@@ -19,7 +19,8 @@ include = [
 
 [features]
 default = []
-cli = ["dep:clap", "dep:directories", "dep:serde_json"]
+bindings = ["dep:serde_json"]
+cli = ["bindings", "dep:clap", "dep:directories"]
 authoring = ["cli", "wurda-alphabet/authoring", "wurda-morphology/authoring", "wurda-prosody/authoring", "dep:wurda-lexicon-builder", "dep:jsonschema", "dep:minisign", "dep:rpassword", "dep:zeroize"]
 
 [dependencies]
