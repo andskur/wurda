@@ -32,6 +32,6 @@ wurda data install wurda-inscriptions-2026.12.20-1.wpk
 wurda name hlewaz gastiz
 ```
 
-### Swift Package
+### Swift XCFramework
 
-Add `https://github.com/andskur/wurda-swift` at version `0.4.1` in Xcode or `Package.swift`. See [docs/book/src/swift.md](book/src/swift.md) for bundling signed packs and licences.
+`WurdaFFI.xcframework.zip` and `WurdaFFI.xcframework.zip.sha256` are attached to this GitHub Release for consumption by the companion Swift package `andskur/wurda-swift`, which is published separately once `v0.4.1` is live. See [docs/book/src/swift.md](book/src/swift.md) for slices, minimum OS versions, and local build instructions.

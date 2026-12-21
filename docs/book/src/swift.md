@@ -1,6 +1,6 @@
 # Swift Package
 
-Wurda provides native Apple platform bindings through the public Swift package [`andskur/wurda-swift`](https://github.com/andskur/wurda-swift), backed by the unpublished UniFFI crate `wurda-ffi` in `swift/` and the `WurdaFFI.xcframework.zip` release asset attached to each `wurda` GitHub Release.
+Wurda builds native Apple platform binaries via the unpublished UniFFI crate `wurda-ffi` in `swift/`, attaching `WurdaFFI.xcframework.zip` and its SHA-256 checksum to each `wurda` GitHub Release. The Swift package wrapper is being published separately in [`andskur/wurda-swift`](https://github.com/andskur/wurda-swift) once `v0.4.1` is live.
 
 ## Supported Platforms and Slices
 
@@ -22,47 +22,20 @@ In Xcode 27's `watchOSDevice.xcspec` (`XCBuild.framework` / `SwiftBuild.framewor
 
 - UniFFI `0.33.0` proc-macros (no UDL) export one `WurdaCore` object plus `verify_release` and `verify_pack`.
 - Requests and responses cross the boundary as canonical JSON strings via `wurda::bindings::call`, the same dispatcher used by `wurda-wasm`. No core type in `wurda` carries UniFFI annotations.
-- `Models.swift` is generated from `schemas/cli/envelope.schema.json` and `schemas/cli/requests.schema.json` with `Codable`, `Sendable`, camelCase property names, union enums, and `.unknown(String)` fallback cases for future enum values.
-- `Wurda` is a `Sendable` class with synchronous throwing methods matching Rust operations. No linguistic rules, labels, limits, or error codes are added in Swift.
 
-## Adding the Package
+## Planned Swift Package
 
-Add `https://github.com/andskur/wurda-swift` at version `0.4.1` or later in Xcode or `Package.swift`:
+The companion Swift package (`andskur/wurda-swift`) is released separately after `wurda v0.4.1` attaches `WurdaFFI.xcframework.zip` and `WurdaFFI.xcframework.zip.sha256` to GitHub Releases. Until `andskur/wurda-swift` publishes its `0.4.1` release, build the XCFramework locally from this repository:
 
-```swift
-dependencies: [
-    .package(url: "https://github.com/andskur/wurda-swift", from: "0.4.1"),
-]
+```sh
+./swift/scripts/build-xcframework.sh
 ```
+
+The script outputs `WurdaFFI.xcframework`, `WurdaFFI.xcframework.zip`, `WurdaFFI.xcframework.zip.sha256`, and `bindings/wurda_ffi.swift` (checked in CI against `swift/generated/wurda_ffi.swift`).
 
 ## Data Packs and Verification
 
-Neither `wurda` nor `wurda-swift` ships data files. Bundle the signed `.wpk` pack and its sibling `.minisig` file as app resources, or store downloaded packs in `Application Support/wurda/`.
-
-```swift
-import Foundation
-import Wurda
-
-guard let lexiconURL = Bundle.main.url(
-    forResource: "wurda-lexicon-gem-pro-2026.10.01-2",
-    withExtension: "wpk"
-) else {
-    fatalError("Missing lexicon pack")
-}
-let inscriptionsURL = Bundle.main.url(
-    forResource: "wurda-inscriptions-2026.12.20-1",
-    withExtension: "wpk"
-)
-
-let wurda = try Wurda(lexicon: lexiconURL, inscriptions: inscriptionsURL)
-let hits = try wurda.search(SearchRequest(query: "wolf", limit: 3))
-let runes = try wurda.write(WriteRequest(textOrId: "wulfaz"))
-let name = try wurda.buildName(NameRequest(first: "hlewaz", second: "gastiz"))
-```
-
-Opening by URL defaults to `verify: .signed`, which verifies each sibling `.minisig` against the built-in Ed25519 release public key (`92C302CDDA0F3753`) before opening the pack with hash checks enabled. Missing or invalid signatures throw `WurdaError` with `code == .signature`. Passing `verify: .developmentOnly` lets an unsigned pack open with a warning printed to stderr.
-
-Opening from raw `Data` checks internal pack hashes only; verify signatures first with `Wurda.verifyPack(_:signature:)` or `Wurda.verifyRelease(manifest:manifestSig:pack:packSig:)`.
+Neither `wurda` nor its Apple bindings ship data files. Supply the signed `.wpk` pack and its sibling `.minisig` file at runtime, and verify detached signatures against the built-in Ed25519 release public key (`92C302CDDA0F3753`) via `verify_pack` or `verify_release` before calling `WurdaCore::open`.
 
 ## Licences and Attribution
 
