@@ -6,7 +6,7 @@ license = "MPL-2.0"
 publish = false
 
 [dependencies]
-wurda = { version = "0.3.0", path = "../..", default-features = false }
+wurda = { version = "0.3.1", path = "../..", default-features = false }
 
 [lints.rust]
 unsafe_code = "forbid"
