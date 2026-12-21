@@ -36,10 +36,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-8d03562d.js";
+            window.path_to_searchindex_js = "searchindex-4534a728.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-88a0a8f0.js"></script>
+        <script src="toc-1a66f6e6.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -177,7 +177,7 @@
                     <main>
                         <h1 id="wurda-documentation"><a class="header" href="#wurda-documentation">Wurda Documentation</a></h1>
 <p>Wurda is an open-core toolkit for working with old Germanic languages and historical runic scripts. It combines four pure-Rust engines (<code>wurda-alphabet</code>, <code>wurda-morphology</code>, <code>wurda-lexicon</code>, and <code>wurda-prosody</code>) behind a single SDK facade (<code>Core</code>) and the <code>wurda</code> command-line tool.</p>
-<p>Wurda 0.4.0 supports Proto-Germanic (<code>gem-pro</code>) paired with Elder Futhark (<code>elder-futhark</code>), along with a dithematic name builder and optional Proto-Norse runic inscriptions packs based on the Scandinavian Runic-text Database (Rundata).</p>
+<p>Wurda 0.4.1 supports Proto-Germanic (<code>gem-pro</code>) paired with Elder Futhark (<code>elder-futhark</code>), along with a dithematic name builder and optional Proto-Norse runic inscriptions packs based on the Scandinavian Runic-text Database (Rundata).</p>
 <h2 id="attested-vs-reconstructed-labels"><a class="header" href="#attested-vs-reconstructed-labels">Attested vs. Reconstructed Labels</a></h2>
 <p>Proto-Germanic itself is a linguistic reconstruction and was never written directly in runes; the earliest runic inscriptions are early Northwest Germanic. Every dictionary entry, inflected form, runic rendering, and reading candidate returned by Wurda carries a structured <code>Label</code>:</p>
 <ul>
@@ -288,7 +288,7 @@ wurda data install wurda-inscriptions-2026.12.20-1.wpk
 <p>Example output:</p>
 <pre><code class="language-json">{
   "format": 1,
-  "wurda": "0.4.0",
+  "wurda": "0.4.1",
   "command": "analyse",
   "ok": true,
   "result": {
@@ -562,7 +562,7 @@ Transliteration profiles
 <pre><code class="language-sh">wurda --pack fixture.wpk info
 </code></pre>
 <p>Example output:</p>
-<pre><code class="language-txt">wurda 0.4.0 (alphabet 0.1.0, morphology 0.2.0, lexicon 0.2.0)
+<pre><code class="language-txt">wurda 0.4.1 (alphabet 0.1.0, morphology 0.2.0, lexicon 0.2.0)
 Rule/table packs: alphabet rules 2026.12.6, morphology tables 2026.12.7
 Packs
   2026.10.01-1   gem-pro   29 entries, 40 senses, 644 forms   CC BY-SA 4.0
@@ -571,7 +571,7 @@ Attribution: English Wiktionary contributors via kaikki.org (wiktextract; Tatu Y
 </code></pre>
 <h4 id="example-output-with-inscriptions-pack-signed-packs-20261001-2-and-20261220-1-2"><a class="header" href="#example-output-with-inscriptions-pack-signed-packs-20261001-2-and-20261220-1-2">Example output with inscriptions pack (signed packs 2026.10.01-2 and 2026.12.20-1)</a></h4>
 <p>Output of <code>wurda info</code> with both signed packs loaded:</p>
-<pre><code class="language-txt">wurda 0.4.0 (alphabet 0.1.0, morphology 0.2.0, lexicon 0.2.0)
+<pre><code class="language-txt">wurda 0.4.1 (alphabet 0.1.0, morphology 0.2.0, lexicon 0.2.0)
 Rule/table packs: alphabet rules 2026.12.6, morphology tables 2026.12.7
 Packs
   2026.10.01-2   gem-pro   5764 entries, 7790 senses, 178431 forms   CC BY-SA 4.0
@@ -774,7 +774,47 @@ $ wurda name ansuz hildiz --female
 </ul>
 <p>See <a href="#cli-guide">CLI Guide</a> and <a href="https://github.com/andskur/wurda/blob/main/schemas/cli/envelope.schema.json">envelope.schema.json</a> for JSON serialization details.</p>
 <div style="break-before: page; page-break-before: always;"></div>
-<h1 id="architecture"><a class="header" href="#architecture">Architecture</a></h1>
+<h1 id="swift-package"><a class="header" href="#swift-package">Swift Package</a></h1>
+<p>Wurda builds native Apple platform binaries via the unpublished UniFFI crate <code>wurda-ffi</code> in <code>swift/</code>, attaching <code>WurdaFFI.xcframework.zip</code> and its SHA-256 checksum to each <code>wurda</code> GitHub Release. The Swift package wrapper is being published separately in <a href="https://github.com/andskur/wurda-swift"><code>andskur/wurda-swift</code></a> once <code>v0.4.1</code> is live.</p>
+<h2 id="supported-platforms-and-slices"><a class="header" href="#supported-platforms-and-slices">Supported Platforms and Slices</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Slice</th><th>Rust target(s)</th><th>Minimum OS</th></tr>
+</thead>
+<tbody>
+<tr><td>iOS device</td><td><code>aarch64-apple-ios</code></td><td>iOS 16.0</td></tr>
+<tr><td>iOS simulator</td><td><code>aarch64-apple-ios-sim</code> + <code>x86_64-apple-ios</code></td><td>iOS 16.0</td></tr>
+<tr><td>macOS</td><td><code>aarch64-apple-darwin</code> + <code>x86_64-apple-darwin</code></td><td>macOS 13.0</td></tr>
+<tr><td>watchOS device</td><td><code>aarch64-apple-watchos</code></td><td>watchOS 27.0</td></tr>
+<tr><td>watchOS simulator</td><td><code>aarch64-apple-watchos-sim</code></td><td>watchOS 27.0</td></tr>
+</tbody>
+</table>
+</div>
+<h3 id="why-watchos-starts-at-270"><a class="header" href="#why-watchos-starts-at-270">Why watchOS starts at 27.0</a></h3>
+<p>Stable Rust ships <code>aarch64-apple-watchos</code> and <code>aarch64-apple-watchos-sim</code> and does not ship <code>arm64_32-apple-watchos</code>. No nightly toolchain is used.</p>
+<p>In Xcode 27’s <code>watchOSDevice.xcspec</code> (<code>XCBuild.framework</code> / <code>SwiftBuild.framework</code>), <code>arm64_32</code> carries <code>DeploymentTargetRange = ( "0", "27" )</code>. Apps targeting watchOS 26 or earlier must include <code>arm64_32</code>. Starting with watchOS 27.0, Apple dropped the remaining <code>arm64_32</code> watches (Series 8, SE 2nd gen, and Ultra 1st gen), so standard watchOS 27.0+ builds require only <code>arm64</code>.</p>
+<h2 id="architecture"><a class="header" href="#architecture">Architecture</a></h2>
+<ul>
+<li>UniFFI <code>0.33.0</code> proc-macros (no UDL) export one <code>WurdaCore</code> object plus <code>verify_release</code> and <code>verify_pack</code>.</li>
+<li>Requests and responses cross the boundary as canonical JSON strings via <code>wurda::bindings::call</code>, the same dispatcher used by <code>wurda-wasm</code>. No core type in <code>wurda</code> carries UniFFI annotations.</li>
+</ul>
+<h2 id="planned-swift-package"><a class="header" href="#planned-swift-package">Planned Swift Package</a></h2>
+<p>The companion Swift package (<code>andskur/wurda-swift</code>) is released separately after <code>wurda v0.4.1</code> attaches <code>WurdaFFI.xcframework.zip</code> and <code>WurdaFFI.xcframework.zip.sha256</code> to GitHub Releases. Until <code>andskur/wurda-swift</code> publishes its <code>0.4.1</code> release, build the XCFramework locally from this repository:</p>
+<pre><code class="language-sh">./swift/scripts/build-xcframework.sh
+</code></pre>
+<p>The script outputs <code>WurdaFFI.xcframework</code>, <code>WurdaFFI.xcframework.zip</code>, <code>WurdaFFI.xcframework.zip.sha256</code>, and <code>bindings/wurda_ffi.swift</code> (checked in CI against <code>swift/generated/wurda_ffi.swift</code>).</p>
+<h2 id="data-packs-and-verification"><a class="header" href="#data-packs-and-verification">Data Packs and Verification</a></h2>
+<p>Neither <code>wurda</code> nor its Apple bindings ship data files. Supply the signed <code>.wpk</code> pack and its sibling <code>.minisig</code> file at runtime, and verify detached signatures against the built-in Ed25519 release public key (<code>92C302CDDA0F3753</code>) via <code>verify_pack</code> or <code>verify_release</code> before calling <code>WurdaCore::open</code>.</p>
+<h2 id="licences-and-attribution"><a class="header" href="#licences-and-attribution">Licences and Attribution</a></h2>
+<ul>
+<li>Code (<code>wurda</code> and <code>wurda-swift</code>): MPL-2.0.</li>
+<li>Lexicon pack: CC BY-SA 4.0 (<code>English Wiktionary contributors via kaikki.org (wiktextract; Tatu Ylonen, LREC 2022) and Wurda contributors, CC BY-SA 4.0</code>).</li>
+<li>Inscriptions pack: ODbL-1.0 AND DbCL-1.0 (<code>Based on the Scandinavian Runic-text Database, Uppsala University (ODbL), https://www.uu.se/institution/nordiska-sprak/forskning/projekt/samnordisk-runtextdatabas</code>).</li>
+</ul>
+<p>See <a href="#attribution-and-licences">Attribution and Licences</a> for full details.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="architecture-1"><a class="header" href="#architecture-1">Architecture</a></h1>
 <p>See <a href="https://github.com/andskur/wurda/blob/main/docs/architecture.md">High-Level Architecture</a> for the full design, v0.1 as-built status, format 2.0 budget results, and remaining open points. In summary, Wurda separates pure linguistic computation from host I/O and release tooling:</p>
 <ol>
 <li><strong>Engines (<code>wurda-alphabet</code>, <code>wurda-morphology</code>, <code>wurda-lexicon</code>, <code>wurda-prosody</code>)</strong>:
