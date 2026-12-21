@@ -558,7 +558,8 @@ public protocol WurdaCoreProtocol: AnyObject, Sendable {
     
     /**
      * Invokes any `Core` operation (plus conformance engine operations) with a JSON
-     * request string and returns a canonical JSON envelope string. Never panics.
+     * request string and returns a canonical JSON envelope string. Invalid input and
+     * unknown operations return error envelopes rather than panicking.
      */
     func call(op: String, requestJson: String)  -> String
     
@@ -639,7 +640,8 @@ public static func `open`(packs: [Data], inscriptionsPack: Data?)throws  -> Wurd
     
     /**
      * Invokes any `Core` operation (plus conformance engine operations) with a JSON
-     * request string and returns a canonical JSON envelope string. Never panics.
+     * request string and returns a canonical JSON envelope string. Invalid input and
+     * unknown operations return error envelopes rather than panicking.
      */
 open func call(op: String, requestJson: String) -> String  {
     return try!  FfiConverterString.lift(try! rustCall() {
@@ -882,7 +884,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_wurda_ffi_checksum_func_verify_release() != 23651) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_wurda_ffi_checksum_method_wurdacore_call() != 43324) {
+    if (uniffi_wurda_ffi_checksum_method_wurdacore_call() != 15470) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_wurda_ffi_checksum_constructor_wurdacore_open() != 32103) {
