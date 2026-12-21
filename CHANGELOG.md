@@ -4,6 +4,22 @@ All notable changes to `wurda` are documented in this file.
 
 The format follows Keep a Changelog (`https://keepachangelog.com/en/1.1.0/`), and this project adheres to Semantic Versioning (`https://semver.org/spec/v2.0.0.html`).
 
+## [0.4.1] - 2026-12-21
+
+Engine crates remain at `wurda-alphabet 0.1.0`, `wurda-morphology 0.2.0`, `wurda-lexicon 0.2.0`, `wurda-lexicon-builder 0.2.0`, and `wurda-prosody 0.1.0`. Signed data packs remain [`2026.10.01-2`](https://github.com/andskur/wurda-lexicon-data/releases/tag/2026.10.01-2) (format `2.1`) and [`2026.12.20-1`](https://github.com/andskur/wurda-inscriptions/releases/tag/2026.12.20-1). `wurda/swift` (`wurda-ffi`) and `wurda/wasm` (`wurda-wasm`) remain `publish = false` and unpublished on crates.io.
+
+### Added
+
+- Unpublished UniFFI `0.33.0` Apple FFI crate `wurda-ffi` under `swift/` (proc-macros, no UDL) wrapping `wurda::bindings::call`, `verify_release_pack`, and `verify_pack_signature`, plus `morphology.*` conformance operations.
+- `swift/scripts/build-xcframework.sh` building `WurdaFFI.xcframework.zip` across five stripped slices (`ios-arm64`, `ios-arm64_x86_64-simulator`, `macos-arm64_x86_64`, `watchos-arm64`, `watchos-arm64-simulator`) with `xcrun --find strip -S` and printing byte sizes and SwiftPM SHA-256 checksum.
+- `swift/generated/wurda_ffi.swift` freshness check, `swift/tests/` conformance runner (`45` cases across `sdk.json`, `alphabet.json`, and `morphology.json`), and `.github/workflows/swift.yml` on `xcode-27` with a `<= 16,873,117 B` zip size gate.
+- Tag-triggered `.github/workflows/release-xcframework.yml` attaching `WurdaFFI.xcframework.zip` and `WurdaFFI.xcframework.zip.sha256` to each `wurda` GitHub Release.
+- Swift package documentation at `docs/book/src/swift.md` (linked from `docs/book/src/SUMMARY.md`).
+
+### Changed
+
+- Removed now-unused `allow-git` entries from `deny.toml` (all Rust dependencies resolve from crates.io) and added `"Apache-2.0 WITH LLVM-exception"` for the UniFFI toolchain dependency tree.
+
 ## [0.4.0] - 2026-12-21
 
 Engine crates `wurda-morphology`, `wurda-lexicon`, and `wurda-lexicon-builder` are updated to `0.2.0` on crates.io (no git dependencies remain). The signed Proto-Germanic lexicon pack is updated to format `2.1` release [`2026.10.01-2`](https://github.com/andskur/wurda-lexicon-data/releases/tag/2026.10.01-2) (`4,733,478 B`, key ID `92C302CDDA0F3753`), and the inscriptions pack remains [`2026.12.20-1`](https://github.com/andskur/wurda-inscriptions/releases/tag/2026.12.20-1). `wurda/wasm` (`wurda-wasm`) remains `publish = false` and unpublished.
@@ -112,7 +128,8 @@ Status: Initial `0.1.0` release. Engine crates (`wurda-alphabet`, `wurda-morphol
   - Linked `wasm32` size gate (`< 500,000 B` gzip `-9`), deterministic fixture `.wpk` regression gate (`<= 8 MiB`), CLI startup gate (`< 100 ms`), per-operation latency gates, and 4,000-entry synthetic scale search/entry gate (`< 10 ms`).
   - `release-plz.toml` and `dist-workspace.toml` configured for 5 release targets (`aarch64-apple-darwin`, `x86_64-apple-darwin`, `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu`, `x86_64-pc-windows-msvc`) with `publish = false`, `git_tag_enable = false`, `git_release_enable = false`, `pr-run-mode = "skip"`, and `publish-jobs = []`.
 
-[Unreleased]: https://github.com/andskur/wurda/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/andskur/wurda/compare/v0.4.1...HEAD
+[0.4.1]: https://github.com/andskur/wurda/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/andskur/wurda/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/andskur/wurda/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/andskur/wurda/compare/v0.2.0...v0.3.0

@@ -5,5 +5,6 @@
 - [CLI Guide](cli-guide.md)
 - [Name Builder](names.md)
 - [SDK Reference](sdk.md)
+- [Swift Package](swift.md)
 - [Architecture](architecture.md)
 - [Attribution and Licences](attribution-and-licenses.md)
