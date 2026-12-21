@@ -133,12 +133,12 @@ fn allows_packless(cli: &Cli) -> bool {
         | Commands::Attests(_)
         | Commands::Inscription(_)
         | Commands::Alliterate(_)
-        | Commands::Rhyme(_) => false,
+        | Commands::Rhyme(_)
+        | Commands::Data(_) => false,
         #[cfg(feature = "authoring")]
         Commands::Vectors(_) => true,
         #[cfg(feature = "authoring")]
-        Commands::Data(_)
-        | Commands::Build(_)
+        Commands::Build(_)
         | Commands::Validate(_)
         | Commands::Diff(_)
         | Commands::Sign(_)

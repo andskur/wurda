@@ -26,17 +26,26 @@ Basis: Proto-Germanic in Elder Futhark, a convention based on inscriptions of th
 
 ## Status and Licence
 
-- **Status:** v0.1, pre-release (Milestone 0 and Milestone 1 complete; crates and signed `2026.10.01-1` data release not yet published).
+- **Status:** `0.3.0` published on crates.io and GitHub Releases; signed Proto-Germanic lexicon pack `2026.10.01-1` and Proto-Norse inscriptions pack `2026.12.20-1` are live.
 - **Licence:** Source code in `wurda` is licensed under the Mozilla Public License, version 2.0 ([LICENSE](LICENSE)). Wiktionary-derived lexicon fixtures and data packs are licensed under CC BY-SA 4.0 (see [tests/fixture/LICENSE](tests/fixture/LICENSE) and [tests/fixture/ATTRIBUTION.md](tests/fixture/ATTRIBUTION.md)).
 
 ## Install
 
-Once v0.1 crates and signed data releases are published to crates.io and GitHub Releases:
+Install the CLI from crates.io, download both signed data packs with their `.minisig` files, and install them with `wurda data install`:
 
 ```sh
-cargo install wurda --features cli
-wurda data install path/to/wurda-lexicon-gem-pro-2026.10.01-1.wpk
+cargo install wurda --features cli --locked
+
+curl -fLO https://github.com/andskur/wurda-lexicon-data/releases/download/2026.10.01-1/wurda-lexicon-gem-pro-2026.10.01-1.wpk
+curl -fLO https://github.com/andskur/wurda-lexicon-data/releases/download/2026.10.01-1/wurda-lexicon-gem-pro-2026.10.01-1.wpk.minisig
+curl -fLO https://github.com/andskur/wurda-inscriptions/releases/download/2026.12.20-1/wurda-inscriptions-2026.12.20-1.wpk
+curl -fLO https://github.com/andskur/wurda-inscriptions/releases/download/2026.12.20-1/wurda-inscriptions-2026.12.20-1.wpk.minisig
+
+wurda data install wurda-lexicon-gem-pro-2026.10.01-1.wpk
+wurda data install wurda-inscriptions-2026.12.20-1.wpk
 ```
+
+As a manual fallback, copy each `.wpk` file and its `.minisig` file directly into the platform data directory (`~/.local/share/wurda` on Linux, `~/Library/Application Support/wurda` on macOS, `%APPDATA%\wurda` on Windows), or into `WURDA_DATA`.
 
 You can also run packless runic and metadata commands (`write`, `translit`, `scripts`, `profiles`, `info`, and `read --pairing none`) without installing a data pack. See [Installation and Data Packs](docs/book/src/install.md) for pack discovery paths and signature verification details.
 
@@ -82,13 +91,13 @@ Wurda is organized across seven repositories:
 Crate features:
 
 - Default (`default = []`): Pure-Rust SDK library with zero runtime I/O, network, clock, randomness, or `unsafe` code; builds for `wasm32-unknown-unknown`.
-- `cli`: Enables the `wurda` command-line binary (`search`, `entry`, `forms`, `analyse`, `alliterate`, `rhyme`, `write`, `read`, `translit`, `scripts`, `profiles`, `info`).
-- `authoring`: Extends `cli` with data-pipeline, signing, and conformance subcommands (`data extract`, `data install`, `build lexicon`, `validate`, `diff`, `sign`, `verify`, `vectors generate`, `vectors check`).
+- `cli`: Enables the `wurda` command-line binary (`search`, `entry`, `forms`, `analyse`, `attests`, `inscription`, `alliterate`, `rhyme`, `write`, `read`, `translit`, `scripts`, `profiles`, `info`, `data install`).
+- `authoring`: Extends `cli` with data-pipeline, signing, and conformance subcommands (`data extract`, `build lexicon`, `build inscriptions`, `validate`, `diff`, `sign`, `verify`, `vectors generate`, `vectors check`).
 
 ## Documentation
 
 - Documentation book: [docs/book/src/SUMMARY.md](docs/book/src/SUMMARY.md)
-- CLI guide (all 21 commands): [docs/book/src/cli-guide.md](docs/book/src/cli-guide.md)
+- CLI guide (all 24 commands): [docs/book/src/cli-guide.md](docs/book/src/cli-guide.md)
 - SDK guide: [docs/book/src/sdk.md](docs/book/src/sdk.md)
 - Installation and data packs: [docs/book/src/install.md](docs/book/src/install.md)
 - Attribution and licences: [docs/book/src/attribution-and-licenses.md](docs/book/src/attribution-and-licenses.md)
