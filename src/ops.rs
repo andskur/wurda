@@ -28,14 +28,16 @@ use crate::limits::{
 };
 use crate::types::{
     AlternativeInfo, AnalyseRequest, AnalyseResponse, AnalysisHit, AnalysisSource, Attestation,
-    AttestationKind, AttestationSource, AttestsResponse, CandidateSourceKind, EntryDetail,
-    EntryEtymologySummary, EntryGloss, EntryRequest, EntryResponse, EntrySense, EntrySummary,
+    AttestationContext, AttestationKind, AttestationSource, AttestsDetailResponse, AttestsResponse,
+    CandidateSourceKind, EntryDetail, EntryDetailWithContext, EntryEtymologySummary, EntryGloss,
+    EntryRequest, EntryResponse, EntryResponseWithContext, EntrySense, EntrySummary,
     EtymologyResponse, EtymologyStepInfo, Gender, GlyphInfo, InscriptionDatingInfo,
-    InscriptionDetail, InscriptionFindPlace, InscriptionObjectInfo, InscriptionReadingInfo,
-    InscriptionTokenInfo, InscriptionTokenLinkInfo, ParadigmForm, ParadigmResponse, ParadigmRow,
-    Pos, ReadCandidate, ReadRequest, ReadResponse, ReadWord, RuleToggleInfo, SearchHit,
-    SearchMatchKind, SearchMode, SearchRequest, SearchResponse, TraceStepInfo, TranslitRequest,
-    TranslitResponse, WarningInfo, WriteRequest, WriteResponse,
+    InscriptionDetail, InscriptionDetailWithSpans, InscriptionFindPlace, InscriptionObjectInfo,
+    InscriptionReadingInfo, InscriptionSummary, InscriptionTokenInfo, InscriptionTokenLinkInfo,
+    InscriptionTokenWithSpan, InscriptionsListResponse, ParadigmForm, ParadigmResponse,
+    ParadigmRow, Pos, ReadCandidate, ReadRequest, ReadResponse, ReadWord, RuleToggleInfo,
+    SearchHit, SearchMatchKind, SearchMode, SearchRequest, SearchResponse, TraceStepInfo,
+    TranslitRequest, TranslitResponse, WarningInfo, WriteRequest, WriteResponse,
 };
 
 pub(crate) fn search(inner: &CoreInner, req: &SearchRequest) -> Result<SearchResponse, WurdaError> {
@@ -986,6 +988,272 @@ fn label_for_rune_key_inscription(inner: &CoreInner, rune_key: &str) -> Label {
         kind: LabelKind::Attested,
         inscriptions: refs,
         checked_against: ver,
+    }
+}
+
+pub(crate) fn entry_full(
+    inner: &CoreInner,
+    req: &EntryRequest,
+) -> Result<EntryResponseWithContext, WurdaError> {
+    match entry(inner, req)? {
+        EntryResponse::Ambiguous(choices) => Ok(EntryResponseWithContext::Ambiguous(choices)),
+        EntryResponse::Found(d) => {
+            let d = *d;
+            let attestations = attestations_context_for_entry_id(inner, &d.id);
+            Ok(EntryResponseWithContext::Found(Box::new(
+                EntryDetailWithContext {
+                    id: d.id,
+                    language: d.language,
+                    lemma: d.lemma,
+                    pos: d.pos,
+                    affix: d.affix,
+                    gender: d.gender,
+                    class: d.class,
+                    senses: d.senses,
+                    etymology: d.etymology,
+                    runes: d.runes,
+                    sources: d.sources,
+                    review: d.review,
+                    label: d.label,
+                    attestations,
+                },
+            )))
+        }
+    }
+}
+
+pub(crate) fn attests_full(
+    inner: &CoreInner,
+    id_or_lemma: &str,
+    language: Option<&str>,
+) -> Result<AttestsDetailResponse, WurdaError> {
+    let base = attests(inner, id_or_lemma, language)?;
+    let attestations = attestations_context_for_entry_id(inner, &base.entry_id);
+    Ok(AttestsDetailResponse {
+        entry_id: base.entry_id,
+        lemma: base.lemma,
+        pos: base.pos,
+        gloss_preview: base.gloss_preview,
+        label: base.label,
+        attestations,
+        source: base.source,
+    })
+}
+
+pub(crate) fn inscription_full(
+    inner: &CoreInner,
+    id_or_signum: &str,
+) -> Result<InscriptionDetailWithSpans, WurdaError> {
+    let trimmed = require_non_empty("id_or_signum", id_or_signum)?;
+    check_max_chars("id_or_signum", trimmed, MAX_ID_OR_LEMMA_CHARS)?;
+    let Some(ip) = inner.inscriptions.as_ref() else {
+        return Err(WurdaError::not_available(
+            "inscription",
+            "inscriptions pack not loaded",
+        ));
+    };
+    let Some(ins) = ip.find(trimmed) else {
+        return Err(WurdaError::not_found(trimmed));
+    };
+    let (runes, per_token) = render_inscription_runes_and_spans(inner, ins);
+    let tokens: Vec<InscriptionTokenWithSpan> = ins
+        .tokens
+        .iter()
+        .zip(per_token)
+        .map(|(tok, (tok_runes, runes_span))| {
+            let links = tok
+                .links
+                .iter()
+                .map(|link| InscriptionTokenLinkInfo {
+                    entry: link.entry.clone(),
+                    kind: map_attestation_kind(&link.kind),
+                    basis: link.basis.clone(),
+                    matched_form: link.matched_form.clone(),
+                    sources: link.sources.iter().map(map_attestation_source).collect(),
+                })
+                .collect();
+            InscriptionTokenWithSpan {
+                token: InscriptionTokenInfo {
+                    index: tok.index,
+                    section: tok.section.clone(),
+                    raw: tok.raw.clone(),
+                    normalised: tok.normalised.clone(),
+                    runes: tok_runes,
+                    links,
+                },
+                span: ErrorSpan {
+                    start: tok.span_start as usize,
+                    end: tok.span_end as usize,
+                },
+                runes_span,
+            }
+        })
+        .collect();
+
+    Ok(InscriptionDetailWithSpans {
+        id: ins.id.clone(),
+        signum: ins.signum.clone(),
+        rundata_signum: ins.rundata_signum.clone(),
+        other_signa: ins.other_signa.clone(),
+        object: map_inscription_object(&ins.object),
+        dating: InscriptionDatingInfo {
+            text: ins.dating.text.clone(),
+            period: ins.dating.period.clone(),
+            year_from: ins.dating.year_from,
+            year_to: ins.dating.year_to,
+        },
+        transliteration: ins.transliteration.clone(),
+        runes,
+        readings: ins
+            .readings
+            .iter()
+            .map(|r| InscriptionReadingInfo {
+                kind: r.kind.clone(),
+                language_label: r.language_label.clone(),
+                text: r.text.clone(),
+                source_file: r.source_file.clone(),
+                source_signum: r.source_signum.clone(),
+            })
+            .collect(),
+        tokens,
+        source: map_inscription_source(&ip.meta().source),
+    })
+}
+
+pub(crate) fn inscriptions(inner: &CoreInner) -> Result<InscriptionsListResponse, WurdaError> {
+    let Some(ip) = inner.inscriptions.as_ref() else {
+        return Err(WurdaError::not_available(
+            "inscriptions",
+            "inscriptions pack not loaded",
+        ));
+    };
+    let items = ip
+        .all()
+        .iter()
+        .map(|ins| {
+            let mut linked_entries = BTreeSet::new();
+            for tok in &ins.tokens {
+                for link in &tok.links {
+                    linked_entries.insert(link.entry.as_str());
+                }
+            }
+            let (runes, _) = render_inscription_runes_and_spans(inner, ins);
+            InscriptionSummary {
+                id: ins.id.clone(),
+                signum: ins.signum.clone(),
+                find_place: InscriptionFindPlace {
+                    place: ins.object.find_place.place.clone(),
+                    parish: ins.object.find_place.parish.clone(),
+                    district: ins.object.find_place.district.clone(),
+                    municipality: ins.object.find_place.municipality.clone(),
+                    country: ins.object.find_place.country.clone(),
+                },
+                object_type_sv: ins.object.object_type.clone(),
+                object_type_en: ins.object.object_type_en.clone(),
+                dating: InscriptionDatingInfo {
+                    text: ins.dating.text.clone(),
+                    period: ins.dating.period.clone(),
+                    year_from: ins.dating.year_from,
+                    year_to: ins.dating.year_to,
+                },
+                transliteration: ins.transliteration.clone(),
+                runes,
+                attests_count: linked_entries.len() as u32,
+            }
+        })
+        .collect();
+    Ok(InscriptionsListResponse {
+        inscriptions: items,
+        source: map_inscription_source(&ip.meta().source),
+    })
+}
+
+type RenderedTokenRunes = (Option<String>, Option<ErrorSpan>);
+
+fn render_inscription_runes_and_spans(
+    inner: &CoreInner,
+    ins: &PackedInscription,
+) -> (Option<String>, Vec<RenderedTokenRunes>) {
+    let mut joined = String::new();
+    let mut per_token = Vec::with_capacity(ins.tokens.len());
+    for tok in &ins.tokens {
+        let tok_runes = tok.normalised.as_deref().and_then(|norm| {
+            inner
+                .alphabet
+                .from_transliteration(DEFAULT_SCRIPT, norm)
+                .ok()
+        });
+        let span = if let Some(ref r) = tok_runes {
+            if !joined.is_empty() {
+                joined.push(' ');
+            }
+            let start = joined.len();
+            joined.push_str(r);
+            let end = joined.len();
+            Some(ErrorSpan { start, end })
+        } else {
+            None
+        };
+        per_token.push((tok_runes, span));
+    }
+    let full = (!joined.is_empty()).then_some(joined);
+    (full, per_token)
+}
+
+fn map_inscription_object(obj: &crate::inscriptions::PackedObject) -> InscriptionObjectInfo {
+    InscriptionObjectInfo {
+        object_type: obj.object_type.clone(),
+        object_type_sv: obj.object_type.clone(),
+        object_type_en: obj.object_type_en.clone(),
+        material_type: obj.material_type.clone(),
+        material_type_sv: obj.material_type.clone(),
+        material_type_en: obj.material_type_en.clone(),
+        material: obj.material.clone(),
+        material_sv: obj.material.clone(),
+        material_en: obj.material_en.clone(),
+        find_place: InscriptionFindPlace {
+            place: obj.find_place.place.clone(),
+            parish: obj.find_place.parish.clone(),
+            district: obj.find_place.district.clone(),
+            municipality: obj.find_place.municipality.clone(),
+            country: obj.find_place.country.clone(),
+        },
+        current_location: obj.current_location.clone(),
+        lost: obj.lost,
+    }
+}
+
+fn attestations_context_for_entry_id(inner: &CoreInner, entry_id: &str) -> Vec<AttestationContext> {
+    let Some(ip) = inner.inscriptions.as_ref() else {
+        return Vec::new();
+    };
+    ip.links_for_entry(entry_id)
+        .into_iter()
+        .map(|(ins, tok, link)| map_attestation_context(inner, ins, tok, link))
+        .collect()
+}
+
+fn map_attestation_context(
+    inner: &CoreInner,
+    ins: &PackedInscription,
+    tok: &PackedToken,
+    link: &PackedTokenLink,
+) -> AttestationContext {
+    let (runes, per_token) = render_inscription_runes_and_spans(inner, ins);
+    let token_runes_span = ins
+        .tokens
+        .iter()
+        .position(|t| std::ptr::eq(t, tok))
+        .and_then(|idx| per_token.get(idx).and_then(|(_, span)| *span));
+    AttestationContext {
+        attestation: map_attestation(ins, tok, link),
+        transliteration: ins.transliteration.clone(),
+        runes,
+        token_span: ErrorSpan {
+            start: tok.span_start as usize,
+            end: tok.span_end as usize,
+        },
+        token_runes_span,
     }
 }
 

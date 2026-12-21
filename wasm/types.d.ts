@@ -1,7 +1,7 @@
 // GENERATED FILE - DO NOT EDIT.
 // Run `node wasm/scripts/generate-types.mjs` after editing schemas/cli/*.schema.json.
 
-export type WurdaCommand = "search" | "entry" | "forms" | "analyse" | "attests" | "inscription" | "alliterate" | "rhyme" | "write" | "read" | "translit" | "scripts" | "pairings" | "profiles" | "info" | "etymology" | "verify_release" | "data" | "data extract" | "data install" | "build" | "build lexicon" | "build inscriptions" | "validate" | "diff" | "sign" | "verify" | "vectors" | "vectors generate" | "vectors check" | "wurda";
+export type WurdaCommand = "search" | "entry" | "forms" | "analyse" | "attests" | "inscription" | "inscriptions" | "alliterate" | "rhyme" | "write" | "read" | "translit" | "scripts" | "pairings" | "profiles" | "info" | "etymology" | "verify_release" | "data" | "data extract" | "data install" | "build" | "build lexicon" | "build inscriptions" | "validate" | "diff" | "sign" | "verify" | "vectors" | "vectors generate" | "vectors check" | "wurda";
 
 export interface EnvelopeOk<T, C extends WurdaCommand = WurdaCommand> {
   format: 1;
@@ -680,6 +680,10 @@ export interface Attestation {
   translation: string | null;
   basis: string;
   sources: AttestationSource[];
+  transliteration?: string;
+  runes?: string | null;
+  token_span?: Span;
+  token_runes_span?: null | Span;
 }
 
 export interface AttestsResult {
@@ -745,6 +749,8 @@ export interface InscriptionTokenInfo {
   normalised: string | null;
   runes: string | null;
   links: InscriptionTokenLinkInfo[];
+  span?: Span;
+  runes_span?: null | Span;
 }
 
 export interface InscriptionResult {
@@ -758,6 +764,23 @@ export interface InscriptionResult {
   runes: string | null;
   readings: InscriptionReadingInfo[];
   tokens: InscriptionTokenInfo[];
+  source: InscriptionSourceInfo;
+}
+
+export interface InscriptionSummary {
+  id: string;
+  signum: string;
+  find_place: InscriptionFindPlace;
+  object_type_sv: string | null;
+  object_type_en: string | null;
+  dating: InscriptionDatingInfo;
+  transliteration: string;
+  runes: string | null;
+  attests_count: number;
+}
+
+export interface InscriptionsListResult {
+  inscriptions: InscriptionSummary[];
   source: InscriptionSourceInfo;
 }
 

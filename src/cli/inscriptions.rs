@@ -10,6 +10,9 @@ use super::{Cli, CliError};
 pub struct AttestsArgs {
     /// Headword lemma or stable entry ID (<lang>/<slug>-<n>).
     pub lemma_or_id: String,
+    /// Print the compact one-line-per-inscription layout without full inscription texts.
+    #[arg(long)]
+    pub short: bool,
 }
 
 #[derive(Debug, Args)]
@@ -20,7 +23,7 @@ pub struct InscriptionArgs {
 
 pub fn run_attests(core: &Core, cli: &Cli, args: &AttestsArgs) -> Result<(), CliError> {
     let response = core
-        .attests(&args.lemma_or_id, cli.lang.as_deref())
+        .attests_full(&args.lemma_or_id, cli.lang.as_deref())
         .map_err(|err| {
             if err.code == ErrorCode::NotAvailable {
                 CliError::Sdk {
@@ -39,13 +42,13 @@ pub fn run_attests(core: &Core, cli: &Cli, args: &AttestsArgs) -> Result<(), Cli
         print_json_ok("attests", &response)
     } else {
         let styler = Styler::new(cli.color);
-        print_attests(&response, core, &styler)
+        print_attests(&response, core, &styler, args.short)
     }
 }
 
 pub fn run_inscription(core: &Core, cli: &Cli, args: &InscriptionArgs) -> Result<(), CliError> {
     let detail = core
-        .inscription(&args.signum_or_id)
+        .inscription_full(&args.signum_or_id)
         .map_err(CliError::from_sdk)?;
     if cli.json {
         print_json_ok("inscription", &detail)

@@ -26,6 +26,7 @@ import type {
   EtymologyResult,
   InfoResult,
   InscriptionResult,
+  InscriptionsListResult,
   PairingSummary,
   ParadigmRequest,
   ParadigmResult,
@@ -269,7 +270,7 @@ impl Wurda {
         #[wasm_bindgen(unchecked_param_type = "EntryRequest")] req: JsValue,
     ) -> Result<JsValue, JsValue> {
         run_json("entry", req, |input: EntryInput| {
-            self.core.entry(&EntryRequest {
+            self.core.entry_full(&EntryRequest {
                 id_or_lemma: input.id_or_lemma,
                 language: input.language,
                 with_runes: input.with_runes,
@@ -391,7 +392,7 @@ impl Wurda {
         &self,
         #[wasm_bindgen(unchecked_param_type = "string")] id_or_lemma: &str,
     ) -> Result<JsValue, JsValue> {
-        match self.core.attests(id_or_lemma, None) {
+        match self.core.attests_full(id_or_lemma, None) {
             Ok(res) => envelope_ok("attests", &res),
             Err(err) => envelope_err("attests", &err),
         }
@@ -403,9 +404,18 @@ impl Wurda {
         &self,
         #[wasm_bindgen(unchecked_param_type = "string")] id_or_signum: &str,
     ) -> Result<JsValue, JsValue> {
-        match self.core.inscription(id_or_signum) {
+        match self.core.inscription_full(id_or_signum) {
             Ok(res) => envelope_ok("inscription", &res),
             Err(err) => envelope_err("inscription", &err),
+        }
+    }
+
+    /// Lists summary metadata for every inscription in the loaded inscriptions pack.
+    #[wasm_bindgen(unchecked_return_type = "Envelope<InscriptionsListResult, \"inscriptions\">")]
+    pub fn inscriptions(&self) -> Result<JsValue, JsValue> {
+        match self.core.inscriptions() {
+            Ok(res) => envelope_ok("inscriptions", &res),
+            Err(err) => envelope_err("inscriptions", &err),
         }
     }
 

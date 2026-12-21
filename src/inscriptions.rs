@@ -411,6 +411,11 @@ impl InscriptionsPack {
         &self.meta
     }
 
+    /// Returns all inscriptions in the pack in deterministic stored order.
+    pub fn all(&self) -> &[PackedInscription] {
+        &self.inscriptions
+    }
+
     /// Looks up an inscription by stable ID, signum, Rundata signum, or alternate signum.
     pub fn find(&self, query: &str) -> Option<&PackedInscription> {
         let key = norm_key(query);

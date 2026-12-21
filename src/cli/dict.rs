@@ -111,7 +111,7 @@ pub fn run_entry(core: &Core, cli: &Cli, args: &EntryArgs) -> Result<(), CliErro
         language,
         with_runes: !args.no_runes,
     };
-    let res = core.entry(&req).map_err(CliError::from_sdk)?;
+    let res = core.entry_full(&req).map_err(CliError::from_sdk)?;
     if cli.json {
         print_json_ok("entry", &res)
     } else {
@@ -121,7 +121,7 @@ pub fn run_entry(core: &Core, cli: &Cli, args: &EntryArgs) -> Result<(), CliErro
             tree: args.tree,
             depth: args.depth.map(|d| d as usize),
         };
-        print_entry(&res, &info, &styler, cli.quiet, opts)
+        print_entry(&res, core, &info, &styler, cli.quiet, opts)
     }
 }
 
