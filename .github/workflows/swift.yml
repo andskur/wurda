@@ -1,0 +1,118 @@
+name: Swift XCFramework
+
+on:
+  pull_request:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  swift-xcframework:
+    name: WurdaFFI XCFramework, Tests, and Size Gate
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check Xcode and SDK versions
+        run: |
+          xcodebuild -version
+          xcodebuild -showsdks
+
+      - name: Read toolchain pin
+        id: pin
+        run: |
+          channel=$(sed -nE 's/^[[:space:]]*channel[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' rust-toolchain.toml | head -n 1)
+          test -n "$channel"
+          echo "channel=$channel" >> "$GITHUB_OUTPUT"
+
+      - name: Install Rust toolchain and Apple targets
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: ${{ steps.pin.outputs.channel }}
+          components: rustfmt,clippy
+          targets: aarch64-apple-ios,aarch64-apple-ios-sim,x86_64-apple-ios,aarch64-apple-darwin,x86_64-apple-darwin,aarch64-apple-watchos,aarch64-apple-watchos-sim
+
+      - name: Cache Rust build artifacts
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: |
+            . -> target
+            swift -> ../target-swift
+          shared-key: "swift-xcframework"
+
+      - name: Install cargo-deny
+        uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2
+        with:
+          tool: cargo-deny
+
+      - name: Check wurda-ffi formatting, clippy, and deny
+        run: |
+          cargo fmt --manifest-path swift/Cargo.toml -- --check
+          cargo clippy --manifest-path swift/Cargo.toml --all-targets --locked -- -D warnings
+          cargo clippy --manifest-path swift/Cargo.toml --all-targets --features bindgen --locked -- -D warnings
+          cargo deny --manifest-path swift/Cargo.toml --config deny.toml --all-features --locked check advisories licenses bans sources
+
+      - name: Build WurdaFFI.xcframework and check generated Swift and size gate
+        env:
+          CARGO_TARGET_DIR: ${{ github.workspace }}/target-swift
+        run: |
+          ./swift/scripts/build-xcframework.sh "${{ github.workspace }}/target-swift/xcframework"
+          diff -u swift/generated/wurda_ffi.swift "${{ github.workspace }}/target-swift/xcframework/bindings/wurda_ffi.swift"
+          zip_bytes=$(stat -f%z "${{ github.workspace }}/target-swift/xcframework/WurdaFFI.xcframework.zip")
+          gate_bytes=16873117
+          echo "WurdaFFI.xcframework.zip: ${zip_bytes} B (gate <= ${gate_bytes} B)"
+          test "${zip_bytes}" -le "${gate_bytes}"
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+
+      - name: Build fixture pack and run Swift conformance tests (macOS)
+        env:
+          CI: "true"
+        run: |
+          cargo build --locked --release --features authoring --bin wurda
+          node wasm/tests/build-fixture.mjs target/release/wurda target-swift/fixture.wpk
+          rm -rf swift/tests/WurdaFFI.xcframework
+          mkdir -p swift/tests/Sources/WurdaFFIBridge
+          cp -R target-swift/xcframework/WurdaFFI.xcframework swift/tests/WurdaFFI.xcframework
+          cp swift/generated/wurda_ffi.swift swift/tests/Sources/WurdaFFIBridge/wurda_ffi.swift
+          WURDA_VECTORS_DIR="${PWD}/tests/vectors" \
+          WURDA_FIXTURE_PACK="${PWD}/target-swift/fixture.wpk" \
+          swift test --package-path swift/tests
+
+      - name: Run WurdaFFITests on iPhone Simulator
+        run: |
+          sim_id=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          data = json.load(sys.stdin)["devices"]
+          for rt, devs in sorted(data.items(), reverse=True):
+              if "iOS" not in rt:
+                  continue
+              for d in devs:
+                  if d.get("isAvailable") and "iPhone" in d.get("name", ""):
+                      print(d["udid"])
+                      sys.exit(0)
+          sys.exit(1)
+          ')
+          echo "Using iPhone simulator UDID: ${sim_id}"
+          cd swift/tests
+          TEST_RUNNER_CI=true \
+          TEST_RUNNER_WURDA_VECTORS_DIR="${GITHUB_WORKSPACE}/tests/vectors" \
+          TEST_RUNNER_WURDA_FIXTURE_PACK="${GITHUB_WORKSPACE}/target-swift/fixture.wpk" \
+          xcodebuild test \
+            -scheme WurdaFFITests \
+            -destination "platform=iOS Simulator,id=${sim_id}" \
+            CODE_SIGNING_ALLOWED=NO
