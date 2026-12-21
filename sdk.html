@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-b0ea045a.js";
+            window.path_to_searchindex_js = "searchindex-5c794918.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-27dc109e.js"></script>
@@ -205,11 +205,15 @@
 <tr><td><code>profiles(&amp;self)</code></td><td>none</td><td><code>ProfilesResponse</code></td></tr>
 <tr><td><code>attestations(&amp;self, id)</code></td><td><code>&amp;str</code></td><td><code>Result&lt;Vec&lt;Attestation&gt;, WurdaError&gt;</code></td></tr>
 <tr><td><code>attests(&amp;self, id_or_lemma, language)</code></td><td><code>&amp;str, Option&lt;&amp;str&gt;</code></td><td><code>Result&lt;AttestsResponse, WurdaError&gt;</code></td></tr>
+<tr><td><code>attests_full(&amp;self, id_or_lemma, language)</code></td><td><code>&amp;str, Option&lt;&amp;str&gt;</code></td><td><code>Result&lt;AttestsDetailResponse, WurdaError&gt;</code></td></tr>
+<tr><td><code>entry_full(&amp;self, req)</code></td><td><code>&amp;EntryRequest</code></td><td><code>Result&lt;EntryResponseWithContext, WurdaError&gt;</code></td></tr>
 <tr><td><code>inscription(&amp;self, id_or_signum)</code></td><td><code>&amp;str</code></td><td><code>Result&lt;InscriptionDetail, WurdaError&gt;</code></td></tr>
+<tr><td><code>inscription_full(&amp;self, id_or_signum)</code></td><td><code>&amp;str</code></td><td><code>Result&lt;InscriptionDetailWithSpans, WurdaError&gt;</code></td></tr>
+<tr><td><code>inscriptions(&amp;self)</code></td><td>none</td><td><code>Result&lt;InscriptionsListResponse, WurdaError&gt;</code></td></tr>
 </tbody>
 </table>
 </div>
-<p><code>attestations</code>, <code>attests</code>, and <code>inscription</code> return <code>ErrorCode::NotAvailable</code> when no inscriptions pack is loaded. Remaining placeholders (<code>build_name</code>, <code>check_manifest</code>, <code>install_pack</code>) currently return <code>ErrorCode::NotAvailable</code>.</p>
+<p><code>attestations</code>, <code>attests</code>, <code>attests_full</code>, <code>inscription</code>, <code>inscription_full</code>, and <code>inscriptions</code> return <code>ErrorCode::NotAvailable</code> when no inscriptions pack is loaded. Remaining placeholders (<code>build_name</code>, <code>check_manifest</code>, <code>install_pack</code>) currently return <code>ErrorCode::NotAvailable</code>.</p>
 <h2 id="input-limits"><a class="header" href="#input-limits">Input Limits</a></h2>
 <p>All input limits are enforced before calling the underlying engines (<code>src/limits.rs</code>):</p>
 <div class="table-wrapper">

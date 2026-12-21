@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-b0ea045a.js";
+            window.path_to_searchindex_js = "searchindex-5c794918.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-27dc109e.js"></script>
@@ -200,7 +200,7 @@
 <p>Example output:</p>
 <pre><code class="language-json">{
   "format": 1,
-  "wurda": "0.3.0",
+  "wurda": "0.3.1",
   "command": "analyse",
   "ok": true,
   "result": {
@@ -297,18 +297,22 @@ Sources: Wiktionary: Reconstruction:Proto-Germanic/heruz (https://en.wiktionary.
 </code></pre>
 <p>Options: <code>--no-runes</code>, <code>--tree</code> (replace the flat first-level <code>Descendants:</code> line with a merged box-drawing descendant tree with English language names from the pinned <code>2026-10-01</code> Wiktionary extract), <code>--depth &lt;N&gt;</code> (<code>N &gt;= 1</code>, requires <code>--tree</code>; cut branches print <code>… N more</code> with the hidden merged line count). Without <code>--tree</code>, human output is unchanged. <code>--json</code> output does not change with or without <code>--tree</code> or <code>--depth</code>. Exits <code>3</code> (<code>not_found</code>) when no matching entry exists, and <code>2</code> on invalid <code>--depth</code> usage.</p>
 <p>Known data limits: descendant nodes carry no borrowing flag (loanwords appear alongside inherited descendants), <code>target_id</code> is empty when a single pack is loaded, and Proto-Norse terms in runes and Gothic terms in Gothic script are shown as stored without transliteration. Terms starting with <code>*</code> are reconstructed; the rest are attested.</p>
-<p>When an inscriptions pack is loaded and an entry has accepted attestations, <code>wurda entry</code> also prints an <code>Attested in:</code> line (direct attestations first, then compounds as <code>in &lt;compound&gt;</code>) followed by the required Rundata attribution line.</p>
+<p>When an inscriptions pack is loaded and an entry has accepted attestations, <code>wurda entry</code> shows the full attesting inscriptions (runes, full Rundata transliteration with the attesting token highlighted, and English translation, wrapped with a hanging indent) when there are 3 or fewer, or a summary line pointing to <code>wurda attests &lt;lemma&gt;</code> when there are more than 3, followed by the required Rundata attribution line.</p>
 <h4 id="example-output-with-inscriptions-pack-signed-packs-20261001-1-and-20261220-1-1"><a class="header" href="#example-output-with-inscriptions-pack-signed-packs-20261001-1-and-20261220-1-1">Example output with inscriptions pack (signed packs 2026.10.01-1 and 2026.12.20-1)</a></h4>
-<p>Output of <code>wurda entry wurkijaną</code>:</p>
-<pre><code class="language-txt">wurkijaną (gem-pro/wurkijana-1)  verb, weak class 1  attested
-Runes: ᚹᚢᚱᚲᛁᛃᚨᚾᚨ (wurkijana)
-1. to work, to do work
-2. to make
-Etymology: From Proto-Indo-European *wr̥ǵyéti, from *werǵ-, whence also *werką and *wirkijaną.
-Links: ine-pro: *wr̥ǵyéti
-Descendants: gmw-pro: *wurkijan
-Sources: Wiktionary: Reconstruction:Proto-Germanic/wurkijaną (https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/wurkijan%C4%85, dump 2026-10-01) (imported)
-Attested in: DR IK184, N KJ71, N KJ72
+<p>Output of <code>wurda entry þeubaz</code>:</p>
+<pre><code class="language-txt">þeubaz (gem-pro/theubaz-1)  noun, masculine, a-stem  attested
+Runes: ᚦᛖᚢᛒᚨᛉ (þeubaz)
+1. thief
+Etymology: From Pre-Proto-Germanic *tewpós, further origin is unknown. Probably related to Lithuanian tupė́ti (“to crouch, cower, squat”) (from Proto-Indo-European *tewp- (“to get down, conceal oneself”)), or perhaps Lithuanian taupýti (“to keep, save”), Latvian taũpît (“to keep, save”). Alternatively, borrowed from a non-Indo-European substrate.
+Links: lt: tupė́ti, ine-pro: *tewp-, lt: taupýti, lv: taũpît, qfa-sub: -
+Descendants: gmw-pro: *þeub
+Sources: Wiktionary: Reconstruction:Proto-Germanic/þeubaz (https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/%C3%BEeubaz, dump 2026-10-01) (imported)
+Attested in:
+  Vg IK639   bracteate (C-type), Trollhättan, Västergötland, Sweden   Proto-Norse period   in mariþeubaz
+    Runes: ᛖ ᛖᚲᚱᛁᛚᚨᛉ [[ᛗᚨᚱᛁᚦᛖᚢᛒᚨᛉ]] ᚺᚨᛁᛏᛖ ᚹᚱᚨᛁᛏ ᚨᛚᚨᚦᛟ
+    Transliteration: · e (e)^krilaz · [[mariþeubaz]] haite · wrait alaþo
+    Translation: I the eril am called Mariþeubaz (= the sea thief / the famous
+                 thief), I wrote a nourishing charm(?).
 Based on the Scandinavian Runic-text Database, Uppsala University (ODbL), https://www.uu.se/institution/nordiska-sprak/forskning/projekt/samnordisk-runtextdatabas
 </code></pre>
 <h3 id="wurda-forms"><a class="header" href="#wurda-forms"><code>wurda forms</code></a></h3>
@@ -331,11 +335,12 @@ Instrumental   swerdō             swerdamiz
 </code></pre>
 <p>If given an ambiguous lemma (such as <code>ab</code>), <code>wurda forms</code> exits <code>3</code> and populates structured candidate IDs in <code>error.details.candidates</code>.</p>
 <h3 id="wurda-attests"><a class="header" href="#wurda-attests"><code>wurda attests</code></a></h3>
-<p>List accepted runic inscriptions attesting a lemma or entry ID (direct hits first, then compounds shown as <code>in &lt;compound&gt;</code>). Human output shows every gloss in the header joined with <code>; </code>, English object types, region or Swedish province where Rundata specifies it, full country names, and spelled-out Rundata period codes (for example <code>Proto-Norse period, ca 160 (Imer 2007)</code>). JSON keeps the verbatim Swedish fields alongside additive <code>object_type_sv</code> and <code>object_type_en</code>, verbatim <code>dating</code>, and ISO country codes. Requires a loaded inscriptions pack (<code>WURDAIP\0</code>) via <code>--pack</code> or <code>WURDA_DATA</code>. Every human output ends with the required Rundata source line; <code>--json</code> carries the same metadata under <code>result.source</code>.</p>
+<p>List accepted runic inscriptions attesting a lemma or entry ID (direct hits first, then compounds shown as <code>in &lt;compound&gt;</code>). By default, each entry includes the full inscription: runes, verbatim Rundata transliteration with the attesting token highlighted (bold and reverse video on a TTY, <code>[[ ]]</code> when output is not a TTY or with <code>NO_COLOR</code>), and verbatim English translation, wrapped at the terminal width (or 80 columns when not a TTY) with a hanging indent. Pass <code>--short</code> for the compact one-line-per-inscription layout. Human output shows every gloss in the header joined with <code>; </code>, English object types, region or Swedish province where Rundata specifies it, full country names, and spelled-out Rundata period codes (for example <code>Proto-Norse period, ca 160 (Imer 2007)</code>). JSON keeps the verbatim Swedish fields alongside additive <code>object_type_sv</code>, <code>object_type_en</code>, <code>transliteration</code>, <code>runes</code>, <code>token_span</code>, <code>token_runes_span</code>, verbatim <code>dating</code>, and ISO country codes. Requires a loaded inscriptions pack (<code>WURDAIP\0</code>) via <code>--pack</code> or <code>WURDA_DATA</code>. Every human output ends with the required Rundata source line; <code>--json</code> carries the same metadata under <code>result.source</code>.</p>
 <pre><code class="language-sh">wurda --pack fixture.wpk --pack inscriptions.wpk attests swerdą
+wurda --pack fixture.wpk --pack inscriptions.wpk attests swerdą --short
 </code></pre>
 <h4 id="example-output-signed-packs-20261001-1-and-20261220-1"><a class="header" href="#example-output-signed-packs-20261001-1-and-20261220-1">Example output (signed packs 2026.10.01-1 and 2026.12.20-1)</a></h4>
-<p>Output of <code>wurda attests þeubaz</code>:</p>
+<p>Output of <code>wurda attests þeubaz --short</code>:</p>
 <pre><code class="language-txt">þeubaz  noun, "thief"  attested
   Vg IK639   bracteate (C-type), Trollhättan, Västergötland, Sweden   Proto-Norse period   in mariþeubaz
 Based on the Scandinavian Runic-text Database, Uppsala University (ODbL), https://www.uu.se/institution/nordiska-sprak/forskning/projekt/samnordisk-runtextdatabas
@@ -463,7 +468,7 @@ Transliteration profiles
 <pre><code class="language-sh">wurda --pack fixture.wpk info
 </code></pre>
 <p>Example output:</p>
-<pre><code class="language-txt">wurda 0.3.0 (alphabet 0.1.0, morphology 0.1.0, lexicon 0.1.0)
+<pre><code class="language-txt">wurda 0.3.1 (alphabet 0.1.0, morphology 0.1.0, lexicon 0.1.0)
 Rule/table packs: alphabet rules 2026.12.6, morphology tables 2026.12.7
 Packs
   2026.10.01-1   gem-pro   29 entries, 40 senses, 644 forms   CC BY-SA 4.0
@@ -472,7 +477,7 @@ Attribution: English Wiktionary contributors via kaikki.org (wiktextract; Tatu Y
 </code></pre>
 <h4 id="example-output-with-inscriptions-pack-signed-packs-20261001-1-and-20261220-1-2"><a class="header" href="#example-output-with-inscriptions-pack-signed-packs-20261001-1-and-20261220-1-2">Example output with inscriptions pack (signed packs 2026.10.01-1 and 2026.12.20-1)</a></h4>
 <p>Output of <code>wurda info</code> with both signed packs loaded:</p>
-<pre><code class="language-txt">wurda 0.3.0 (alphabet 0.1.0, morphology 0.1.0, lexicon 0.1.0)
+<pre><code class="language-txt">wurda 0.3.1 (alphabet 0.1.0, morphology 0.1.0, lexicon 0.1.0)
 Rule/table packs: alphabet rules 2026.12.6, morphology tables 2026.12.7
 Packs
   2026.10.01-1   gem-pro   5764 entries, 7790 senses, 178431 forms   CC BY-SA 4.0
@@ -481,17 +486,17 @@ Inscriptions pack
 Licences: CC BY-SA 4.0; ODbL-1.0 AND DbCL-1.0
 Attribution: English Wiktionary contributors via kaikki.org (wiktextract; Tatu Ylonen, LREC 2022) and Wurda contributors, CC BY-SA 4.0; Based on the Scandinavian Runic-text Database, Uppsala University (ODbL), https://www.uu.se/institution/nordiska-sprak/forskning/projekt/samnordisk-runtextdatabas
 </code></pre>
+<h3 id="wurda-data-install"><a class="header" href="#wurda-data-install"><code>wurda data install</code></a></h3>
+<p>Verify a <code>.wpk</code> pack’s bytes and section hashes (and <code>.minisig</code> if present) and atomically install it into <code>--data</code> / <code>WURDA_DATA</code> / platform data directory, replacing any older pack of the same kind and language.</p>
+<pre><code class="language-sh">wurda --data /tmp/wurda-data data install dist/wurda-lexicon-gem-pro-2026.10.01-1.wpk
+</code></pre>
+<p>Supports both lexicon (<code>WURDAPK\0</code>) and inscriptions (<code>WURDAIP\0</code>) packs. When a <code>.minisig</code> file sits next to the <code>.wpk</code>, it is verified against the embedded <code>BUILTIN_RELEASE_PUBKEY</code> (rejecting invalid signatures with exit <code>6</code>). Unsigned packs install with a stderr warning.</p>
 <hr>
 <h2 id="authoring-and-release-commands---features-authoring"><a class="header" href="#authoring-and-release-commands---features-authoring">Authoring and Release Commands (<code>--features authoring</code>)</a></h2>
 <h3 id="wurda-data-extract"><a class="header" href="#wurda-data-extract"><code>wurda data extract</code></a></h3>
 <p>Filter a raw wiktextract <code>.jsonl.gz</code> dump into a deterministic <code>.jsonl.zst</code> language extract and print both <code>extract_sha256</code> and <code>extract_content_sha256</code> for <code>config/build.toml</code>.</p>
 <pre><code class="language-sh">wurda data extract --dump raw-wiktextract.jsonl.gz --lang gem-pro --out gem-pro-2026-10-01.jsonl.zst
 </code></pre>
-<h3 id="wurda-data-install"><a class="header" href="#wurda-data-install"><code>wurda data install</code></a></h3>
-<p>Verify a <code>.wpk</code> pack’s bytes and section hashes (and <code>.minisig</code> if present) and atomically install it into <code>--data</code> / <code>WURDA_DATA</code> / platform data directory, removing older same-language <code>.wpk</code> packs.</p>
-<pre><code class="language-sh">wurda --data /tmp/wurda-data data install dist/wurda-lexicon-gem-pro-2026.10.01-1.wpk
-</code></pre>
-<p>When a <code>.minisig</code> file sits next to the <code>.wpk</code>, it is verified against the embedded <code>BUILTIN_RELEASE_PUBKEY</code> (rejecting invalid signatures with exit <code>6</code>). Unsigned packs install with a stderr warning.</p>
 <h3 id="wurda-build-lexicon"><a class="header" href="#wurda-build-lexicon"><code>wurda build lexicon</code></a></h3>
 <p>Build <code>.wpk</code>, <code>.sqlite</code>, <code>.sqlite.zst</code>, <code>.jsonl</code>, <code>.jsonl.zst</code>, <code>manifest.json</code>, <code>report.json</code>, <code>report.md</code>, <code>SHA256SUMS</code>, and (on <code>--release</code>) <code>&lt;out&gt;/ids/&lt;lang&gt;.tsv</code> from a data repository without mutating the input repository.</p>
 <pre><code class="language-sh">wurda build lexicon --config repo/config/build.toml --preview --data-version 2026.10.01-1 --build-date 2026-10-30 --out dist

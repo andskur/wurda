@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-b0ea045a.js";
+            window.path_to_searchindex_js = "searchindex-5c794918.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-27dc109e.js"></script>
@@ -175,12 +175,17 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="installation-and-data-packs"><a class="header" href="#installation-and-data-packs">Installation and Data Packs</a></h1>
+<h2 id="installing-the-cli"><a class="header" href="#installing-the-cli">Installing the CLI</a></h2>
+<p>From crates.io:</p>
+<pre><code class="language-sh">cargo install wurda --features cli --locked
+</code></pre>
+<p>Prebuilt binaries for macOS, Linux, and Windows are also attached to each <a href="https://github.com/andskur/wurda/releases">GitHub Release</a>.</p>
 <h2 id="building-from-source"><a class="header" href="#building-from-source">Building from Source</a></h2>
 <p>Engine dependencies resolve from <code>crates.io</code>:</p>
 <pre><code class="language-sh">git clone https://github.com/andskur/wurda.git
 cd wurda
 
-# Build the user CLI (`search`, `entry`, `forms`, `analyse`, `alliterate`, `rhyme`, `attests`, `inscription`, `write`, `read`, `translit`, `scripts`, `profiles`, `info`)
+# Build the user CLI (`search`, `entry`, `forms`, `analyse`, `alliterate`, `rhyme`, `attests`, `inscription`, `write`, `read`, `translit`, `scripts`, `profiles`, `info`, `data install`)
 cargo build --release --features cli
 
 # Build the full CLI including authoring, signing, and conformance subcommands
@@ -213,16 +218,23 @@ cargo build --release --features authoring
 <ul>
 <li>Packs and release manifests accompanied by a <code>.minisig</code> signature are verified automatically against the embedded release key without passing <code>--pubkey</code>.</li>
 <li>Any pack with a <code>.minisig</code> that fails verification against the embedded key is rejected with exit code <code>6</code>.</li>
-<li>For non-release keys (such as local test keys), pass <code>wurda verify &lt;FILE&gt; --pubkey &lt;FILE&gt;</code>.</li>
+<li>For non-release keys (such as local test keys), pass <code>wurda verify &lt;FILE&gt; --pubkey &lt;FILE&gt;</code> (available with <code>--features authoring</code> or the prebuilt release binaries).</li>
 <li>Unsigned development or preview <code>.wpk</code> packs (with no sibling <code>.minisig</code>) load and install with an informational warning on stderr (suppressed by <code>-q</code> / <code>--quiet</code>).</li>
 </ul>
 <h3 id="obtaining-a-pack-or-building-a-preview-pack"><a class="header" href="#obtaining-a-pack-or-building-a-preview-pack">Obtaining a Pack or Building a Preview Pack</a></h3>
-<p>Download the signed Proto-Germanic lexicon pack from <a href="https://github.com/andskur/wurda-lexicon-data/releases/tag/2026.10.01-1"><code>2026.10.01-1</code></a> in <code>wurda-lexicon-data</code> (<code>4,713,081 B</code> format <code>2.0</code> <code>.wpk</code>, verified automatically against the embedded key <code>92C302CDDA0F3753</code>), and optionally the signed Proto-Norse inscriptions pack from <a href="https://github.com/andskur/wurda-inscriptions/releases/tag/2026.12.20-1"><code>2026.12.20-1</code></a> in <code>wurda-inscriptions</code> (<code>213,032 B</code> format <code>1.0</code> <code>.wpk</code>, verified against the same embedded key), or build a local preview pack from <code>tests/fixture/</code> (or your own <code>wurda-lexicon-data</code> checkout) with <code>wurda build lexicon --preview</code>.</p>
-<p>Once you have the <code>.wpk</code> and <code>.minisig</code> files:</p>
-<pre><code class="language-sh">wurda data install path/to/wurda-lexicon-gem-pro-2026.10.01-1.wpk
-wurda data install path/to/wurda-inscriptions-2026.12.20-1.wpk
+<p>Download the signed Proto-Germanic lexicon pack and its <code>.minisig</code> from <a href="https://github.com/andskur/wurda-lexicon-data/releases/tag/2026.10.01-1"><code>2026.10.01-1</code></a> in <code>wurda-lexicon-data</code> (<code>4,713,081 B</code> format <code>2.0</code> <code>.wpk</code>, verified automatically against the embedded key <code>92C302CDDA0F3753</code>), and optionally the signed Proto-Norse inscriptions pack and its <code>.minisig</code> from <a href="https://github.com/andskur/wurda-inscriptions/releases/tag/2026.12.20-1"><code>2026.12.20-1</code></a> in <code>wurda-inscriptions</code> (<code>213,032 B</code> format <code>1.0</code> <code>.wpk</code>, verified against the same embedded key):</p>
+<pre><code class="language-sh">curl -fLO https://github.com/andskur/wurda-lexicon-data/releases/download/2026.10.01-1/wurda-lexicon-gem-pro-2026.10.01-1.wpk
+curl -fLO https://github.com/andskur/wurda-lexicon-data/releases/download/2026.10.01-1/wurda-lexicon-gem-pro-2026.10.01-1.wpk.minisig
+curl -fLO https://github.com/andskur/wurda-inscriptions/releases/download/2026.12.20-1/wurda-inscriptions-2026.12.20-1.wpk
+curl -fLO https://github.com/andskur/wurda-inscriptions/releases/download/2026.12.20-1/wurda-inscriptions-2026.12.20-1.wpk.minisig
 </code></pre>
-<p>To build a local preview pack from the included test fixture subset (<code>tests/fixture/</code>):</p>
+<p>Then install both packs (each <code>.minisig</code> must sit next to its <code>.wpk</code>):</p>
+<pre><code class="language-sh">wurda data install wurda-lexicon-gem-pro-2026.10.01-1.wpk
+wurda data install wurda-inscriptions-2026.12.20-1.wpk
+</code></pre>
+<p><code>wurda data install</code> is included in the normal <code>--features cli</code> build.</p>
+<p>Manual fallback: copy each <code>.wpk</code> file and its <code>.minisig</code> file directly into the platform data directory (<code>~/.local/share/wurda</code> on Linux, <code>~/Library/Application Support/wurda</code> on macOS, <code>%APPDATA%\wurda</code> on Windows), or into the directory named by <code>WURDA_DATA</code>.</p>
+<p>To build a local preview pack from the included test fixture subset (<code>tests/fixture/</code>, requires <code>--features authoring</code>):</p>
 <ol>
 <li>Compress <code>tests/fixture/gem-pro-subset.jsonl</code> via <code>wurda data extract</code> (from a <code>.jsonl.gz</code>) or standard <code>zstd</code>.</li>
 <li>Update <code>extract_sha256</code> in a working copy of <code>tests/fixture/config/build.toml</code> to match the compressed <code>.jsonl.zst</code> SHA-256.</li>
