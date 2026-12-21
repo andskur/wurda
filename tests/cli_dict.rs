@@ -30,7 +30,7 @@ fn cli_dict_human_and_json_commands() {
     assert!(help_text.contains("profiles"));
     assert!(help_text.contains("info"));
     assert!(help_text.contains("for write, read, and translit"));
-    assert!(!help_text.contains("  name "));
+    assert!(help_text.contains("  name "));
 
     // Full-stdout assert_eq for search (and -q keeps attribution).
     let out = run_cli(&["--pack", pack_str, "search", "sword"], &[]);

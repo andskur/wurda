@@ -1,0 +1,261 @@
+{
+  "format_version": 1,
+  "id": "dr-12",
+  "signum": "DR 12",
+  "rundata_signum": "DR 12 †U",
+  "other_signa": [
+    "L 1892",
+    "KJ 43",
+    "DK SJy 60"
+  ],
+  "object": {
+    "type": "horn",
+    "object_type_sv": "horn",
+    "object_type_en": "horn",
+    "material_type": "metall",
+    "material_type_sv": "metall",
+    "material_type_en": "metal",
+    "material": "guld",
+    "material_sv": "guld",
+    "material_en": "gold",
+    "find_place": {
+      "place": "Gallehus",
+      "parish": "Møgeltønder sn",
+      "district": "Lø hd, Sønderjylland",
+      "municipality": "Tønder",
+      "country": "DK"
+    },
+    "current_location": null,
+    "lost": true
+  },
+  "dating": {
+    "text": "U 375/400-460/470 (Imer 2007)",
+    "period": "proto_norse",
+    "year_from": 375,
+    "year_to": 470,
+    "basis": "Imer 2007"
+  },
+  "inscription": {
+    "transliteration": "[ek hlewagastiz ÷ holtijaz ÷ horna ÷ tawido ÷]",
+    "ornamental": false,
+    "sections": [
+      {
+        "label": "A",
+        "variant_group": null,
+        "period": "proto_norse",
+        "lines": [
+          {
+            "index": 0,
+            "text": "[ek hlewagastiz ÷ holtijaz ÷ horna ÷ tawido ÷]",
+            "runes": null,
+            "letter_ids": null,
+            "direction": null,
+            "damage": null
+          }
+        ]
+      }
+    ]
+  },
+  "readings": [
+    {
+      "kind": "fornspr",
+      "language_label": "urnordisk",
+      "text": "Ek \"Hlewagastiz \"Holtijaz horna tawido.",
+      "scholar": null,
+      "source": {
+        "database": "Rundata 3.1",
+        "file": "FORNSPR",
+        "signum": "DR 12 †U"
+      }
+    },
+    {
+      "kind": "fvn",
+      "language_label": "urnordisk",
+      "text": "Ek \"Hlewagastiz \"Holtijaz horna tawido.",
+      "scholar": null,
+      "source": {
+        "database": "Rundata 3.1",
+        "file": "FVN",
+        "signum": "DR 12 †U"
+      }
+    },
+    {
+      "kind": "english",
+      "language_label": "en",
+      "text": "I Hlewagastiz Holtijaz (of Holt, Holti's son) made the horn.",
+      "scholar": null,
+      "source": {
+        "database": "Rundata 3.1",
+        "file": "ENGLISH",
+        "signum": "DR 12 †U"
+      }
+    }
+  ],
+  "tokens": [
+    {
+      "index": 0,
+      "section": "A",
+      "raw": "[ek",
+      "span": {
+        "start": 0,
+        "end": 3
+      },
+      "normalised": "ek",
+      "links": [
+        {
+          "entry": "gem-pro/ek-1",
+          "kind": "direct",
+          "basis": "sources_agree",
+          "status": "accepted",
+          "matched_form": "ek",
+          "sources": [
+            {
+              "kind": "rundata",
+              "database": "Rundata 3.1",
+              "file": "RUNTEXT",
+              "signum": "DR 12 †U"
+            },
+            {
+              "kind": "wiktionary",
+              "page": "Reconstruction:Proto-Germanic/ek",
+              "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/ek",
+              "dump_date": "2026-10-01",
+              "lexicon_pack": "2026.10.01-1",
+              "term": "ᛖᚲ"
+            }
+          ]
+        }
+      ],
+      "unlinked_reason": null
+    },
+    {
+      "index": 1,
+      "section": "A",
+      "raw": "hlewagastiz",
+      "span": {
+        "start": 4,
+        "end": 15
+      },
+      "normalised": "hlewagastiz",
+      "links": [
+        {
+          "entry": "gem-pro/hlewaz-1",
+          "kind": "compound",
+          "basis": "sources_agree",
+          "status": "accepted",
+          "matched_form": "hlewagastiz",
+          "sources": [
+            {
+              "kind": "rundata",
+              "database": "Rundata 3.1",
+              "file": "RUNTEXT",
+              "signum": "DR 12 †U"
+            },
+            {
+              "kind": "wiktionary",
+              "page": "Reconstruction:Proto-Germanic/hlewaz",
+              "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/hlewaz",
+              "dump_date": "2026-10-01",
+              "lexicon_pack": "2026.10.01-1",
+              "term": "ᚺᛚᛖᚹᚨᚷᚨᛊᛏᛁᛉ"
+            }
+          ]
+        }
+      ],
+      "unlinked_reason": null
+    },
+    {
+      "index": 2,
+      "section": "A",
+      "raw": "holtijaz",
+      "span": {
+        "start": 19,
+        "end": 27
+      },
+      "normalised": "holtijaz",
+      "links": [],
+      "unlinked_reason": "no_entry"
+    },
+    {
+      "index": 3,
+      "section": "A",
+      "raw": "horna",
+      "span": {
+        "start": 31,
+        "end": 36
+      },
+      "normalised": "horna",
+      "links": [
+        {
+          "entry": "gem-pro/hurna-1",
+          "kind": "direct",
+          "basis": "sources_agree",
+          "status": "accepted",
+          "matched_form": "horna",
+          "sources": [
+            {
+              "kind": "rundata",
+              "database": "Rundata 3.1",
+              "file": "RUNTEXT",
+              "signum": "DR 12 †U"
+            },
+            {
+              "kind": "wiktionary",
+              "page": "Reconstruction:Proto-Germanic/hurną",
+              "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/hurn%C4%85",
+              "dump_date": "2026-10-01",
+              "lexicon_pack": "2026.10.01-1",
+              "term": "ᚺᛟᚱᚾᚨ"
+            }
+          ]
+        }
+      ],
+      "unlinked_reason": null
+    },
+    {
+      "index": 4,
+      "section": "A",
+      "raw": "tawido",
+      "span": {
+        "start": 40,
+        "end": 46
+      },
+      "normalised": "tawido",
+      "links": [
+        {
+          "entry": "gem-pro/tawjana-1",
+          "kind": "direct",
+          "basis": "sources_agree",
+          "status": "accepted",
+          "matched_form": "tawido",
+          "sources": [
+            {
+              "kind": "rundata",
+              "database": "Rundata 3.1",
+              "file": "RUNTEXT",
+              "signum": "DR 12 †U"
+            },
+            {
+              "kind": "wiktionary",
+              "page": "Reconstruction:Proto-Germanic/tawjaną",
+              "url": "https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/tawjan%C4%85",
+              "dump_date": "2026-10-01",
+              "lexicon_pack": "2026.10.01-1",
+              "term": "ᛏᚨᚹᛁᛞᛟ"
+            }
+          ]
+        }
+      ],
+      "unlinked_reason": null
+    }
+  ],
+  "source": {
+    "database": "Samnordisk runtextdatabas (Scandinavian Runic-text Database), Uppsala University",
+    "version": "Rundata 3.1",
+    "archive": "srd2014.zip",
+    "sha256": "7ca23e9ef9355581bacb7dcffe00bf19bbfd67c1f4d4225291b1f0c1f5c3ed2b",
+    "downloaded": "2026-12-19",
+    "url": "https://www.uu.se/institution/nordiska-sprak/forskning/projekt/samnordisk-runtextdatabas",
+    "licence": "ODbL-1.0 AND DbCL-1.0"
+  }
+}

@@ -108,6 +108,118 @@
         "form": "hildīz",
         "max": 10
       }
+    },
+    {
+      "id": "morphology.compound_name/hlewagastiz",
+      "op": "morphology.compound_name",
+      "request": {
+        "language": "gem-pro",
+        "first": {
+          "lemma": "hlewaz",
+          "pos": "Noun",
+          "class": "noun.a.m",
+          "attested_stem": "hlewa"
+        },
+        "second": {
+          "lemma": "gastiz",
+          "class": "noun.i.m",
+          "gender": "Masc"
+        },
+        "female": false
+      }
+    },
+    {
+      "id": "morphology.compound_name/dagagastiz-guessed",
+      "op": "morphology.compound_name",
+      "request": {
+        "language": "gem-pro",
+        "first": {
+          "lemma": "dagaz",
+          "pos": "Noun",
+          "class": "noun.a.m"
+        },
+        "second": {
+          "lemma": "gastiz",
+          "class": "noun.i.m",
+          "gender": "Masc"
+        },
+        "female": false
+      }
+    },
+    {
+      "id": "morphology.compound_name/ansuwulfo-female",
+      "op": "morphology.compound_name",
+      "request": {
+        "language": "gem-pro",
+        "first": {
+          "lemma": "ansuz",
+          "pos": "Noun",
+          "class": "noun.u.m",
+          "attested_stem": "ansu"
+        },
+        "second": {
+          "lemma": "wulfaz",
+          "class": "noun.a.m",
+          "gender": "Masc"
+        },
+        "female": true
+      }
+    },
+    {
+      "id": "morphology.compound_name/ansumunduz-female",
+      "op": "morphology.compound_name",
+      "request": {
+        "language": "gem-pro",
+        "first": {
+          "lemma": "ansuz",
+          "pos": "Noun",
+          "class": "noun.u.m",
+          "attested_stem": "ansu"
+        },
+        "second": {
+          "lemma": "munduz",
+          "class": "noun.u.m",
+          "gender": "Masc"
+        },
+        "female": true
+      }
+    },
+    {
+      "id": "morphology.compound_name/riks-female-refused",
+      "op": "morphology.compound_name",
+      "request": {
+        "language": "gem-pro",
+        "first": {
+          "lemma": "ansuz",
+          "pos": "Noun",
+          "class": "noun.u.m",
+          "attested_stem": "ansu"
+        },
+        "second": {
+          "lemma": "rīks",
+          "class": "noun.root.s",
+          "gender": "Masc"
+        },
+        "female": true
+      }
+    },
+    {
+      "id": "morphology.compound_name/verb-refused",
+      "op": "morphology.compound_name",
+      "request": {
+        "language": "gem-pro",
+        "first": {
+          "lemma": "beraną",
+          "pos": "Verb",
+          "class": "verb.st.4"
+        },
+        "second": {
+          "lemma": "gastiz",
+          "class": "noun.i.m",
+          "gender": "Masc"
+        },
+        "female": false
+      }
     }
   ]
 }

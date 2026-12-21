@@ -1,0 +1,729 @@
+format_version: 1
+language: gem-pro
+dump_date: '2026-10-01'
+source:
+  name: English Wiktionary via kaikki.org (wiktextract)
+  licence: CC BY-SA 4.0
+  extract: gem-pro-2026-10-01.jsonl.zst
+  inscriptions_release: 2026.12.20-1
+lemma_aliases: []
+first_elements:
+- entry_id: gem-pro/agjo-1
+  lemma: agjō
+  forms:
+  - form: agi
+    evidence:
+    - entry_id: gem-pro/agithewaz-1
+  sources:
+  - wiktionary: Reconstruction:Proto-Germanic/Agiþewaz
+    dump_date: '2026-10-01'
+  review:
+    status: imported
+- entry_id: gem-pro/ansuz-1
+  lemma: ansuz
+  forms:
+  - form: ansu
+    evidence:
+    - entry_id: gem-pro/ansuwaldaz-1
+  sources:
+  - wiktionary: Reconstruction:Proto-Germanic/Ansulaibaz
+    dump_date: '2026-10-01'
+  - wiktionary: Reconstruction:Proto-Germanic/Ansuwaldaz
+    dump_date: '2026-10-01'
+  review:
+    status: imported
+- entry_id: gem-pro/badwo-1
+  lemma: badwō
+  forms:
+  - form: badwō
+    evidence:
+    - entry_id: gem-pro/badwohildiz-1
+  sources:
+  - wiktionary: Reconstruction:Proto-Germanic/Badwōhildiz
+    dump_date: '2026-10-01'
+  review:
+    status: imported
+- entry_id: gem-pro/gunthiz-1
+  lemma: gunþiz
+  forms:
+  - form: gunþi
+    evidence:
+    - entry_id: gem-pro/gunthiwulfaz-1
+  sources:
+  - wiktionary: Reconstruction:Proto-Germanic/Gunþiharjaz
+    dump_date: '2026-10-01'
+  - wiktionary: Reconstruction:Proto-Germanic/Gunþilaibaz
+    dump_date: '2026-10-01'
+  - wiktionary: Reconstruction:Proto-Germanic/Gunþiwulfaz
+    dump_date: '2026-10-01'
+  review:
+    status: imported
+- entry_id: gem-pro/harjaz-1
+  lemma: harjaz
+  forms:
+  - form: harja
+    evidence:
+    - entry_id: gem-pro/harjabrandaz-1
+    - entry_id: gem-pro/harjagastiz-1
+    - entry_id: gem-pro/harjawaldaz-1
+  sources:
+  - wiktionary: Reconstruction:Proto-Germanic/Harjabrandaz
+    dump_date: '2026-10-01'
+  - wiktionary: Reconstruction:Proto-Germanic/Harjagastiz
+    dump_date: '2026-10-01'
+  - wiktionary: Reconstruction:Proto-Germanic/Harjamōdaz
+    dump_date: '2026-10-01'
+  - wiktionary: Reconstruction:Proto-Germanic/Harjawaldaz
+    dump_date: '2026-10-01'
+  review:
+    status: imported
+- entry_id: gem-pro/hildiz-1
+  lemma: hildiz
+  forms:
+  - form: hildi
+    evidence:
+    - entry_id: gem-pro/hildiriks-1
+  sources:
+  - wiktionary: Reconstruction:Proto-Germanic/Hildibrandaz
+    dump_date: '2026-10-01'
+  - wiktionary: Reconstruction:Proto-Germanic/Hildirīks
+    dump_date: '2026-10-01'
+  review:
+    status: imported
+- entry_id: gem-pro/hlewaz-1
+  lemma: hlewaz
+  forms:
+  - form: hlewa
+    evidence:
+    - inscription: dr-12
+      token_index: 1
+  sources:
+  - inscription: dr-12
+  - wiktionary: Reconstruction:Proto-Germanic/hlewaz
+    dump_date: '2026-10-01'
+  review:
+    status: imported
+- entry_id: gem-pro/stainaz-1
+  lemma: stainaz
+  forms:
+  - form: staina
+    evidence:
+    - entry_id: gem-pro/stainawarjaz-1
+  sources:
+  - wiktionary: Reconstruction:Proto-Germanic/Stainawarjaz
+    dump_date: '2026-10-01'
+  review:
+    status: imported
+- entry_id: gem-pro/swebaz-1
+  lemma: swēbaz
+  forms:
+  - form: swēba
+    evidence:
+    - entry_id: gem-pro/swebaharjaz-1
+  sources:
+  - wiktionary: Reconstruction:Proto-Germanic/Swēbaharjaz
+    dump_date: '2026-10-01'
+  review:
+    status: imported
+- entry_id: gem-pro/wulfaz-1
+  lemma: wulfaz
+  forms:
+  - form: wulfa
+    evidence:
+    - entry_id: gem-pro/wulfariks-1
+  sources:
+  - wiktionary: Reconstruction:Proto-Germanic/Wulfagaizaz
+    dump_date: '2026-10-01'
+  - wiktionary: Reconstruction:Proto-Germanic/Wulfarīks
+    dump_date: '2026-10-01'
+  review:
+    status: imported
+second_elements:
+- entry_id: gem-pro/bergo-1
+  lemma: bergō
+  ending_form: bergō
+  class: noun.o.f
+  gender: Fem
+  female_ending:
+    ending_form: bergō
+    class: noun.o.f
+    gender: Fem
+    evidence:
+    - entry_id: gem-pro/walubergo-1
+    sources:
+    - wiktionary: Reconstruction:Proto-Germanic/Walubergō
+      dump_date: '2026-10-01'
+    review:
+      status: imported
+  evidence:
+  - entry_id: gem-pro/walubergo-1
+  sources:
+  - wiktionary: Reconstruction:Proto-Germanic/Walubergō
+    dump_date: '2026-10-01'
+  review:
+    status: imported
+- entry_id: gem-pro/brandaz-1
+  lemma: brandaz
+  ending_form: brandaz
+  class: noun.a.m
+  gender: Masc
+  female_ending: null
+  evidence:
+  - entry_id: gem-pro/harjabrandaz-1
+  sources:
+  - wiktionary: Reconstruction:Proto-Germanic/Harjabrandaz
+    dump_date: '2026-10-01'
+  - wiktionary: Reconstruction:Proto-Germanic/Hildibrandaz
+    dump_date: '2026-10-01'
+  review:
+    status: imported
+- entry_id: gem-pro/gastiz-1
+  lemma: gastiz
+  ending_form: gastiz
+  class: noun.i.m
+  gender: Masc
+  female_ending: null
+  evidence:
+  - entry_id: gem-pro/harjagastiz-1
+  sources:
+  - wiktionary: Reconstruction:Proto-Germanic/Harjagastiz
+    dump_date: '2026-10-01'
+  - wiktionary: Reconstruction:Proto-Germanic/Sigigastiz
+    dump_date: '2026-10-01'
+  review:
+    status: imported
+- entry_id: gem-pro/harjaz-1
+  lemma: harjaz
+  ending_form: harjaz
+  class: noun.ja.m
+  gender: Masc
+  female_ending: null
+  evidence:
+  - entry_id: gem-pro/swebaharjaz-1
+  sources:
+  - wiktionary: Reconstruction:Proto-Germanic/Albiharjaz
+    dump_date: '2026-10-01'
+  - wiktionary: Reconstruction:Proto-Germanic/Gunþiharjaz
+    dump_date: '2026-10-01'
+  - wiktionary: Reconstruction:Proto-Germanic/Swēbaharjaz
+    dump_date: '2026-10-01'
+  - wiktionary: Reconstruction:Proto-Germanic/Uhtaharjaz
+    dump_date: '2026-10-01'
+  - wiktionary: Reconstruction:Proto-Germanic/Waldaharjaz
+    dump_date: '2026-10-01'
+  review:
+    status: imported
+- entry_id: gem-pro/hildiz-1
+  lemma: hildiz
+  ending_form: hildiz
+  class: noun.i.f
+  gender: Fem
+  female_ending:
+    ending_form: hildiz
+    class: noun.i.f
+    gender: Fem
+    evidence:
+    - entry_id: gem-pro/badwohildiz-1
+    sources:
+    - wiktionary: Reconstruction:Proto-Germanic/Badwōhildiz
+      dump_date: '2026-10-01'
+    - wiktionary: Reconstruction:Proto-Germanic/Brunjōhildiz
+      dump_date: '2026-10-01'
+    - wiktionary: Reconstruction:Proto-Germanic/Ermunahildiz
+      dump_date: '2026-10-01'
+    - wiktionary: Reconstruction:Proto-Germanic/Hlūdahildiz
+      dump_date: '2026-10-01'
+    - wiktionary: Reconstruction:Proto-Germanic/Mahtihildiz
+      dump_date: '2026-10-01'
+    - wiktionary: Reconstruction:Proto-Germanic/Þursahildiz
+      dump_date: '2026-10-01'
+    review:
+      status: imported
+  evidence:
+  - entry_id: gem-pro/badwohildiz-1
+  sources:
+  - wiktionary: Reconstruction:Proto-Germanic/Badwōhildiz
+    dump_date: '2026-10-01'
+  - wiktionary: Reconstruction:Proto-Germanic/Brunjōhildiz
+    dump_date: '2026-10-01'
+  - wiktionary: Reconstruction:Proto-Germanic/Ermunahildiz
+    dump_date: '2026-10-01'
+  - wiktionary: Reconstruction:Proto-Germanic/Hlūdahildiz
+    dump_date: '2026-10-01'
+  - wiktionary: Reconstruction:Proto-Germanic/Mahtihildiz
+    dump_date: '2026-10-01'
+  - wiktionary: Reconstruction:Proto-Germanic/Þursahildiz
+    dump_date: '2026-10-01'
+  review:
+    status: imported
+- entry_id: gem-pro/mundo-1
+  lemma: mundō
+  ending_form: munduz
+  class: noun.u.m
+  gender: Masc
+  female_ending: null
+  evidence:
+  - entry_id: gem-pro/audamunduz-1
+  sources:
+  - wiktionary: Reconstruction:Proto-Germanic/Audamunduz
+    dump_date: '2026-10-01'
+  - wiktionary: Reconstruction:Proto-Germanic/Friþumunduz
+    dump_date: '2026-10-01'
+  - wiktionary: Reconstruction:Proto-Germanic/Kunimunduz
+    dump_date: '2026-10-01'
+  - wiktionary: Reconstruction:Proto-Germanic/Sahsamunduz
+    dump_date: '2026-10-01'
+  - wiktionary: Reconstruction:Proto-Germanic/Sigimunduz
+    dump_date: '2026-10-01'
+  review:
+    status: imported
+- entry_id: gem-pro/riks-1
+  lemma: rīks
+  ending_form: rīks
+  class: noun.root.s
+  gender: Masc
+  female_ending: null
+  evidence:
+  - entry_id: gem-pro/hildiriks-1
+  - entry_id: gem-pro/wulfariks-1
+  sources:
+  - wiktionary: Reconstruction:Proto-Germanic/Alarīks
+    dump_date: '2026-10-01'
+  - wiktionary: Reconstruction:Proto-Germanic/Amalarīks
+    dump_date: '2026-10-01'
+  - wiktionary: Reconstruction:Proto-Germanic/Audarīks
+    dump_date: '2026-10-01'
+  - wiktionary: Reconstruction:Proto-Germanic/Friþurīks
+    dump_date: '2026-10-01'
+  - wiktionary: Reconstruction:Proto-Germanic/Gaizarīks
+    dump_date: '2026-10-01'
+  - wiktionary: Reconstruction:Proto-Germanic/Haimarīks
+    dump_date: '2026-10-01'
+  - wiktionary: Reconstruction:Proto-Germanic/Helparīks
+    dump_date: '2026-10-01'
+  - wiktionary: Reconstruction:Proto-Germanic/Hildirīks
+    dump_date: '2026-10-01'
+  - wiktionary: Reconstruction:Proto-Germanic/Hrōþirīks
+    dump_date: '2026-10-01'
+  - wiktionary: Reconstruction:Proto-Germanic/Þeudōrīks
+    dump_date: '2026-10-01'
+  - wiktionary: Reconstruction:Proto-Germanic/Wulfarīks
+    dump_date: '2026-10-01'
+  review:
+    status: imported
+- entry_id: gem-pro/walda-1
+  lemma: waldą
+  ending_form: waldaz
+  class: noun.a.m
+  gender: Masc
+  female_ending: null
+  evidence:
+  - entry_id: gem-pro/ansuwaldaz-1
+  sources:
+  - wiktionary: Reconstruction:Proto-Germanic/Ansuwaldaz
+    dump_date: '2026-10-01'
+  review:
+    status: imported
+- entry_id: gem-pro/waldaz-1
+  lemma: waldaz
+  ending_form: waldaz
+  class: noun.a.m
+  gender: Masc
+  female_ending: null
+  evidence:
+  - entry_id: gem-pro/gaizawaldaz-1
+  sources:
+  - wiktionary: Reconstruction:Proto-Germanic/Gaizawaldaz
+    dump_date: '2026-10-01'
+  review:
+    status: imported
+- entry_id: gem-pro/waldaz-2
+  lemma: waldaz
+  ending_form: waldaz
+  class: noun.a.m
+  gender: Masc
+  female_ending: null
+  evidence:
+  - entry_id: gem-pro/harjawaldaz-1
+  sources:
+  - wiktionary: Reconstruction:Proto-Germanic/Harjawaldaz
+    dump_date: '2026-10-01'
+  review:
+    status: imported
+- entry_id: gem-pro/warjaz-1
+  lemma: warjaz
+  ending_form: warjaz
+  class: noun.ja.m
+  gender: Masc
+  female_ending: null
+  evidence:
+  - entry_id: gem-pro/stainawarjaz-1
+  sources:
+  - wiktionary: Reconstruction:Proto-Germanic/Stainawarjaz
+    dump_date: '2026-10-01'
+  review:
+    status: imported
+- entry_id: gem-pro/wulfaz-1
+  lemma: wulfaz
+  ending_form: wulfaz
+  class: noun.a.m
+  gender: Masc
+  female_ending: null
+  evidence:
+  - entry_id: gem-pro/gunthiwulfaz-1
+  sources:
+  - wiktionary: Reconstruction:Proto-Germanic/Arnuwulfaz
+    dump_date: '2026-10-01'
+  - wiktionary: Reconstruction:Proto-Germanic/Aþalawulfaz
+    dump_date: '2026-10-01'
+  - wiktionary: Reconstruction:Proto-Germanic/Audawulfaz
+    dump_date: '2026-10-01'
+  - wiktionary: Reconstruction:Proto-Germanic/Gaizawulfaz
+    dump_date: '2026-10-01'
+  - wiktionary: Reconstruction:Proto-Germanic/Gunþiwulfaz
+    dump_date: '2026-10-01'
+  - wiktionary: Reconstruction:Proto-Germanic/Haþuwulfaz
+    dump_date: '2026-10-01'
+  - wiktionary: Reconstruction:Proto-Germanic/Hrōþiwulfaz
+    dump_date: '2026-10-01'
+  - wiktionary: Reconstruction:Proto-Germanic/Rēdawulfaz
+    dump_date: '2026-10-01'
+  - wiktionary: Reconstruction:Proto-Germanic/Þeudōwulfaz
+    dump_date: '2026-10-01'
+  - wiktionary: Reconstruction:Proto-Germanic/Uzdawulfaz
+    dump_date: '2026-10-01'
+  review:
+    status: imported
+attested_names:
+- inscription_id: bo-kj73
+  token_index: 5
+  agreed_form: swabaharjaz
+  wiktionary_runic: ᛊᚹᚨᛒᚨᚺᚨᚱᛃᚨᛉ
+  first_entry_id: gem-pro/swebaz-1
+  second_entry_id: gem-pro/harjaz-1
+  wiktionary_entry_id: gem-pro/swebaharjaz-1
+  sources:
+  - inscription: bo-kj73
+  - wiktionary: Reconstruction:Proto-Germanic/Swēbaharjaz
+    dump_date: '2026-10-01'
+  review:
+    status: imported
+- inscription_id: bo-kj73
+  token_index: 7
+  agreed_form: stainawarijaz
+  wiktionary_runic: ᛊᛏᚨᛁᚾᚨᚹᚨᚱᛁᛃᚨᛉ
+  first_entry_id: gem-pro/stainaz-1
+  second_entry_id: gem-pro/warjaz-1
+  wiktionary_entry_id: gem-pro/stainawarjaz-1
+  sources:
+  - inscription: bo-kj73
+  - wiktionary: Reconstruction:Proto-Germanic/Stainawarjaz
+    dump_date: '2026-10-01'
+  review:
+    status: imported
+- inscription_id: dr-12
+  token_index: 1
+  agreed_form: hlewagastiz
+  wiktionary_runic: ᚺᛚᛖᚹᚨᚷᚨᛊᛏᛁᛉ
+  first_entry_id: gem-pro/hlewaz-1
+  second_entry_id: gem-pro/gastiz-1
+  wiktionary_entry_id: null
+  sources:
+  - inscription: dr-12
+  - wiktionary: Reconstruction:Proto-Germanic/hlewaz
+    dump_date: '2026-10-01'
+  review:
+    status: imported
+first_part_rules:
+- id: gem.name.first.a
+  classes:
+  - noun.a.m
+  - noun.a.n
+  - adj.a
+  strip_stem_suffix: null
+  append: a
+  variant_strip_stem_suffix: null
+  variant_append: null
+  weak_evidence: false
+  supporting_count: 16
+  total_count: 18
+  supporting_names:
+  - 'amala- (*amalą: Amalarīks)'
+  - 'aþala- (*aþalaz: Aþalagaizaz, Aþalawulfaz)'
+  - 'auda- (*audaz: Audamunduz, Audarīks)'
+  - 'berhta- (*berhtaz: Berhtamēraz)'
+  - 'ermuna- (*ermunaz: Ermunahildiz)'
+  - 'fulka- (*fulką: Fulkamērijaz)'
+  - 'gaiza- (*gaizaz: Gaizafriþuz, Gaizaharduz)'
+  - 'haima- (*haimaz: Haimarīks)'
+  - 'hlūda- (*hlūdaz: Hlūdahildiz)'
+  - 'rēda- (*rēdaz: Rēdawulfaz)'
+  - 'sahsa- (*sahsą: Sahsamunduz)'
+  - 'staina- (*stainaz: Stainawarjaz)'
+  - 'swēba- (*swēbaz: Swēbaharjaz)'
+  - 'uzda- (*uzdaz: Uzdagaizaz, Uzdawulfaz)'
+  - 'walda- (*waldą: Waldaharjaz)'
+  - 'wulfa- (*wulfaz: Wulfagaizaz, Wulfarīks)'
+  counter_examples:
+  - ala- (*allaz, predicted alla-)
+  - þursa- (*þurisaz, predicted þurisa-)
+  note: '16 of 18 attested elements match. Counter-examples: ala- (*allaz, predicted
+    alla-); þursa- (*þurisaz, predicted þurisa-). Includes determiner *allaz (ala-);
+    nouns and adjectives alone are 15 of 17.'
+  sources:
+  - wiktionary: Reconstruction:Proto-Germanic/allaz
+    dump_date: '2026-10-01'
+  - wiktionary: Reconstruction:Proto-Germanic/amalą
+    dump_date: '2026-10-01'
+  - wiktionary: Reconstruction:Proto-Germanic/aþalaz
+    dump_date: '2026-10-01'
+  - wiktionary: Reconstruction:Proto-Germanic/audaz
+    dump_date: '2026-10-01'
+  - wiktionary: Reconstruction:Proto-Germanic/berhtaz
+    dump_date: '2026-10-01'
+  - wiktionary: Reconstruction:Proto-Germanic/ermunaz
+    dump_date: '2026-10-01'
+  - wiktionary: Reconstruction:Proto-Germanic/fulką
+    dump_date: '2026-10-01'
+  - wiktionary: Reconstruction:Proto-Germanic/gaizaz
+    dump_date: '2026-10-01'
+  - wiktionary: Reconstruction:Proto-Germanic/haimaz
+    dump_date: '2026-10-01'
+  - wiktionary: Reconstruction:Proto-Germanic/hlūdaz
+    dump_date: '2026-10-01'
+  - wiktionary: Reconstruction:Proto-Germanic/rēdaz
+    dump_date: '2026-10-01'
+  - wiktionary: Reconstruction:Proto-Germanic/sahsą
+    dump_date: '2026-10-01'
+  - wiktionary: Reconstruction:Proto-Germanic/stainaz
+    dump_date: '2026-10-01'
+  - wiktionary: Reconstruction:Proto-Germanic/swēbaz
+    dump_date: '2026-10-01'
+  - wiktionary: Reconstruction:Proto-Germanic/þurisaz
+    dump_date: '2026-10-01'
+  - wiktionary: Reconstruction:Proto-Germanic/uzdaz
+    dump_date: '2026-10-01'
+  - wiktionary: Reconstruction:Proto-Germanic/waldą
+    dump_date: '2026-10-01'
+  - wiktionary: Reconstruction:Proto-Germanic/wulfaz
+    dump_date: '2026-10-01'
+  review:
+    status: imported
+- id: gem.name.first.i
+  classes:
+  - noun.i.m
+  - noun.i.f
+  - noun.i.n
+  - adj.i
+  strip_stem_suffix: null
+  append: i
+  variant_strip_stem_suffix: null
+  variant_append: null
+  weak_evidence: false
+  supporting_count: 5
+  total_count: 5
+  supporting_names:
+  - 'albi- (*albiz: Albigaizaz, Albiharjaz)'
+  - 'gunþi- (*gunþiz: Gunþiharjaz, Gunþilaibaz)'
+  - 'hildi- (*hildiz: Hildibrandaz, Hildirīks)'
+  - 'hrōþi- (*hrōþiz: Hrōþiberhtaz, Hrōþigaizaz)'
+  - 'mahti- (*mahtiz: Mahtihildiz)'
+  counter_examples: []
+  note: 5 of 5 attested elements match.
+  sources:
+  - wiktionary: Reconstruction:Proto-Germanic/albiz
+    dump_date: '2026-10-01'
+  - wiktionary: Reconstruction:Proto-Germanic/gunþiz
+    dump_date: '2026-10-01'
+  - wiktionary: Reconstruction:Proto-Germanic/hildiz
+    dump_date: '2026-10-01'
+  - wiktionary: Reconstruction:Proto-Germanic/hrōþiz
+    dump_date: '2026-10-01'
+  - wiktionary: Reconstruction:Proto-Germanic/mahtiz
+    dump_date: '2026-10-01'
+  review:
+    status: imported
+- id: gem.name.first.u
+  classes:
+  - noun.u.m
+  - noun.u.f
+  - noun.u.n
+  - adj.u
+  strip_stem_suffix: null
+  append: u
+  variant_strip_stem_suffix: null
+  variant_append: null
+  weak_evidence: false
+  supporting_count: 5
+  total_count: 5
+  supporting_names:
+  - 'ansu- (*ansuz: Ansulaibaz, Ansuwaldaz)'
+  - 'arnu- (*arnuz: Arnuwulfaz)'
+  - 'friþu- (*friþuz: Friþuberhtaz, Friþugaizaz)'
+  - 'haþu- (*haþuz: Haþuwulfaz)'
+  - 'walu- (*waluz: Walubergō)'
+  counter_examples: []
+  note: 5 of 5 attested elements match.
+  sources:
+  - wiktionary: Reconstruction:Proto-Germanic/ansuz
+    dump_date: '2026-10-01'
+  - wiktionary: Reconstruction:Proto-Germanic/arnuz
+    dump_date: '2026-10-01'
+  - wiktionary: Reconstruction:Proto-Germanic/friþuz
+    dump_date: '2026-10-01'
+  - wiktionary: Reconstruction:Proto-Germanic/haþuz
+    dump_date: '2026-10-01'
+  - wiktionary: Reconstruction:Proto-Germanic/waluz
+    dump_date: '2026-10-01'
+  review:
+    status: imported
+- id: gem.name.first.ja
+  classes:
+  - noun.ja.m
+  - noun.ja.n
+  - adj.ja
+  strip_stem_suffix: null
+  append: a
+  variant_strip_stem_suffix: j
+  variant_append: i
+  weak_evidence: false
+  supporting_count: 2
+  total_count: 2
+  supporting_names:
+  - 'harja- (*harjaz: Harjabrandaz, Harjagastiz)'
+  - 'kuni- (*kunją: Kunimunduz, variant)'
+  counter_examples: []
+  note: 2 of 2 attested elements match (1 primary, 1 via variant). Morphology ja-stem
+    keeps j on the stem, so primary stem + a gives harja- and variant stripping j
+    + i gives kuni-.
+  sources:
+  - wiktionary: Reconstruction:Proto-Germanic/harjaz
+    dump_date: '2026-10-01'
+  - wiktionary: Reconstruction:Proto-Germanic/kunją
+    dump_date: '2026-10-01'
+  review:
+    status: imported
+- id: gem.name.first.o
+  classes:
+  - noun.o.f
+  strip_stem_suffix: null
+  append: ō
+  variant_strip_stem_suffix: null
+  variant_append: null
+  weak_evidence: false
+  supporting_count: 2
+  total_count: 3
+  supporting_names:
+  - 'badwō- (*badwō: Badwōhildiz)'
+  - 'þeudō- (*þeudō: Þeudōberhtaz, Þeudōmēraz)'
+  counter_examples:
+  - agi- (*agjō, predicted agjō-)
+  note: '2 of 3 attested elements match. Counter-examples: agi- (*agjō, predicted
+    agjō-).'
+  sources:
+  - wiktionary: Reconstruction:Proto-Germanic/agjō
+    dump_date: '2026-10-01'
+  - wiktionary: Reconstruction:Proto-Germanic/badwō
+    dump_date: '2026-10-01'
+  - wiktionary: Reconstruction:Proto-Germanic/þeudō
+    dump_date: '2026-10-01'
+  review:
+    status: imported
+- id: gem.name.first.n
+  classes:
+  - noun.an.m
+  - noun.an.n
+  - noun.on.f
+  - adj.n
+  - adj.in
+  strip_stem_suffix: null
+  append: a
+  variant_strip_stem_suffix: null
+  variant_append: null
+  weak_evidence: true
+  supporting_count: 1
+  total_count: 4
+  supporting_names:
+  - 'wilja- (*wiljô: Wiljahelmaz)'
+  counter_examples:
+  - anu- (*anô, predicted ana-)
+  - ingwô- (*Ingwô, predicted ingwa-)
+  - brunjō- (*brunjǭ, predicted brunja-)
+  note: 'Weak evidence: 1 of 4 attested elements match. Counter-examples: anu- (*anô,
+    predicted ana-); ingwô- (*Ingwô, predicted ingwa-); brunjō- (*brunjǭ, predicted
+    brunja-). One additional cited element (*uhtô -> uhta-) has no entry in the pinned
+    extract.'
+  sources:
+  - wiktionary: Reconstruction:Proto-Germanic/anô
+    dump_date: '2026-10-01'
+  - wiktionary: Reconstruction:Proto-Germanic/Ingwô
+    dump_date: '2026-10-01'
+  - wiktionary: Reconstruction:Proto-Germanic/wiljô
+    dump_date: '2026-10-01'
+  - wiktionary: Reconstruction:Proto-Germanic/brunjǭ
+    dump_date: '2026-10-01'
+  review:
+    status: imported
+female_rules:
+- id: gem.name.female.a
+  source_ending: az
+  source_classes:
+  - noun.a.m
+  target_ending: ō
+  target_class: noun.o.f
+  note: Follows strong a/o adjective gender switch (-wulfaz -> -wulfō).
+  sources:
+  - wiktionary: Appendix:Proto-Germanic_adjectives
+    dump_date: '2026-10-01'
+  review:
+    status: imported
+- id: gem.name.female.ja
+  source_ending: jaz
+  source_classes:
+  - noun.ja.m
+  target_ending: jō
+  target_class: noun.jo.f
+  note: Follows strong ja/jo adjective gender switch (-harjaz -> -harjō).
+  sources:
+  - wiktionary: Appendix:Proto-Germanic_adjectives
+    dump_date: '2026-10-01'
+  review:
+    status: imported
+- id: gem.name.female.an
+  source_ending: ô
+  source_classes:
+  - noun.an.m
+  target_ending: ǭ
+  target_class: noun.on.f
+  note: Follows weak an/on adjective gender switch.
+  sources:
+  - wiktionary: Appendix:Proto-Germanic_adjectives
+    dump_date: '2026-10-01'
+  review:
+    status: imported
+- id: gem.name.female.i
+  source_ending: iz
+  source_classes:
+  - noun.i.m
+  target_ending: iz
+  target_class: noun.i.f
+  note: Same nominative singular; switches to feminine i-stem declension.
+  sources:
+  - wiktionary: Appendix:Proto-Germanic_nouns
+    dump_date: '2026-10-01'
+  review:
+    status: imported
+- id: gem.name.female.u
+  source_ending: uz
+  source_classes:
+  - noun.u.m
+  target_ending: uz
+  target_class: noun.u.f
+  note: 'Same nominative singular; switches to feminine u-stem declension. Review
+    question for -munduz: see inscription n-kj69.'
+  sources:
+  - wiktionary: Appendix:Proto-Germanic_nouns
+    dump_date: '2026-10-01'
+  - inscription: n-kj69
+  review:
+    status: imported

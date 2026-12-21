@@ -6,7 +6,7 @@ This document records the target budgets from [docs/architecture.md](architectur
 
 | Area | Spec / Architecture Target (*proposed*) | CI Enforced Gate (`budgets.yml`) | Current Measured Status |
 | --- | --- | --- | --- |
-| Linked `wasm32` size (engines + `Core`, no `.wpk` data) | `< 500 KB` (`500,000 B`) gzipped | `gzip -9 < 500,000 B` on `wurda-wasm-probe` (`--no-default-features`, `opt-level = "z"`, LTO, panic abort, stripped) | **PASS:** `1,164,359 B` raw, `433,265 B` gzip `-9` locally (with all four engines including `wurda-prosody` and format 2.0 `ruzstd`) |
+| Linked `wasm32` size (engines + `Core`, no `.wpk` data) | `< 500 KB` (`500,000 B`) gzipped | `gzip -9 < 500,000 B` on `wurda-wasm-probe`; `gzip -9 < 540,000 B` on `wurda_wasm_bg.wasm` | **PASS:** probe `1,238,848 B` raw / `458,036 B` gzip `-9`; bindings `1,705,061 B` raw / `532,086 B` gzip `-9` locally |
 | Fixture lexicon `.wpk` size (29 entries, 644 forms) | Builder regression guard | `<= 8,388,608 B` (`8 MiB`) | **PASS:** `34,178 B` (`33.4 KiB`) in format 2.0 |
 | Full `2026-10-01` Proto-Germanic `.wpk` size (5,760 entries) | `< 5 MB` (`5,000,000 B`) with all forms | Fails if `WURDA_FULL_PGMC_PACK > 5,000,000 B` when supplied locally | **PASS (format 2.0):** `4,703,602 B` (`4.70 MB` decimal / `4.49 MiB`) |
 | `Pack::open` (lexicon pack open) | `< 20 ms` (`20,000 us`) | Fixture: `mean <= 5,000 us`, `p95 <= 10,000 us` | **PASS:** `368.71 us` mean on fixture; `1.665 ms` median on full format 2.0 pack |
@@ -29,8 +29,9 @@ cargo build --manifest-path benches/wasm-probe/Cargo.toml --target-dir target --
 
 Measured numbers (Rust `1.100.1`):
 
-- Local Apple Silicon (format 2.0 `ruzstd` + all four engines including `wurda-prosody`): `1,164,359 B` raw, `433,265 B` `gzip -9` (`66,735 B` below the `500,000 B` decimal `500 KB` gate).
-- Linked `wurda-wasm` bindings (`wasm-bindgen --target web`, `wurda_wasm_bg.wasm`, including `serde_json` and `verifyRelease`): `1,502,142 B` raw / `475,513 B` `gzip -9` locally (`1,501,665 B` raw / `476,783 B` `gzip -9` on CI; `23,217 B` below the `500,000 B` gate).
+- Local Apple Silicon (format 2.1 `NAME_ELEMENTS`, name builder, and all four engines): `1,238,848 B` raw, `458,036 B` `gzip -9` (`41,964 B` below the `500,000 B` decimal `500 KB` gate).
+- Linked `wurda-wasm` bindings (`wasm-bindgen --target web`, `wurda_wasm_bg.wasm`, including `serde_json`, `verifyRelease`, `buildName`, and `nameElements`): `1,705,061 B` raw / `532,086 B` `gzip -9` locally (up from `1,502,142 B` raw / `475,513 B` locally and `1,501,665 B` raw / `476,783 B` on CI; gate raised from `500,000 B` to `540,000 B` within the approved `550,000 B` ceiling, see [docs/decisions.md](decisions.md)).
+- Prior format 2.0 baseline (before the name builder): `1,164,359 B` raw, `433,265 B` `gzip -9` locally (`66,735 B` below the `500,000 B` gate).
 - Prior format 1.0 four-engine baseline (with `wurda-prosody`, before `ruzstd`): `1,072,993 B` raw, `401,356 B` `gzip -9` locally.
 - Prior three-engine baseline (before `wurda-prosody`): `991,334 B` raw, `374,377 B` `gzip -9` locally (`990,934 B` raw / `374,388 B` `gzip -9` on CI).
 - With `Core::open_builtin` (including compiled-in Alphabet and Morphology packs, measured in prior probe testing): `990,848 B` raw, `374,048 B` `gzip -9`.

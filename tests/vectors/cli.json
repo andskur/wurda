@@ -3217,6 +3217,85 @@
         },
         "exit_code": 0
       }
+    },
+    {
+      "id": "cli/name-not-available",
+      "op": "cli.run",
+      "request": {
+        "argv": [
+          "--json",
+          "--pack",
+          "fixture.wpk",
+          "name",
+          "hlewaz",
+          "gastiz"
+        ]
+      },
+      "response": {
+        "envelope": {
+          "command": "name",
+          "error": {
+            "code": "not_available",
+            "details": {
+              "candidates": null,
+              "character": null,
+              "detail": "arrives in format 2.1",
+              "field": null,
+              "id": null,
+              "limit": null,
+              "pack_code": null,
+              "profile": null,
+              "sound": null,
+              "span": null
+            },
+            "message": "operation 'name_elements (requires lexicon pack format 2.1 with NAME_ELEMENTS section)' is not available until format 2.1"
+          },
+          "format": 1,
+          "ok": false,
+          "result": null,
+          "wurda": "0.3.1"
+        },
+        "exit_code": 4
+      }
+    },
+    {
+      "id": "cli/name-elements-not-available",
+      "op": "cli.run",
+      "request": {
+        "argv": [
+          "--json",
+          "--pack",
+          "fixture.wpk",
+          "name",
+          "--elements"
+        ]
+      },
+      "response": {
+        "envelope": {
+          "command": "name_elements",
+          "error": {
+            "code": "not_available",
+            "details": {
+              "candidates": null,
+              "character": null,
+              "detail": "arrives in format 2.1",
+              "field": null,
+              "id": null,
+              "limit": null,
+              "pack_code": null,
+              "profile": null,
+              "sound": null,
+              "span": null
+            },
+            "message": "operation 'name_elements (requires lexicon pack format 2.1 with NAME_ELEMENTS section)' is not available until format 2.1"
+          },
+          "format": 1,
+          "ok": false,
+          "result": null,
+          "wurda": "0.3.1"
+        },
+        "exit_code": 4
+      }
     }
   ]
 }

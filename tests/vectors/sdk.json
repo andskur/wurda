@@ -8062,6 +8062,58 @@
           "warnings": []
         }
       }
+    },
+    {
+      "id": "name/not-available",
+      "op": "build_name",
+      "request": {
+        "female": false,
+        "first": "hlewaz",
+        "second": "gastiz"
+      },
+      "response": {
+        "error": {
+          "code": "not_available",
+          "details": {
+            "candidates": null,
+            "character": null,
+            "detail": "arrives in format 2.1",
+            "field": null,
+            "id": null,
+            "limit": null,
+            "pack_code": null,
+            "profile": null,
+            "sound": null,
+            "span": null
+          },
+          "message": "operation 'name_elements (requires lexicon pack format 2.1 with NAME_ELEMENTS section)' is not available until format 2.1"
+        },
+        "ok": false
+      }
+    },
+    {
+      "id": "name_elements/not-available",
+      "op": "name_elements",
+      "request": {},
+      "response": {
+        "error": {
+          "code": "not_available",
+          "details": {
+            "candidates": null,
+            "character": null,
+            "detail": "arrives in format 2.1",
+            "field": null,
+            "id": null,
+            "limit": null,
+            "pack_code": null,
+            "profile": null,
+            "sound": null,
+            "span": null
+          },
+          "message": "operation 'name_elements (requires lexicon pack format 2.1 with NAME_ELEMENTS section)' is not available until format 2.1"
+        },
+        "ok": false
+      }
     }
   ]
 }

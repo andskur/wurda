@@ -601,7 +601,7 @@ pub(crate) fn transliterate(
     })
 }
 
-fn target_pack_indices(
+pub(crate) fn target_pack_indices(
     inner: &CoreInner,
     language: Option<&str>,
 ) -> Result<Vec<usize>, WurdaError> {
@@ -1382,7 +1382,7 @@ fn entry_meta(pack: &Pack, id: &str) -> (Option<Gender>, Option<String>) {
         .unwrap_or((None, None))
 }
 
-fn view_meta(view: &EntryView) -> (Option<Gender>, Option<String>) {
+pub(crate) fn view_meta(view: &EntryView) -> (Option<Gender>, Option<String>) {
     let gender = view.record().gender.as_ref().map(|g| Gender::from(g.value));
     let class = view.class();
     (gender, class)

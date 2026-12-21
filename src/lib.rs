@@ -11,9 +11,12 @@ pub mod errors;
 pub mod inscriptions;
 pub mod labels;
 pub mod limits;
+mod names_ops;
 mod ops;
 mod prosody_ops;
 pub mod release;
+#[doc(hidden)]
+pub mod rundata_fmt;
 pub mod types;
 
 pub use crate::core::Core;
@@ -32,12 +35,14 @@ pub use crate::types::{
     InscriptionDetail, InscriptionDetailWithSpans, InscriptionFindPlace, InscriptionObjectInfo,
     InscriptionReadingInfo, InscriptionSourceInfo, InscriptionSummary, InscriptionTokenInfo,
     InscriptionTokenLinkInfo, InscriptionTokenWithSpan, InscriptionsCountsSummary,
-    InscriptionsListResponse, InscriptionsPackSummary, InstalledPack, LetterSummary, NameRequest,
-    NameResponse, PackCountsSummary, PackSourceSummary, PackSummary, PairingRefInfo,
-    PairingSummary, ParadigmForm, ParadigmResponse, ParadigmRow, Pos, ProfileRefInfo,
-    ProfileSummary, ProfilesResponse, ProsodyHit, ReadCandidate, ReadRequest, ReadResponse,
-    ReadWord, ReviewInfo, ReviewStatus, RhymeKindInfo, RhymeRequest, RhymeResponse, RimeInfo,
-    RuleToggleInfo, ScriptSummary, SearchHit, SearchMatchKind, SearchMode, SearchRequest,
+    InscriptionsListResponse, InscriptionsPackSummary, InstalledPack, LetterSummary,
+    NameElementListItem, NameElementPartInfo, NameElementsResponse, NameEvidenceInfo,
+    NameLabelKind, NamePartOrigin, NameRequest, NameResponse, NameRunesInfo,
+    NameSecondElementListItem, NameWarningInfo, PackCountsSummary, PackSourceSummary, PackSummary,
+    PairingRefInfo, PairingSummary, ParadigmForm, ParadigmResponse, ParadigmRow, Pos,
+    ProfileRefInfo, ProfileSummary, ProfilesResponse, ProsodyHit, ReadCandidate, ReadRequest,
+    ReadResponse, ReadWord, ReviewInfo, ReviewStatus, RhymeKindInfo, RhymeRequest, RhymeResponse,
+    RimeInfo, RuleToggleInfo, ScriptSummary, SearchHit, SearchMatchKind, SearchMode, SearchRequest,
     SearchResponse, Separator, SourceInfo, StaveInfo, TraceStage, TraceStepInfo, TranslitRequest,
     TranslitResponse, UpdatePlan, WarningInfo, WarningKind, WriteRequest, WriteResponse,
 };

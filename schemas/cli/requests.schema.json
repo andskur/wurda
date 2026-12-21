@@ -131,6 +131,18 @@
         "loose": { "type": "boolean" },
         "same_root": { "type": "boolean" }
       }
+    },
+    "NameRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["first", "second"],
+      "properties": {
+        "first": { "type": "string" },
+        "second": { "type": "string" },
+        "female": { "type": "boolean" },
+        "language": { "type": ["string", "null"] },
+        "pairing": { "type": ["string", "null"] }
+      }
     }
   }
 }
