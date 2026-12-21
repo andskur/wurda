@@ -35,10 +35,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-5c794918.js";
+            window.path_to_searchindex_js = "searchindex-8d03562d.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-27dc109e.js"></script>
+        <script src="toc-88a0a8f0.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -222,14 +222,14 @@ cargo build --release --features authoring
 <li>Unsigned development or preview <code>.wpk</code> packs (with no sibling <code>.minisig</code>) load and install with an informational warning on stderr (suppressed by <code>-q</code> / <code>--quiet</code>).</li>
 </ul>
 <h3 id="obtaining-a-pack-or-building-a-preview-pack"><a class="header" href="#obtaining-a-pack-or-building-a-preview-pack">Obtaining a Pack or Building a Preview Pack</a></h3>
-<p>Download the signed Proto-Germanic lexicon pack and its <code>.minisig</code> from <a href="https://github.com/andskur/wurda-lexicon-data/releases/tag/2026.10.01-1"><code>2026.10.01-1</code></a> in <code>wurda-lexicon-data</code> (<code>4,713,081 B</code> format <code>2.0</code> <code>.wpk</code>, verified automatically against the embedded key <code>92C302CDDA0F3753</code>), and optionally the signed Proto-Norse inscriptions pack and its <code>.minisig</code> from <a href="https://github.com/andskur/wurda-inscriptions/releases/tag/2026.12.20-1"><code>2026.12.20-1</code></a> in <code>wurda-inscriptions</code> (<code>213,032 B</code> format <code>1.0</code> <code>.wpk</code>, verified against the same embedded key):</p>
-<pre><code class="language-sh">curl -fLO https://github.com/andskur/wurda-lexicon-data/releases/download/2026.10.01-1/wurda-lexicon-gem-pro-2026.10.01-1.wpk
-curl -fLO https://github.com/andskur/wurda-lexicon-data/releases/download/2026.10.01-1/wurda-lexicon-gem-pro-2026.10.01-1.wpk.minisig
+<p>Download the signed Proto-Germanic lexicon pack and its <code>.minisig</code> from <a href="https://github.com/andskur/wurda-lexicon-data/releases/tag/2026.10.01-2"><code>2026.10.01-2</code></a> in <code>wurda-lexicon-data</code> (<code>4,733,478 B</code> format <code>2.1</code> <code>.wpk</code>, verified automatically against the embedded key <code>92C302CDDA0F3753</code>), and optionally the signed Proto-Norse inscriptions pack and its <code>.minisig</code> from <a href="https://github.com/andskur/wurda-inscriptions/releases/tag/2026.12.20-1"><code>2026.12.20-1</code></a> in <code>wurda-inscriptions</code> (<code>213,032 B</code> format <code>1.0</code> <code>.wpk</code>, verified against the same embedded key):</p>
+<pre><code class="language-sh">curl -fLO https://github.com/andskur/wurda-lexicon-data/releases/download/2026.10.01-2/wurda-lexicon-gem-pro-2026.10.01-2.wpk
+curl -fLO https://github.com/andskur/wurda-lexicon-data/releases/download/2026.10.01-2/wurda-lexicon-gem-pro-2026.10.01-2.wpk.minisig
 curl -fLO https://github.com/andskur/wurda-inscriptions/releases/download/2026.12.20-1/wurda-inscriptions-2026.12.20-1.wpk
 curl -fLO https://github.com/andskur/wurda-inscriptions/releases/download/2026.12.20-1/wurda-inscriptions-2026.12.20-1.wpk.minisig
 </code></pre>
 <p>Then install both packs (each <code>.minisig</code> must sit next to its <code>.wpk</code>):</p>
-<pre><code class="language-sh">wurda data install wurda-lexicon-gem-pro-2026.10.01-1.wpk
+<pre><code class="language-sh">wurda data install wurda-lexicon-gem-pro-2026.10.01-2.wpk
 wurda data install wurda-inscriptions-2026.12.20-1.wpk
 </code></pre>
 <p><code>wurda data install</code> is included in the normal <code>--features cli</code> build.</p>

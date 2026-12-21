@@ -35,10 +35,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-5c794918.js";
+            window.path_to_searchindex_js = "searchindex-8d03562d.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-27dc109e.js"></script>
+        <script src="toc-88a0a8f0.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -200,7 +200,7 @@
 <p>Example output:</p>
 <pre><code class="language-json">{
   "format": 1,
-  "wurda": "0.3.1",
+  "wurda": "0.4.0",
   "command": "analyse",
   "ok": true,
   "result": {
@@ -244,7 +244,7 @@
 </div>
 <hr>
 <h2 id="user-commands---features-cli"><a class="header" href="#user-commands---features-cli">User Commands (<code>--features cli</code>)</a></h2>
-<p>Examples below use <code>fixture.wpk</code> to stand for a built or installed <code>.wpk</code> pack such as <code>dist/wurda-lexicon-gem-pro-2026.10.01-1.wpk</code> (see <a href="install.html#obtaining-a-pack-or-building-a-preview-pack">Obtaining a Pack or Building a Preview Pack</a>).</p>
+<p>Examples below use <code>fixture.wpk</code> to stand for a built or installed <code>.wpk</code> pack such as <code>dist/wurda-lexicon-gem-pro-2026.10.01-2.wpk</code> (see <a href="install.html#obtaining-a-pack-or-building-a-preview-pack">Obtaining a Pack or Building a Preview Pack</a>).</p>
 <h3 id="wurda-search"><a class="header" href="#wurda-search"><code>wurda search</code></a></h3>
 <p>Search headwords, inflected forms, and English glosses.</p>
 <pre><code class="language-sh">wurda --pack fixture.wpk search sword --limit 3
@@ -258,7 +258,7 @@ wurda --pack fixture.wpk --pack inscriptions.wpk search --attested-only
 3 results (truncated). Data: English Wiktionary contributors via kaikki.org (wiktextract; Tatu Ylonen, LREC 2022) and Wurda contributors, CC BY-SA 4.0
 </code></pre>
 <p>Options: <code>--mode auto|headword|gloss</code>, <code>--limit &lt;N&gt;</code>, <code>--no-typos</code>, <code>--attested-only</code> (query optional when set).</p>
-<h4 id="example-output-with-inscriptions-pack-signed-packs-20261001-1-and-20261220-1"><a class="header" href="#example-output-with-inscriptions-pack-signed-packs-20261001-1-and-20261220-1">Example output with inscriptions pack (signed packs 2026.10.01-1 and 2026.12.20-1)</a></h4>
+<h4 id="example-output-with-inscriptions-pack-signed-packs-20261001-2-and-20261220-1"><a class="header" href="#example-output-with-inscriptions-pack-signed-packs-20261001-2-and-20261220-1">Example output with inscriptions pack (signed packs 2026.10.01-2 and 2026.12.20-1)</a></h4>
 <p>Output of <code>wurda search --attested-only --limit 5</code>:</p>
 <pre><code class="language-txt">after        gem-pro/after-2        adposition                     after, behind                                attested
 alhs         gem-pro/alhs-1         noun, masculine, root-s stem   shelter; building                            attested
@@ -298,7 +298,7 @@ Sources: Wiktionary: Reconstruction:Proto-Germanic/heruz (https://en.wiktionary.
 <p>Options: <code>--no-runes</code>, <code>--tree</code> (replace the flat first-level <code>Descendants:</code> line with a merged box-drawing descendant tree with English language names from the pinned <code>2026-10-01</code> Wiktionary extract), <code>--depth &lt;N&gt;</code> (<code>N &gt;= 1</code>, requires <code>--tree</code>; cut branches print <code>… N more</code> with the hidden merged line count). Without <code>--tree</code>, human output is unchanged. <code>--json</code> output does not change with or without <code>--tree</code> or <code>--depth</code>. Exits <code>3</code> (<code>not_found</code>) when no matching entry exists, and <code>2</code> on invalid <code>--depth</code> usage.</p>
 <p>Known data limits: descendant nodes carry no borrowing flag (loanwords appear alongside inherited descendants), <code>target_id</code> is empty when a single pack is loaded, and Proto-Norse terms in runes and Gothic terms in Gothic script are shown as stored without transliteration. Terms starting with <code>*</code> are reconstructed; the rest are attested.</p>
 <p>When an inscriptions pack is loaded and an entry has accepted attestations, <code>wurda entry</code> shows the full attesting inscriptions (runes, full Rundata transliteration with the attesting token highlighted, and English translation, wrapped with a hanging indent) when there are 3 or fewer, or a summary line pointing to <code>wurda attests &lt;lemma&gt;</code> when there are more than 3, followed by the required Rundata attribution line.</p>
-<h4 id="example-output-with-inscriptions-pack-signed-packs-20261001-1-and-20261220-1-1"><a class="header" href="#example-output-with-inscriptions-pack-signed-packs-20261001-1-and-20261220-1-1">Example output with inscriptions pack (signed packs 2026.10.01-1 and 2026.12.20-1)</a></h4>
+<h4 id="example-output-with-inscriptions-pack-signed-packs-20261001-2-and-20261220-1-1"><a class="header" href="#example-output-with-inscriptions-pack-signed-packs-20261001-2-and-20261220-1-1">Example output with inscriptions pack (signed packs 2026.10.01-2 and 2026.12.20-1)</a></h4>
 <p>Output of <code>wurda entry þeubaz</code>:</p>
 <pre><code class="language-txt">þeubaz (gem-pro/theubaz-1)  noun, masculine, a-stem  attested
 Runes: ᚦᛖᚢᛒᚨᛉ (þeubaz)
@@ -339,7 +339,7 @@ Instrumental   swerdō             swerdamiz
 <pre><code class="language-sh">wurda --pack fixture.wpk --pack inscriptions.wpk attests swerdą
 wurda --pack fixture.wpk --pack inscriptions.wpk attests swerdą --short
 </code></pre>
-<h4 id="example-output-signed-packs-20261001-1-and-20261220-1"><a class="header" href="#example-output-signed-packs-20261001-1-and-20261220-1">Example output (signed packs 2026.10.01-1 and 2026.12.20-1)</a></h4>
+<h4 id="example-output-signed-packs-20261001-2-and-20261220-1"><a class="header" href="#example-output-signed-packs-20261001-2-and-20261220-1">Example output (signed packs 2026.10.01-2 and 2026.12.20-1)</a></h4>
 <p>Output of <code>wurda attests þeubaz --short</code>:</p>
 <pre><code class="language-txt">þeubaz  noun, "thief"  attested
   Vg IK639   bracteate (C-type), Trollhättan, Västergötland, Sweden   Proto-Norse period   in mariþeubaz
@@ -349,7 +349,7 @@ Based on the Scandinavian Runic-text Database, Uppsala University (ODbL), https:
 <p>Show one inscription record by signum (such as <code>"DR 207"</code>) or stable ID (<code>dr-207</code>), including English object type and material labels, find place with full country name, spelled-out dating, verbatim transliteration, runes rendered via Alphabet, Rundata normalisations labelled <code>Normalisation (National Old Nordic)</code> (<code>FORNSPR</code>), <code>Normalisation (Old West Norse)</code> (<code>FVN</code>), and <code>Translation (English)</code> (<code>ENGLISH</code>), accepted linked tokens, and the required Rundata source line. JSON preserves every verbatim Swedish field alongside additive <code>*_sv</code> and <code>*_en</code> properties. Requires a loaded inscriptions pack (<code>WURDAIP\0</code>).</p>
 <pre><code class="language-sh">wurda --pack fixture.wpk --pack inscriptions.wpk inscription dr-207
 </code></pre>
-<h4 id="example-output-signed-packs-20261001-1-and-20261220-1-1"><a class="header" href="#example-output-signed-packs-20261001-1-and-20261220-1-1">Example output (signed packs 2026.10.01-1 and 2026.12.20-1)</a></h4>
+<h4 id="example-output-signed-packs-20261001-2-and-20261220-1-1"><a class="header" href="#example-output-signed-packs-20261001-2-and-20261220-1-1">Example output (signed packs 2026.10.01-2 and 2026.12.20-1)</a></h4>
 <p>Output of <code>wurda inscription dr-207</code>:</p>
 <pre><code class="language-txt">DR 207 (DR 207 U)  [KJ 26, DK Fyn 19]
 Object: comb, bone
@@ -364,6 +364,12 @@ Translation (English): Harja.
 Linked tokens
   harja -&gt; gem-pro/harjaz-1 (direct, sources_agree)
 Based on the Scandinavian Runic-text Database, Uppsala University (ODbL), https://www.uu.se/institution/nordiska-sprak/forskning/projekt/samnordisk-runtextdatabas
+</code></pre>
+<h3 id="wurda-name"><a class="header" href="#wurda-name"><code>wurda name</code></a></h3>
+<p>Build a two-element Proto-Germanic personal name from two lemmas, entry IDs, or bare attested forms, or list attested first and second elements with <code>--elements</code>. Pass <code>--female</code> to switch a masculine ending to a feminine form by rule (or keep inherently feminine endings such as <code>-hildiz</code> and <code>-bergō</code>). Every name carries one of four labels (<code>attested</code>, <code>known</code>, <code>new</code>, <code>guessed</code>), Elder Futhark runes, full paradigm rows, and rule warnings when any part is guessed. Requires a format 2.1 lexicon pack containing <code>NAME_ELEMENTS</code>; loading an inscriptions pack adds carved forms, object details, find places, dating, and Rundata attribution. See <a href="names.html">Name Builder</a> for the full rule summary and examples.</p>
+<pre><code class="language-sh">wurda --pack names-fixture.wpk --pack names-inscriptions.wpk name hlewaz gastiz
+wurda --pack names-fixture.wpk --pack names-inscriptions.wpk name ansuz wulfaz --female
+wurda --pack names-fixture.wpk --pack names-inscriptions.wpk name --elements
 </code></pre>
 <h3 id="wurda-analyse"><a class="header" href="#wurda-analyse"><code>wurda analyse</code></a></h3>
 <p>Analyse an inflected surface form into ranked entry/slot analyses (<code>from the pack</code>, <code>from the analyser</code>, or <code>guess</code>).</p>
@@ -468,19 +474,19 @@ Transliteration profiles
 <pre><code class="language-sh">wurda --pack fixture.wpk info
 </code></pre>
 <p>Example output:</p>
-<pre><code class="language-txt">wurda 0.3.1 (alphabet 0.1.0, morphology 0.1.0, lexicon 0.1.0)
+<pre><code class="language-txt">wurda 0.4.0 (alphabet 0.1.0, morphology 0.2.0, lexicon 0.2.0)
 Rule/table packs: alphabet rules 2026.12.6, morphology tables 2026.12.7
 Packs
   2026.10.01-1   gem-pro   29 entries, 40 senses, 644 forms   CC BY-SA 4.0
 Licences: CC BY-SA 4.0
 Attribution: English Wiktionary contributors via kaikki.org (wiktextract; Tatu Ylonen, LREC 2022) and Wurda contributors, CC BY-SA 4.0
 </code></pre>
-<h4 id="example-output-with-inscriptions-pack-signed-packs-20261001-1-and-20261220-1-2"><a class="header" href="#example-output-with-inscriptions-pack-signed-packs-20261001-1-and-20261220-1-2">Example output with inscriptions pack (signed packs 2026.10.01-1 and 2026.12.20-1)</a></h4>
+<h4 id="example-output-with-inscriptions-pack-signed-packs-20261001-2-and-20261220-1-2"><a class="header" href="#example-output-with-inscriptions-pack-signed-packs-20261001-2-and-20261220-1-2">Example output with inscriptions pack (signed packs 2026.10.01-2 and 2026.12.20-1)</a></h4>
 <p>Output of <code>wurda info</code> with both signed packs loaded:</p>
-<pre><code class="language-txt">wurda 0.3.1 (alphabet 0.1.0, morphology 0.1.0, lexicon 0.1.0)
+<pre><code class="language-txt">wurda 0.4.0 (alphabet 0.1.0, morphology 0.2.0, lexicon 0.2.0)
 Rule/table packs: alphabet rules 2026.12.6, morphology tables 2026.12.7
 Packs
-  2026.10.01-1   gem-pro   5764 entries, 7790 senses, 178431 forms   CC BY-SA 4.0
+  2026.10.01-2   gem-pro   5764 entries, 7790 senses, 178431 forms   CC BY-SA 4.0
 Inscriptions pack
   2026.12.20-1  278 inscriptions, 887 tokens, 163 direct, 19 compound, 75 attested entries  ODbL-1.0 AND DbCL-1.0
 Licences: CC BY-SA 4.0; ODbL-1.0 AND DbCL-1.0
@@ -548,7 +554,7 @@ wurda --pack fixture.wpk vectors check tests/vectors --cases tests/vectors/cases
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                             </a>
 
-                            <a rel="next prefetch" href="sdk.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                            <a rel="next prefetch" href="names.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                             </a>
 
@@ -562,7 +568,7 @@ wurda --pack fixture.wpk vectors check tests/vectors --cases tests/vectors/cases
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                     </a>
 
-                    <a rel="next prefetch" href="sdk.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                    <a rel="next prefetch" href="names.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                     </a>
             </nav>
