@@ -8,13 +8,14 @@ use std::sync::OnceLock;
 
 use serde::Serialize;
 use wurda::{
-    AlliterateResponse, AnalyseResponse, AnalysisSource, AttestationKind, AttestsResponse,
-    BasisKind, CandidateSourceKind, Core, CoreInfo, DescendantInfo, Direction, EntryDetail,
-    EntryResponse, EtymologyLinkInfo, EtymologyRelation, Gender, InscriptionDetail, JsonEnvelope,
-    Label, LabelKind, ParadigmResponse, Pos, ProfileSummary, ProfilesResponse, ProsodyHit,
-    ReadCandidate, ReadResponse, ReviewStatus, RhymeKindInfo, RhymeResponse, RuleToggleInfo,
-    ScriptSummary, SearchResponse, Separator, SourceInfo, StaveInfo, TraceStage, TraceStepInfo,
-    TranslitResponse, WriteResponse, WurdaError,
+    AlliterateResponse, AnalyseResponse, AnalysisSource, AttestationContext, AttestationKind,
+    AttestsDetailResponse, BasisKind, CandidateSourceKind, Core, CoreInfo, DescendantInfo,
+    Direction, EntryDetailWithContext, EntryResponseWithContext, ErrorSpan, EtymologyLinkInfo,
+    EtymologyRelation, Gender, InscriptionDetailWithSpans, JsonEnvelope, Label, LabelKind,
+    ParadigmResponse, Pos, ProfileSummary, ProfilesResponse, ProsodyHit, ReadCandidate,
+    ReadResponse, ReviewStatus, RhymeKindInfo, RhymeResponse, RuleToggleInfo, ScriptSummary,
+    SearchResponse, Separator, SourceInfo, StaveInfo, TraceStage, TraceStepInfo, TranslitResponse,
+    WriteResponse, WurdaError,
 };
 
 const LANGUAGE_NAMES_TSV: &str = include_str!("language-names.tsv");
@@ -144,15 +145,16 @@ pub fn print_search(
 }
 
 pub fn print_entry(
-    res: &EntryResponse,
+    res: &EntryResponseWithContext,
+    core: &Core,
     info: &CoreInfo,
     styler: &Styler,
     quiet: bool,
     opts: EntryPrintOptions,
 ) -> Result<(), CliError> {
     match res {
-        EntryResponse::Found(d) => print_entry_detail(d, info, styler, opts),
-        EntryResponse::Ambiguous(choices) => {
+        EntryResponseWithContext::Found(d) => print_entry_detail(d, core, info, styler, opts),
+        EntryResponseWithContext::Ambiguous(choices) => {
             if !quiet {
                 write_stdout_line(
                     &styler.wrap("1", &format!("Multiple entries match ({}):", choices.len())),
@@ -172,11 +174,13 @@ pub fn print_entry(
                 .collect();
             print_aligned_rows(&rows)
         }
+        _ => Ok(()),
     }
 }
 
 fn print_entry_detail(
-    d: &EntryDetail,
+    d: &EntryDetailWithContext,
+    core: &Core,
     info: &CoreInfo,
     styler: &Styler,
     opts: EntryPrintOptions,
@@ -234,18 +238,19 @@ fn print_entry_detail(
         write_stdout_line(&format!("Sources: {} ({rev})", sources.join("; ")))?;
     }
     if !d.attestations.is_empty() {
-        let parts: Vec<String> = d
-            .attestations
-            .iter()
-            .map(|a| {
-                if a.kind == AttestationKind::Compound {
-                    format!("{} (in {})", a.signum, a.matched_form)
-                } else {
-                    a.signum.clone()
-                }
-            })
-            .collect();
-        write_stdout_line(&format!("Attested in: {}", parts.join(", ")))?;
+        if d.attestations.len() > 3 {
+            write_stdout_line(&format!(
+                "Attested in: {} inscriptions (run `wurda attests {}` to see all)",
+                d.attestations.len(),
+                d.lemma
+            ))?;
+        } else {
+            write_stdout_line("Attested in:")?;
+            let width = output_width();
+            for a in &d.attestations {
+                print_attestation_block(a, core, styler, width)?;
+            }
+        }
         if let Some(ip) = &info.inscriptions_pack {
             write_stdout_line(&ip.source.attribution)?;
         }
@@ -253,7 +258,12 @@ fn print_entry_detail(
     Ok(())
 }
 
-pub fn print_attests(res: &AttestsResponse, core: &Core, styler: &Styler) -> Result<(), CliError> {
+pub fn print_attests(
+    res: &AttestsDetailResponse,
+    core: &Core,
+    styler: &Styler,
+    short: bool,
+) -> Result<(), CliError> {
     let head = display_lemma(&res.lemma, &res.label);
     let pos_str = human_pos_gender_class(res.pos, None, None);
     let gloss = if res.gloss_preview.is_empty() {
@@ -268,47 +278,175 @@ pub fn print_attests(res: &AttestsResponse, core: &Core, styler: &Styler) -> Res
     ))?;
     if res.attestations.is_empty() {
         write_stdout_line("  (no accepted attestations)")?;
-    } else {
+    } else if short {
         let rows: Vec<[String; 4]> = res
             .attestations
             .iter()
-            .map(|a| {
-                let obj = a
-                    .object_type_en
-                    .as_deref()
-                    .or(a.object_type_sv.as_deref())
-                    .or(a.object_type.as_deref());
-                let place = core
-                    .inscription(&a.inscription_id)
-                    .ok()
-                    .and_then(|ins| format_compact_find_place(&ins.signum, &ins.object.find_place))
-                    .or_else(|| a.find_place.clone());
-                let obj_place = match (obj, place.as_deref()) {
-                    (Some(obj), Some(place)) => format!("{obj}, {place}"),
-                    (Some(obj), None) => obj.to_owned(),
-                    (None, Some(place)) => place.to_owned(),
-                    (None, None) => "-".to_owned(),
-                };
-                let token_col = if a.kind == AttestationKind::Compound {
-                    format!("in {}", a.matched_form)
-                } else {
-                    a.token_raw.clone()
-                };
-                [
-                    format!("  {}", a.signum),
-                    obj_place,
-                    format_dating_en(&a.dating),
-                    token_col,
-                ]
-            })
+            .map(|ctx| attestation_row(ctx, core))
             .collect();
         print_aligned_rows(&rows)?;
+    } else {
+        let width = output_width();
+        for ctx in &res.attestations {
+            print_attestation_block(ctx, core, styler, width)?;
+        }
     }
     write_stdout_line(&res.source.attribution)?;
     Ok(())
 }
 
-pub fn print_inscription(d: &InscriptionDetail, styler: &Styler) -> Result<(), CliError> {
+fn attestation_row(ctx: &AttestationContext, core: &Core) -> [String; 4] {
+    let a = &ctx.attestation;
+    let obj = a
+        .object_type_en
+        .as_deref()
+        .or(a.object_type_sv.as_deref())
+        .or(a.object_type.as_deref());
+    let place = core
+        .inscription(&a.inscription_id)
+        .ok()
+        .and_then(|ins| format_compact_find_place(&ins.signum, &ins.object.find_place))
+        .or_else(|| a.find_place.clone());
+    let obj_place = match (obj, place.as_deref()) {
+        (Some(obj), Some(place)) => format!("{obj}, {place}"),
+        (Some(obj), None) => obj.to_owned(),
+        (None, Some(place)) => place.to_owned(),
+        (None, None) => "-".to_owned(),
+    };
+    let token_col = if a.kind == AttestationKind::Compound {
+        format!("in {}", a.matched_form)
+    } else {
+        a.token_raw.clone()
+    };
+    [
+        format!("  {}", a.signum),
+        obj_place,
+        format_dating_en(&a.dating),
+        token_col,
+    ]
+}
+
+fn print_attestation_block(
+    ctx: &AttestationContext,
+    core: &Core,
+    styler: &Styler,
+    width: usize,
+) -> Result<(), CliError> {
+    let [sig, obj_place, dating, token_col] = attestation_row(ctx, core);
+    write_stdout_line(&format!("{sig}   {obj_place}   {dating}   {token_col}"))?;
+    if let Some(runes) = &ctx.runes {
+        let runes_text = match ctx.token_runes_span {
+            Some(span) => highlight_span(runes, span, styler),
+            None => runes.clone(),
+        };
+        for line in wrap_with_hanging_indent("    Runes: ", &runes_text, width) {
+            write_stdout_line(&line)?;
+        }
+    }
+    let translit = highlight_span(&ctx.transliteration, ctx.token_span, styler);
+    for line in wrap_with_hanging_indent("    Transliteration: ", &translit, width) {
+        write_stdout_line(&line)?;
+    }
+    if let Some(tr) = &ctx.attestation.translation {
+        for line in wrap_with_hanging_indent("    Translation: ", tr, width) {
+            write_stdout_line(&line)?;
+        }
+    }
+    Ok(())
+}
+
+fn highlight_span(text: &str, span: ErrorSpan, styler: &Styler) -> String {
+    if span.start > span.end
+        || span.end > text.len()
+        || !text.is_char_boundary(span.start)
+        || !text.is_char_boundary(span.end)
+    {
+        return text.to_owned();
+    }
+    let before = &text[..span.start];
+    let mid = &text[span.start..span.end];
+    let after = &text[span.end..];
+    if styler.color {
+        format!("{before}\x1b[1;7m{mid}\x1b[0m{after}")
+    } else {
+        format!("{before}[[{mid}]]{after}")
+    }
+}
+
+fn output_width() -> usize {
+    if std::io::stdout().is_terminal() {
+        env::var("COLUMNS")
+            .ok()
+            .and_then(|s| s.trim().parse::<usize>().ok())
+            .filter(|&w| w >= 40)
+            .unwrap_or(80)
+    } else {
+        80
+    }
+}
+
+fn display_width_ansi(s: &str) -> usize {
+    let mut width = 0usize;
+    let mut chars = s.chars();
+    while let Some(ch) = chars.next() {
+        if ch == '\x1b' {
+            if let Some(next) = chars.next()
+                && next == '['
+            {
+                for esc in chars.by_ref() {
+                    if ('@'..='~').contains(&esc) {
+                        break;
+                    }
+                }
+            }
+            continue;
+        }
+        if !is_zero_width(ch) {
+            width += 1;
+        }
+    }
+    width
+}
+
+fn wrap_with_hanging_indent(first_prefix: &str, text: &str, max_width: usize) -> Vec<String> {
+    let prefix_width = display_width_ansi(first_prefix);
+    let indent_width = prefix_width.min(max_width.saturating_sub(20));
+    let cont_prefix = " ".repeat(indent_width);
+
+    let mut lines = Vec::new();
+    let mut current = first_prefix.to_owned();
+    let mut current_width = prefix_width;
+    let mut has_word = false;
+
+    for (seg_idx, segment) in text.split('\n').enumerate() {
+        if seg_idx > 0 {
+            lines.push(current);
+            current = cont_prefix.clone();
+            current_width = indent_width;
+            has_word = false;
+        }
+        for word in segment.split(' ').filter(|w| !w.is_empty()) {
+            let word_width = display_width_ansi(word);
+            if !has_word {
+                current.push_str(word);
+                current_width += word_width;
+                has_word = true;
+            } else if current_width + 1 + word_width <= max_width {
+                current.push(' ');
+                current.push_str(word);
+                current_width += 1 + word_width;
+            } else {
+                lines.push(current);
+                current = format!("{cont_prefix}{word}");
+                current_width = indent_width + word_width;
+            }
+        }
+    }
+    lines.push(current);
+    lines
+}
+
+pub fn print_inscription(d: &InscriptionDetailWithSpans, styler: &Styler) -> Result<(), CliError> {
     let mut header = format!("{} ({})", styler.wrap("1", &d.signum), d.rundata_signum);
     if !d.other_signa.is_empty() {
         header.push_str(&format!("  [{}]", d.other_signa.join(", ")));
@@ -362,11 +500,15 @@ pub fn print_inscription(d: &InscriptionDetail, styler: &Styler) -> Result<(), C
         };
         write_stdout_line(&format!("{label}: {}", r.text))?;
     }
-    let linked: Vec<_> = d.tokens.iter().filter(|t| !t.links.is_empty()).collect();
+    let linked: Vec<_> = d
+        .tokens
+        .iter()
+        .filter(|t| !t.token.links.is_empty())
+        .collect();
     if !linked.is_empty() {
         write_stdout_line(&styler.wrap("1", "Linked tokens"))?;
         for tok in linked {
-            for link in &tok.links {
+            for link in &tok.token.links {
                 let kind_label = if link.kind == AttestationKind::Compound {
                     format!("compound in {}", link.matched_form)
                 } else {
@@ -374,7 +516,7 @@ pub fn print_inscription(d: &InscriptionDetail, styler: &Styler) -> Result<(), C
                 };
                 write_stdout_line(&format!(
                     "  {} -> {} ({kind_label}, {})",
-                    tok.raw, link.entry, link.basis
+                    tok.token.raw, link.entry, link.basis
                 ))?;
             }
         }

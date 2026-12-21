@@ -275,7 +275,7 @@ fn golden_real_rundata_cli_and_sdk() {
     let ins_str = ins_wpk.to_str().expect("utf8");
     let validator = load_envelope_validator();
 
-    // 1. attests harjaz: direct DR 207 before compound Bo KJ73.
+    // 1. attests harjaz: direct DR 207 before compound Bo KJ73, with full inscriptions.
     let h_txt = run_cli(
         &["--pack", lex_str, "--pack", ins_str, "attests", "harjaz"],
         &[],
@@ -308,9 +308,65 @@ fn golden_real_rundata_cli_and_sdk() {
         h_out.contains("Proto-Norse period, 160\u{2013}375/400 (Imer 2007)"),
         "expected English dating for Bo KJ73:\n{h_out}"
     );
-    assert!(h_out.contains("harja"), "{h_out}");
-    assert!(h_out.contains("in swabaharjaz"), "{h_out}");
+    assert!(h_out.contains("[[harja]]"), "{h_out}");
+    assert!(h_out.contains("[[ᚺᚨᚱᛃᚨ]]"), "{h_out}");
+    assert!(h_out.contains("Translation: Harja."), "{h_out}");
+    assert!(h_out.contains("[[swabaharjaz]]"), "{h_out}");
+    assert!(h_out.contains("[[ᛊᚹᚨᛒᚨᚺᚨᚱᛃᚨᛉ]]"), "{h_out}");
+    assert!(
+        h_out.contains("ek hra(z)az/hra(þ)az satido -tain ¶ ana----(r) ¶"),
+        "expected verbatim Bo KJ73 transliteration with line markers:\n{h_out}"
+    );
+    assert!(
+        h_out.contains("stainawarijaz fahido"),
+        "expected full Bo KJ73 transliteration without truncation:\n{h_out}"
+    );
+    assert!(
+        h_out.contains("I, Hrazaz/Hraþaz raised the stone"),
+        "expected verbatim Bo KJ73 translation:\n{h_out}"
+    );
+    for line in h_out.lines() {
+        if line.starts_with("    Transliteration:")
+            || line.starts_with("    Translation:")
+            || line.starts_with("    Runes:")
+            || line.starts_with("                 ")
+        {
+            assert!(
+                line.chars().count() <= 80,
+                "wrapped line exceeded 80 cols ({}): {line}",
+                line.chars().count()
+            );
+        }
+    }
     assert!(h_out.trim_end().ends_with(RUNDATA_ATTR), "{h_out}");
+
+    // 1b. --short restores the compact one-line-per-inscription layout.
+    let h_short = run_cli(
+        &[
+            "--pack", lex_str, "--pack", ins_str, "attests", "harjaz", "--short",
+        ],
+        &[],
+    );
+    assert_eq!(h_short.status.code(), Some(0));
+    let hs_out = String::from_utf8_lossy(&h_short.stdout);
+    assert!(!hs_out.contains("Transliteration:"), "{hs_out}");
+    assert!(!hs_out.contains("[[harja]]"), "{hs_out}");
+    assert!(hs_out.contains("harja"), "{hs_out}");
+    assert!(hs_out.contains("in swabaharjaz"), "{hs_out}");
+    assert!(hs_out.trim_end().ends_with(RUNDATA_ATTR), "{hs_out}");
+
+    // 1c. --color always uses ANSI bold+reverse video highlighting instead of [[ ]].
+    let h_color = run_cli(
+        &[
+            "--color", "always", "--pack", lex_str, "--pack", ins_str, "attests", "harjaz",
+        ],
+        &[],
+    );
+    assert_eq!(h_color.status.code(), Some(0));
+    let hc_out = String::from_utf8_lossy(&h_color.stdout);
+    assert!(hc_out.contains("\x1b[1;7mharja\x1b[0m"), "{hc_out}");
+    assert!(hc_out.contains("\x1b[1;7mᚺᚨᚱᛃᚨ\x1b[0m"), "{hc_out}");
+    assert!(!hc_out.contains("[[harja]]"), "{hc_out}");
 
     let h_json = run_cli(
         &[
@@ -333,25 +389,34 @@ fn golden_real_rundata_cli_and_sdk() {
         h_env["result"]["gloss_preview"],
         "army; army leader; commander; warrior"
     );
-    assert_eq!(h_env["result"]["attestations"][0]["signum"], "DR 207");
-    assert_eq!(h_env["result"]["attestations"][0]["kind"], "direct");
-    assert_eq!(h_env["result"]["attestations"][0]["object_type"], "kam");
-    assert_eq!(h_env["result"]["attestations"][0]["object_type_sv"], "kam");
-    assert_eq!(h_env["result"]["attestations"][0]["object_type_en"], "comb");
-    assert_eq!(
-        h_env["result"]["attestations"][0]["dating"],
-        "U ca 160 (Imer 2007)"
-    );
-    assert_eq!(h_env["result"]["attestations"][1]["signum"], "Bo KJ73");
-    assert_eq!(h_env["result"]["attestations"][1]["kind"], "compound");
-    assert_eq!(
-        h_env["result"]["attestations"][1]["object_type_sv"],
-        "runsten"
-    );
-    assert_eq!(
-        h_env["result"]["attestations"][1]["object_type_en"],
-        "runestone"
-    );
+    let att0 = &h_env["result"]["attestations"][0];
+    assert_eq!(att0["signum"], "DR 207");
+    assert_eq!(att0["kind"], "direct");
+    assert_eq!(att0["object_type"], "kam");
+    assert_eq!(att0["object_type_sv"], "kam");
+    assert_eq!(att0["object_type_en"], "comb");
+    assert_eq!(att0["dating"], "U ca 160 (Imer 2007)");
+    assert_eq!(att0["transliteration"], "harja");
+    assert_eq!(att0["runes"], "ᚺᚨᚱᛃᚨ");
+    assert_eq!(att0["translation"], "Harja.");
+    assert_eq!(att0["token_span"]["start"], 0);
+    assert_eq!(att0["token_span"]["end"], 5);
+    assert_eq!(att0["token_runes_span"]["start"], 0);
+    assert_eq!(att0["token_runes_span"]["end"], "ᚺᚨᚱᛃᚨ".len());
+
+    let att1 = &h_env["result"]["attestations"][1];
+    assert_eq!(att1["signum"], "Bo KJ73");
+    assert_eq!(att1["kind"], "compound");
+    assert_eq!(att1["object_type_sv"], "runsten");
+    assert_eq!(att1["object_type_en"], "runestone");
+    let tr1 = att1["transliteration"].as_str().expect("tr1");
+    let s1 = att1["token_span"]["start"].as_u64().expect("s1") as usize;
+    let e1 = att1["token_span"]["end"].as_u64().expect("e1") as usize;
+    assert_eq!(&tr1[s1..e1], "swabaharjaz");
+    let rn1 = att1["runes"].as_str().expect("rn1");
+    let rs1 = att1["token_runes_span"]["start"].as_u64().expect("rs1") as usize;
+    let re1 = att1["token_runes_span"]["end"].as_u64().expect("re1") as usize;
+    assert_eq!(&rn1[rs1..re1], "ᛊᚹᚨᛒᚨᚺᚨᚱᛃᚨᛉ");
 
     // 2. attests swēbaharjaz.
     let sw_out = run_cli(
@@ -446,6 +511,13 @@ fn golden_real_rundata_cli_and_sdk() {
     assert_eq!(i_env["result"]["object"]["material_en"], "bone");
     assert_eq!(i_env["result"]["object"]["find_place"]["country"], "DK");
     assert_eq!(i_env["result"]["dating"]["text"], "U ca 160 (Imer 2007)");
+    assert_eq!(i_env["result"]["tokens"][0]["span"]["start"], 0);
+    assert_eq!(i_env["result"]["tokens"][0]["span"]["end"], 5);
+    assert_eq!(i_env["result"]["tokens"][0]["runes_span"]["start"], 0);
+    assert_eq!(
+        i_env["result"]["tokens"][0]["runes_span"]["end"],
+        "ᚺᚨᚱᛃᚨ".len()
+    );
 
     // 5. Unattested entry swerdą.
     let un_out = run_cli(
@@ -458,18 +530,32 @@ fn golden_real_rundata_cli_and_sdk() {
     assert!(un_txt.contains("(no accepted attestations)"), "{un_txt}");
     assert!(un_txt.trim_end().ends_with(RUNDATA_ATTR), "{un_txt}");
 
-    // 6. entry harjaz shows Attested in: + source line; entry swerdą stays reconstructed.
+    // 6. entry harjaz shows full Attested in blocks + source line; entry erlaz (>3) shows summary; entry swerdą stays reconstructed.
     let eh = run_cli(
         &["--pack", lex_str, "--pack", ins_str, "entry", "harjaz"],
         &[],
     );
     assert_eq!(eh.status.code(), Some(0));
     let eh_txt = String::from_utf8_lossy(&eh.stdout);
-    assert!(
-        eh_txt.contains("Attested in: DR 207, Bo KJ73 (in swabaharjaz)"),
-        "{eh_txt}"
-    );
+    assert!(eh_txt.contains("Attested in:\n"), "{eh_txt}");
+    assert!(eh_txt.contains("DR 207"), "{eh_txt}");
+    assert!(eh_txt.contains("[[harja]]"), "{eh_txt}");
+    assert!(eh_txt.contains("[[ᚺᚨᚱᛃᚨ]]"), "{eh_txt}");
+    assert!(eh_txt.contains("Bo KJ73"), "{eh_txt}");
+    assert!(eh_txt.contains("[[swabaharjaz]]"), "{eh_txt}");
     assert!(eh_txt.trim_end().ends_with(RUNDATA_ATTR), "{eh_txt}");
+
+    let ee = run_cli(
+        &["--pack", lex_str, "--pack", ins_str, "entry", "erlaz"],
+        &[],
+    );
+    assert_eq!(ee.status.code(), Some(0));
+    let ee_txt = String::from_utf8_lossy(&ee.stdout);
+    assert!(
+        ee_txt.contains("Attested in: 5 inscriptions (run `wurda attests erlaz` to see all)"),
+        "{ee_txt}"
+    );
+    assert!(ee_txt.trim_end().ends_with(RUNDATA_ATTR), "{ee_txt}");
 
     let es = run_cli(
         &["--pack", lex_str, "--pack", ins_str, "entry", "swerdą"],
@@ -521,7 +607,22 @@ fn golden_real_rundata_cli_and_sdk() {
     assert_eq!(top_cand.source, CandidateSourceKind::RuneKeyInscription);
     assert_eq!(top_cand.label.kind, LabelKind::Attested);
 
+    let list_res = core_with.inscriptions().expect("core.inscriptions");
+    assert_eq!(list_res.inscriptions.len(), 6);
+    let dr_row = list_res
+        .inscriptions
+        .iter()
+        .find(|r| r.id == "dr-207")
+        .expect("dr-207 in list");
+    assert_eq!(dr_row.signum, "DR 207");
+    assert_eq!(dr_row.runes.as_deref(), Some("ᚺᚨᚱᛃᚨ"));
+    assert_eq!(dr_row.attests_count, 1);
+
     let core_without = Core::open(CoreConfig::new(vec![lex_bytes])).expect("open without");
+    assert_eq!(
+        core_without.inscriptions().expect_err("no pack").code,
+        ErrorCode::NotAvailable
+    );
     assert_eq!(
         core_without
             .attestations("gem-pro/harjaz-1")
@@ -663,4 +764,83 @@ fn golden_real_rundata_cli_and_sdk() {
         cli_att_env["result"]["hits"].as_array().unwrap().len(),
         att_empty.hits.len()
     );
+}
+
+#[test]
+fn golden_real_signed_packs_full_inscriptions() {
+    let Some(real_dir) = std::env::var_os("WURDA_REAL_PACKS_DIR").map(PathBuf::from) else {
+        return;
+    };
+    let lex_path = real_dir.join("wurda-lexicon-gem-pro-2026.10.01-1.wpk");
+    let ins_path = real_dir.join("wurda-inscriptions-2026.12.20-1.wpk");
+    if !lex_path.is_file() || !ins_path.is_file() {
+        return;
+    }
+    let lex = lex_path.to_str().expect("utf8");
+    let ins = ins_path.to_str().expect("utf8");
+
+    // attests harjaz: DR 207 short, Bo KJ73 long and wrapped.
+    let harjaz = run_cli(&["--pack", lex, "--pack", ins, "attests", "harjaz"], &[]);
+    assert_eq!(harjaz.status.code(), Some(0));
+    let h_txt = String::from_utf8_lossy(&harjaz.stdout);
+    assert!(h_txt.contains("[[harja]]"), "{h_txt}");
+    assert!(h_txt.contains("[[ᚺᚨᚱᛃᚨ]]"), "{h_txt}");
+    assert!(h_txt.contains("[[swabaharjaz]]"), "{h_txt}");
+    assert!(h_txt.contains("[[ᛊᚹᚨᛒᚨᚺᚨᚱᛃᚨᛉ]]"), "{h_txt}");
+    assert!(h_txt.trim_end().ends_with(RUNDATA_ATTR), "{h_txt}");
+
+    // attests erlaz.
+    let erlaz = run_cli(&["--pack", lex, "--pack", ins, "attests", "erlaz"], &[]);
+    assert_eq!(erlaz.status.code(), Some(0));
+    let e_txt = String::from_utf8_lossy(&erlaz.stdout);
+    for sig in ["DR 261", "N KJ56", "N KJ69", "N KJ71"] {
+        assert!(e_txt.contains(sig), "missing {sig}:\n{e_txt}");
+    }
+    assert!(e_txt.contains("Transliteration:"), "{e_txt}");
+    assert!(e_txt.trim_end().ends_with(RUNDATA_ATTR), "{e_txt}");
+
+    // entry harjaz shows full inscriptions.
+    let eh = run_cli(&["--pack", lex, "--pack", ins, "entry", "harjaz"], &[]);
+    assert_eq!(eh.status.code(), Some(0));
+    let eh_txt = String::from_utf8_lossy(&eh.stdout);
+    assert!(eh_txt.contains("[[harja]]"), "{eh_txt}");
+    assert!(eh_txt.contains("[[swabaharjaz]]"), "{eh_txt}");
+    assert!(eh_txt.trim_end().ends_with(RUNDATA_ATTR), "{eh_txt}");
+
+    // entry alu (>3 inscriptions) shows count summary line.
+    let ea = run_cli(&["--pack", lex, "--pack", ins, "entry", "alu"], &[]);
+    assert_eq!(ea.status.code(), Some(0));
+    let ea_txt = String::from_utf8_lossy(&ea.stdout);
+    assert!(
+        ea_txt.contains("Attested in: 22 inscriptions (run `wurda attests alu` to see all)"),
+        "{ea_txt}"
+    );
+
+    // attests gem-pro/alu-1 --short gives compact one-line layout.
+    let alu_short = run_cli(
+        &[
+            "--pack",
+            lex,
+            "--pack",
+            ins,
+            "attests",
+            "gem-pro/alu-1",
+            "--short",
+        ],
+        &[],
+    );
+    assert_eq!(alu_short.status.code(), Some(0));
+    let as_txt = String::from_utf8_lossy(&alu_short.stdout);
+    assert!(!as_txt.contains("Transliteration:"), "{as_txt}");
+    assert!(as_txt.contains("DR 261"), "{as_txt}");
+    assert!(as_txt.trim_end().ends_with(RUNDATA_ATTR), "{as_txt}");
+
+    // Core::inscriptions() lists all 278 inscriptions.
+    let core = Core::open(
+        CoreConfig::new(vec![Arc::from(fs::read(&lex_path).expect("read lex"))])
+            .with_inscriptions_pack(Arc::from(fs::read(&ins_path).expect("read ins"))),
+    )
+    .expect("open real packs");
+    let list = core.inscriptions().expect("list real inscriptions");
+    assert_eq!(list.inscriptions.len(), 278);
 }

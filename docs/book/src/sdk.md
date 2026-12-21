@@ -29,9 +29,13 @@ Every operation returns deterministic integer scores and fixed ordering with no 
 | `profiles(&self)` | none | `ProfilesResponse` |
 | `attestations(&self, id)` | `&str` | `Result<Vec<Attestation>, WurdaError>` |
 | `attests(&self, id_or_lemma, language)` | `&str, Option<&str>` | `Result<AttestsResponse, WurdaError>` |
+| `attests_full(&self, id_or_lemma, language)` | `&str, Option<&str>` | `Result<AttestsDetailResponse, WurdaError>` |
+| `entry_full(&self, req)` | `&EntryRequest` | `Result<EntryResponseWithContext, WurdaError>` |
 | `inscription(&self, id_or_signum)` | `&str` | `Result<InscriptionDetail, WurdaError>` |
+| `inscription_full(&self, id_or_signum)` | `&str` | `Result<InscriptionDetailWithSpans, WurdaError>` |
+| `inscriptions(&self)` | none | `Result<InscriptionsListResponse, WurdaError>` |
 
-`attestations`, `attests`, and `inscription` return `ErrorCode::NotAvailable` when no inscriptions pack is loaded. Remaining placeholders (`build_name`, `check_manifest`, `install_pack`) currently return `ErrorCode::NotAvailable`.
+`attestations`, `attests`, `attests_full`, `inscription`, `inscription_full`, and `inscriptions` return `ErrorCode::NotAvailable` when no inscriptions pack is loaded. Remaining placeholders (`build_name`, `check_manifest`, `install_pack`) currently return `ErrorCode::NotAvailable`.
 
 ## Input Limits
 

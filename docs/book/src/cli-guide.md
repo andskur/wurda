@@ -148,22 +148,26 @@ Options: `--no-runes`, `--tree` (replace the flat first-level `Descendants:` lin
 
 Known data limits: descendant nodes carry no borrowing flag (loanwords appear alongside inherited descendants), `target_id` is empty when a single pack is loaded, and Proto-Norse terms in runes and Gothic terms in Gothic script are shown as stored without transliteration. Terms starting with `*` are reconstructed; the rest are attested.
 
-When an inscriptions pack is loaded and an entry has accepted attestations, `wurda entry` also prints an `Attested in:` line (direct attestations first, then compounds as `in <compound>`) followed by the required Rundata attribution line.
+When an inscriptions pack is loaded and an entry has accepted attestations, `wurda entry` shows the full attesting inscriptions (runes, full Rundata transliteration with the attesting token highlighted, and English translation, wrapped with a hanging indent) when there are 3 or fewer, or a summary line pointing to `wurda attests <lemma>` when there are more than 3, followed by the required Rundata attribution line.
 
 #### Example output with inscriptions pack (signed packs 2026.10.01-1 and 2026.12.20-1)
 
-Output of `wurda entry wurkijaną`:
+Output of `wurda entry þeubaz`:
 
 ```txt
-wurkijaną (gem-pro/wurkijana-1)  verb, weak class 1  attested
-Runes: ᚹᚢᚱᚲᛁᛃᚨᚾᚨ (wurkijana)
-1. to work, to do work
-2. to make
-Etymology: From Proto-Indo-European *wr̥ǵyéti, from *werǵ-, whence also *werką and *wirkijaną.
-Links: ine-pro: *wr̥ǵyéti
-Descendants: gmw-pro: *wurkijan
-Sources: Wiktionary: Reconstruction:Proto-Germanic/wurkijaną (https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/wurkijan%C4%85, dump 2026-10-01) (imported)
-Attested in: DR IK184, N KJ71, N KJ72
+þeubaz (gem-pro/theubaz-1)  noun, masculine, a-stem  attested
+Runes: ᚦᛖᚢᛒᚨᛉ (þeubaz)
+1. thief
+Etymology: From Pre-Proto-Germanic *tewpós, further origin is unknown. Probably related to Lithuanian tupė́ti (“to crouch, cower, squat”) (from Proto-Indo-European *tewp- (“to get down, conceal oneself”)), or perhaps Lithuanian taupýti (“to keep, save”), Latvian taũpît (“to keep, save”). Alternatively, borrowed from a non-Indo-European substrate.
+Links: lt: tupė́ti, ine-pro: *tewp-, lt: taupýti, lv: taũpît, qfa-sub: -
+Descendants: gmw-pro: *þeub
+Sources: Wiktionary: Reconstruction:Proto-Germanic/þeubaz (https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/%C3%BEeubaz, dump 2026-10-01) (imported)
+Attested in:
+  Vg IK639   bracteate (C-type), Trollhättan, Västergötland, Sweden   Proto-Norse period   in mariþeubaz
+    Runes: ᛖ ᛖᚲᚱᛁᛚᚨᛉ [[ᛗᚨᚱᛁᚦᛖᚢᛒᚨᛉ]] ᚺᚨᛁᛏᛖ ᚹᚱᚨᛁᛏ ᚨᛚᚨᚦᛟ
+    Transliteration: · e (e)^krilaz · [[mariþeubaz]] haite · wrait alaþo
+    Translation: I the eril am called Mariþeubaz (= the sea thief / the famous
+                 thief), I wrote a nourishing charm(?).
 Based on the Scandinavian Runic-text Database, Uppsala University (ODbL), https://www.uu.se/institution/nordiska-sprak/forskning/projekt/samnordisk-runtextdatabas
 ```
 
@@ -196,15 +200,16 @@ If given an ambiguous lemma (such as `ab`), `wurda forms` exits `3` and populate
 
 ### `wurda attests`
 
-List accepted runic inscriptions attesting a lemma or entry ID (direct hits first, then compounds shown as `in <compound>`). Human output shows every gloss in the header joined with `; `, English object types, region or Swedish province where Rundata specifies it, full country names, and spelled-out Rundata period codes (for example `Proto-Norse period, ca 160 (Imer 2007)`). JSON keeps the verbatim Swedish fields alongside additive `object_type_sv` and `object_type_en`, verbatim `dating`, and ISO country codes. Requires a loaded inscriptions pack (`WURDAIP\0`) via `--pack` or `WURDA_DATA`. Every human output ends with the required Rundata source line; `--json` carries the same metadata under `result.source`.
+List accepted runic inscriptions attesting a lemma or entry ID (direct hits first, then compounds shown as `in <compound>`). By default, each entry includes the full inscription: runes, verbatim Rundata transliteration with the attesting token highlighted (bold and reverse video on a TTY, `[[ ]]` when output is not a TTY or with `NO_COLOR`), and verbatim English translation, wrapped at the terminal width (or 80 columns when not a TTY) with a hanging indent. Pass `--short` for the compact one-line-per-inscription layout. Human output shows every gloss in the header joined with `; `, English object types, region or Swedish province where Rundata specifies it, full country names, and spelled-out Rundata period codes (for example `Proto-Norse period, ca 160 (Imer 2007)`). JSON keeps the verbatim Swedish fields alongside additive `object_type_sv`, `object_type_en`, `transliteration`, `runes`, `token_span`, `token_runes_span`, verbatim `dating`, and ISO country codes. Requires a loaded inscriptions pack (`WURDAIP\0`) via `--pack` or `WURDA_DATA`. Every human output ends with the required Rundata source line; `--json` carries the same metadata under `result.source`.
 
 ```sh
 wurda --pack fixture.wpk --pack inscriptions.wpk attests swerdą
+wurda --pack fixture.wpk --pack inscriptions.wpk attests swerdą --short
 ```
 
 #### Example output (signed packs 2026.10.01-1 and 2026.12.20-1)
 
-Output of `wurda attests þeubaz`:
+Output of `wurda attests þeubaz --short`:
 
 ```txt
 þeubaz  noun, "thief"  attested

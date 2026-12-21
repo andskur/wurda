@@ -1366,6 +1366,164 @@ pub struct InscriptionDetail {
     pub source: InscriptionSourceInfo,
 }
 
+/// One accepted runic attestation paired with full inscription context and highlight spans.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct AttestationContext {
+    /// Core attestation metadata (flattened directly into JSON).
+    #[serde(flatten)]
+    pub attestation: Attestation,
+    /// Full verbatim Rundata transliteration of the inscription.
+    pub transliteration: String,
+    /// Full runes rendered via Alphabet for convertible tokens, if available.
+    pub runes: Option<String>,
+    /// UTF-8 byte offset span of the attesting token inside `transliteration`.
+    pub token_span: ErrorSpan,
+    /// UTF-8 byte offset span of the attesting token inside `runes`, when convertible.
+    pub token_runes_span: Option<ErrorSpan>,
+}
+
+/// Response returned by [`crate::Core::attests_full`] and `wurda attests --json`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct AttestsDetailResponse {
+    /// Stable entry ID.
+    pub entry_id: String,
+    /// Headword lemma without leading asterisk.
+    pub lemma: String,
+    /// Part of speech.
+    pub pos: Pos,
+    /// Short English gloss preview.
+    pub gloss_preview: String,
+    /// Epistemic status label.
+    pub label: Label,
+    /// Accepted attestations with full inscription context (direct hits first, then compounds).
+    pub attestations: Vec<AttestationContext>,
+    /// Inscriptions source and required attribution block.
+    pub source: InscriptionSourceInfo,
+}
+
+/// Full entry record with inscription context on each attestation, returned by [`crate::Core::entry_full`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct EntryDetailWithContext {
+    /// Stable entry identifier.
+    pub id: String,
+    /// Language code.
+    pub language: String,
+    /// Headword lemma without leading asterisk.
+    pub lemma: String,
+    /// Part of speech.
+    pub pos: Pos,
+    /// Optional affix classification.
+    pub affix: Option<String>,
+    /// Optional grammatical gender.
+    pub gender: Option<Gender>,
+    /// Optional inflection class identifier.
+    pub class: Option<String>,
+    /// Ordered senses.
+    pub senses: Vec<EntrySense>,
+    /// Etymology summary.
+    pub etymology: EntryEtymologySummary,
+    /// Optional main rune rendering when `with_runes` is true.
+    pub runes: Option<WriteResponse>,
+    /// Entry-level sources.
+    pub sources: Vec<SourceInfo>,
+    /// Entry-level review metadata.
+    pub review: ReviewInfo,
+    /// Epistemic status label.
+    pub label: Label,
+    /// Accepted inscription attestations with full inscription context.
+    #[serde(default)]
+    pub attestations: Vec<AttestationContext>,
+}
+
+/// Response returned by [`crate::Core::entry_full`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[non_exhaustive]
+pub enum EntryResponseWithContext {
+    /// Exact entry found.
+    Found(Box<EntryDetailWithContext>),
+    /// Multiple entries match the supplied lemma.
+    Ambiguous(Vec<EntrySummary>),
+}
+
+/// Token inside an inscription detail response, paired with exact UTF-8 byte spans.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct InscriptionTokenWithSpan {
+    /// Base token fields (flattened directly into JSON).
+    #[serde(flatten)]
+    pub token: InscriptionTokenInfo,
+    /// UTF-8 byte offset span inside the inscription's `transliteration`.
+    pub span: ErrorSpan,
+    /// UTF-8 byte offset span inside the inscription's `runes`, when convertible.
+    pub runes_span: Option<ErrorSpan>,
+}
+
+/// Full inscription record with token spans, returned by [`crate::Core::inscription_full`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct InscriptionDetailWithSpans {
+    /// Stable slug identifier (for example `dr-207`).
+    pub id: String,
+    /// Display signum (for example `DR 207`).
+    pub signum: String,
+    /// Full Rundata signum with flags (for example `DR 207 U`).
+    pub rundata_signum: String,
+    /// Alternate signa listed by Rundata.
+    pub other_signa: Vec<String>,
+    /// Object metadata.
+    pub object: InscriptionObjectInfo,
+    /// Dating metadata.
+    pub dating: InscriptionDatingInfo,
+    /// Full verbatim Rundata transliteration.
+    pub transliteration: String,
+    /// Runes rendered via Alphabet for convertible sections, if available.
+    pub runes: Option<String>,
+    /// Verbatim normalisations and translations.
+    pub readings: Vec<InscriptionReadingInfo>,
+    /// Tokens with accepted links only and exact highlight spans.
+    pub tokens: Vec<InscriptionTokenWithSpan>,
+    /// Source and required attribution block.
+    pub source: InscriptionSourceInfo,
+}
+
+/// Summary row for one inscription returned by [`crate::Core::inscriptions`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct InscriptionSummary {
+    /// Stable slug identifier (for example `dr-207`).
+    pub id: String,
+    /// Display signum (for example `DR 207`).
+    pub signum: String,
+    /// Find place details.
+    pub find_place: InscriptionFindPlace,
+    /// Object type verbatim in Swedish from Rundata, if present.
+    pub object_type_sv: Option<String>,
+    /// Plain-English object type translation, if present.
+    pub object_type_en: Option<String>,
+    /// Dating metadata.
+    pub dating: InscriptionDatingInfo,
+    /// Full verbatim Rundata transliteration.
+    pub transliteration: String,
+    /// Runes rendered via Alphabet for convertible tokens, if available.
+    pub runes: Option<String>,
+    /// Number of distinct dictionary entries linked by accepted token links.
+    pub attests_count: u32,
+}
+
+/// Response returned by [`crate::Core::inscriptions`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct InscriptionsListResponse {
+    /// All inscriptions stored in the loaded pack.
+    pub inscriptions: Vec<InscriptionSummary>,
+    /// Inscriptions source and required attribution block.
+    pub source: InscriptionSourceInfo,
+}
+
 /// Compound name builder request placeholder (arrives in MS2).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct NameRequest {

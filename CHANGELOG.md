@@ -8,6 +8,9 @@ The format follows Keep a Changelog (`https://keepachangelog.com/en/1.1.0/`), an
 
 ### Added
 
+- Full-inscription attestation context in `Core` (`entry_full`, `attests_full`, `inscription_full`, `inscriptions`) with `#[non_exhaustive]` types (`AttestationContext`, `AttestsDetailResponse`, `EntryDetailWithContext`, `EntryResponseWithContext`, `InscriptionTokenWithSpan`, `InscriptionDetailWithSpans`, `InscriptionSummary`, `InscriptionsListResponse`) so existing `0.3.0` structs remain unchanged for semver compatibility.
+- Full-inscription CLI rendering in `wurda attests` (with `--short` for the compact one-line layout) and `wurda entry` (showing up to 3 full inscriptions or a count summary pointing to `wurda attests <lemma>`), highlighting the attesting token (`\x1b[1;7m...\x1b[0m` on a TTY without `NO_COLOR`, `[[...]]` otherwise) and wrapping long lines with a hanging indent.
+- Additive JSON fields (`transliteration`, `runes`, `token_span`, `token_runes_span` on attestations; `span`, `runes_span` on inscription tokens) and the `inscriptions()` WebAssembly method in `wurda-wasm` with updated `schemas/cli/envelope.schema.json` and `wasm/types.d.ts`.
 - Added `.github/workflows/docs.yml` to build `docs/book/` with `mdbook@0.5.4`, run an offline internal link check (`lychee`), and deploy to `gh-pages` on `v*` tags and `workflow_dispatch`.
 
 ### Fixed

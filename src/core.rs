@@ -16,13 +16,14 @@ use crate::ops;
 use crate::prosody_ops;
 use crate::types::{
     AlliterateRequest, AlliterateResponse, AnalyseRequest, AnalyseResponse, Attestation,
-    AttestsResponse, BasisInfo, CoreConfig, CoreInfo, EntryRequest, EntryResponse,
-    EtymologyResponse, InscriptionDetail, InscriptionSourceInfo, InscriptionsCountsSummary,
-    InscriptionsPackSummary, InstalledPack, LetterSummary, NameRequest, NameResponse,
-    PackCountsSummary, PackSourceSummary, PackSummary, PairingRefInfo, PairingSummary,
-    ParadigmResponse, ProfileRefInfo, ProfileSummary, ProfilesResponse, ReadRequest, ReadResponse,
-    RhymeRequest, RhymeResponse, ScriptSummary, SearchRequest, SearchResponse, TranslitRequest,
-    TranslitResponse, UpdatePlan, WriteRequest, WriteResponse,
+    AttestsDetailResponse, AttestsResponse, BasisInfo, CoreConfig, CoreInfo, EntryRequest,
+    EntryResponse, EntryResponseWithContext, EtymologyResponse, InscriptionDetail,
+    InscriptionDetailWithSpans, InscriptionSourceInfo, InscriptionsCountsSummary,
+    InscriptionsListResponse, InscriptionsPackSummary, InstalledPack, LetterSummary, NameRequest,
+    NameResponse, PackCountsSummary, PackSourceSummary, PackSummary, PairingRefInfo,
+    PairingSummary, ParadigmResponse, ProfileRefInfo, ProfileSummary, ProfilesResponse,
+    ReadRequest, ReadResponse, RhymeRequest, RhymeResponse, ScriptSummary, SearchRequest,
+    SearchResponse, TranslitRequest, TranslitResponse, UpdatePlan, WriteRequest, WriteResponse,
 };
 
 #[derive(Debug)]
@@ -380,6 +381,41 @@ impl Core {
     /// Returns [`ErrorCode::NotAvailable`](crate::ErrorCode::NotAvailable) when no inscriptions pack is loaded.
     pub fn inscription(&self, id_or_signum: &str) -> Result<InscriptionDetail, WurdaError> {
         ops::inscription(&self.inner, id_or_signum)
+    }
+
+    /// Looks up an entry by stable ID or headword lemma, attaching full inscription context
+    /// (runes, full transliteration, translation, and token spans) to each attestation.
+    pub fn entry_full(&self, req: &EntryRequest) -> Result<EntryResponseWithContext, WurdaError> {
+        ops::entry_full(&self.inner, req)
+    }
+
+    /// Resolves an entry ID or headword lemma and returns the full attestation response
+    /// including runes, full transliteration, translation, and highlight spans.
+    ///
+    /// Returns [`ErrorCode::NotAvailable`](crate::ErrorCode::NotAvailable) when no inscriptions pack is loaded.
+    pub fn attests_full(
+        &self,
+        id_or_lemma: &str,
+        language: Option<&str>,
+    ) -> Result<AttestsDetailResponse, WurdaError> {
+        ops::attests_full(&self.inner, id_or_lemma, language)
+    }
+
+    /// Returns a full inscription record with exact UTF-8 byte spans for every token.
+    ///
+    /// Returns [`ErrorCode::NotAvailable`](crate::ErrorCode::NotAvailable) when no inscriptions pack is loaded.
+    pub fn inscription_full(
+        &self,
+        id_or_signum: &str,
+    ) -> Result<InscriptionDetailWithSpans, WurdaError> {
+        ops::inscription_full(&self.inner, id_or_signum)
+    }
+
+    /// Lists summary metadata for every inscription in the loaded inscriptions pack.
+    ///
+    /// Returns [`ErrorCode::NotAvailable`](crate::ErrorCode::NotAvailable) when no inscriptions pack is loaded.
+    pub fn inscriptions(&self) -> Result<InscriptionsListResponse, WurdaError> {
+        ops::inscriptions(&self.inner)
     }
 
     /// Builds a dithematic personal name (arrives in MS2).

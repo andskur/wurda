@@ -192,6 +192,11 @@ assertValidEnvelope(schema, noInsDet, "wasm inscription without pack");
 assert.equal(noInsDet.ok, false);
 assert.equal(noInsDet.error.code, "not_available");
 
+const noInsList = wurda.inscriptions();
+assertValidEnvelope(schema, noInsList, "wasm inscriptions without pack");
+assert.equal(noInsList.ok, false);
+assert.equal(noInsList.error.code, "not_available");
+
 const pairingsEnv = wurda.pairings();
 assertValidEnvelope(schema, pairingsEnv, "wasm pairings");
 assert.deepStrictEqual(pairingsEnv.result, wurda.profiles().result.pairings);
@@ -278,13 +283,39 @@ if (args["inscriptions-pack"]) {
   assert.equal(harjazAtt.result.attestations.length, 2);
   assert.equal(harjazAtt.result.attestations[0].signum, "DR 207");
   assert.equal(harjazAtt.result.attestations[0].kind, "direct");
+  assert.equal(harjazAtt.result.attestations[0].transliteration, "harja");
+  assert.equal(harjazAtt.result.attestations[0].runes, "ᚺᚨᚱᛃᚨ");
+  assert.deepStrictEqual(harjazAtt.result.attestations[0].token_span, { start: 0, end: 5 });
+  assert.ok(harjazAtt.result.attestations[0].token_runes_span);
   assert.equal(harjazAtt.result.attestations[1].signum, "Bo KJ73");
   assert.equal(harjazAtt.result.attestations[1].kind, "compound");
+  const kjTr = harjazAtt.result.attestations[1].transliteration;
+  const kjSpan = harjazAtt.result.attestations[1].token_span;
+  assert.equal(Buffer.from(kjTr, "utf8").subarray(kjSpan.start, kjSpan.end).toString("utf8"), "swabaharjaz");
+  const kjRunes = harjazAtt.result.attestations[1].runes;
+  const kjRunesSpan = harjazAtt.result.attestations[1].token_runes_span;
+  assert.equal(
+    Buffer.from(kjRunes, "utf8").subarray(kjRunesSpan.start, kjRunesSpan.end).toString("utf8"),
+    "ᛊᚹᚨᛒᚨᚺᚨᚱᛃᚨᛉ",
+  );
+
+  const listEnv = wIns.inscriptions();
+  assertValidEnvelope(schema, listEnv, "wasm inscriptions list");
+  assert.equal(listEnv.ok, true);
+  assert.ok(listEnv.result.inscriptions.length >= 2);
+  const listDr207 = listEnv.result.inscriptions.find((row) => row.id === "dr-207");
+  assert.ok(listDr207, "expected dr-207 in inscriptions()");
+  assert.equal(listDr207.signum, "DR 207");
+  assert.equal(listDr207.runes, "ᚺᚨᚱᛃᚨ");
+  assert.ok(listDr207.attests_count >= 1);
+  insChecks += 1;
 
   const dr207 = wIns.inscription("DR 207");
   assert.equal(dr207.result.runes, "ᚺᚨᚱᛃᚨ");
   assert.equal(dr207.result.object.object_type_en, "comb");
   assert.equal(dr207.result.object.material_en, "bone");
+  assert.deepStrictEqual(dr207.result.tokens[0].span, { start: 0, end: 5 });
+  assert.ok(dr207.result.tokens[0].runes_span);
   assert.ok(dr207.result.readings.some((r) => r.kind === "english" && r.text === "Harja."));
   assert.ok(
     dr207.result.tokens.some((t) => t.links.some((l) => l.entry === "gem-pro/harjaz-1")),
