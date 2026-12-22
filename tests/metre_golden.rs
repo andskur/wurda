@@ -333,16 +333,35 @@ fn golden_proto_germanic_and_old_norse_sdk_rows() {
         kjolevik_auto.metres[0].division,
         MetreDivision::ChosenByWurda
     );
-    assert_eq!(kjolevik_auto.metres[0].verdict, MetreVerdict::Fits);
+    assert_eq!(kjolevik_auto.metres[0].verdict, MetreVerdict::CannotTell);
+    assert!(kjolevik_auto.metres[0].assumptions.iter().any(|a| {
+        a.code == "division_not_given"
+            && a.detail == "alliterates if divided like this; add line breaks to check it"
+    }));
     assert_eq!(kjolevik_auto.metres[0].lines.len(), 3);
     assert_eq!(
         kjolevik_auto.metres[0].lines[2].role,
         MetreLineRole::FullLine
     );
 
-    // 5. N KJ101 Eggja: start of side C fits on s when archaic negation particles `nis`/`ni`
-    // are marked unstressed (they are not in the normalised Old Norse `non.toml` list, which has `né`).
-    // Whole side C does not fit. Reading after Marold (2011, pp. 92-93, open access via DiVA).
+    // 5. N KJ101 Eggja: plain-text gem-pro C-1 fits on s because `nis` and `ni` are in gem-pro.toml.
+    // Classical Old Norse (`non`) keeps `né` only, so plain-text `non` needs explicit stress marks.
+    let eggja_gem_plain = core
+        .metre(&plain_req(
+            "gem-pro",
+            Some("germanic_long_line"),
+            "nis solu sot / ok ni sakse stain skorinn",
+        ))
+        .expect("eggja gem plain");
+    assert_eq!(eggja_gem_plain.metres[0].verdict, MetreVerdict::Fits);
+    assert!(
+        eggja_gem_plain.metres[0]
+            .assumptions
+            .iter()
+            .any(|a| a.code == "rhythm_not_judged"
+                && a.detail.contains("Alliteration alone does not prove verse"))
+    );
+
     let eggja_plain = core
         .metre(&plain_req(
             "non",
@@ -419,6 +438,26 @@ fn golden_proto_germanic_and_old_norse_sdk_rows() {
         })
         .expect("eggja whole");
     assert_eq!(eggja_whole.metres[0].verdict, MetreVerdict::DoesNotFit);
+
+    // Whole Eggja without line breaks never stretches one half-line across the stone.
+    let eggja_auto = core
+        .metre(&plain_req(
+            "gem-pro",
+            Some("germanic_long_line"),
+            "min warb naseu wilz made þaim kaiba i bormoþa huni huwaz ob kam harie a hit lat gotna fiskz oz firnauim suwimade foki af lande ni s solu sot uk ni sakse stain skorin ni manz nakdan is na wrinz ni wiltiz manz lagi",
+        ))
+        .expect("eggja auto");
+    let em = &eggja_auto.metres[0];
+    assert_eq!(em.verdict, MetreVerdict::CannotTell);
+    assert!(
+        em.assumptions
+            .iter()
+            .any(|a| a.code == "division_not_given")
+    );
+    assert!(em.assumptions.iter().any(|a| a.code == "unmatched_text"));
+    for line in &em.lines {
+        assert!(line.resolved_syllables <= 8, "line too long: {line:?}");
+    }
 
     // 6. DR 261 Lindholmen: does not fit.
     let lindholmen = core
@@ -606,9 +645,43 @@ fn golden_inscriptions_cli_and_sdk_and_schema() {
         kj69_val["result"]["source"]["inscription"]["attribution"],
         RUNDATA_ATTR
     );
-    assert_eq!(kj69_val["result"]["metres"][0]["verdict"], "fits");
+    assert_eq!(kj69_val["result"]["metres"][0]["verdict"], "cannot_tell");
+    assert!(
+        kj69_val["result"]["metres"][0]["assumptions"]
+            .as_array()
+            .expect("assumptions")
+            .iter()
+            .any(|a| a["code"] == "division_not_given"
+                && a["detail"] == "alliterates if divided like this; add line breaks to check it")
+    );
+    // Accepted token links provide POS for `Ek` and `erilaz`, so neither is reported unknown
+    // or assumed stressed.
+    let kj69_not_found = kj69_val["result"]["not_found_words"]
+        .as_array()
+        .expect("not_found_words");
+    assert!(
+        !kj69_not_found.iter().any(|w| w
+            .as_str()
+            .is_some_and(|s| s.eq_ignore_ascii_case("ek") || s.eq_ignore_ascii_case("erilaz"))),
+        "linked words should not be in not_found_words: {kj69_not_found:?}"
+    );
+    let kj69_assumed: Vec<&str> = kj69_val["result"]["metres"][0]["assumptions"]
+        .as_array()
+        .expect("assumptions")
+        .iter()
+        .filter(|a| a["code"] == "assumed_stressed")
+        .filter_map(|a| a["detail"].as_str())
+        .collect();
+    assert!(
+        !kj69_assumed
+            .iter()
+            .any(|d| d.contains("'erilaz'") || d.contains("'Ek'")),
+        "linked words should not be assumed_stressed: {kj69_assumed:?}"
+    );
+    // JSON keeps one assumed_stressed item per unlinked word (`Wagigaz`, `Agilamundon`).
+    assert_eq!(kj69_assumed.len(), 2, "{kj69_assumed:?}");
 
-    // Human output prints Rundata attribution and clean labels.
+    // Human output prints Rundata attribution, clean labels, and groups assumed_stressed onto one line.
     let kj69_human = run_cli(
         &[
             "--pack",
@@ -628,6 +701,16 @@ fn golden_inscriptions_cli_and_sdk_and_schema() {
     assert!(human_stdout.contains("N KJ69"));
     assert!(human_stdout.contains(RUNDATA_ATTR));
     assert!(!human_stdout.contains("OnVerse"));
+    let assumed_lines: Vec<&str> = human_stdout
+        .lines()
+        .filter(|l| l.contains("Note (assumed_stressed):"))
+        .collect();
+    assert_eq!(
+        assumed_lines.len(),
+        1,
+        "expected grouped assumed_stressed line: {human_stdout}"
+    );
+    assert!(assumed_lines[0].contains("Wagigaz") && assumed_lines[0].contains("Agilamundon"));
 
     // `DR 261` Lindholmen has §AP / §AQ alternative readings: without --section, returns error.
     let dr261_err = run_cli(
@@ -681,21 +764,14 @@ fn golden_inscriptions_cli_and_sdk_and_schema() {
         dr261_ap_val["result"]["source"]["inscription"]["section"],
         "§AP"
     );
-    // Without line breaks, auto-division promotes the pronoun `Ek` as a 1-word on-verse
-    // to alliterate with `erilaz` on vowels (because rhythm is not judged in early runic
-    // texts). Record the exact engine behaviour without bending rules; with the explicit
-    // division `ek erilaz sa wilagaz / hateka` above, the verdict is `does_not_fit`.
-    assert_eq!(dr261_ap_val["result"]["metres"][0]["verdict"], "fits");
+    // Without line breaks, `Ek` is no longer promoted to make up a half-line of its own.
+    assert_eq!(
+        dr261_ap_val["result"]["metres"][0]["verdict"],
+        "does_not_fit"
+    );
     assert_eq!(
         dr261_ap_val["result"]["metres"][0]["division"],
         "chosen_by_wurda"
-    );
-    assert!(
-        dr261_ap_val["result"]["metres"][0]["assumptions"]
-            .as_array()
-            .expect("assumptions")
-            .iter()
-            .any(|a| a["code"] == "pronoun_or_particle_carries_stave")
     );
     assert!(
         dr261_ap_val["result"]["metres"][0]["assumptions"]
@@ -835,4 +911,83 @@ fn golden_inscriptions_cli_and_sdk_and_schema() {
         })
         .expect_err("both text and words must fail");
     assert_eq!(err.code, ErrorCode::InvalidInput);
+}
+
+#[test]
+fn corpus_word_lists_never_fit_long_line_without_line_breaks_and_havamal_checks() {
+    let core = Core::open(CoreConfig::new(Vec::new())).expect("packless core");
+
+    // Hávamál 77 must not fit galdralag (no extra full line) or malahattr without breaks.
+    let hav_gald = core
+        .metre(&plain_req(
+            "non",
+            Some("galdralag"),
+            "Deyr fé\ndeyja frændr\ndeyr sjálfr it sama\nek veit einn\nat aldri deyr\ndómr um dauðan hvern",
+        ))
+        .expect("hav gald");
+    assert_eq!(hav_gald.metres[0].verdict, MetreVerdict::DoesNotFit);
+    assert!(
+        hav_gald.metres[0]
+            .assumptions
+            .iter()
+            .any(|a| a.code == "galdralag_extra_full_line_missing")
+    );
+    let hav_mala_auto = core
+        .metre(&plain_req(
+            "non",
+            Some("malahattr"),
+            "Deyr fé deyja frændr deyr sjálfr it sama ek veit einn at aldri deyr dómr um dauðan hvern",
+        ))
+        .expect("hav mala auto");
+    assert_ne!(hav_mala_auto.metres[0].verdict, MetreVerdict::Fits);
+
+    // Deterministic random word lists drawn from golden inscription/lexicon vocabulary.
+    let pool = [
+        "ek",
+        "alu",
+        "erlaz",
+        "harjaz",
+        "runoz",
+        "sa",
+        "that",
+        "ut",
+        "warjaz",
+        "wurte",
+        "wagigaz",
+        "agilamundon",
+        "wilagaz",
+        "hateka",
+        "hlewagastiz",
+        "holtijaz",
+        "horna",
+        "tawido",
+        "hagustadaz",
+        "hlaiwido",
+        "magu",
+        "minino",
+    ];
+    let mut state: u64 = 0x5755_5244_415F_494E;
+    let mut next = || {
+        state = state.wrapping_add(0x9E37_79B9_7F4A_7C15);
+        let mut z = state;
+        z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+        z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+        (z ^ (z >> 31)) as usize
+    };
+    for len in [4usize, 6, 8, 12] {
+        for _ in 0..30 {
+            let text = (0..len)
+                .map(|_| pool[next() % pool.len()])
+                .collect::<Vec<_>>()
+                .join(" ");
+            let res = core
+                .metre(&plain_req("gem-pro", Some("germanic_long_line"), &text))
+                .expect("random control");
+            assert_ne!(
+                res.metres[0].verdict,
+                MetreVerdict::Fits,
+                "unexpected fits for chosen breaks: {text}"
+            );
+        }
+    }
 }

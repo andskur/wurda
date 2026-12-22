@@ -230,12 +230,26 @@ fn print_metre_item(m: &MetreCheckItem, styler: &Styler) -> Result<(), CliError>
     if let Some(note) = &m.review_note {
         write_stdout_line(&format!("  Review: {note}"))?;
     }
+    let mut assumed_words: Vec<String> = Vec::new();
     for a in &m.assumptions {
+        if a.code == "assumed_stressed" {
+            let word = extract_assumed_stressed_word(&a.detail).unwrap_or(a.detail.as_str());
+            if !assumed_words.iter().any(|w| w == word) {
+                assumed_words.push(word.to_owned());
+            }
+            continue;
+        }
         let loc = a
             .line_index
             .map(|i| format!("line {}: ", i + 1))
             .unwrap_or_default();
         write_stdout_line(&format!("  Note ({}): {loc}{}", a.code, a.detail))?;
+    }
+    if !assumed_words.is_empty() {
+        write_stdout_line(&format!(
+            "  Note (assumed_stressed): No part of speech given; assumed stressed: {}",
+            assumed_words.join(", ")
+        ))?;
     }
     for line in &m.lines {
         let syll_info = if line.raw_syllables != line.resolved_syllables {
@@ -294,4 +308,9 @@ fn print_metre_item(m: &MetreCheckItem, styler: &Styler) -> Result<(), CliError>
         }
     }
     Ok(())
+}
+
+fn extract_assumed_stressed_word(detail: &str) -> Option<&str> {
+    let rest = detail.strip_prefix("No part of speech given for '")?;
+    rest.strip_suffix("'; assumed stressed.")
 }
