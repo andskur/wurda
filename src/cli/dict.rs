@@ -174,8 +174,19 @@ pub fn run_forms(core: &Core, cli: &Cli, args: &FormsArgs) -> Result<(), CliErro
     if cli.json {
         print_json_ok("forms", &paradigm)
     } else {
+        let attestations = core.attestations(&paradigm.entry_id).unwrap_or_default();
+        let attribution = core
+            .info()
+            .inscriptions_pack
+            .map(|ip| ip.source.attribution);
         let styler = Styler::new(cli.color);
-        print_paradigm(&paradigm, &styler, cli.quiet)
+        print_paradigm(
+            &paradigm,
+            &attestations,
+            attribution.as_deref(),
+            &styler,
+            cli.quiet,
+        )
     }
 }
 

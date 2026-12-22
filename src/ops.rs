@@ -278,6 +278,7 @@ pub(crate) fn paradigm(inner: &CoreInner, id: &str) -> Result<ParadigmResponse, 
     let pos: Pos = record.pos.into();
 
     let entry_label = label_for_entry(inner, &entry_id);
+    let form_label = label_checked(inner);
     let mut grouped: BTreeMap<String, Vec<ParadigmForm>> = BTreeMap::new();
     let mut first_seen_order = Vec::new();
     if let Some(forms_view) = pack.forms(view.id()) {
@@ -296,7 +297,7 @@ pub(crate) fn paradigm(inner: &CoreInner, id: &str) -> Result<ParadigmResponse, 
                 form,
                 origin: row.origin.into(),
                 rune_keys,
-                label: entry_label.clone(),
+                label: form_label.clone(),
             });
         }
     }
@@ -485,7 +486,7 @@ pub(crate) fn write(inner: &CoreInner, req: &WriteRequest) -> Result<WriteRespon
         trace: req.trace,
     };
     let rendered = inner.alphabet.write(&alpha_req)?;
-    let label = label_for_opt_entry(inner, entry_id.as_deref());
+    let label = label_for_opt_spelling(inner, entry_id.as_deref(), &rendered.transliteration);
     Ok(map_rendering(rendered, entry_id, label))
 }
 
@@ -540,10 +541,27 @@ pub(crate) fn read(inner: &CoreInner, req: &ReadRequest) -> Result<ReadResponse,
                         CandidateSource::Known => CandidateSourceKind::Known,
                         CandidateSource::Unknown => CandidateSourceKind::Unknown,
                     };
-                    let label = if source == CandidateSourceKind::RuneKeyInscription {
-                        label_for_rune_key_inscription(inner, &rk_str)
-                    } else {
-                        label_for_opt_entry(inner, c.entry_id.as_deref())
+                    let label = match source {
+                        CandidateSourceKind::RuneKeyInscription => {
+                            label_for_rune_key_inscription(inner, &rk_str)
+                        }
+                        CandidateSourceKind::RuneKeyLemma => {
+                            label_for_opt_spelling(inner, c.entry_id.as_deref(), &w.transliteration)
+                        }
+                        CandidateSourceKind::Known => {
+                            if is_lemma_candidate(inner, c.entry_id.as_deref(), &c.text) {
+                                label_for_opt_spelling(
+                                    inner,
+                                    c.entry_id.as_deref(),
+                                    &w.transliteration,
+                                )
+                            } else {
+                                label_checked(inner)
+                            }
+                        }
+                        CandidateSourceKind::RuneKeyForm | CandidateSourceKind::Unknown => {
+                            label_checked(inner)
+                        }
                     };
                     ReadCandidate {
                         text: c.text,
@@ -701,7 +719,8 @@ fn build_entry_detail(
             let rendered = inner
                 .alphabet
                 .write(&AlphaWriteRequest::new(&lemma, pairing_id))?;
-            Some(map_rendering(rendered, Some(id.clone()), label.clone()))
+            let rune_label = label_for_spelling(inner, &id, &rendered.transliteration);
+            Some(map_rendering(rendered, Some(id.clone()), rune_label))
         } else {
             None
         }
@@ -924,11 +943,69 @@ pub(crate) fn label_checked(inner: &CoreInner) -> Label {
     }
 }
 
-pub(crate) fn label_for_opt_entry(inner: &CoreInner, entry_id: Option<&str>) -> Label {
+pub(crate) fn label_for_spelling(
+    inner: &CoreInner,
+    entry_id: &str,
+    transliteration: &str,
+) -> Label {
+    let Some(ip) = inner.inscriptions.as_ref() else {
+        return Label::reconstructed();
+    };
+    let ver = Some(ip.meta().data_version.clone());
+    let target = transliteration.to_lowercase();
+    let mut seen = BTreeSet::new();
+    let mut refs = Vec::new();
+    for (ins, tok, link) in ip.links_for_entry(entry_id) {
+        if link.kind != "direct" {
+            continue;
+        }
+        let matches = tok
+            .normalised
+            .as_deref()
+            .is_some_and(|n| n.to_lowercase() == target);
+        if matches && seen.insert(ins.id.as_str()) {
+            refs.push(InscriptionRef {
+                id: ins.id.clone(),
+                reading_id: None,
+            });
+        }
+    }
+    if refs.is_empty() {
+        Label {
+            kind: LabelKind::Reconstructed,
+            inscriptions: Vec::new(),
+            checked_against: ver,
+        }
+    } else {
+        Label {
+            kind: LabelKind::Attested,
+            inscriptions: refs,
+            checked_against: ver,
+        }
+    }
+}
+
+fn label_for_opt_spelling(
+    inner: &CoreInner,
+    entry_id: Option<&str>,
+    transliteration: &str,
+) -> Label {
     match entry_id {
-        Some(id) => label_for_entry(inner, id),
+        Some(id) => label_for_spelling(inner, id, transliteration),
         None => label_checked(inner),
     }
+}
+
+fn is_lemma_candidate(inner: &CoreInner, entry_id: Option<&str>, candidate_text: &str) -> bool {
+    let Some(id) = entry_id else {
+        return false;
+    };
+    inner.packs.iter().any(|loaded| {
+        loaded
+            .pack
+            .entry(id)
+            .is_some_and(|view| view.lemma().trim_start_matches('*') == candidate_text)
+    })
 }
 
 pub(crate) fn label_for_entry(inner: &CoreInner, entry_id: &str) -> Label {
