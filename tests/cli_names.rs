@@ -103,10 +103,11 @@ fn cli_name_golden_cases_and_schema() {
             .find(|row| row["slot"] == "Case=Nom|Number=Sing")
             .expect("nom sg row");
         assert_eq!(nom_sg["forms"][0]["form"], "hlewagastiz");
-        assert_eq!(nom_sg["forms"][0]["label"]["kind"], "attested");
-        assert_eq!(
-            nom_sg["forms"][0]["label"]["inscriptions"][0]["id"],
-            "dr-12"
+        assert_eq!(nom_sg["forms"][0]["label"]["kind"], "reconstructed");
+        assert!(
+            nom_sg["forms"][0]["label"]["inscriptions"]
+                .as_array()
+                .is_some_and(|a| a.is_empty())
         );
         assert_eq!(
             nom_sg["forms"][0]["label"]["checked_against"],

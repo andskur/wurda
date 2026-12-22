@@ -69,7 +69,7 @@ $ wurda name ansuz hildiz --female
 
 Every generated name carries one of four labels:
 
-- `attested`: an accepted inscription link records this name. Output cites the signum, object, find place, dating, carved form, and Rundata attribution.
+- `attested`: an accepted inscription link records this name. Output cites the signum, object, find place, dating, carved form, and Rundata attribution. Generated forms in the name's paradigm table are always labelled `reconstructed` in `--json` output.
 - `known`: reconstructed, and Wiktionary has an entry for this name. Output shows the entry ID.
 - `new`: reconstructed strictly from attested first and second elements, and not recorded in Wiktionary or accepted inscriptions.
 - `guessed`: at least one part was derived from a rule table (an unattested noun or adjective first element, or a feminine ending switch). Each guessed part emits a warning naming the rule ID and its evidence.

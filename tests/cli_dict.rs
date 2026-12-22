@@ -72,7 +72,7 @@ fn cli_dict_human_and_json_commands() {
     assert_eq!(
         String::from_utf8_lossy(&entry_out.stdout),
         "*swerdą (gem-pro/swerda-1)  noun, neuter, a-stem  reconstructed, no inscriptions checked yet\n\
-         Runes: ᛊᚹᛖᚱᛞᚨ (swerda)\n\
+         Runes: ᛊᚹᛖᚱᛞᚨ (swerda)  reconstructed\n\
          1. sword\n\
          Sources: Wiktionary: swerdą (https://en.wiktionary.org/wiki/swerdą, dump 2026-10-01) (reviewed)\n"
     );
