@@ -259,6 +259,27 @@
       "request": {
         "argv": ["--json", "--pack", "fixture.wpk", "compare", "dagaz", "hundaz", "swerdą", "gōdaz"]
       }
+    },
+    {
+      "id": "cli/metres-list",
+      "op": "cli.run",
+      "request": {
+        "argv": ["--json", "metre", "--list"]
+      }
+    },
+    {
+      "id": "cli/metre-gallehus",
+      "op": "cli.run",
+      "request": {
+        "argv": ["--json", "--pack", "fixture.wpk", "metre", "--metre", "germanic_long_line", "ek hlewagastiz holtijaz / horna tawido"]
+      }
+    },
+    {
+      "id": "cli/metre-havamal-77",
+      "op": "cli.run",
+      "request": {
+        "argv": ["--json", "--lang", "non", "metre", "--metre", "ljodahattr", "Deyr fé / deyja frændr / deyr sjálfr it sama / ek veit einn / at aldri deyr / dómr um dauðan hvern"]
+      }
     }
   ]
 }

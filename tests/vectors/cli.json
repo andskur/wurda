@@ -2816,7 +2816,7 @@
                 ]
               }
             ],
-            "prosody_rule_pack_version": "2026.12.2",
+            "prosody_rule_pack_version": "2026.12.3",
             "prosody_version": "0.1.0",
             "sdk_version": "0.4.2",
             "warnings": []
@@ -3494,6 +3494,723 @@
                 }
               ]
             }
+          },
+          "wurda": "0.4.2"
+        },
+        "exit_code": 0
+      }
+    },
+    {
+      "id": "cli/metres-list",
+      "op": "cli.run",
+      "request": {
+        "argv": [
+          "--json",
+          "metre",
+          "--list"
+        ]
+      },
+      "response": {
+        "envelope": {
+          "command": "metres",
+          "error": null,
+          "format": 1,
+          "ok": true,
+          "result": {
+            "metres": [
+              {
+                "description": "Skaldic court metre of eight six-position lines with trochaic endings, two staves in odd lines, head stave on the first stress of even lines, half rhyme in odd lines, and full rhyme in even lines.",
+                "id": "drottkvaett",
+                "name": "Dróttkvætt",
+                "native_languages": [
+                  "non"
+                ],
+                "period": "old_norse",
+                "review": "pending",
+                "review_note": "Pending verification against Gade (1995) and Myrvoll (2016) before release.",
+                "sources": [
+                  "Finnur Jónsson 1892, pp. 28, 45",
+                  "Sievers 1893, §60, pp. 93-95",
+                  "Frog 2023, pp. 20-21, 23",
+                  "O'Donoghue 2023",
+                  "Pettit 2023, pp. 3-4"
+                ],
+                "stanza_lines": 8
+              },
+              {
+                "description": "Eddic narrative metre of four long lines (eight half-lines) per stanza, with two stresses and four metrical positions per half-line.",
+                "id": "fornyrdislag",
+                "name": "Fornyrðislag",
+                "native_languages": [
+                  "non"
+                ],
+                "period": "old_norse",
+                "review": "checked",
+                "review_note": null,
+                "sources": [
+                  "Sievers 1893, §45.2-4, p. 68; §52, pp. 78-79",
+                  "Pettit 2023, p. 3; p. 20 n. 26",
+                  "Frog 2023, p. 10 n. 6",
+                  "Frog 2024, p. 10"
+                ],
+                "stanza_lines": 8
+              },
+              {
+                "description": "Extended ljóðaháttr metre with one or more extra self-alliterating full lines.",
+                "id": "galdralag",
+                "name": "Galdralag",
+                "native_languages": [
+                  "non"
+                ],
+                "period": "old_norse",
+                "review": "checked",
+                "review_note": null,
+                "sources": [
+                  "Finnur Jónsson 1892, pp. 10, 41-42",
+                  "Sievers 1893, §57, pp. 82-83; §195.1, pp. 232-233",
+                  "Pettit 2023, p. 3",
+                  "Frog 2023, p. 19 n. 25",
+                  "Frog 2024, p. 10"
+                ],
+                "stanza_lines": 7
+              },
+              {
+                "description": "Two half-lines linked by alliteration across a caesura. For early runic and Proto-Germanic texts, only alliteration is judged.",
+                "id": "germanic_long_line",
+                "name": "Germanic long line",
+                "native_languages": [
+                  "gem-pro",
+                  "non"
+                ],
+                "period": "proto_germanic",
+                "review": "checked",
+                "review_note": null,
+                "sources": [
+                  "Sievers 1893, §18.1, p. 36",
+                  "Marold 2011, pp. 74-75, 86",
+                  "Pettit 2023, p. 20 n. 26"
+                ],
+                "stanza_lines": 2
+              },
+              {
+                "description": "Eddic wisdom and dialogue metre of two half-stanzas, each pairing a long line with a self-alliterating full line.",
+                "id": "ljodahattr",
+                "name": "Ljóðaháttr",
+                "native_languages": [
+                  "non"
+                ],
+                "period": "old_norse",
+                "review": "checked",
+                "review_note": null,
+                "sources": [
+                  "Finnur Jónsson 1892, p. 10",
+                  "Sievers 1893, §57, pp. 82-83; §195.1, pp. 232-233",
+                  "Pettit 2023, p. 3; p. 20 n. 26",
+                  "Frog 2023, p. 19",
+                  "Frog 2024, p. 10"
+                ],
+                "stanza_lines": 6
+              },
+              {
+                "description": "Eddic speech metre of four long lines (eight half-lines) per stanza, with two stresses and five or more metrical positions per half-line.",
+                "id": "malahattr",
+                "name": "Málaháttr",
+                "native_languages": [
+                  "non"
+                ],
+                "period": "old_norse",
+                "review": "checked",
+                "review_note": null,
+                "sources": [
+                  "Sievers 1893, §49, pp. 71-72; §52, pp. 78-79",
+                  "Finnur Jónsson 1892, p. 42",
+                  "Pettit 2023, p. 3; p. 20 n. 26",
+                  "Frog 2023, p. 10 n. 6"
+                ],
+                "stanza_lines": 8
+              }
+            ],
+            "rule_pack_version": "2026.12.3"
+          },
+          "wurda": "0.4.2"
+        },
+        "exit_code": 0
+      }
+    },
+    {
+      "id": "cli/metre-gallehus",
+      "op": "cli.run",
+      "request": {
+        "argv": [
+          "--json",
+          "--pack",
+          "fixture.wpk",
+          "metre",
+          "--metre",
+          "germanic_long_line",
+          "ek hlewagastiz holtijaz / horna tawido"
+        ]
+      },
+      "response": {
+        "envelope": {
+          "command": "metre",
+          "error": null,
+          "format": 1,
+          "ok": true,
+          "result": {
+            "language": "gem-pro",
+            "metres": [
+              {
+                "assumptions": [
+                  {
+                    "code": "rhythm_not_judged",
+                    "detail": "For early runic and Proto-Germanic texts, only alliteration is judged; rhythm and syllable weight were not judged (Marold 2011, p. 86).",
+                    "line_index": null
+                  },
+                  {
+                    "code": "assumed_stressed",
+                    "detail": "No part of speech given for 'hlewagastiz'; assumed stressed.",
+                    "line_index": 0
+                  },
+                  {
+                    "code": "assumed_stressed",
+                    "detail": "No part of speech given for 'holtijaz'; assumed stressed.",
+                    "line_index": 0
+                  },
+                  {
+                    "code": "assumed_stressed",
+                    "detail": "No part of speech given for 'horna'; assumed stressed.",
+                    "line_index": 1
+                  },
+                  {
+                    "code": "assumed_stressed",
+                    "detail": "No part of speech given for 'tawido'; assumed stressed.",
+                    "line_index": 1
+                  }
+                ],
+                "division": "given",
+                "equally_good_divisions": 1,
+                "fragment": false,
+                "lines": [
+                  {
+                    "head_stave": null,
+                    "index": 0,
+                    "raw_syllables": 8,
+                    "resolved_syllables": 7,
+                    "rhymes": [],
+                    "role": "on_verse",
+                    "rules": [
+                      {
+                        "detail": "2 stave(s) match head stave 'h'.",
+                        "reason_code": "staves_match",
+                        "rule": "alliteration",
+                        "source": "Sievers 1893, §18.1, p. 36; Pettit 2023, p. 20 n. 26",
+                        "status": "pass"
+                      },
+                      {
+                        "detail": "Rhythm and syllable weight are not judged for early runic and Proto-Germanic texts.",
+                        "reason_code": "rhythm_not_judged",
+                        "rule": "positions",
+                        "source": "Marold 2011, pp. 74-75, 86",
+                        "status": "unknown"
+                      }
+                    ],
+                    "staves": [
+                      {
+                        "is_head_stave": false,
+                        "promoted": false,
+                        "stave": "h",
+                        "word": "hlewagastiz",
+                        "word_index": 1
+                      },
+                      {
+                        "is_head_stave": false,
+                        "promoted": false,
+                        "stave": "h",
+                        "word": "holtijaz",
+                        "word_index": 2
+                      }
+                    ],
+                    "stressed_words": [
+                      1,
+                      2
+                    ],
+                    "words": [
+                      "ek",
+                      "hlewagastiz",
+                      "holtijaz"
+                    ]
+                  },
+                  {
+                    "head_stave": "h",
+                    "index": 1,
+                    "raw_syllables": 5,
+                    "resolved_syllables": 4,
+                    "rhymes": [],
+                    "role": "off_verse",
+                    "rules": [
+                      {
+                        "detail": "Head stave 'h' on 'horna' matches the preceding line.",
+                        "reason_code": "head_stave_matched",
+                        "rule": "alliteration",
+                        "source": "Sievers 1893, §18.1, p. 36; Pettit 2023, p. 20 n. 26",
+                        "status": "pass"
+                      },
+                      {
+                        "detail": "Rhythm and syllable weight are not judged for early runic and Proto-Germanic texts.",
+                        "reason_code": "rhythm_not_judged",
+                        "rule": "positions",
+                        "source": "Marold 2011, pp. 74-75, 86",
+                        "status": "unknown"
+                      }
+                    ],
+                    "staves": [
+                      {
+                        "is_head_stave": true,
+                        "promoted": false,
+                        "stave": "h",
+                        "word": "horna",
+                        "word_index": 0
+                      }
+                    ],
+                    "stressed_words": [
+                      0,
+                      1
+                    ],
+                    "words": [
+                      "horna",
+                      "tawido"
+                    ]
+                  }
+                ],
+                "metre_id": "germanic_long_line",
+                "metre_name": "Germanic long line",
+                "review": "checked",
+                "review_note": null,
+                "usage": "period_form",
+                "usage_note": null,
+                "verdict": "fits"
+              }
+            ],
+            "not_found_words": [
+              "hlewagastiz",
+              "holtijaz",
+              "horna",
+              "tawido"
+            ],
+            "rule_pack_version": "2026.12.3",
+            "source": {
+              "inscription": null,
+              "kind": "composition",
+              "label": "composition"
+            },
+            "suggestions": []
+          },
+          "wurda": "0.4.2"
+        },
+        "exit_code": 0
+      }
+    },
+    {
+      "id": "cli/metre-havamal-77",
+      "op": "cli.run",
+      "request": {
+        "argv": [
+          "--json",
+          "--lang",
+          "non",
+          "metre",
+          "--metre",
+          "ljodahattr",
+          "Deyr fé / deyja frændr / deyr sjálfr it sama / ek veit einn / at aldri deyr / dómr um dauðan hvern"
+        ]
+      },
+      "response": {
+        "envelope": {
+          "command": "metre",
+          "error": null,
+          "format": 1,
+          "ok": true,
+          "result": {
+            "language": "non",
+            "metres": [
+              {
+                "assumptions": [
+                  {
+                    "code": "assumed_stressed",
+                    "detail": "No part of speech given for 'Deyr'; assumed stressed.",
+                    "line_index": 0
+                  },
+                  {
+                    "code": "assumed_stressed",
+                    "detail": "No part of speech given for 'fé'; assumed stressed.",
+                    "line_index": 0
+                  },
+                  {
+                    "code": "assumed_stressed",
+                    "detail": "No part of speech given for 'deyja'; assumed stressed.",
+                    "line_index": 1
+                  },
+                  {
+                    "code": "assumed_stressed",
+                    "detail": "No part of speech given for 'frændr'; assumed stressed.",
+                    "line_index": 1
+                  },
+                  {
+                    "code": "assumed_stressed",
+                    "detail": "No part of speech given for 'deyr'; assumed stressed.",
+                    "line_index": 2
+                  },
+                  {
+                    "code": "assumed_stressed",
+                    "detail": "No part of speech given for 'sjálfr'; assumed stressed.",
+                    "line_index": 2
+                  },
+                  {
+                    "code": "assumed_stressed",
+                    "detail": "No part of speech given for 'sama'; assumed stressed.",
+                    "line_index": 2
+                  },
+                  {
+                    "code": "assumed_stressed",
+                    "detail": "No part of speech given for 'veit'; assumed stressed.",
+                    "line_index": 3
+                  },
+                  {
+                    "code": "assumed_stressed",
+                    "detail": "No part of speech given for 'einn'; assumed stressed.",
+                    "line_index": 3
+                  },
+                  {
+                    "code": "assumed_stressed",
+                    "detail": "No part of speech given for 'aldri'; assumed stressed.",
+                    "line_index": 4
+                  },
+                  {
+                    "code": "assumed_stressed",
+                    "detail": "No part of speech given for 'deyr'; assumed stressed.",
+                    "line_index": 4
+                  },
+                  {
+                    "code": "assumed_stressed",
+                    "detail": "No part of speech given for 'dómr'; assumed stressed.",
+                    "line_index": 5
+                  },
+                  {
+                    "code": "assumed_stressed",
+                    "detail": "No part of speech given for 'dauðan'; assumed stressed.",
+                    "line_index": 5
+                  },
+                  {
+                    "code": "assumed_stressed",
+                    "detail": "No part of speech given for 'hvern'; assumed stressed.",
+                    "line_index": 5
+                  }
+                ],
+                "division": "given",
+                "equally_good_divisions": 1,
+                "fragment": false,
+                "lines": [
+                  {
+                    "head_stave": null,
+                    "index": 0,
+                    "raw_syllables": 2,
+                    "resolved_syllables": 2,
+                    "rhymes": [],
+                    "role": "on_verse",
+                    "rules": [
+                      {
+                        "detail": "1 stave(s) match head stave 'd'.",
+                        "reason_code": "staves_match",
+                        "rule": "alliteration",
+                        "source": "Pettit 2023, p. 20 n. 26",
+                        "status": "pass"
+                      },
+                      {
+                        "detail": "2 syllables, expected 2-7.",
+                        "reason_code": "positions_in_range",
+                        "rule": "positions",
+                        "source": "Sievers 1893, §58-59, pp. 84-86",
+                        "status": "pass"
+                      }
+                    ],
+                    "staves": [
+                      {
+                        "is_head_stave": false,
+                        "promoted": false,
+                        "stave": "d",
+                        "word": "Deyr",
+                        "word_index": 0
+                      }
+                    ],
+                    "stressed_words": [
+                      0,
+                      1
+                    ],
+                    "words": [
+                      "Deyr",
+                      "fé"
+                    ]
+                  },
+                  {
+                    "head_stave": "d",
+                    "index": 1,
+                    "raw_syllables": 3,
+                    "resolved_syllables": 3,
+                    "rhymes": [],
+                    "role": "off_verse",
+                    "rules": [
+                      {
+                        "detail": "Head stave 'd' on 'deyja' matches the preceding line.",
+                        "reason_code": "head_stave_matched",
+                        "rule": "alliteration",
+                        "source": "Pettit 2023, p. 20 n. 26",
+                        "status": "pass"
+                      },
+                      {
+                        "detail": "3 syllables, expected 2-7.",
+                        "reason_code": "positions_in_range",
+                        "rule": "positions",
+                        "source": "Sievers 1893, §58-59, pp. 84-86",
+                        "status": "pass"
+                      }
+                    ],
+                    "staves": [
+                      {
+                        "is_head_stave": true,
+                        "promoted": false,
+                        "stave": "d",
+                        "word": "deyja",
+                        "word_index": 0
+                      }
+                    ],
+                    "stressed_words": [
+                      0,
+                      1
+                    ],
+                    "words": [
+                      "deyja",
+                      "frændr"
+                    ]
+                  },
+                  {
+                    "head_stave": null,
+                    "index": 2,
+                    "raw_syllables": 5,
+                    "resolved_syllables": 5,
+                    "rhymes": [],
+                    "role": "full_line",
+                    "rules": [
+                      {
+                        "detail": "2 words alliterate within the full line.",
+                        "reason_code": "full_line_alliterates",
+                        "rule": "alliteration",
+                        "source": "Pettit 2023, p. 3; Frog 2024, p. 10",
+                        "status": "pass"
+                      },
+                      {
+                        "detail": "5 syllables, expected 3-8.",
+                        "reason_code": "positions_in_range",
+                        "rule": "positions",
+                        "source": "Sievers 1893, §57, pp. 82-83",
+                        "status": "pass"
+                      },
+                      {
+                        "detail": "Full-line ending satisfies Bugge's rule.",
+                        "reason_code": "bugge_cadence_ok",
+                        "rule": "cadence",
+                        "source": "Finnur Jónsson 1892, p. 10 (Bugge 1876); Sievers 1893, §195.1, pp. 232-233; Frog 2024, p. 10",
+                        "status": "pass"
+                      }
+                    ],
+                    "staves": [
+                      {
+                        "is_head_stave": false,
+                        "promoted": false,
+                        "stave": "s",
+                        "word": "sjálfr",
+                        "word_index": 1
+                      },
+                      {
+                        "is_head_stave": false,
+                        "promoted": false,
+                        "stave": "s",
+                        "word": "sama",
+                        "word_index": 3
+                      }
+                    ],
+                    "stressed_words": [
+                      0,
+                      1,
+                      3
+                    ],
+                    "words": [
+                      "deyr",
+                      "sjálfr",
+                      "it",
+                      "sama"
+                    ]
+                  },
+                  {
+                    "head_stave": null,
+                    "index": 3,
+                    "raw_syllables": 3,
+                    "resolved_syllables": 3,
+                    "rhymes": [],
+                    "role": "on_verse",
+                    "rules": [
+                      {
+                        "detail": "1 stave(s) match head stave 'vowel:a'.",
+                        "reason_code": "staves_match",
+                        "rule": "alliteration",
+                        "source": "Pettit 2023, p. 20 n. 26",
+                        "status": "pass"
+                      },
+                      {
+                        "detail": "3 syllables, expected 2-7.",
+                        "reason_code": "positions_in_range",
+                        "rule": "positions",
+                        "source": "Sievers 1893, §58-59, pp. 84-86",
+                        "status": "pass"
+                      }
+                    ],
+                    "staves": [
+                      {
+                        "is_head_stave": false,
+                        "promoted": false,
+                        "stave": "vowel:e",
+                        "word": "einn",
+                        "word_index": 2
+                      }
+                    ],
+                    "stressed_words": [
+                      1,
+                      2
+                    ],
+                    "words": [
+                      "ek",
+                      "veit",
+                      "einn"
+                    ]
+                  },
+                  {
+                    "head_stave": "vowel:a",
+                    "index": 4,
+                    "raw_syllables": 4,
+                    "resolved_syllables": 4,
+                    "rhymes": [],
+                    "role": "off_verse",
+                    "rules": [
+                      {
+                        "detail": "Head stave 'vowel:a' on 'aldri' matches the preceding line.",
+                        "reason_code": "head_stave_matched",
+                        "rule": "alliteration",
+                        "source": "Pettit 2023, p. 20 n. 26",
+                        "status": "pass"
+                      },
+                      {
+                        "detail": "4 syllables, expected 2-7.",
+                        "reason_code": "positions_in_range",
+                        "rule": "positions",
+                        "source": "Sievers 1893, §58-59, pp. 84-86",
+                        "status": "pass"
+                      }
+                    ],
+                    "staves": [
+                      {
+                        "is_head_stave": true,
+                        "promoted": false,
+                        "stave": "vowel:a",
+                        "word": "aldri",
+                        "word_index": 1
+                      }
+                    ],
+                    "stressed_words": [
+                      1,
+                      2
+                    ],
+                    "words": [
+                      "at",
+                      "aldri",
+                      "deyr"
+                    ]
+                  },
+                  {
+                    "head_stave": null,
+                    "index": 5,
+                    "raw_syllables": 5,
+                    "resolved_syllables": 5,
+                    "rhymes": [],
+                    "role": "full_line",
+                    "rules": [
+                      {
+                        "detail": "2 words alliterate within the full line.",
+                        "reason_code": "full_line_alliterates",
+                        "rule": "alliteration",
+                        "source": "Pettit 2023, p. 3; Frog 2024, p. 10",
+                        "status": "pass"
+                      },
+                      {
+                        "detail": "5 syllables, expected 3-8.",
+                        "reason_code": "positions_in_range",
+                        "rule": "positions",
+                        "source": "Sievers 1893, §57, pp. 82-83",
+                        "status": "pass"
+                      },
+                      {
+                        "detail": "Full-line ending satisfies Bugge's rule.",
+                        "reason_code": "bugge_cadence_ok",
+                        "rule": "cadence",
+                        "source": "Finnur Jónsson 1892, p. 10 (Bugge 1876); Sievers 1893, §195.1, pp. 232-233; Frog 2024, p. 10",
+                        "status": "pass"
+                      }
+                    ],
+                    "staves": [
+                      {
+                        "is_head_stave": false,
+                        "promoted": false,
+                        "stave": "d",
+                        "word": "dómr",
+                        "word_index": 0
+                      },
+                      {
+                        "is_head_stave": false,
+                        "promoted": false,
+                        "stave": "d",
+                        "word": "dauðan",
+                        "word_index": 2
+                      }
+                    ],
+                    "stressed_words": [
+                      0,
+                      2,
+                      3
+                    ],
+                    "words": [
+                      "dómr",
+                      "um",
+                      "dauðan",
+                      "hvern"
+                    ]
+                  }
+                ],
+                "metre_id": "ljodahattr",
+                "metre_name": "Ljóðaháttr",
+                "review": "checked",
+                "review_note": null,
+                "usage": "period_form",
+                "usage_note": null,
+                "verdict": "fits"
+              }
+            ],
+            "not_found_words": [],
+            "rule_pack_version": "2026.12.3",
+            "source": {
+              "inscription": null,
+              "kind": "composition",
+              "label": "composition"
+            },
+            "suggestions": []
           },
           "wurda": "0.4.2"
         },

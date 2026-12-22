@@ -8,6 +8,7 @@ mod inscriptions;
 #[cfg(feature = "authoring")]
 mod inscriptions_build;
 mod loader;
+mod metre;
 mod names;
 mod output;
 mod prosody;
@@ -29,6 +30,7 @@ use self::authoring::{BuildArgs, DiffArgs, ValidateArgs};
 use self::data::DataArgs;
 use self::dict::{AnalyseArgs, CompareArgs, EntryArgs, FormsArgs, SearchArgs};
 use self::inscriptions::{AttestsArgs, InscriptionArgs};
+use self::metre::MetreArgs;
 use self::names::NameArgs;
 use self::output::print_json_error;
 use self::prosody::{AlliterateArgs, RhymeArgs};
@@ -107,6 +109,8 @@ pub enum Commands {
     Alliterate(AlliterateArgs),
     /// Find lexicon lemmas that rhyme (hending) with a word.
     Rhyme(RhymeArgs),
+    /// Check verse metre for text, a file, or a released inscription reading.
+    Metre(MetreArgs),
     /// Write text or an entry ID into runes with trace and alternatives.
     Write(WriteArgs),
     /// Read runes into transliteration and ranked candidate readings.
@@ -160,6 +164,13 @@ impl Commands {
             Self::Compare(_) => "compare",
             Self::Alliterate(_) => "alliterate",
             Self::Rhyme(_) => "rhyme",
+            Self::Metre(m) => {
+                if m.list {
+                    "metres"
+                } else {
+                    "metre"
+                }
+            }
             Self::Write(_) => "write",
             Self::Read(_) => "read",
             Self::Translit(_) => "translit",
@@ -387,6 +398,12 @@ fn infer_command_from_args() -> Option<&'static str> {
             "compare" => return Some("compare"),
             "alliterate" => return Some("alliterate"),
             "rhyme" => return Some("rhyme"),
+            "metre" => {
+                if std::env::args().skip(2).any(|a| a == "--list") {
+                    return Some("metres");
+                }
+                return Some("metre");
+            }
             "write" => return Some("write"),
             "read" => return Some("read"),
             "translit" => return Some("translit"),
@@ -475,6 +492,7 @@ fn dispatch(cli: &Cli) -> Result<(), CliError> {
         Commands::Compare(args) => dict::run_compare(&core, cli, args),
         Commands::Alliterate(args) => prosody::run_alliterate(&core, cli, args),
         Commands::Rhyme(args) => prosody::run_rhyme(&core, cli, args),
+        Commands::Metre(args) => metre::run_metre(&core, cli, args),
         Commands::Write(args) => runes::run_write(&core, cli, args),
         Commands::Read(args) => runes::run_read(&core, cli, args),
         Commands::Translit(args) => runes::run_translit(&core, cli, args),

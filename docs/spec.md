@@ -88,6 +88,8 @@ flowchart LR
 | `attestations` | Inscriptions, MS2 | returns `not_available` before MS2 |
 | `build_name` | Lexicon (2.1), Morphology, Alphabet, Inscriptions (optional) | build a two-element name with label (`attested`, `known`, `new`, `guessed`), warnings, runes, and paradigm |
 | `name_elements` | Lexicon (2.1) | list attested first and second name elements and their evidence |
+| `metre` | Prosody (2.0), Lexicon (optional), Inscriptions (optional) | check verse metre against six Eddic, skaldic, and Germanic metres with per-line reasons and no numeric score |
+| `metres` | Prosody (2.0) | list all poetic metres, periods, native languages, sources, and review status |
 | `check_manifest`, `install_pack` | MS3 | return `not_available` before MS3 |
 
 ## Lexicon adapter
@@ -145,6 +147,9 @@ An ambiguous lemma is not an error: `entry` returns the candidates.
 | Form to analyse | 48 characters |
 | Alternatives | at most 16 |
 | Reading candidates | at most 50 per word |
+| Verse metre text | 8,192 characters |
+| Verse metre words | 512 words |
+| Verse metre lines | 64 lines |
 
 # Interfaces
 
@@ -178,6 +183,8 @@ impl Core {
     pub fn attestations(&self, id: &str) -> Result<Vec<Attestation>, WurdaError>;
     pub fn build_name(&self, req: &NameRequest) -> Result<NameResponse, WurdaError>;
     pub fn name_elements(&self, language: Option<&str>) -> Result<NameElementsResponse, WurdaError>;
+    pub fn metre(&self, req: &MetreRequest) -> Result<MetreResponse, WurdaError>;
+    pub fn metres(&self) -> MetreListResponse;
     // MS3
     pub fn check_manifest(&self, manifest: &[u8], signature: &[u8]) -> Result<UpdatePlan, WurdaError>;
     pub fn install_pack(&self, plan: &UpdatePlan, pack: &[u8]) -> Result<InstalledPack, WurdaError>;
@@ -222,6 +229,8 @@ Dictionary and runes commands:
 | `wurda forms ID-OR-LEMMA` | the paradigm as a table |
 | `wurda analyse FORM` | entries and slots behind a form |
 | `wurda compare WORD WORD [WORD...]` | compare 2 to 8 words side by side (label, runes, meaning, class, stave, rhyme, attestations, singular cases, alliteration and rhyme groups) |
+| `wurda metre [TEXT] [--file PATH] [--inscription ID] [--section LABEL] [--metre NAME]` | check verse metre for plain text, a file, or an inscription reading (`composition` vs `inscription` provenance, `modern_use` label on later Norse metres checked on Proto-Germanic, `review: pending` on dróttkvætt) |
+| `wurda metre --list` | list available poetic metres and review status |
 | `wurda write TEXT-OR-ID [--separator none,space,dot,double,cross] [--direction ltr,rtl,boustrophedon] [--alternatives N] [--no-trace]` | runes with trace, alternatives, basis and label |
 | `wurda read RUNES [--max N]` | transliteration and ranked readings |
 | `wurda translit TEXT [--reverse]` | runes to Latin, or Latin to runes |

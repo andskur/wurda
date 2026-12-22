@@ -226,6 +226,7 @@ Shipped in v0.1 (see [docs/prosody.md](prosody.md)) for computing stressed sylla
 - **Pure functions and per-language rule data:** Normalisation tables, vowels, diphthongs, vowel length maps, `h`/`kw` and `sp`/`st`/`sk` cluster rules, verb and non-verb unstressed prefixes, and Norse initial-`j` behaviour live in `data/<lang>.toml` and compile into a `WURDAPP\0` built-in rule pack via `build.rs`, following the `wurda-alphabet` pattern.
 - **Unstressed prefix lookup via callback:** Because lexicon lemmas do not store morpheme boundaries, `Prosody::stressed_part` accepts an `is_lemma` closure. The SDK passes a lookup backed by `Pack::by_lemma` so prefixes are stripped only when the remainder is at least 3 base letters long and is itself a lemma in the pack.
 - **No Lexicon pack format change:** `Core::alliterate` and `Core::rhyme` scan the loaded Lexicon pack's lemmas linearly using `Pack::entry_count` and `Pack::entry_by_index`, filtering out affixes, non-matching parts of speech, and (by default) same-root entries before formatting returned hits.
+- **Verse metre checking (rule pack format 2.0):** `data/non.toml` and `data/metres/*.toml` define Old Norse prosody rules and six poetic metres (`germanic_long_line`, `fornyrdislag`, `malahattr`, `ljodahattr`, `galdralag`, `drottkvaett`). `Core::metre` and `Core::metres` accept plain text, an ordered word list with optional entry IDs, or an inscription reading, returning `fits`, `close`, `does_not_fit`, or `cannot_tell` with per-line rule outcomes and no numeric score. Proto-Germanic checks report the long line first as a period form and label the five later Norse metres `modern_use`. `drottkvaett` carries `review = "pending"` until Gade (1995) and Myrvoll (2016) are verified.
 
 ## Inscriptions
 
@@ -253,6 +254,8 @@ The single entry point for apps and websites.
 ### WebAssembly bindings
 
 The standalone `wasm/` crate (`wurda-wasm`, MPL-2.0, `publish = false`) wraps `wurda::Core` (`default-features = false`) for browsers, Web Workers, and Node.js. It exposes the `Wurda` class (constructed from `.wpk` byte buffers with verification enabled) mirroring `Core`'s query, morphology, runic, prosody, and metadata methods, plus `verifyRelease` backed by `wurda::verify_release_pack` and the embedded Ed25519 release public key. Every method returns the canonical JSON envelope from `wurda::JsonEnvelope`, matching `wurda --json` output and `schemas/cli/envelope.schema.json`. See [`wasm/README.md`](../wasm/README.md) for build and usage instructions.
+
+Note on verse metre checking in wasm: `Core::metre` and `Core::metres` are exposed through `wurda::bindings` (used by the CLI and UniFFI), while `wurda-wasm` omits `metre` and `metres` because adding `wurda_prosody::verse` and the metre serializers pushes `wurda_wasm_bg.wasm` to `574,834 B` `gzip -9`, exceeding the `550,000 B` ceiling. Without those exports, `wurda_wasm_bg.wasm` measures `545,358 B` `gzip -9` locally (with the updated `wurda-prosody` format `2.0` rule pack). See [docs/budgets.md](budgets.md) for the `twiggy` breakdown.
 
 ## CLI
 

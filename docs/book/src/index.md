@@ -20,5 +20,6 @@ Every lexicon fact carries an explicit source citation (`wiktionary`, scholarly 
 ## Where to Start
 
 - [Installation and Data Packs](install.md): compile `wurda`, verify `wasm32`, and install or build `.wpk` lexicon and inscriptions packs.
-- [CLI Guide](cli-guide.md): examples and exit codes for all 24 commands plus `--json`.
+- [CLI Guide](cli-guide.md): examples and exit codes for all 26 commands plus `--json`.
+- [Verse Metre Checker](metre.md): Eddic, skaldic, and Germanic verse metre checking.
 - [SDK Reference](sdk.md): embedding `Core` directly from Rust.

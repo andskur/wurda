@@ -6,8 +6,9 @@ use crate::core::Core;
 use crate::envelope::JsonEnvelope;
 use crate::errors::{ErrorCode, ErrorDetails, WurdaError};
 use crate::types::{
-    AlliterateRequest, AnalyseRequest, CompareRequest, Direction, EntryRequest, NameRequest, Pos,
-    ReadRequest, RhymeRequest, SearchMode, SearchRequest, Separator, TranslitRequest, WriteRequest,
+    AlliterateRequest, AnalyseRequest, CompareRequest, Direction, EntryRequest, MetreRequest,
+    MetreWordInput, NameRequest, Pos, ReadRequest, RhymeRequest, SearchMode, SearchRequest,
+    Separator, TranslitRequest, WriteRequest,
 };
 
 const DEFAULT_ETYMOLOGY_DEPTH: u8 = 4;
@@ -289,6 +290,30 @@ pub struct NameElementsInput {
     pub language: Option<String>,
 }
 
+/// JSON request payload for `metre`.
+#[derive(Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MetreInput {
+    /// Optional language code (`gem-pro` or `non`).
+    #[serde(default)]
+    pub language: Option<String>,
+    /// Optional single metre ID to check.
+    #[serde(default)]
+    pub metre: Option<String>,
+    /// Plain text input with optional newline or ` / ` line breaks.
+    #[serde(default)]
+    pub text: Option<String>,
+    /// Ordered word forms with optional entry IDs, stress marks, and line breaks.
+    #[serde(default)]
+    pub words: Option<Vec<MetreWordInput>>,
+    /// Released inscription ID or signum.
+    #[serde(default)]
+    pub inscription: Option<String>,
+    /// Optional section label when checking an inscription.
+    #[serde(default)]
+    pub section: Option<String>,
+}
+
 /// Returns engine versions, loaded packs, licences, attribution, and warnings as a JSON envelope.
 pub fn info(core: &Core) -> String {
     envelope_ok("info", &core.info())
@@ -492,6 +517,25 @@ pub fn name_elements(core: &Core, request_json: &str) -> String {
     })
 }
 
+/// Executes `metre` from a JSON request string and returns a JSON envelope.
+pub fn metre(core: &Core, request_json: &str) -> String {
+    run_json("metre", request_json, |input: MetreInput| {
+        core.metre(&MetreRequest {
+            language: input.language,
+            metre: input.metre,
+            text: input.text,
+            words: input.words,
+            inscription: input.inscription,
+            section: input.section,
+        })
+    })
+}
+
+/// Lists all poetic metres in the loaded prosody rule pack as a JSON envelope.
+pub fn metres(core: &Core) -> String {
+    envelope_ok("metres", &core.metres())
+}
+
 /// Executes a named `Core` operation from a JSON request string and returns the
 /// canonical CLI `--json` envelope string. Never panics on invalid input or unknown ops.
 pub fn call(core: &Core, op: &str, request_json: &str) -> String {
@@ -516,6 +560,8 @@ pub fn call(core: &Core, op: &str, request_json: &str) -> String {
         "inscription" => inscription(core, request_json),
         "name" | "build_name" => build_name(core, request_json),
         "name_elements" => name_elements(core, request_json),
+        "metre" => metre(core, request_json),
+        "metres" => metres(core),
         _ => envelope_err(
             "wurda",
             &WurdaError::new(

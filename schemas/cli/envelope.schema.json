@@ -24,6 +24,8 @@
         "compare",
         "alliterate",
         "rhyme",
+        "metre",
+        "metres",
         "write",
         "read",
         "translit",
@@ -120,6 +122,14 @@
     {
       "if": { "properties": { "ok": { "const": true }, "command": { "const": "rhyme" } } },
       "then": { "properties": { "result": { "$ref": "#/$defs/RhymeResult" } } }
+    },
+    {
+      "if": { "properties": { "ok": { "const": true }, "command": { "const": "metre" } } },
+      "then": { "properties": { "result": { "$ref": "#/$defs/MetreResult" } } }
+    },
+    {
+      "if": { "properties": { "ok": { "const": true }, "command": { "const": "metres" } } },
+      "then": { "properties": { "result": { "$ref": "#/$defs/MetreListResult" } } }
     },
     {
       "if": { "properties": { "ok": { "const": true }, "command": { "const": "write" } } },
@@ -1726,6 +1736,242 @@
           }
         }
       ]
+    },
+    "MetreSourceKind": {
+      "type": "string",
+      "enum": ["composition", "inscription"]
+    },
+    "MetreInscriptionCitation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "signum", "rundata_signum", "section", "reading_kind", "attribution"],
+      "properties": {
+        "id": { "type": "string" },
+        "signum": { "type": "string" },
+        "rundata_signum": { "type": "string" },
+        "section": { "type": ["string", "null"] },
+        "reading_kind": { "type": "string" },
+        "attribution": { "type": "string" }
+      }
+    },
+    "MetreSource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "label", "inscription"],
+      "properties": {
+        "kind": { "$ref": "#/$defs/MetreSourceKind" },
+        "label": { "type": "string" },
+        "inscription": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/MetreInscriptionCitation" }] }
+      }
+    },
+    "MetreVerdict": {
+      "type": "string",
+      "enum": ["fits", "close", "does_not_fit", "cannot_tell"]
+    },
+    "MetreUsage": {
+      "type": "string",
+      "enum": ["period_form", "modern_use"]
+    },
+    "MetreReviewStatus": {
+      "type": "string",
+      "enum": ["checked", "pending"]
+    },
+    "MetreDivision": {
+      "type": "string",
+      "enum": ["given", "chosen_by_wurda"]
+    },
+    "MetreLineRole": {
+      "type": "string",
+      "enum": ["on_verse", "off_verse", "full_line"]
+    },
+    "MetreRuleStatus": {
+      "type": "string",
+      "enum": ["pass", "miss", "unknown"]
+    },
+    "MetreAssumption": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["line_index", "code", "detail"],
+      "properties": {
+        "line_index": { "type": ["integer", "null"], "minimum": 0 },
+        "code": { "type": "string" },
+        "detail": { "type": "string" }
+      }
+    },
+    "MetreStave": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["word_index", "word", "stave", "is_head_stave", "promoted"],
+      "properties": {
+        "word_index": { "type": "integer", "minimum": 0 },
+        "word": { "type": "string" },
+        "stave": { "type": "string" },
+        "is_head_stave": { "type": "boolean" },
+        "promoted": { "type": "boolean" }
+      }
+    },
+    "MetreRhyme": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "first_word_index",
+        "first_word",
+        "first_syllable",
+        "first_segment",
+        "second_word_index",
+        "second_word",
+        "second_syllable",
+        "second_segment",
+        "second_is_penultimate",
+        "used_vowel_equivalence"
+      ],
+      "properties": {
+        "kind": { "type": "string", "enum": ["full", "half"] },
+        "first_word_index": { "type": "integer", "minimum": 0 },
+        "first_word": { "type": "string" },
+        "first_syllable": { "type": "integer", "minimum": 0 },
+        "first_segment": { "type": "string" },
+        "second_word_index": { "type": "integer", "minimum": 0 },
+        "second_word": { "type": "string" },
+        "second_syllable": { "type": "integer", "minimum": 0 },
+        "second_segment": { "type": "string" },
+        "second_is_penultimate": { "type": "boolean" },
+        "used_vowel_equivalence": { "type": "boolean" }
+      }
+    },
+    "MetreRuleOutcome": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rule", "status", "reason_code", "detail", "source"],
+      "properties": {
+        "rule": { "type": "string" },
+        "status": { "$ref": "#/$defs/MetreRuleStatus" },
+        "reason_code": { "type": "string" },
+        "detail": { "type": "string" },
+        "source": { "type": "string" }
+      }
+    },
+    "MetreLine": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "index",
+        "role",
+        "words",
+        "raw_syllables",
+        "resolved_syllables",
+        "stressed_words",
+        "staves",
+        "head_stave",
+        "rhymes",
+        "rules"
+      ],
+      "properties": {
+        "index": { "type": "integer", "minimum": 0 },
+        "role": { "$ref": "#/$defs/MetreLineRole" },
+        "words": { "type": "array", "items": { "type": "string" } },
+        "raw_syllables": { "type": "integer", "minimum": 0 },
+        "resolved_syllables": { "type": "integer", "minimum": 0 },
+        "stressed_words": { "type": "array", "items": { "type": "integer", "minimum": 0 } },
+        "staves": { "type": "array", "items": { "$ref": "#/$defs/MetreStave" } },
+        "head_stave": { "type": ["string", "null"] },
+        "rhymes": { "type": "array", "items": { "$ref": "#/$defs/MetreRhyme" } },
+        "rules": { "type": "array", "items": { "$ref": "#/$defs/MetreRuleOutcome" } }
+      }
+    },
+    "MetreCheckItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "metre_id",
+        "metre_name",
+        "usage",
+        "usage_note",
+        "review",
+        "review_note",
+        "verdict",
+        "fragment",
+        "division",
+        "equally_good_divisions",
+        "assumptions",
+        "lines"
+      ],
+      "properties": {
+        "metre_id": { "type": "string" },
+        "metre_name": { "type": "string" },
+        "usage": { "$ref": "#/$defs/MetreUsage" },
+        "usage_note": { "type": ["string", "null"] },
+        "review": { "$ref": "#/$defs/MetreReviewStatus" },
+        "review_note": { "type": ["string", "null"] },
+        "verdict": { "$ref": "#/$defs/MetreVerdict" },
+        "fragment": { "type": "boolean" },
+        "division": { "$ref": "#/$defs/MetreDivision" },
+        "equally_good_divisions": { "type": "integer", "minimum": 1 },
+        "assumptions": { "type": "array", "items": { "$ref": "#/$defs/MetreAssumption" } },
+        "lines": { "type": "array", "items": { "$ref": "#/$defs/MetreLine" } }
+      }
+    },
+    "MetreSuggestion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["line_index", "stave", "missing_kind", "word", "command", "reason"],
+      "properties": {
+        "line_index": { "type": "integer", "minimum": 0 },
+        "stave": { "type": ["string", "null"] },
+        "missing_kind": { "type": "string" },
+        "word": { "type": ["string", "null"] },
+        "command": { "type": "string" },
+        "reason": { "type": "string" }
+      }
+    },
+    "MetreResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source", "language", "rule_pack_version", "not_found_words", "suggestions", "metres"],
+      "properties": {
+        "source": { "$ref": "#/$defs/MetreSource" },
+        "language": { "type": "string" },
+        "rule_pack_version": { "type": "string" },
+        "not_found_words": { "type": "array", "items": { "type": "string" } },
+        "suggestions": { "type": "array", "items": { "$ref": "#/$defs/MetreSuggestion" } },
+        "metres": { "type": "array", "items": { "$ref": "#/$defs/MetreCheckItem" } }
+      }
+    },
+    "MetreListItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "description",
+        "period",
+        "native_languages",
+        "review",
+        "review_note",
+        "stanza_lines",
+        "sources"
+      ],
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "period": { "type": "string" },
+        "native_languages": { "type": "array", "items": { "type": "string" } },
+        "review": { "$ref": "#/$defs/MetreReviewStatus" },
+        "review_note": { "type": ["string", "null"] },
+        "stanza_lines": { "type": "integer", "minimum": 1 },
+        "sources": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "MetreListResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rule_pack_version", "metres"],
+      "properties": {
+        "rule_pack_version": { "type": "string" },
+        "metres": { "type": "array", "items": { "$ref": "#/$defs/MetreListItem" } }
+      }
     }
   }
 }

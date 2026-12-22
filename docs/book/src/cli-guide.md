@@ -319,6 +319,16 @@ Rhyme -er- (aðalhending)
 
 Options: `--pos <POS>` (repeatable or comma-separated), `--limit <N>` (default `50`, max `1000`), `--half`, `--loose`, `--no-prefix-skip`, `--same-root`. Same-root hits are hidden by default and counted in the summary line (`<N> same-root hidden, --same-root to show`). On the full Proto-Germanic pack, `wurda rhyme harjaz` matches `-arj-` words such as `*warjaz`, `*farjaną`, `*karjaną`, `*swarjaną`, `*arjaz`, and `*hwarjaz`, and `wurda rhyme harjaz --half` matches `-rj-` words such as `*hurjaz`, `*burjaną`, `*spurjaną`, and `*sturjô`.
 
+### `wurda metre`
+
+Check verse metre for plain text, a UTF-8 file (`--file PATH`), or a released inscription reading (`--inscription ID [--section LABEL]`) against six metres: `germanic_long_line`, `fornyrdislag`, `malahattr`, `ljodahattr`, `galdralag`, and `drottkvaett` (`review: pending`). Use `--list` to print all loaded metres, `--metre NAME` to filter to one metre, and `--lang non` for Old Norse texts. Proto-Germanic texts are checked against all six metres, with later Norse metres labelled `modern_use`. See [Verse Metre Checker](metre.md) for full details.
+
+```sh
+wurda metre --list
+wurda metre "ek hlewagastiz holtijaz / horna tawido"
+wurda --lang non metre --metre ljodahattr "Deyr fé / deyja frændr / deyr sjálfr it sama / ek veit einn / at aldri deyr / dómr um dauðan hvern"
+```
+
 ### `wurda write`
 
 Render phonological text or an entry ID in runes, showing rewrite `Trace` steps, `Alternative` toggled rules, `Basis:`, and epistemic `Label`. Works packless on plain text.

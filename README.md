@@ -91,13 +91,14 @@ Wurda is organized across seven repositories:
 Crate features:
 
 - Default (`default = []`): Pure-Rust SDK library with zero runtime I/O, network, clock, randomness, or `unsafe` code; builds for `wasm32-unknown-unknown`.
-- `cli`: Enables the `wurda` command-line binary (`search`, `entry`, `forms`, `analyse`, `compare`, `attests`, `inscription`, `name`, `alliterate`, `rhyme`, `write`, `read`, `translit`, `scripts`, `profiles`, `info`, `data install`).
+- `cli`: Enables the `wurda` command-line binary (`search`, `entry`, `forms`, `analyse`, `compare`, `attests`, `inscription`, `name`, `alliterate`, `rhyme`, `metre`, `write`, `read`, `translit`, `scripts`, `profiles`, `info`, `data install`).
 - `authoring`: Extends `cli` with data-pipeline, signing, and conformance subcommands (`data extract`, `build lexicon`, `build inscriptions`, `validate`, `diff`, `sign`, `verify`, `vectors generate`, `vectors check`).
 
 ## Documentation
 
 - Documentation book: [docs/book/src/SUMMARY.md](docs/book/src/SUMMARY.md)
-- CLI guide (all 25 commands): [docs/book/src/cli-guide.md](docs/book/src/cli-guide.md)
+- CLI guide (all 26 commands): [docs/book/src/cli-guide.md](docs/book/src/cli-guide.md)
+- Verse metre checker: [docs/book/src/metre.md](docs/book/src/metre.md)
 - Name builder: [docs/book/src/names.md](docs/book/src/names.md)
 - SDK guide: [docs/book/src/sdk.md](docs/book/src/sdk.md)
 - Swift package: [docs/book/src/swift.md](docs/book/src/swift.md)

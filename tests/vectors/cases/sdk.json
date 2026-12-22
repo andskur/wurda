@@ -243,6 +243,38 @@
         "words": ["ab", "dagaz"],
         "language": "gem-pro"
       }
+    },
+    {
+      "id": "metres/list",
+      "op": "metres",
+      "request": {}
+    },
+    {
+      "id": "metre/gallehus-gem-pro",
+      "op": "metre",
+      "request": {
+        "language": "gem-pro",
+        "metre": "germanic_long_line",
+        "text": "ek hlewagastiz holtijaz / horna tawido"
+      }
+    },
+    {
+      "id": "metre/havamal-77-non",
+      "op": "metre",
+      "request": {
+        "language": "non",
+        "metre": "ljodahattr",
+        "text": "Deyr fé\ndeyja frændr\ndeyr sjálfr it sama\nek veit einn\nat aldri deyr\ndómr um dauðan hvern"
+      }
+    },
+    {
+      "id": "metre/gem-pro-miss",
+      "op": "metre",
+      "request": {
+        "language": "gem-pro",
+        "metre": "germanic_long_line",
+        "text": "ek erilaz sa wilagaz / hateka"
+      }
     }
   ]
 }

@@ -43,6 +43,12 @@ pub const MAX_PROSODY_QUERY_CHARS: usize = 64;
 pub const DEFAULT_PROSODY_LIMIT: u16 = 50;
 /// Hard maximum prosody hits allowed per request.
 pub const MAX_PROSODY_LIMIT: u16 = 1000;
+/// Maximum total characters accepted by `Core::metre`.
+pub const MAX_VERSE_CHARS: usize = wurda_prosody::MAX_VERSE_CHARS;
+/// Maximum total words accepted by `Core::metre`.
+pub const MAX_VERSE_WORDS: usize = wurda_prosody::MAX_VERSE_WORDS;
+/// Maximum lines accepted by `Core::metre`.
+pub const MAX_VERSE_LINES: usize = wurda_prosody::MAX_VERSE_LINES;
 
 /// Returns `true` when `s` matches `<lang>/<slug>-<n>`.
 #[doc(hidden)]

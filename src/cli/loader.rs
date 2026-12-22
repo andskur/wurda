@@ -128,6 +128,7 @@ fn allows_packless(cli: &Cli) -> bool {
         Commands::Scripts | Commands::Profiles | Commands::Translit(_) | Commands::Info => true,
         Commands::Write(args) => !is_entry_id(args.text_or_id.trim()),
         Commands::Read(_) => cli.pairing.as_deref() == Some("none"),
+        Commands::Metre(args) => args.inscription.is_none(),
         Commands::Search(_)
         | Commands::Entry(_)
         | Commands::Forms(_)

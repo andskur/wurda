@@ -252,7 +252,7 @@ fn stored_conformance_vectors_check_drift_and_schemas() {
     assert_matches_schema(&validator, &chk_json, "vectors check");
     assert_eq!(chk_json["command"], "vectors check");
     assert_eq!(chk_json["result"]["suites"], 4);
-    assert_eq!(chk_json["result"]["cases"], 80);
+    assert_eq!(chk_json["result"]["cases"], 87);
 
     // 2. Validate every stored `cli` vector envelope (from real CLI runs) and check rich morphology/verify cases.
     let cli_vec_raw = fs::read_to_string(vec_dir.join("cli.json")).expect("read cli.json");
@@ -698,6 +698,58 @@ fn stored_conformance_vectors_check_drift_and_schemas() {
         }),
         "error details extra key",
     );
+    assert_rejects_schema(
+        &validator,
+        &json!({
+            "format": 1, "wurda": "0.4.2", "command": "metres", "ok": true, "error": null,
+            "result": { "rule_pack_version": "2.0", "metres": [], "extra_field": 1 }
+        }),
+        "metres extra field",
+    );
+    assert_rejects_schema(
+        &validator,
+        &json!({
+            "format": 1, "wurda": "0.4.2", "command": "metre", "ok": true, "error": null,
+            "result": {
+                "source": { "kind": "composition", "label": "composition", "inscription": null },
+                "language": "gem-pro",
+                "rule_pack_version": "2.0",
+                "not_found_words": [],
+                "suggestions": [],
+                "metres": [{
+                    "metre_id": "germanic_long_line",
+                    "metre_name": "Germanic long line",
+                    "usage": "period_form",
+                    "usage_note": null,
+                    "review": "checked",
+                    "review_note": null,
+                    "verdict": "maybe",
+                    "fragment": true,
+                    "division": "given",
+                    "equally_good_divisions": 1,
+                    "assumptions": [],
+                    "lines": []
+                }]
+            }
+        }),
+        "metre invalid verdict",
+    );
+    assert_rejects_schema(
+        &validator,
+        &json!({
+            "format": 1, "wurda": "0.4.2", "command": "metre", "ok": true, "error": null,
+            "result": {
+                "source": { "kind": "composition", "label": "composition", "inscription": null },
+                "language": "gem-pro",
+                "rule_pack_version": "2.0",
+                "not_found_words": [],
+                "suggestions": [],
+                "metres": [],
+                "score": 100
+            }
+        }),
+        "metre rejects extra score property",
+    );
 }
 
 #[test]
@@ -789,6 +841,28 @@ fn requests_schema_compiles_as_draft_2020_12() {
     let raw = fs::read_to_string(&schema_path).expect("read requests.schema.json");
     let schema: Value = serde_json::from_str(&raw).expect("parse requests.schema.json");
     let _validator = jsonschema::draft202012::new(&schema).expect("compile requests.schema.json");
+
+    let metre_req_schema = json!({
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$ref": "#/$defs/MetreRequest",
+        "$defs": schema["$defs"]
+    });
+    let metre_validator =
+        jsonschema::draft202012::new(&metre_req_schema).expect("compile MetreRequest schema");
+    assert!(
+        metre_validator.is_valid(&json!({ "language": "gem-pro", "text": "horna tawido" })),
+        "valid text MetreRequest"
+    );
+    assert!(
+        !metre_validator.is_valid(&json!({ "text": "horna", "unknown_key": true })),
+        "unknown field on MetreRequest must be rejected"
+    );
+    assert!(
+        !metre_validator.is_valid(&json!({
+            "words": [{ "form": "horna", "extra": 1 }]
+        })),
+        "unknown field on MetreWordInput must be rejected"
+    );
 }
 
 #[test]

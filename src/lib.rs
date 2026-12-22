@@ -14,6 +14,7 @@ pub mod errors;
 pub mod inscriptions;
 pub mod labels;
 pub mod limits;
+mod metre_ops;
 mod names_ops;
 mod ops;
 mod prosody_ops;
@@ -44,8 +45,12 @@ pub use crate::types::{
     InscriptionObjectInfo, InscriptionReadingInfo, InscriptionSourceInfo, InscriptionSummary,
     InscriptionTokenInfo, InscriptionTokenLinkInfo, InscriptionTokenWithSpan,
     InscriptionsCountsSummary, InscriptionsListResponse, InscriptionsPackSummary, InstalledPack,
-    LetterSummary, NameElementListItem, NameElementPartInfo, NameElementsResponse,
-    NameEvidenceInfo, NameLabelKind, NamePartOrigin, NameRequest, NameResponse, NameRunesInfo,
+    LetterSummary, MetreAssumption, MetreCheckItem, MetreDivision, MetreInscriptionCitation,
+    MetreLine, MetreLineRole, MetreListItem, MetreListResponse, MetreRequest, MetreResponse,
+    MetreReviewStatus, MetreRhyme, MetreRuleOutcome, MetreRuleStatus, MetreSource, MetreSourceKind,
+    MetreStave, MetreStressMark, MetreSuggestion, MetreUsage, MetreVerdict, MetreWordInput,
+    NameElementListItem, NameElementPartInfo, NameElementsResponse, NameEvidenceInfo,
+    NameLabelKind, NamePartOrigin, NameRequest, NameResponse, NameRunesInfo,
     NameSecondElementListItem, NameWarningInfo, PackCountsSummary, PackSourceSummary, PackSummary,
     PairingRefInfo, PairingSummary, ParadigmForm, ParadigmResponse, ParadigmRow, Pos,
     ProfileRefInfo, ProfileSummary, ProfilesResponse, ProsodyHit, ReadCandidate, ReadRequest,

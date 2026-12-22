@@ -1,7 +1,7 @@
 // GENERATED FILE - DO NOT EDIT.
 // Run `node wasm/scripts/generate-types.mjs` after editing schemas/cli/*.schema.json.
 
-export type WurdaCommand = "search" | "entry" | "forms" | "analyse" | "attests" | "inscription" | "inscriptions" | "name" | "name_elements" | "compare" | "alliterate" | "rhyme" | "write" | "read" | "translit" | "scripts" | "pairings" | "profiles" | "info" | "etymology" | "verify_release" | "verify_pack" | "data" | "data extract" | "data install" | "build" | "build lexicon" | "build inscriptions" | "validate" | "diff" | "sign" | "verify" | "vectors" | "vectors generate" | "vectors check" | "wurda";
+export type WurdaCommand = "search" | "entry" | "forms" | "analyse" | "attests" | "inscription" | "inscriptions" | "name" | "name_elements" | "compare" | "alliterate" | "rhyme" | "metre" | "metres" | "write" | "read" | "translit" | "scripts" | "pairings" | "profiles" | "info" | "etymology" | "verify_release" | "verify_pack" | "data" | "data extract" | "data install" | "build" | "build lexicon" | "build inscriptions" | "validate" | "diff" | "sign" | "verify" | "vectors" | "vectors generate" | "vectors check" | "wurda";
 
 export interface EnvelopeOk<T, C extends WurdaCommand = WurdaCommand> {
   format: 1;
@@ -968,6 +968,134 @@ export type CompareResult = {
   ambiguous: CompareAmbiguous;
 };
 
+export type MetreSourceKind = "composition" | "inscription";
+
+export interface MetreInscriptionCitation {
+  id: string;
+  signum: string;
+  rundata_signum: string;
+  section: string | null;
+  reading_kind: string;
+  attribution: string;
+}
+
+export interface MetreSource {
+  kind: MetreSourceKind;
+  label: string;
+  inscription: null | MetreInscriptionCitation;
+}
+
+export type MetreVerdict = "fits" | "close" | "does_not_fit" | "cannot_tell";
+
+export type MetreUsage = "period_form" | "modern_use";
+
+export type MetreReviewStatus = "checked" | "pending";
+
+export type MetreDivision = "given" | "chosen_by_wurda";
+
+export type MetreLineRole = "on_verse" | "off_verse" | "full_line";
+
+export type MetreRuleStatus = "pass" | "miss" | "unknown";
+
+export interface MetreAssumption {
+  line_index: number | null;
+  code: string;
+  detail: string;
+}
+
+export interface MetreStave {
+  word_index: number;
+  word: string;
+  stave: string;
+  is_head_stave: boolean;
+  promoted: boolean;
+}
+
+export interface MetreRhyme {
+  kind: "full" | "half";
+  first_word_index: number;
+  first_word: string;
+  first_syllable: number;
+  first_segment: string;
+  second_word_index: number;
+  second_word: string;
+  second_syllable: number;
+  second_segment: string;
+  second_is_penultimate: boolean;
+  used_vowel_equivalence: boolean;
+}
+
+export interface MetreRuleOutcome {
+  rule: string;
+  status: MetreRuleStatus;
+  reason_code: string;
+  detail: string;
+  source: string;
+}
+
+export interface MetreLine {
+  index: number;
+  role: MetreLineRole;
+  words: string[];
+  raw_syllables: number;
+  resolved_syllables: number;
+  stressed_words: number[];
+  staves: MetreStave[];
+  head_stave: string | null;
+  rhymes: MetreRhyme[];
+  rules: MetreRuleOutcome[];
+}
+
+export interface MetreCheckItem {
+  metre_id: string;
+  metre_name: string;
+  usage: MetreUsage;
+  usage_note: string | null;
+  review: MetreReviewStatus;
+  review_note: string | null;
+  verdict: MetreVerdict;
+  fragment: boolean;
+  division: MetreDivision;
+  equally_good_divisions: number;
+  assumptions: MetreAssumption[];
+  lines: MetreLine[];
+}
+
+export interface MetreSuggestion {
+  line_index: number;
+  stave: string | null;
+  missing_kind: string;
+  word: string | null;
+  command: string;
+  reason: string;
+}
+
+export interface MetreResult {
+  source: MetreSource;
+  language: string;
+  rule_pack_version: string;
+  not_found_words: string[];
+  suggestions: MetreSuggestion[];
+  metres: MetreCheckItem[];
+}
+
+export interface MetreListItem {
+  id: string;
+  name: string;
+  description: string;
+  period: string;
+  native_languages: string[];
+  review: MetreReviewStatus;
+  review_note: string | null;
+  stanza_lines: number;
+  sources: string[];
+}
+
+export interface MetreListResult {
+  rule_pack_version: string;
+  metres: MetreListItem[];
+}
+
 // --- Request types from schemas/cli/requests.schema.json ---
 
 export type SearchMode = "auto" | "headword" | "gloss";
@@ -1061,4 +1189,22 @@ export interface NameRequest {
   female?: boolean;
   language?: string | null;
   pairing?: string | null;
+}
+
+export type MetreStressMark = "stressed" | "unstressed";
+
+export interface MetreWordInput {
+  form: string;
+  entry_id?: string | null;
+  stress?: null | MetreStressMark;
+  line_break_after?: boolean;
+}
+
+export interface MetreRequest {
+  language?: string | null;
+  metre?: string | null;
+  text?: string | null;
+  words?: null | MetreWordInput[];
+  inscription?: string | null;
+  section?: string | null;
 }

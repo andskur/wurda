@@ -401,6 +401,35 @@ fn parse_cli_guide_examples(markdown: &str) -> Vec<GuideExample> {
     out
 }
 
+fn split_shell_tokens(line: &str) -> Vec<String> {
+    let mut tokens = Vec::new();
+    let mut cur = String::new();
+    let mut in_token = false;
+    let mut in_double_quotes = false;
+    for ch in line.chars() {
+        match ch {
+            '"' => {
+                in_double_quotes = !in_double_quotes;
+                in_token = true;
+            }
+            c if c.is_whitespace() && !in_double_quotes => {
+                if in_token {
+                    tokens.push(std::mem::take(&mut cur));
+                    in_token = false;
+                }
+            }
+            c => {
+                cur.push(c);
+                in_token = true;
+            }
+        }
+    }
+    if in_token {
+        tokens.push(cur);
+    }
+    tokens
+}
+
 fn cli_command_key(tokens: &[String]) -> String {
     let mut i = if tokens.first().map(String::as_str) == Some("wurda") {
         1
@@ -796,7 +825,7 @@ fn cli_guide_covers_all_commands_and_matches_live_outputs() {
 
     for example in examples {
         for (idx, raw_cmd) in example.commands.iter().enumerate() {
-            let raw_tokens: Vec<String> = raw_cmd.split_whitespace().map(str::to_owned).collect();
+            let raw_tokens = split_shell_tokens(raw_cmd);
             assert_eq!(
                 raw_tokens.first().map(String::as_str),
                 Some("wurda"),
