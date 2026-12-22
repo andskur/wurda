@@ -8,14 +8,15 @@ use std::sync::OnceLock;
 
 use serde::Serialize;
 use wurda::{
-    AlliterateResponse, AnalyseResponse, AnalysisSource, AttestationContext, AttestationKind,
-    AttestsDetailResponse, BasisKind, CandidateSourceKind, CompareCaseScope, CompareResponse,
-    CompareResult, Core, CoreInfo, DescendantInfo, Direction, EntryDetailWithContext,
-    EntryResponseWithContext, ErrorSpan, EtymologyLinkInfo, EtymologyRelation, Gender,
-    InscriptionDetailWithSpans, JsonEnvelope, Label, LabelKind, ParadigmResponse, Pos,
-    ProfileSummary, ProfilesResponse, ProsodyHit, ReadCandidate, ReadResponse, ReviewStatus,
-    RhymeKindInfo, RhymeResponse, RuleToggleInfo, ScriptSummary, SearchResponse, Separator,
-    SourceInfo, StaveInfo, TraceStage, TraceStepInfo, TranslitResponse, WriteResponse, WurdaError,
+    AlliterateResponse, AnalyseResponse, AnalysisSource, Attestation, AttestationContext,
+    AttestationKind, AttestsDetailResponse, BasisKind, CandidateSourceKind, CompareCaseScope,
+    CompareResponse, CompareResult, Core, CoreInfo, DescendantInfo, Direction,
+    EntryDetailWithContext, EntryResponseWithContext, ErrorSpan, EtymologyLinkInfo,
+    EtymologyRelation, Gender, InscriptionDetailWithSpans, JsonEnvelope, Label, LabelKind,
+    ParadigmResponse, Pos, ProfileSummary, ProfilesResponse, ProsodyHit, ReadCandidate,
+    ReadResponse, ReviewStatus, RhymeKindInfo, RhymeResponse, RuleToggleInfo, ScriptSummary,
+    SearchResponse, Separator, SourceInfo, StaveInfo, TraceStage, TraceStepInfo, TranslitResponse,
+    WriteResponse, WurdaError,
 };
 
 const LANGUAGE_NAMES_TSV: &str = include_str!("language-names.tsv");
@@ -195,8 +196,10 @@ fn print_entry_detail(
     ))?;
     if let Some(runes) = &d.runes {
         write_stdout_line(&format!(
-            "Runes: {} ({})",
-            runes.text, runes.transliteration
+            "Runes: {} ({})  {}",
+            runes.text,
+            runes.transliteration,
+            label_word(&runes.label)
         ))?;
     }
     for (idx, sense) in d.senses.iter().enumerate() {
@@ -609,9 +612,74 @@ fn emit_descendant_tree(
     }
 }
 
-pub fn print_paradigm(p: &ParadigmResponse, styler: &Styler, quiet: bool) -> Result<(), CliError> {
-    for line in format_paradigm_lines(p, styler, quiet) {
-        write_stdout_line(&line)?;
+pub(crate) fn format_carved_line(attestations: &[Attestation]) -> Option<String> {
+    if attestations.is_empty() {
+        return None;
+    }
+    let mut groups: Vec<((bool, String), Vec<&str>)> = Vec::new();
+    let mut index_by_key: BTreeMap<(bool, String), usize> = BTreeMap::new();
+    for att in attestations {
+        let is_compound = att.kind == AttestationKind::Compound;
+        let display = if is_compound {
+            format!("in {}", att.matched_form)
+        } else {
+            att.token_raw.clone()
+        };
+        let key = (is_compound, display);
+        if let Some(&idx) = index_by_key.get(&key) {
+            let sigs = &mut groups[idx].1;
+            if !sigs.contains(&att.signum.as_str()) {
+                sigs.push(att.signum.as_str());
+            }
+        } else {
+            let idx = groups.len();
+            index_by_key.insert(key.clone(), idx);
+            groups.push((key, vec![att.signum.as_str()]));
+        }
+    }
+    let parts: Vec<String> = groups
+        .into_iter()
+        .map(|((_, display), sigs)| {
+            let sig_str = if sigs.len() > 3 {
+                format!(
+                    "{}, {}, {}, and {} more",
+                    sigs[0],
+                    sigs[1],
+                    sigs[2],
+                    sigs.len() - 3
+                )
+            } else {
+                sigs.join(", ")
+            };
+            format!("{display} ({sig_str})")
+        })
+        .collect();
+    Some(format!("Carved: {}", parts.join(", ")))
+}
+
+pub fn print_paradigm(
+    p: &ParadigmResponse,
+    attestations: &[Attestation],
+    attribution: Option<&str>,
+    styler: &Styler,
+    quiet: bool,
+) -> Result<(), CliError> {
+    let lines = format_paradigm_lines(p, styler, quiet);
+    let carved = format_carved_line(attestations);
+    if let Some((first, rest)) = lines.split_first() {
+        write_stdout_line(first)?;
+        if let Some(ref line) = carved {
+            write_stdout_line(line)?;
+        }
+        for line in rest {
+            write_stdout_line(line)?;
+        }
+    }
+    if carved.is_some()
+        && let Some(attr) = attribution
+    {
+        write_stdout_line("")?;
+        write_stdout_line(attr)?;
     }
     Ok(())
 }
@@ -3355,6 +3423,61 @@ mod tests {
         assert_eq!(
             super::format_detail_find_place("Bo KJ73", &bo_fp).join(", "),
             "Rö, Tanums sn, Tanums hd, Bohuslän, Sweden"
+        );
+    }
+
+    #[test]
+    fn format_carved_line_dedupes_orders_compounds_and_caps_signums() {
+        use wurda::{Attestation, AttestationKind};
+
+        let make_att =
+            |signum: &str, raw: &str, matched: &str, kind: AttestationKind| Attestation {
+                inscription_id: signum.to_lowercase().replace(' ', "-"),
+                signum: signum.to_owned(),
+                object_type: None,
+                object_type_sv: None,
+                object_type_en: None,
+                find_place: None,
+                dating: String::new(),
+                token_raw: raw.to_owned(),
+                token_normalised: Some(raw.to_lowercase()),
+                kind,
+                matched_form: matched.to_owned(),
+                reading: None,
+                translation: None,
+                basis: "sources_agree".to_owned(),
+                sources: Vec::new(),
+            };
+
+        assert_eq!(super::format_carved_line(&[]), None);
+
+        let harjaz = vec![
+            make_att("DR 207", "harja", "harja", AttestationKind::Direct),
+            make_att(
+                "Bo KJ73",
+                "swabaharjaz",
+                "swabaharjaz",
+                AttestationKind::Compound,
+            ),
+        ];
+        assert_eq!(
+            super::format_carved_line(&harjaz).as_deref(),
+            Some("Carved: harja (DR 207), in swabaharjaz (Bo KJ73)")
+        );
+
+        let multi = vec![
+            make_att("DR 1", "alu", "alu", AttestationKind::Direct),
+            make_att("DR 1", "alu", "alu", AttestationKind::Direct),
+            make_att("DR 2", "alu", "alu", AttestationKind::Direct),
+            make_att("DR 3", "alu", "alu", AttestationKind::Direct),
+            make_att("DR 4", "alu", "alu", AttestationKind::Direct),
+            make_att("DR 5", "alu", "alu", AttestationKind::Direct),
+            make_att("N KJ1", "Alu", "Alu", AttestationKind::Direct),
+            make_att("Vg 1", "xalu", "xalu", AttestationKind::Compound),
+        ];
+        assert_eq!(
+            super::format_carved_line(&multi).as_deref(),
+            Some("Carved: alu (DR 1, DR 2, DR 3, and 2 more), Alu (N KJ1), in xalu (Vg 1)")
         );
     }
 }
