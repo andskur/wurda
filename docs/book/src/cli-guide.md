@@ -206,13 +206,13 @@ Output of `wurda forms harjaz` (signed packs 2026.10.01-2 and 2026.12.20-1):
 harjaz, noun, masculine, ja-stem (gem-pro/harjaz-1)
 Carved: harja (DR 207), in swabaharjaz (Bo KJ73)
 
-               Singular   Plural
-Nominative     harjaz     harjōz
-Vocative       harja      harjōz
-Accusative     harją      harjanz
-Genitive       harjas     harjǫ̂
-Dative         harjō      harjamaz
-Instrumental   harjō      harjamiz
+               Singular        Plural
+Nominative     harjaz          harjōz, harjōs
+Vocative       hari            harjōz, harjōs
+Accusative     harją           harjanz
+Genitive       harjas, haris   harjǫ̂
+Dative         harjai          harjamaz
+Instrumental   harjō           harjamiz
 
 Based on the Scandinavian Runic-text Database, Uppsala University (ODbL), https://www.uu.se/institution/nordiska-sprak/forskning/projekt/samnordisk-runtextdatabas
 ```
