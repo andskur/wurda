@@ -55,7 +55,12 @@ All input limits are enforced before calling the underlying engines (`src/limits
 
 ## Epistemic Labels
 
-When no inscriptions pack is loaded, every `Label` stays `reconstructed` with `checked_against: null`. When an inscriptions pack is loaded, entries with at least one accepted link (direct or compound) return `kind: "attested"`, unique direct-first `InscriptionRef`s, and `checked_against` set to the pack version; unchecked or unattested entries stay `reconstructed` with `checked_against` set.
+When no inscriptions pack is loaded, every `Label` stays `reconstructed` with `checked_against: null`. When an inscriptions pack is loaded:
+
+- **Word labels** (search hits, entry header, paradigm header, analysis lemmas, alliteration, rhyme, compare, etymology): entries with at least one accepted link (direct or compound) return `kind: "attested"`, unique direct-first `InscriptionRef`s, and `checked_against` set to the pack version; unattested entries stay `reconstructed` with `checked_against` set.
+- **Spelling labels** (`entry` runes, `write` by entry ID, `read` lemma candidates): return `kind: "attested"` only when the rendered transliteration matches the normalised carved form of a `direct` link for that entry (case-insensitive), listing only the inscriptions that carry that spelling. Words attested only in compounds never qualify. Free-text `write` always stays `reconstructed`.
+- **Paradigm forms** (including name builder tables): always return `kind: "reconstructed"` with `inscriptions: []` and `checked_against` set.
+- **`read` candidates**: inscription readings stay `attested`, lemma candidates follow the spelling rule, and form or unknown candidates stay `reconstructed`.
 
 ## Typed Error Codes (`ErrorCode`)
 

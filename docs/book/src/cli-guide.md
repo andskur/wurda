@@ -127,7 +127,7 @@ Example output for `wurda --pack fixture.wpk entry heruz --tree --depth 2`:
 
 ```txt
 *heruz (gem-pro/heruz-1)  noun, masculine, u-stem  reconstructed, no inscriptions checked yet
-Runes: ᚺᛖᚱᚢᛉ (heruz)
+Runes: ᚺᛖᚱᚢᛉ (heruz)  reconstructed
 1. sword, dagger
 Etymology: From a Proto-Indo-European *ḱérus or *ḱérh₂us (“pointed stick, arrow, spear, sword”), possibly from the root *ḱerh₂- (“head; horn”) or from *(s)ker- (“to cut”). Cognate with Sanskrit शरु (śáru, “missile, dart, arrow”).
 Links: ine-pro: *ḱérus, sa: शरु
@@ -156,7 +156,7 @@ Output of `wurda entry þeubaz`:
 
 ```txt
 þeubaz (gem-pro/theubaz-1)  noun, masculine, a-stem  attested
-Runes: ᚦᛖᚢᛒᚨᛉ (þeubaz)
+Runes: ᚦᛖᚢᛒᚨᛉ (þeubaz)  reconstructed
 1. thief
 Etymology: From Pre-Proto-Germanic *tewpós, further origin is unknown. Probably related to Lithuanian tupė́ti (“to crouch, cower, squat”) (from Proto-Indo-European *tewp- (“to get down, conceal oneself”)), or perhaps Lithuanian taupýti (“to keep, save”), Latvian taũpît (“to keep, save”). Alternatively, borrowed from a non-Indo-European substrate.
 Links: lt: tupė́ti, ine-pro: *tewp-, lt: taupýti, lv: taũpît, qfa-sub: -
@@ -197,6 +197,25 @@ Instrumental   swerdō             swerdamiz
 ```
 
 If given an ambiguous lemma (such as `ab`), `wurda forms` exits `3` and populates structured candidate IDs in `error.details.candidates`.
+
+When an inscriptions pack is loaded and the word has accepted attestations, `wurda forms` prints a `Carved:` line under the heading listing each distinct carved form with its signums (prefixing compounds with `in `, capping each form at three signums followed by `and N more`), and ends the output with the Rundata attribution line. Generated forms in the table are always labelled `reconstructed` in `--json` output, and the paradigm header keeps the word's own label.
+
+Output of `wurda forms harjaz` (signed packs 2026.10.01-2 and 2026.12.20-1):
+
+```txt
+harjaz, noun, masculine, ja-stem (gem-pro/harjaz-1)
+Carved: harja (DR 207), in swabaharjaz (Bo KJ73)
+
+               Singular   Plural
+Nominative     harjaz     harjōz
+Vocative       harja      harjōz
+Accusative     harją      harjanz
+Genitive       harjas     harjǫ̂
+Dative         harjō      harjamaz
+Instrumental   harjō      harjamiz
+
+Based on the Scandinavian Runic-text Database, Uppsala University (ODbL), https://www.uu.se/institution/nordiska-sprak/forskning/projekt/samnordisk-runtextdatabas
+```
 
 ### `wurda attests`
 
@@ -355,7 +374,7 @@ Alternative
 Basis: Proto-Germanic in Elder Futhark, a convention based on inscriptions of the 2nd to 5th century. Pairing gem-pro.elder-futhark, profiles 1.0.0.
 ```
 
-Options: `--separator none|space|dot|double|cross`, `--direction ltr|rtl|boustrophedon`, `--alternatives <N>` (`0..=16`), `--no-trace`.
+Options: `--separator none|space|dot|double|cross`, `--direction ltr|rtl|boustrophedon`, `--alternatives <N>` (`0..=16`), `--no-trace`. When given an entry ID, the rune rendering is labelled `attested` only when its transliteration matches the normalised carved form of a `direct` link for that entry (listing only the inscriptions with that spelling). Free text is always `reconstructed`.
 
 ### `wurda read`
 
@@ -375,7 +394,7 @@ hildiz
   (18 unverified expansions hidden; pass --all to show)
 ```
 
-Options: `--max <N>` (`0..=50`), `--all`.
+Options: `--max <N>` (`0..=50`), `--all`. Inscription-reading candidates stay `attested`, lemma candidates follow the spelling rule, and form or unknown candidates are labelled `reconstructed`.
 
 ### `wurda translit`
 

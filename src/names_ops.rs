@@ -15,12 +15,11 @@ use wurda_morphology::{
 use crate::core::{CoreInner, default_pairing, default_pairing_for_language, map_pairing_ref};
 use crate::errors::{ErrorCode, ErrorDetails, ErrorSpan, WurdaError};
 use crate::inscriptions::PackedInscription;
-use crate::labels::{InscriptionRef, Label, LabelKind};
 use crate::limits::{
     DEFAULT_LANGUAGE, DEFAULT_PAIRING, DEFAULT_SCRIPT, MAX_ID_OR_LEMMA_CHARS, check_max_chars,
     is_entry_id, require_non_empty,
 };
-use crate::ops::{target_pack_indices, view_meta};
+use crate::ops::{label_checked, target_pack_indices, view_meta};
 use crate::rundata_fmt::{format_compact_find_place, format_dating_en};
 use crate::types::{
     AttestedNameCitation, Gender, InscriptionFindPlace, NameElementListItem, NameElementPartInfo,
@@ -711,10 +710,7 @@ pub(crate) fn build_name(inner: &CoreInner, req: &NameRequest) -> Result<NameRes
     }
     let second_evidence = map_evidence(inner, &second_el.evidence);
 
-    let checked_against = inner
-        .inscriptions
-        .as_ref()
-        .map(|ip| ip.meta().data_version.clone());
+    let form_label = label_checked(inner);
     let paradigm = built
         .paradigm
         .rows
@@ -724,35 +720,11 @@ pub(crate) fn build_name(inner: &CoreInner, req: &NameRequest) -> Result<NameRes
             forms: row
                 .forms
                 .into_iter()
-                .map(|f| {
-                    let f_low = f.text.to_lowercase();
-                    let matching_refs: Vec<InscriptionRef> = inscriptions
-                        .iter()
-                        .filter(|c| c.carved_form.to_lowercase() == f_low)
-                        .map(|c| InscriptionRef {
-                            id: c.inscription_id.clone(),
-                            reading_id: None,
-                        })
-                        .collect();
-                    let form_label = if !matching_refs.is_empty() {
-                        Label {
-                            kind: LabelKind::Attested,
-                            inscriptions: matching_refs,
-                            checked_against: checked_against.clone(),
-                        }
-                    } else {
-                        Label {
-                            kind: LabelKind::Reconstructed,
-                            inscriptions: Vec::new(),
-                            checked_against: checked_against.clone(),
-                        }
-                    };
-                    ParadigmForm {
-                        form: f.text,
-                        origin: crate::types::FormOrigin::Generated,
-                        rune_keys: Vec::new(),
-                        label: form_label,
-                    }
+                .map(|f| ParadigmForm {
+                    form: f.text,
+                    origin: crate::types::FormOrigin::Generated,
+                    rune_keys: Vec::new(),
+                    label: form_label.clone(),
                 })
                 .collect(),
         })
