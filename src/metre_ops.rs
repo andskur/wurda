@@ -145,16 +145,67 @@ pub(crate) fn check_metre(
         let (reading_kind, reading_text) = pick_reading(ins);
         let sections = split_reading_sections(reading_text);
         let chosen_text = select_section(ins, &sections, req.section.as_deref())?;
-        let cleaned_words = clean_reading_words(&chosen_text);
-        let vw: Vec<VerseWord> = cleaned_words
-            .into_iter()
-            .map(|w| VerseWord {
-                text: w,
-                pos: None,
-                stress: None,
-                entry_id: None,
+        let section_norm = req.section.as_deref().map(normalize_section_label);
+        let section_tokens: Vec<_> = ins
+            .tokens
+            .iter()
+            .filter(|tok| match &section_norm {
+                Some(sec) => normalize_section_label(&tok.section) == *sec,
+                None => true,
             })
             .collect();
+        let cleaned_words = clean_reading_words(&chosen_text);
+        let mut vw: Vec<VerseWord> = Vec::with_capacity(cleaned_words.len());
+        for (idx, w) in cleaned_words.iter().enumerate() {
+            let mut pos = None;
+            let mut entry_id = None;
+            let matched_tok = if section_tokens.len() == cleaned_words.len()
+                && !section_tokens[idx].links.is_empty()
+            {
+                Some(section_tokens[idx])
+            } else {
+                let needle = w
+                    .trim_matches(|c: char| !c.is_alphanumeric() && c != '-' && c != '*')
+                    .to_lowercase();
+                if needle.is_empty() {
+                    None
+                } else {
+                    section_tokens.iter().copied().find(|tok| {
+                        !tok.links.is_empty()
+                            && (tok.normalised.as_deref().map(str::to_lowercase).as_deref()
+                                == Some(needle.as_str())
+                                || tok
+                                    .links
+                                    .iter()
+                                    .any(|l| l.matched_form.to_lowercase() == needle))
+                    })
+                }
+            };
+            if let Some(tok) = matched_tok
+                && let Some(link) = tok
+                    .links
+                    .iter()
+                    .find(|l| l.kind == "direct")
+                    .or_else(|| tok.links.first())
+                && let Ok(EntryResponse::Found(detail)) = ops::entry(
+                    inner,
+                    &EntryRequest {
+                        id_or_lemma: link.entry.clone(),
+                        language: None,
+                        with_runes: false,
+                    },
+                )
+            {
+                pos = Some(sdk_pos_to_verse(detail.pos));
+                entry_id = Some(link.entry.clone());
+            }
+            vw.push(VerseWord {
+                text: w.clone(),
+                pos,
+                stress: None,
+                entry_id,
+            });
+        }
         let src = MetreSource {
             kind: MetreSourceKind::Inscription,
             label: format!("inscription {}", ins.signum),
@@ -193,10 +244,13 @@ pub(crate) fn check_metre(
         return Err(WurdaError::input_too_long("lines", MAX_VERSE_LINES));
     }
 
-    // For plain text or inscription readings in gem-pro, enrich words with lexicon POS when a pack is loaded.
+    // For plain text or inscription readings in gem-pro, enrich unlinked words with lexicon POS when a pack is loaded.
     if (has_text || has_ins) && language == "gem-pro" && inner.lang_to_pack.contains_key(language) {
         for line in &mut lines {
             for vw in line.iter_mut() {
+                if vw.pos.is_some() || vw.entry_id.is_some() {
+                    continue;
+                }
                 let pos = resolve_word_pos(
                     inner,
                     language,

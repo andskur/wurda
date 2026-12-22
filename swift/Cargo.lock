@@ -1923,7 +1923,7 @@ dependencies = [
 [[package]]
 name = "wurda-prosody"
 version = "0.1.0"
-source = "git+https://github.com/andskur/wurda-prosody?rev=359533f5a025d317ee7adf008be3a4176045e4dc#359533f5a025d317ee7adf008be3a4176045e4dc"
+source = "git+https://github.com/andskur/wurda-prosody?rev=483cbbb28f2ce55a7a1669ad0ac2ac127dd22ee7#483cbbb28f2ce55a7a1669ad0ac2ac127dd22ee7"
 dependencies = [
  "jsonschema 0.18.3",
  "postcard",

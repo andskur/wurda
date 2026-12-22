@@ -8056,7 +8056,7 @@
               ]
             }
           ],
-          "prosody_rule_pack_version": "2026.12.3",
+          "prosody_rule_pack_version": "2026.12.4",
           "prosody_version": "0.1.0",
           "sdk_version": "0.4.2",
           "warnings": []
@@ -8469,7 +8469,7 @@
               "review": "checked",
               "review_note": null,
               "sources": [
-                "Sievers 1893, §49, pp. 71-72; §52, pp. 78-79",
+                "Sievers 1893, §49, pp. 71-72; §50.9, p. 78; §52, pp. 78-79",
                 "Finnur Jónsson 1892, p. 42",
                 "Pettit 2023, p. 3; p. 20 n. 26",
                 "Frog 2023, p. 10 n. 6"
@@ -8477,7 +8477,7 @@
               "stanza_lines": 8
             }
           ],
-          "rule_pack_version": "2026.12.3"
+          "rule_pack_version": "2026.12.4"
         }
       }
     },
@@ -8498,7 +8498,7 @@
               "assumptions": [
                 {
                   "code": "rhythm_not_judged",
-                  "detail": "For early runic and Proto-Germanic texts, only alliteration is judged; rhythm and syllable weight were not judged (Marold 2011, p. 86).",
+                  "detail": "For early runic and Proto-Germanic texts, only alliteration is judged; rhythm and syllable weight were not judged (Marold 2011, p. 86). Alliteration alone does not prove verse, because short texts can alliterate by chance.",
                   "line_index": null
                 },
                 {
@@ -8632,7 +8632,7 @@
             "horna",
             "tawido"
           ],
-          "rule_pack_version": "2026.12.3",
+          "rule_pack_version": "2026.12.4",
           "source": {
             "inscription": null,
             "kind": "composition",
@@ -9025,7 +9025,7 @@
             }
           ],
           "not_found_words": [],
-          "rule_pack_version": "2026.12.3",
+          "rule_pack_version": "2026.12.4",
           "source": {
             "inscription": null,
             "kind": "composition",
@@ -9052,7 +9052,7 @@
               "assumptions": [
                 {
                   "code": "rhythm_not_judged",
-                  "detail": "For early runic and Proto-Germanic texts, only alliteration is judged; rhythm and syllable weight were not judged (Marold 2011, p. 86).",
+                  "detail": "For early runic and Proto-Germanic texts, only alliteration is judged; rhythm and syllable weight were not judged (Marold 2011, p. 86). Alliteration alone does not prove verse, because short texts can alliterate by chance.",
                   "line_index": null
                 },
                 {
@@ -9157,7 +9157,7 @@
             "wilagaz",
             "hateka"
           ],
-          "rule_pack_version": "2026.12.3",
+          "rule_pack_version": "2026.12.4",
           "source": {
             "inscription": null,
             "kind": "composition",

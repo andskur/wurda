@@ -15,7 +15,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ee2b2e91eb5db869ce567ad25f44ac14e1e3d1017d9866214b4314c108909860"
 dependencies = [
  "cfg-if",
- "getrandom 0.3.4",
  "getrandom 0.4.4",
  "once_cell",
  "serde",
@@ -2106,7 +2105,7 @@ dependencies = [
 [[package]]
 name = "wurda-prosody"
 version = "0.1.0"
-source = "git+https://github.com/andskur/wurda-prosody?rev=359533f5a025d317ee7adf008be3a4176045e4dc#359533f5a025d317ee7adf008be3a4176045e4dc"
+source = "git+https://github.com/andskur/wurda-prosody?rev=483cbbb28f2ce55a7a1669ad0ac2ac127dd22ee7#483cbbb28f2ce55a7a1669ad0ac2ac127dd22ee7"
 dependencies = [
  "jsonschema 0.18.3",
  "postcard",
