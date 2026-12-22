@@ -6,6 +6,10 @@ The format follows Keep a Changelog (`https://keepachangelog.com/en/1.1.0/`), an
 
 ## [Unreleased]
 
+## [0.4.2] - 2026-12-22
+
+Engine crates remain at `wurda-alphabet 0.1.0`, `wurda-morphology 0.2.0`, `wurda-lexicon 0.2.0`, `wurda-lexicon-builder 0.2.0`, and `wurda-prosody 0.1.0`. Signed data packs remain [`2026.10.01-2`](https://github.com/andskur/wurda-lexicon-data/releases/tag/2026.10.01-2) (format `2.1`) and [`2026.12.20-1`](https://github.com/andskur/wurda-inscriptions/releases/tag/2026.12.20-1). `wurda/swift` (`wurda-ffi`) and `wurda/wasm` (`wurda-wasm`) remain `publish = false` and unpublished on crates.io.
+
 ### Added
 
 - Add `Core::compare`, `wurda compare WORD WORD [WORD...] [--json]`, `bindings::compare` (also dispatched via `bindings::call`), and `Wurda.compare` in the wasm bindings to compare 2 to 8 words side by side (label, runes and rune count, meaning, class, stave, rhyme and total count, accepted attestations, singular case forms without per-form labels, and alliteration/rhyme groups).
@@ -134,7 +138,8 @@ Status: Initial `0.1.0` release. Engine crates (`wurda-alphabet`, `wurda-morphol
   - Linked `wasm32` size gate (`< 500,000 B` gzip `-9`), deterministic fixture `.wpk` regression gate (`<= 8 MiB`), CLI startup gate (`< 100 ms`), per-operation latency gates, and 4,000-entry synthetic scale search/entry gate (`< 10 ms`).
   - `release-plz.toml` and `dist-workspace.toml` configured for 5 release targets (`aarch64-apple-darwin`, `x86_64-apple-darwin`, `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu`, `x86_64-pc-windows-msvc`) with `publish = false`, `git_tag_enable = false`, `git_release_enable = false`, `pr-run-mode = "skip"`, and `publish-jobs = []`.
 
-[Unreleased]: https://github.com/andskur/wurda/compare/v0.4.1...HEAD
+[Unreleased]: https://github.com/andskur/wurda/compare/v0.4.2...HEAD
+[0.4.2]: https://github.com/andskur/wurda/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/andskur/wurda/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/andskur/wurda/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/andskur/wurda/compare/v0.3.0...v0.3.1

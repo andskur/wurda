@@ -26,7 +26,7 @@ Basis: Proto-Germanic in Elder Futhark, a convention based on inscriptions of th
 
 ## Status and Licence
 
-- **Status:** `0.4.1` published on crates.io and GitHub Releases; signed Proto-Germanic lexicon pack `2026.10.01-2` (format `2.1`) and Proto-Norse inscriptions pack `2026.12.20-1` are live.
+- **Status:** `0.4.2` published on crates.io and GitHub Releases; signed Proto-Germanic lexicon pack `2026.10.01-2` (format `2.1`) and Proto-Norse inscriptions pack `2026.12.20-1` are live.
 - **Licence:** Source code in `wurda` is licensed under the Mozilla Public License, version 2.0 ([LICENSE](LICENSE)). Wiktionary-derived lexicon fixtures and data packs are licensed under CC BY-SA 4.0 (see [tests/fixture/LICENSE](tests/fixture/LICENSE) and [tests/fixture/ATTRIBUTION.md](tests/fixture/ATTRIBUTION.md)).
 
 ## Install
@@ -104,5 +104,5 @@ Crate features:
 - Installation and data packs: [docs/book/src/install.md](docs/book/src/install.md)
 - Attribution and licences: [docs/book/src/attribution-and-licenses.md](docs/book/src/attribution-and-licenses.md)
 - Architecture, specs, decisions, and budgets: [docs/architecture.md](docs/architecture.md), [docs/spec.md](docs/spec.md), [docs/decisions.md](docs/decisions.md), [docs/budgets.md](docs/budgets.md)
-- Release preparation: [CHANGELOG.md](CHANGELOG.md), [docs/release-checklist.md](docs/release-checklist.md), [docs/release-notes-v0.4.1.md](docs/release-notes-v0.4.1.md)
+- Release preparation: [CHANGELOG.md](CHANGELOG.md), [docs/release-checklist.md](docs/release-checklist.md), [docs/release-notes-v0.4.2.md](docs/release-notes-v0.4.2.md)
 - CLI JSON envelope schema: [schemas/cli/envelope.schema.json](schemas/cli/envelope.schema.json)
