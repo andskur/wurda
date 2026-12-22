@@ -2100,3 +2100,357 @@ pub enum CompareResponse {
     /// One input lemma matched multiple entries.
     Ambiguous(CompareAmbiguous),
 }
+
+/// Optional explicit stress override supplied for a verse word.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum MetreStressMark {
+    /// Force the word to be treated as stressed.
+    Stressed,
+    /// Force the word to be treated as unstressed.
+    Unstressed,
+}
+
+/// One word supplied in the structured `words` input to [`crate::Core::metre`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MetreWordInput {
+    /// Surface word form in normalised spelling.
+    pub form: String,
+    /// Optional stable lexicon entry ID (kept empty for names or unknown words).
+    #[serde(default)]
+    pub entry_id: Option<String>,
+    /// Optional manual stress override.
+    #[serde(default)]
+    pub stress: Option<MetreStressMark>,
+    /// Insert an explicit line break after this word.
+    #[serde(default)]
+    pub line_break_after: bool,
+}
+
+/// Request payload for [`crate::Core::metre`].
+///
+/// Provide exactly one of `text`, `words`, or `inscription`.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub struct MetreRequest {
+    /// Language code (`gem-pro` or `non`; defaults to `gem-pro`).
+    #[serde(default)]
+    pub language: Option<String>,
+    /// Optional single metre ID to check; omitted checks every loaded metre.
+    #[serde(default)]
+    pub metre: Option<String>,
+    /// Plain text input with optional newline or ` / ` line breaks.
+    #[serde(default)]
+    pub text: Option<String>,
+    /// Ordered word forms with optional entry IDs and line breaks.
+    #[serde(default)]
+    pub words: Option<Vec<MetreWordInput>>,
+    /// Released inscription ID or signum (requires a loaded inscriptions pack).
+    #[serde(default)]
+    pub inscription: Option<String>,
+    /// Optional section label (for example `§AP` or `§C`) when checking an inscription.
+    #[serde(default)]
+    pub section: Option<String>,
+}
+
+/// Whether checked text is a user composition or a released inscription reading.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum MetreSourceKind {
+    /// User-supplied text or word list (never called attested).
+    Composition,
+    /// Reading taken from a released inscription record.
+    Inscription,
+}
+
+/// Citation metadata when checking a released inscription record.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MetreInscriptionCitation {
+    /// Stable inscription ID.
+    pub id: String,
+    /// Display signum (for example `DR 12`).
+    pub signum: String,
+    /// Full Rundata signum with flags.
+    pub rundata_signum: String,
+    /// Selected section label, if applicable.
+    #[serde(default)]
+    pub section: Option<String>,
+    /// Reading kind (`fornspr`, `fvn`, or `transliteration`).
+    pub reading_kind: String,
+    /// Required Rundata attribution line.
+    pub attribution: String,
+}
+
+/// Provenance label for a verse metre check.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MetreSource {
+    /// Source category (`composition` or `inscription`).
+    pub kind: MetreSourceKind,
+    /// Human-readable source label.
+    pub label: String,
+    /// Inscription citation details when `kind == MetreSourceKind::Inscription`.
+    #[serde(default)]
+    pub inscription: Option<MetreInscriptionCitation>,
+}
+
+/// Four-valued metre verdict (no single numeric score is returned anywhere).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum MetreVerdict {
+    /// All required rules pass (assumptions may still be listed).
+    Fits,
+    /// Minor or historically attested deviations only.
+    Close,
+    /// Core required rules fail.
+    DoesNotFit,
+    /// Insufficient input or exhausted search budget prevents a verdict.
+    CannotTell,
+}
+
+/// Whether a metre belongs to the checked language's historical period.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum MetreUsage {
+    /// Native to the language's historical period.
+    PeriodForm,
+    /// Later Norse metre applied to an earlier language.
+    ModernUse,
+}
+
+/// Scholarly review status of a metre definition.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum MetreReviewStatus {
+    /// Rules verified against the cited opened sources.
+    Checked,
+    /// Awaiting verification against specialist monographs before release.
+    Pending,
+}
+
+/// Source of line breaks used during checking.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum MetreDivision {
+    /// Line breaks were supplied by the caller.
+    Given,
+    /// Line breaks were selected automatically within the search budget.
+    ChosenByWurda,
+}
+
+/// Structural role of one line in a checked stanza.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum MetreLineRole {
+    /// First half-line or odd line.
+    OnVerse,
+    /// Second half-line or even line carrying the head stave.
+    OffVerse,
+    /// Independent self-alliterating full line.
+    FullLine,
+}
+
+/// Outcome status of one rule check on a line.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum MetreRuleStatus {
+    /// Rule passed.
+    Pass,
+    /// Rule failed.
+    Miss,
+    /// Rule was not judged (for example rhythm on early runic texts).
+    Unknown,
+}
+
+/// Explicit assumption or note recorded during checking.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MetreAssumption {
+    /// Optional 0-based line index where the note applies.
+    #[serde(default)]
+    pub line_index: Option<usize>,
+    /// Stable machine-readable code.
+    pub code: String,
+    /// Plain-English explanation.
+    pub detail: String,
+}
+
+/// One alliterating stave occurrence inside a checked line.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MetreStave {
+    /// 0-based word index within the line.
+    pub word_index: usize,
+    /// Surface word text.
+    pub word: String,
+    /// Normalised stave value (for example `h`, `st`, `vowel:a`).
+    pub stave: String,
+    /// True if this word carries the head stave (*höfuðstafr*).
+    pub is_head_stave: bool,
+    /// True if a normally unstressed word was promoted to carry this stave.
+    pub promoted: bool,
+}
+
+/// One internal rhyme (*hending*) pair inside a checked line.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MetreRhyme {
+    /// Full or half rhyme.
+    pub kind: RhymeKindInfo,
+    /// 0-based index of the first word.
+    pub first_word_index: usize,
+    /// First word text.
+    pub first_word: String,
+    /// First rhyming syllable index inside the word.
+    pub first_syllable: usize,
+    /// Matched vowel+coda snippet for the first syllable.
+    pub first_segment: String,
+    /// 0-based index of the second word.
+    pub second_word_index: usize,
+    /// Second word text.
+    pub second_word: String,
+    /// Second rhyming syllable index inside the word.
+    pub second_syllable: usize,
+    /// Matched vowel+coda snippet for the second syllable.
+    pub second_segment: String,
+    /// Whether the second rhyming syllable sits on the penultimate syllable.
+    pub second_is_penultimate: bool,
+    /// True when matched using an early skaldic vowel equivalence (such as `a` : `ǫ`).
+    pub used_vowel_equivalence: bool,
+}
+
+/// Individual rule check outcome for a line.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MetreRuleOutcome {
+    /// Rule category (`alliteration`, `positions`, `stresses`, `cadence`, or `rhyme`).
+    pub rule: String,
+    /// Pass, miss, or unknown.
+    pub status: MetreRuleStatus,
+    /// Stable reason code.
+    pub reason_code: String,
+    /// Plain-English explanation.
+    pub detail: String,
+    /// Scholarly source citation.
+    pub source: String,
+}
+
+/// Detailed metre analysis for one line.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MetreLine {
+    /// 0-based line index.
+    pub index: usize,
+    /// Structural role assigned to the line.
+    pub role: MetreLineRole,
+    /// Words assigned to the line.
+    pub words: Vec<String>,
+    /// Raw syllable count before resolution or enclitic merging.
+    pub raw_syllables: usize,
+    /// Position count after resolution and enclitic merging.
+    pub resolved_syllables: usize,
+    /// Indices of words treated as stressed.
+    pub stressed_words: Vec<usize>,
+    /// Alliterating staves participating in this line.
+    pub staves: Vec<MetreStave>,
+    /// Head stave of this line, if off-verse.
+    #[serde(default)]
+    pub head_stave: Option<String>,
+    /// Internal rhyme pairs found on this line.
+    pub rhymes: Vec<MetreRhyme>,
+    /// Individual rule outcomes for this line.
+    pub rules: Vec<MetreRuleOutcome>,
+}
+
+/// Result for one metre checked against the input.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MetreCheckItem {
+    /// Metre ID (for example `drottkvaett`).
+    pub metre_id: String,
+    /// Display name.
+    pub metre_name: String,
+    /// Period classification label.
+    pub usage: MetreUsage,
+    /// Human-readable usage note when `usage == MetreUsage::ModernUse`.
+    #[serde(default)]
+    pub usage_note: Option<String>,
+    /// Scholarly review status of this metre definition.
+    pub review: MetreReviewStatus,
+    /// Explanation when `review == MetreReviewStatus::Pending`.
+    #[serde(default)]
+    pub review_note: Option<String>,
+    /// Four-valued verdict.
+    pub verdict: MetreVerdict,
+    /// True when the input is shorter than a complete stanza.
+    pub fragment: bool,
+    /// Whether line breaks were supplied or chosen automatically.
+    pub division: MetreDivision,
+    /// Number of equally good divisions found when chosen automatically.
+    pub equally_good_divisions: usize,
+    /// Explicit assumptions and notes recorded during checking.
+    pub assumptions: Vec<MetreAssumption>,
+    /// Per-line analysis results.
+    pub lines: Vec<MetreLine>,
+}
+
+/// Suggested CLI command to repair a failed stave or rhyme in a Proto-Germanic line.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MetreSuggestion {
+    /// 0-based line index where the rule failed.
+    pub line_index: usize,
+    /// Missing stave value, if applicable.
+    #[serde(default)]
+    pub stave: Option<String>,
+    /// Rule kind (`alliteration` or `rhyme`).
+    pub missing_kind: String,
+    /// Seed word used in the suggested command.
+    #[serde(default)]
+    pub word: Option<String>,
+    /// Ready-to-run `wurda alliterate` or `wurda rhyme` command.
+    pub command: String,
+    /// Plain-English explanation.
+    pub reason: String,
+}
+
+/// Complete response returned by [`crate::Core::metre`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MetreResponse {
+    /// Provenance metadata (`composition` or `inscription`).
+    pub source: MetreSource,
+    /// Language code checked.
+    pub language: String,
+    /// Prosody rule pack content version used.
+    pub rule_pack_version: String,
+    /// Proto-Germanic words not found during lexicon lookup.
+    pub not_found_words: Vec<String>,
+    /// Actionable `wurda alliterate` / `wurda rhyme` hints for failed `gem-pro` lines.
+    pub suggestions: Vec<MetreSuggestion>,
+    /// Metre results ordered with period forms first, then modern-use later Norse metres.
+    pub metres: Vec<MetreCheckItem>,
+}
+
+/// Summary metadata for one loaded metre definition.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MetreListItem {
+    /// Metre ID.
+    pub id: String,
+    /// Display name.
+    pub name: String,
+    /// Plain-English description.
+    pub description: String,
+    /// Historical period string (`proto_germanic` or `old_norse`).
+    pub period: String,
+    /// Native language codes.
+    pub native_languages: Vec<String>,
+    /// Scholarly review status.
+    pub review: MetreReviewStatus,
+    /// Explanation when `review == MetreReviewStatus::Pending`.
+    #[serde(default)]
+    pub review_note: Option<String>,
+    /// Expected stanza line count.
+    pub stanza_lines: u16,
+    /// Rule sources.
+    pub sources: Vec<String>,
+}
+
+/// Response returned by [`crate::Core::metres`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MetreListResponse {
+    /// Prosody rule pack content version used.
+    pub rule_pack_version: String,
+    /// Loaded metre definitions sorted by ID.
+    pub metres: Vec<MetreListItem>,
+}

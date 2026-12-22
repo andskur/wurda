@@ -6,6 +6,12 @@ The format follows Keep a Changelog (`https://keepachangelog.com/en/1.1.0/`), an
 
 ## [Unreleased]
 
+### Added
+
+- Add `Core::metre`, `Core::metres`, `wurda metre [TEXT] [--file PATH] [--inscription ID] [--section LABEL] [--metre NAME] [--json]`, `wurda metre --list`, and `bindings::metre` / `bindings::metres` (also dispatched via `bindings::call`) backed by `wurda-prosody` rule pack format `2.0` (temporary pinned git revision until `wurda-prosody` is released).
+- Add strict JSON Schemas for `metre` and `metres`, regenerated `wasm/types.d.ts`, conformance vectors, `tests/metre_golden.rs`, and `docs/book/src/metre.md`.
+- Note: `wurda-wasm` omits `metre` and `metres` exports to stay under the `550,000 B` gzip budget (`545,358 B` without them, `574,834 B` with them; see `docs/budgets.md`).
+
 ## [0.4.2] - 2026-12-22
 
 Engine crates remain at `wurda-alphabet 0.1.0`, `wurda-morphology 0.2.0`, `wurda-lexicon 0.2.0`, `wurda-lexicon-builder 0.2.0`, and `wurda-prosody 0.1.0`. Signed data packs remain [`2026.10.01-2`](https://github.com/andskur/wurda-lexicon-data/releases/tag/2026.10.01-2) (format `2.1`) and [`2026.12.20-1`](https://github.com/andskur/wurda-inscriptions/releases/tag/2026.12.20-1). `wurda/swift` (`wurda-ffi`) and `wurda/wasm` (`wurda-wasm`) remain `publish = false` and unpublished on crates.io.

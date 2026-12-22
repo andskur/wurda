@@ -1,0 +1,725 @@
+//! Implementations of `Core::metre` and `Core::metres` wrapping `wurda-prosody`.
+
+use std::collections::BTreeSet;
+
+use wurda_prosody::{
+    Assumption, DivisionMode, LineAnalysis, LineRole, MetreResult, MetreSummary, ReviewStatus,
+    RhymeKind, RhymePair, RuleOutcome, RuleStatus, StaveOccurrence, StressMark, UsageLabel,
+    Verdict, VerseInput, VerseWord, WordPos,
+};
+
+use crate::core::CoreInner;
+use crate::errors::{ErrorCode, ErrorDetails, WurdaError};
+use crate::inscriptions::PackedInscription;
+use crate::limits::{
+    DEFAULT_LANGUAGE, MAX_VERSE_CHARS, MAX_VERSE_LINES, MAX_VERSE_WORDS, check_max_chars,
+};
+use crate::ops;
+use crate::types::{
+    AnalyseRequest, EntryRequest, EntryResponse, MetreAssumption, MetreCheckItem, MetreDivision,
+    MetreInscriptionCitation, MetreLine, MetreLineRole, MetreListItem, MetreListResponse,
+    MetreRequest, MetreResponse, MetreReviewStatus, MetreRhyme, MetreRuleOutcome, MetreRuleStatus,
+    MetreSource, MetreSourceKind, MetreStave, MetreStressMark, MetreSuggestion, MetreUsage,
+    MetreVerdict, Pos, RhymeKindInfo,
+};
+
+pub(crate) fn list_metres(inner: &CoreInner) -> MetreListResponse {
+    let metres = inner
+        .prosody
+        .metres()
+        .into_iter()
+        .map(map_metre_summary)
+        .collect();
+    MetreListResponse {
+        rule_pack_version: inner.prosody.rule_pack_version().to_owned(),
+        metres,
+    }
+}
+
+pub(crate) fn check_metre(
+    inner: &CoreInner,
+    req: &MetreRequest,
+) -> Result<MetreResponse, WurdaError> {
+    let has_text = req.text.is_some();
+    let has_words = req.words.is_some();
+    let has_ins = req.inscription.is_some();
+    let count = usize::from(has_text) + usize::from(has_words) + usize::from(has_ins);
+    if count != 1 {
+        return Err(WurdaError::invalid_input(
+            Some("input"),
+            "provide exactly one of 'text', 'words', or 'inscription'",
+        ));
+    }
+    if req.section.is_some() && !has_ins {
+        return Err(WurdaError::invalid_input(
+            Some("section"),
+            "'section' can only be used together with 'inscription'",
+        ));
+    }
+
+    let language = req.language.as_deref().unwrap_or(DEFAULT_LANGUAGE);
+    let mut not_found_words: Vec<String> = Vec::new();
+    let mut seen_not_found = BTreeSet::new();
+
+    let (raw_lines, line_breaks_given, source) = if let Some(text) = &req.text {
+        check_max_chars("text", text, MAX_VERSE_CHARS)?;
+        let (lines, breaks_given) = parse_plain_text(text);
+        let src = MetreSource {
+            kind: MetreSourceKind::Composition,
+            label: "composition".to_owned(),
+            inscription: None,
+        };
+        (lines, breaks_given, src)
+    } else if let Some(words) = &req.words {
+        if words.len() > MAX_VERSE_WORDS {
+            return Err(WurdaError::input_too_long("words", MAX_VERSE_WORDS));
+        }
+        let mut lines: Vec<Vec<VerseWord>> = Vec::new();
+        let mut current: Vec<VerseWord> = Vec::new();
+        let mut any_break = false;
+        let mut total_chars = 0usize;
+        for (idx, w) in words.iter().enumerate() {
+            let trimmed = w.form.trim();
+            if trimmed.is_empty() {
+                continue;
+            }
+            total_chars = total_chars.saturating_add(trimmed.chars().count());
+            if total_chars > MAX_VERSE_CHARS {
+                return Err(WurdaError::input_too_long("chars", MAX_VERSE_CHARS));
+            }
+            let pos = if language == "gem-pro" {
+                resolve_word_pos(
+                    inner,
+                    language,
+                    trimmed,
+                    w.entry_id.as_deref(),
+                    &mut seen_not_found,
+                    &mut not_found_words,
+                )
+            } else {
+                None
+            };
+            current.push(VerseWord {
+                text: trimmed.to_owned(),
+                pos,
+                stress: w.stress.map(|s| match s {
+                    MetreStressMark::Stressed => StressMark::Stressed,
+                    MetreStressMark::Unstressed => StressMark::Unstressed,
+                }),
+                entry_id: w.entry_id.clone(),
+            });
+            if w.line_break_after && idx + 1 < words.len() {
+                any_break = true;
+                lines.push(std::mem::take(&mut current));
+                if lines.len() > MAX_VERSE_LINES {
+                    return Err(WurdaError::input_too_long("lines", MAX_VERSE_LINES));
+                }
+            }
+        }
+        if !current.is_empty() {
+            lines.push(current);
+        }
+        let src = MetreSource {
+            kind: MetreSourceKind::Composition,
+            label: "composition".to_owned(),
+            inscription: None,
+        };
+        (lines, any_break, src)
+    } else {
+        let ins_query = req.inscription.as_deref().unwrap_or_default().trim();
+        if ins_query.is_empty() {
+            return Err(WurdaError::invalid_input(
+                Some("inscription"),
+                "field 'inscription' must not be empty",
+            ));
+        }
+        let pack = inner.inscriptions.as_ref().ok_or_else(|| {
+            WurdaError::not_available(
+                "metre --inscription (requires an inscriptions pack)",
+                "inscriptions pack",
+            )
+        })?;
+        let ins = pack
+            .find(ins_query)
+            .ok_or_else(|| WurdaError::not_found(ins_query))?;
+        let (reading_kind, reading_text) = pick_reading(ins);
+        let sections = split_reading_sections(reading_text);
+        let chosen_text = select_section(ins, &sections, req.section.as_deref())?;
+        let cleaned_words = clean_reading_words(&chosen_text);
+        let vw: Vec<VerseWord> = cleaned_words
+            .into_iter()
+            .map(|w| VerseWord {
+                text: w,
+                pos: None,
+                stress: None,
+                entry_id: None,
+            })
+            .collect();
+        let src = MetreSource {
+            kind: MetreSourceKind::Inscription,
+            label: format!("inscription {}", ins.signum),
+            inscription: Some(MetreInscriptionCitation {
+                id: ins.id.clone(),
+                signum: ins.signum.clone(),
+                rundata_signum: ins.rundata_signum.clone(),
+                section: req
+                    .section
+                    .as_deref()
+                    .map(normalize_section_label)
+                    .or_else(|| {
+                        if sections.len() == 1 {
+                            sections[0].0.clone()
+                        } else {
+                            None
+                        }
+                    }),
+                reading_kind: reading_kind.to_owned(),
+                attribution: pack.meta().source.attribution.clone(),
+            }),
+        };
+        (vec![vw], false, src)
+    };
+
+    let mut total_words = 0usize;
+    let mut lines: Vec<Vec<VerseWord>> = Vec::with_capacity(raw_lines.len());
+    for line in raw_lines {
+        total_words = total_words.saturating_add(line.len());
+        if total_words > MAX_VERSE_WORDS {
+            return Err(WurdaError::input_too_long("words", MAX_VERSE_WORDS));
+        }
+        lines.push(line);
+    }
+    if lines.len() > MAX_VERSE_LINES {
+        return Err(WurdaError::input_too_long("lines", MAX_VERSE_LINES));
+    }
+
+    // For plain text or inscription readings in gem-pro, enrich words with lexicon POS when a pack is loaded.
+    if (has_text || has_ins) && language == "gem-pro" && inner.lang_to_pack.contains_key(language) {
+        for line in &mut lines {
+            for vw in line.iter_mut() {
+                let pos = resolve_word_pos(
+                    inner,
+                    language,
+                    &vw.text,
+                    None,
+                    &mut seen_not_found,
+                    &mut not_found_words,
+                );
+                vw.pos = pos;
+            }
+        }
+    }
+
+    let result = inner.prosody.check_verse(&VerseInput {
+        language: language.to_owned(),
+        lines,
+        line_breaks_given,
+        metre: req.metre.clone(),
+    })?;
+
+    let mut suggestions = Vec::new();
+    if language == "gem-pro" {
+        suggestions = build_gem_pro_suggestions(&result.metres);
+    }
+
+    Ok(MetreResponse {
+        source,
+        language: result.language,
+        rule_pack_version: result.rule_pack_version,
+        not_found_words,
+        suggestions,
+        metres: result.metres.into_iter().map(map_metre_result).collect(),
+    })
+}
+
+fn parse_plain_text(text: &str) -> (Vec<Vec<VerseWord>>, bool) {
+    let has_slash = text.contains(" / ");
+    let has_newline = text.contains('\n') || text.contains('\r');
+    let raw_segments: Vec<&str> = if has_slash || has_newline {
+        text.lines()
+            .flat_map(|line| line.split(" / "))
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .collect()
+    } else {
+        let trimmed = text.trim();
+        if trimmed.is_empty() {
+            Vec::new()
+        } else {
+            vec![trimmed]
+        }
+    };
+    let breaks_given = has_slash || (has_newline && raw_segments.len() >= 2);
+    let lines = raw_segments
+        .into_iter()
+        .map(|seg| {
+            seg.split_whitespace()
+                .map(|tok| VerseWord {
+                    text: tok.to_owned(),
+                    pos: None,
+                    stress: None,
+                    entry_id: None,
+                })
+                .collect::<Vec<_>>()
+        })
+        .filter(|l| !l.is_empty())
+        .collect();
+    (lines, breaks_given)
+}
+
+fn resolve_word_pos(
+    inner: &CoreInner,
+    language: &str,
+    form: &str,
+    entry_id: Option<&str>,
+    seen_not_found: &mut BTreeSet<String>,
+    not_found_words: &mut Vec<String>,
+) -> Option<WordPos> {
+    if !inner.lang_to_pack.contains_key(language) {
+        return None;
+    }
+    let clean = form.trim_matches(|c: char| !c.is_alphanumeric() && c != '-' && c != '*');
+    if clean.is_empty() {
+        return None;
+    }
+
+    if let Some(id) = entry_id {
+        if let Ok(EntryResponse::Found(detail)) = ops::entry(
+            inner,
+            &EntryRequest {
+                id_or_lemma: id.to_owned(),
+                language: None,
+                with_runes: false,
+            },
+        ) {
+            return Some(sdk_pos_to_verse(detail.pos));
+        }
+        record_not_found(clean, seen_not_found, not_found_words);
+        return None;
+    }
+
+    // 1. Try morphological/pack analysis on the surface form.
+    if let Ok(res) = ops::analyse(
+        inner,
+        &AnalyseRequest {
+            form: clean.to_owned(),
+            language: Some(language.to_owned()),
+        },
+    ) && let Some(hit) = res.analyses.first()
+        && let Some(eid) = hit.entry_id.as_deref()
+        && let Ok(EntryResponse::Found(detail)) = ops::entry(
+            inner,
+            &EntryRequest {
+                id_or_lemma: eid.to_owned(),
+                language: None,
+                with_runes: false,
+            },
+        )
+    {
+        return Some(sdk_pos_to_verse(detail.pos));
+    }
+
+    // 2. Fall back to direct headword lookup.
+    if let Ok(EntryResponse::Found(detail)) = ops::entry(
+        inner,
+        &EntryRequest {
+            id_or_lemma: clean.to_owned(),
+            language: Some(language.to_owned()),
+            with_runes: false,
+        },
+    ) {
+        return Some(sdk_pos_to_verse(detail.pos));
+    }
+
+    record_not_found(clean, seen_not_found, not_found_words);
+    None
+}
+
+fn record_not_found(word: &str, seen: &mut BTreeSet<String>, out: &mut Vec<String>) {
+    let key = word.to_lowercase();
+    if seen.insert(key) {
+        out.push(word.to_owned());
+    }
+}
+
+fn sdk_pos_to_verse(pos: Pos) -> WordPos {
+    match pos {
+        Pos::Noun => WordPos::Noun,
+        Pos::Propn => WordPos::ProperNoun,
+        Pos::Verb => WordPos::Verb,
+        Pos::Adj => WordPos::Adjective,
+        Pos::Adv => WordPos::Adverb,
+        Pos::Pron | Pos::Det => WordPos::Pronoun,
+        Pos::Num => WordPos::Numeral,
+        Pos::Adp => WordPos::Preposition,
+        Pos::Cconj => WordPos::Conjunction,
+        Pos::Part => WordPos::Particle,
+        Pos::Intj | Pos::X => WordPos::Other,
+    }
+}
+
+fn pick_reading(ins: &PackedInscription) -> (&'static str, &str) {
+    if let Some(r) = ins.readings.iter().find(|r| r.kind == "fornspr") {
+        return ("fornspr", &r.text);
+    }
+    if let Some(r) = ins.readings.iter().find(|r| r.kind == "fvn") {
+        return ("fvn", &r.text);
+    }
+    ("transliteration", &ins.transliteration)
+}
+
+fn split_reading_sections(text: &str) -> Vec<(Option<String>, String)> {
+    let trimmed = text.trim();
+    if !trimmed.contains('§') {
+        return vec![(None, trimmed.to_owned())];
+    }
+    let mut out = Vec::new();
+    let mut cur_label: Option<String> = None;
+    let mut cur_buf = String::new();
+    for part in trimmed.split('§') {
+        let p = part.trim();
+        if p.is_empty() {
+            continue;
+        }
+        if cur_label.is_none() && !trimmed.starts_with('§') && out.is_empty() && cur_buf.is_empty()
+        {
+            out.push((None, p.to_owned()));
+            continue;
+        }
+        // Take the leading label token (e.g. "AP", "AQ", "A", "B", "C").
+        let split_at = p
+            .find(|c: char| c.is_whitespace() || c == '(')
+            .unwrap_or(p.len());
+        let label = format!("§{}", &p[..split_at]);
+        let body = p[split_at..].trim().to_owned();
+        if let Some(prev) = cur_label.take() {
+            out.push((Some(prev), std::mem::take(&mut cur_buf)));
+        }
+        cur_label = Some(label);
+        cur_buf = body;
+    }
+    if let Some(prev) = cur_label {
+        out.push((Some(prev), cur_buf));
+    }
+    out
+}
+
+fn normalize_section_label(raw: &str) -> String {
+    let trimmed = raw.trim().trim_start_matches('§').to_uppercase();
+    format!("§{trimmed}")
+}
+
+fn has_alternative_readings(
+    ins: &PackedInscription,
+    sections: &[(Option<String>, String)],
+) -> bool {
+    if ins.sections.iter().any(|s| s.variant_group.is_some()) {
+        return true;
+    }
+    let labels: Vec<&str> = sections.iter().filter_map(|(l, _)| l.as_deref()).collect();
+    // Rundata marks parallel variant readings with trailing P/Q (e.g. §AP and §AQ).
+    let mut bases = BTreeSet::new();
+    for lbl in labels {
+        let body = lbl.trim_start_matches('§');
+        if body.len() >= 2 && (body.ends_with('P') || body.ends_with('Q')) {
+            let base = &body[..body.len() - 1];
+            if !bases.insert(base.to_owned()) {
+                return true;
+            }
+        }
+    }
+    false
+}
+
+fn select_section(
+    ins: &PackedInscription,
+    sections: &[(Option<String>, String)],
+    requested: Option<&str>,
+) -> Result<String, WurdaError> {
+    if let Some(req_sec) = requested {
+        let needle = normalize_section_label(req_sec);
+        if let Some((_, body)) = sections.iter().find(|(lbl, _)| {
+            lbl.as_deref().map(normalize_section_label).as_deref() == Some(&needle)
+        }) {
+            return Ok(body.clone());
+        }
+        let available: Vec<String> = sections.iter().filter_map(|(l, _)| l.clone()).collect();
+        return Err(WurdaError::new(
+            ErrorCode::InvalidInput,
+            format!(
+                "section '{req_sec}' not found on '{}'; available sections: {}",
+                ins.signum,
+                available.join(", ")
+            ),
+            ErrorDetails {
+                field: Some("section".to_owned()),
+                candidates: Some(available),
+                ..ErrorDetails::default()
+            },
+        ));
+    }
+
+    if has_alternative_readings(ins, sections) {
+        let available: Vec<String> = sections.iter().filter_map(|(l, _)| l.clone()).collect();
+        return Err(WurdaError::new(
+            ErrorCode::InvalidInput,
+            format!(
+                "inscription '{}' has multiple alternative readings ({}); pass --section to choose one instead of joining them",
+                ins.signum,
+                available.join(", ")
+            ),
+            ErrorDetails {
+                field: Some("section".to_owned()),
+                candidates: Some(available),
+                ..ErrorDetails::default()
+            },
+        ));
+    }
+
+    // No alternative variant readings: keep sections joined cleanly without markers.
+    Ok(sections
+        .iter()
+        .map(|(_, body)| body.as_str())
+        .collect::<Vec<_>>()
+        .join(" "))
+}
+
+fn clean_reading_words(text: &str) -> Vec<String> {
+    text.split_whitespace()
+        .filter_map(|raw| {
+            if raw == "..." || raw == "…" || raw == "·" || raw == "··" || raw == "···" {
+                return None;
+            }
+            let cleaned: String = raw
+                .chars()
+                .filter(|&c| {
+                    !matches!(
+                        c,
+                        '"' | '\''
+                            | '<'
+                            | '>'
+                            | '['
+                            | ']'
+                            | '('
+                            | ')'
+                            | ','
+                            | '.'
+                            | ':'
+                            | ';'
+                            | '!'
+                            | '?'
+                    )
+                })
+                .collect();
+            if cleaned.is_empty() {
+                None
+            } else {
+                Some(cleaned)
+            }
+        })
+        .collect()
+}
+
+fn build_gem_pro_suggestions(metres: &[MetreResult]) -> Vec<MetreSuggestion> {
+    let mut out = Vec::new();
+    let mut seen = BTreeSet::new();
+    // Emit suggestions for the native period form first (germanic_long_line).
+    let Some(long_line) = metres
+        .iter()
+        .find(|m| m.metre_id == "germanic_long_line")
+        .or_else(|| metres.first())
+    else {
+        return out;
+    };
+    for (idx, line) in long_line.lines.iter().enumerate() {
+        for rule in &line.rules {
+            if rule.status != RuleStatus::Miss {
+                continue;
+            }
+            if rule.rule == "alliteration" {
+                let target_head = line.head_stave.clone().or_else(|| {
+                    long_line
+                        .lines
+                        .get(idx + 1)
+                        .and_then(|next| next.head_stave.clone())
+                });
+                let seed_word = line
+                    .head_stave
+                    .as_ref()
+                    .and_then(|_| line.stressed_words.first())
+                    .or_else(|| {
+                        long_line
+                            .lines
+                            .get(idx + 1)
+                            .and_then(|next| next.stressed_words.first())
+                    })
+                    .and_then(|&wi| {
+                        if line.head_stave.is_some() {
+                            line.words.get(wi)
+                        } else {
+                            long_line
+                                .lines
+                                .get(idx + 1)
+                                .and_then(|next| next.words.get(wi))
+                        }
+                    })
+                    .or_else(|| line.words.first())
+                    .cloned();
+                if let Some(word) = seed_word {
+                    let cmd = format!("wurda alliterate {word}");
+                    if seen.insert((idx, cmd.clone())) {
+                        let reason = match &target_head {
+                            Some(st) => format!(
+                                "Line {} is missing a stave matching '{st}'. Try: {cmd}",
+                                idx + 1
+                            ),
+                            None => format!("Line {} is missing alliteration. Try: {cmd}", idx + 1),
+                        };
+                        out.push(MetreSuggestion {
+                            line_index: idx,
+                            stave: target_head,
+                            missing_kind: "alliteration".to_owned(),
+                            word: Some(word),
+                            command: cmd,
+                            reason,
+                        });
+                    }
+                }
+            } else if rule.rule == "rhyme"
+                && let Some(word) = line.words.last().cloned()
+            {
+                let cmd = format!("wurda rhyme {word}");
+                if seen.insert((idx, cmd.clone())) {
+                    out.push(MetreSuggestion {
+                        line_index: idx,
+                        stave: None,
+                        missing_kind: "rhyme".to_owned(),
+                        word: Some(word),
+                        command: cmd.clone(),
+                        reason: format!("Line {} is missing internal rhyme. Try: {cmd}", idx + 1),
+                    });
+                }
+            }
+        }
+    }
+    out
+}
+
+fn map_metre_summary(m: MetreSummary) -> MetreListItem {
+    MetreListItem {
+        id: m.id,
+        name: m.name,
+        description: m.description,
+        period: m.period,
+        native_languages: m.native_languages,
+        review: map_review(m.review),
+        review_note: m.review_note,
+        stanza_lines: m.stanza_lines,
+        sources: m.sources,
+    }
+}
+
+fn map_metre_result(m: MetreResult) -> MetreCheckItem {
+    MetreCheckItem {
+        metre_id: m.metre_id,
+        metre_name: m.metre_name,
+        usage: match m.usage {
+            UsageLabel::PeriodForm => MetreUsage::PeriodForm,
+            UsageLabel::ModernUse => MetreUsage::ModernUse,
+        },
+        usage_note: m.usage_note,
+        review: map_review(m.review),
+        review_note: m.review_note,
+        verdict: match m.verdict {
+            Verdict::Fits => MetreVerdict::Fits,
+            Verdict::Close => MetreVerdict::Close,
+            Verdict::DoesNotFit => MetreVerdict::DoesNotFit,
+            Verdict::CannotTell => MetreVerdict::CannotTell,
+        },
+        fragment: m.fragment,
+        division: match m.division {
+            DivisionMode::Given => MetreDivision::Given,
+            DivisionMode::ChosenByWurda => MetreDivision::ChosenByWurda,
+        },
+        equally_good_divisions: m.equally_good_divisions,
+        assumptions: m.assumptions.into_iter().map(map_assumption).collect(),
+        lines: m.lines.into_iter().map(map_line).collect(),
+    }
+}
+
+fn map_review(r: ReviewStatus) -> MetreReviewStatus {
+    match r {
+        ReviewStatus::Checked => MetreReviewStatus::Checked,
+        ReviewStatus::Pending => MetreReviewStatus::Pending,
+    }
+}
+
+fn map_assumption(a: Assumption) -> MetreAssumption {
+    MetreAssumption {
+        line_index: a.line_index,
+        code: a.code,
+        detail: a.detail,
+    }
+}
+
+fn map_line(l: LineAnalysis) -> MetreLine {
+    MetreLine {
+        index: l.index,
+        role: match l.role {
+            LineRole::OnVerse => MetreLineRole::OnVerse,
+            LineRole::OffVerse => MetreLineRole::OffVerse,
+            LineRole::FullLine => MetreLineRole::FullLine,
+        },
+        words: l.words,
+        raw_syllables: l.raw_syllables,
+        resolved_syllables: l.resolved_syllables,
+        stressed_words: l.stressed_words,
+        staves: l.staves.into_iter().map(map_stave).collect(),
+        head_stave: l.head_stave,
+        rhymes: l.rhymes.into_iter().map(map_rhyme).collect(),
+        rules: l.rules.into_iter().map(map_rule).collect(),
+    }
+}
+
+fn map_stave(s: StaveOccurrence) -> MetreStave {
+    MetreStave {
+        word_index: s.word_index,
+        word: s.word,
+        stave: s.stave,
+        is_head_stave: s.is_head_stave,
+        promoted: s.promoted,
+    }
+}
+
+fn map_rhyme(r: RhymePair) -> MetreRhyme {
+    MetreRhyme {
+        kind: match r.kind {
+            RhymeKind::Full => RhymeKindInfo::Full,
+            RhymeKind::Half => RhymeKindInfo::Half,
+        },
+        first_word_index: r.first_word_index,
+        first_word: r.first_word,
+        first_syllable: r.first_syllable,
+        first_segment: r.first_segment,
+        second_word_index: r.second_word_index,
+        second_word: r.second_word,
+        second_syllable: r.second_syllable,
+        second_segment: r.second_segment,
+        second_is_penultimate: r.second_is_penultimate,
+        used_vowel_equivalence: r.used_vowel_equivalence,
+    }
+}
+
+fn map_rule(r: RuleOutcome) -> MetreRuleOutcome {
+    MetreRuleOutcome {
+        rule: r.rule,
+        status: match r.status {
+            RuleStatus::Pass => MetreRuleStatus::Pass,
+            RuleStatus::Miss => MetreRuleStatus::Miss,
+            RuleStatus::Unknown => MetreRuleStatus::Unknown,
+        },
+        reason_code: r.reason_code,
+        detail: r.detail,
+        source: r.source,
+    }
+}

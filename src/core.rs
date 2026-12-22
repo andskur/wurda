@@ -13,6 +13,7 @@ use crate::compare_ops;
 use crate::errors::WurdaError;
 use crate::inscriptions::{InscriptionsPack, InscriptionsSourceMeta};
 use crate::limits::{DEFAULT_PAIRING, DEFAULT_SCRIPT};
+use crate::metre_ops;
 use crate::names_ops;
 use crate::ops;
 use crate::prosody_ops;
@@ -22,11 +23,11 @@ use crate::types::{
     CoreInfo, EntryRequest, EntryResponse, EntryResponseWithContext, EtymologyResponse,
     InscriptionDetail, InscriptionDetailWithSpans, InscriptionSourceInfo,
     InscriptionsCountsSummary, InscriptionsListResponse, InscriptionsPackSummary, InstalledPack,
-    LetterSummary, NameElementsResponse, NameRequest, NameResponse, PackCountsSummary,
-    PackSourceSummary, PackSummary, PairingRefInfo, PairingSummary, ParadigmResponse,
-    ProfileRefInfo, ProfileSummary, ProfilesResponse, ReadRequest, ReadResponse, RhymeRequest,
-    RhymeResponse, ScriptSummary, SearchRequest, SearchResponse, TranslitRequest, TranslitResponse,
-    UpdatePlan, WriteRequest, WriteResponse,
+    LetterSummary, MetreListResponse, MetreRequest, MetreResponse, NameElementsResponse,
+    NameRequest, NameResponse, PackCountsSummary, PackSourceSummary, PackSummary, PairingRefInfo,
+    PairingSummary, ParadigmResponse, ProfileRefInfo, ProfileSummary, ProfilesResponse,
+    ReadRequest, ReadResponse, RhymeRequest, RhymeResponse, ScriptSummary, SearchRequest,
+    SearchResponse, TranslitRequest, TranslitResponse, UpdatePlan, WriteRequest, WriteResponse,
 };
 
 #[derive(Debug)]
@@ -438,6 +439,16 @@ impl Core {
         language: Option<&str>,
     ) -> Result<NameElementsResponse, WurdaError> {
         names_ops::name_elements(&self.inner, language)
+    }
+
+    /// Checks plain text, a word list, or a released inscription reading against one or all loaded metres.
+    pub fn metre(&self, req: &MetreRequest) -> Result<MetreResponse, WurdaError> {
+        metre_ops::check_metre(&self.inner, req)
+    }
+
+    /// Lists all poetic metres in the loaded prosody rule pack.
+    pub fn metres(&self) -> MetreListResponse {
+        metre_ops::list_metres(&self.inner)
     }
 
     /// Verifies a release manifest and returns an update plan (arrives in MS3).

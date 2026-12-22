@@ -4,6 +4,7 @@
 - [Installation and Data Packs](install.md)
 - [CLI Guide](cli-guide.md)
 - [Name Builder](names.md)
+- [Verse Metre Checker](metre.md)
 - [SDK Reference](sdk.md)
 - [Swift Package](swift.md)
 - [Architecture](architecture.md)

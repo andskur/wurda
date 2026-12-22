@@ -157,6 +157,33 @@
         "language": { "type": ["string", "null"] },
         "pairing": { "type": ["string", "null"] }
       }
+    },
+    "MetreStressMark": {
+      "type": "string",
+      "enum": ["stressed", "unstressed"]
+    },
+    "MetreWordInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["form"],
+      "properties": {
+        "form": { "type": "string" },
+        "entry_id": { "type": ["string", "null"] },
+        "stress": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/MetreStressMark" }] },
+        "line_break_after": { "type": "boolean" }
+      }
+    },
+    "MetreRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "language": { "type": ["string", "null"] },
+        "metre": { "type": ["string", "null"] },
+        "text": { "type": ["string", "null"] },
+        "words": { "oneOf": [{ "type": "null" }, { "type": "array", "items": { "$ref": "#/$defs/MetreWordInput" } }] },
+        "inscription": { "type": ["string", "null"] },
+        "section": { "type": ["string", "null"] }
+      }
     }
   }
 }

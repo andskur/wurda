@@ -823,6 +823,8 @@ fn execute_case(
         "compare" => sdk_resp(core.compare(&parse_req::<wurda::CompareRequest>(op, request)?)),
         "alliterate" => sdk_resp(core.alliterate(&parse_req::<AlliterateRequest>(op, request)?)),
         "rhyme" => sdk_resp(core.rhyme(&parse_req::<RhymeRequest>(op, request)?)),
+        "metre" => sdk_resp(core.metre(&parse_req::<wurda::MetreRequest>(op, request)?)),
+        "metres" => sdk_resp(Ok(core.metres())),
         "write" => sdk_resp(core.write(&parse_req::<WriteRequest>(op, request)?)),
         "read" => sdk_resp(core.read(&parse_req::<ReadRequest>(op, request)?)),
         "transliterate" => {
@@ -1013,8 +1015,8 @@ fn validate_cli_argv(argv: &[String]) -> Result<(), CliError> {
     let sub = argv.get(idx + 1).map(String::as_str);
     let allowed = match cmd {
         "search" | "entry" | "forms" | "analyse" | "name" | "compare" | "alliterate" | "rhyme"
-        | "write" | "read" | "translit" | "scripts" | "profiles" | "info" | "validate" | "diff"
-        | "sign" | "verify" => true,
+        | "metre" | "write" | "read" | "translit" | "scripts" | "profiles" | "info"
+        | "validate" | "diff" | "sign" | "verify" => true,
         "data" => matches!(sub, Some("extract" | "install")),
         "build" => matches!(sub, Some("lexicon")),
         "vectors" => matches!(sub, Some("generate" | "check")),
