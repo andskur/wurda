@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-c99d09ae.js";
+            window.path_to_searchindex_js = "searchindex-078512ef.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-1a66f6e6.js"></script>
@@ -235,7 +235,13 @@
 </table>
 </div>
 <h2 id="epistemic-labels"><a class="header" href="#epistemic-labels">Epistemic Labels</a></h2>
-<p>When no inscriptions pack is loaded, every <code>Label</code> stays <code>reconstructed</code> with <code>checked_against: null</code>. When an inscriptions pack is loaded, entries with at least one accepted link (direct or compound) return <code>kind: "attested"</code>, unique direct-first <code>InscriptionRef</code>s, and <code>checked_against</code> set to the pack version; unchecked or unattested entries stay <code>reconstructed</code> with <code>checked_against</code> set.</p>
+<p>When no inscriptions pack is loaded, every <code>Label</code> stays <code>reconstructed</code> with <code>checked_against: null</code>. When an inscriptions pack is loaded:</p>
+<ul>
+<li><strong>Word labels</strong> (search hits, entry header, paradigm header, analysis lemmas, alliteration, rhyme, compare, etymology): entries with at least one accepted link (direct or compound) return <code>kind: "attested"</code>, unique direct-first <code>InscriptionRef</code>s, and <code>checked_against</code> set to the pack version; unattested entries stay <code>reconstructed</code> with <code>checked_against</code> set.</li>
+<li><strong>Spelling labels</strong> (<code>entry</code> runes, <code>write</code> by entry ID, <code>read</code> lemma candidates): return <code>kind: "attested"</code> only when the rendered transliteration matches the normalised carved form of a <code>direct</code> link for that entry (case-insensitive), listing only the inscriptions that carry that spelling. Words attested only in compounds never qualify. Free-text <code>write</code> always stays <code>reconstructed</code>.</li>
+<li><strong>Paradigm forms</strong> (including name builder tables): always return <code>kind: "reconstructed"</code> with <code>inscriptions: []</code> and <code>checked_against</code> set.</li>
+<li><strong><code>read</code> candidates</strong>: inscription readings stay <code>attested</code>, lemma candidates follow the spelling rule, and form or unknown candidates stay <code>reconstructed</code>.</li>
+</ul>
 <h2 id="typed-error-codes-errorcode"><a class="header" href="#typed-error-codes-errorcode">Typed Error Codes (<code>ErrorCode</code>)</a></h2>
 <p>Errors carry a snake_case <code>ErrorCode</code>, a plain-English <code>message</code>, and structured <code>ErrorDetails</code> (with explicit <code>null</code> for unused fields):</p>
 <ul>

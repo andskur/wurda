@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-c99d09ae.js";
+            window.path_to_searchindex_js = "searchindex-078512ef.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-1a66f6e6.js"></script>
@@ -200,7 +200,7 @@
 <p>Example output:</p>
 <pre><code class="language-json">{
   "format": 1,
-  "wurda": "0.4.2",
+  "wurda": "0.4.3",
   "command": "analyse",
   "ok": true,
   "result": {
@@ -279,7 +279,7 @@ wurda --pack fixture.wpk entry heruz --tree --depth 2
 </code></pre>
 <p>Example output for <code>wurda --pack fixture.wpk entry heruz --tree --depth 2</code>:</p>
 <pre><code class="language-txt">*heruz (gem-pro/heruz-1)  noun, masculine, u-stem  reconstructed, no inscriptions checked yet
-Runes: ᚺᛖᚱᚢᛉ (heruz)
+Runes: ᚺᛖᚱᚢᛉ (heruz)  reconstructed
 1. sword, dagger
 Etymology: From a Proto-Indo-European *ḱérus or *ḱérh₂us (“pointed stick, arrow, spear, sword”), possibly from the root *ḱerh₂- (“head; horn”) or from *(s)ker- (“to cut”). Cognate with Sanskrit शरु (śáru, “missile, dart, arrow”).
 Links: ine-pro: *ḱérus, sa: शरु
@@ -301,7 +301,7 @@ Sources: Wiktionary: Reconstruction:Proto-Germanic/heruz (https://en.wiktionary.
 <h4 id="example-output-with-inscriptions-pack-signed-packs-20261001-2-and-20261220-1-1"><a class="header" href="#example-output-with-inscriptions-pack-signed-packs-20261001-2-and-20261220-1-1">Example output with inscriptions pack (signed packs 2026.10.01-2 and 2026.12.20-1)</a></h4>
 <p>Output of <code>wurda entry þeubaz</code>:</p>
 <pre><code class="language-txt">þeubaz (gem-pro/theubaz-1)  noun, masculine, a-stem  attested
-Runes: ᚦᛖᚢᛒᚨᛉ (þeubaz)
+Runes: ᚦᛖᚢᛒᚨᛉ (þeubaz)  reconstructed
 1. thief
 Etymology: From Pre-Proto-Germanic *tewpós, further origin is unknown. Probably related to Lithuanian tupė́ti (“to crouch, cower, squat”) (from Proto-Indo-European *tewp- (“to get down, conceal oneself”)), or perhaps Lithuanian taupýti (“to keep, save”), Latvian taũpît (“to keep, save”). Alternatively, borrowed from a non-Indo-European substrate.
 Links: lt: tupė́ti, ine-pro: *tewp-, lt: taupýti, lv: taũpît, qfa-sub: -
@@ -334,6 +334,21 @@ Dative         swerdai            swerdamaz
 Instrumental   swerdō             swerdamiz
 </code></pre>
 <p>If given an ambiguous lemma (such as <code>ab</code>), <code>wurda forms</code> exits <code>3</code> and populates structured candidate IDs in <code>error.details.candidates</code>.</p>
+<p>When an inscriptions pack is loaded and the word has accepted attestations, <code>wurda forms</code> prints a <code>Carved:</code> line under the heading listing each distinct carved form with its signums (prefixing compounds with <code>in </code>, capping each form at three signums followed by <code>and N more</code>), and ends the output with the Rundata attribution line. Generated forms in the table are always labelled <code>reconstructed</code> in <code>--json</code> output, and the paradigm header keeps the word’s own label.</p>
+<p>Output of <code>wurda forms harjaz</code> (signed packs 2026.10.01-2 and 2026.12.20-1):</p>
+<pre><code class="language-txt">harjaz, noun, masculine, ja-stem (gem-pro/harjaz-1)
+Carved: harja (DR 207), in swabaharjaz (Bo KJ73)
+
+               Singular        Plural
+Nominative     harjaz          harjōz, harjōs
+Vocative       hari            harjōz, harjōs
+Accusative     harją           harjanz
+Genitive       harjas, haris   harjǫ̂
+Dative         harjai          harjamaz
+Instrumental   harjō           harjamiz
+
+Based on the Scandinavian Runic-text Database, Uppsala University (ODbL), https://www.uu.se/institution/nordiska-sprak/forskning/projekt/samnordisk-runtextdatabas
+</code></pre>
 <h3 id="wurda-attests"><a class="header" href="#wurda-attests"><code>wurda attests</code></a></h3>
 <p>List accepted runic inscriptions attesting a lemma or entry ID (direct hits first, then compounds shown as <code>in &lt;compound&gt;</code>). By default, each entry includes the full inscription: runes, verbatim Rundata transliteration with the attesting token highlighted (bold and reverse video on a TTY, <code>[[ ]]</code> when output is not a TTY or with <code>NO_COLOR</code>), and verbatim English translation, wrapped at the terminal width (or 80 columns when not a TTY) with a hanging indent. Pass <code>--short</code> for the compact one-line-per-inscription layout. Human output shows every gloss in the header joined with <code>; </code>, English object types, region or Swedish province where Rundata specifies it, full country names, and spelled-out Rundata period codes (for example <code>Proto-Norse period, ca 160 (Imer 2007)</code>). JSON keeps the verbatim Swedish fields alongside additive <code>object_type_sv</code>, <code>object_type_en</code>, <code>transliteration</code>, <code>runes</code>, <code>token_span</code>, <code>token_runes_span</code>, verbatim <code>dating</code>, and ISO country codes. Requires a loaded inscriptions pack (<code>WURDAIP\0</code>) via <code>--pack</code> or <code>WURDA_DATA</code>. Every human output ends with the required Rundata source line; <code>--json</code> carries the same metadata under <code>result.source</code>.</p>
 <pre><code class="language-sh">wurda --pack fixture.wpk --pack inscriptions.wpk attests swerdą
@@ -427,7 +442,7 @@ Alternative
 
 Basis: Proto-Germanic in Elder Futhark, a convention based on inscriptions of the 2nd to 5th century. Pairing gem-pro.elder-futhark, profiles 1.0.0.
 </code></pre>
-<p>Options: <code>--separator none|space|dot|double|cross</code>, <code>--direction ltr|rtl|boustrophedon</code>, <code>--alternatives &lt;N&gt;</code> (<code>0..=16</code>), <code>--no-trace</code>.</p>
+<p>Options: <code>--separator none|space|dot|double|cross</code>, <code>--direction ltr|rtl|boustrophedon</code>, <code>--alternatives &lt;N&gt;</code> (<code>0..=16</code>), <code>--no-trace</code>. When given an entry ID, the rune rendering is labelled <code>attested</code> only when its transliteration matches the normalised carved form of a <code>direct</code> link for that entry (listing only the inscriptions with that spelling). Free text is always <code>reconstructed</code>.</p>
 <h3 id="wurda-read"><a class="header" href="#wurda-read"><code>wurda read</code></a></h3>
 <p>Transliterate runes and rank candidate readings using the loaded lexicon’s rune-key index. Pass <code>--pairing none</code> for packless transliteration-only mode.</p>
 <pre><code class="language-sh">wurda --pack fixture.wpk read ᚺᛁᛚᛞᛁᛉ
@@ -439,7 +454,7 @@ wurda --pairing none read ᚺᛁᛚᛞᛁᛉ
   *hildīz   gem-pro/hildiz-1   nominative plural, vocative plural, genitive singular   rune key
   (18 unverified expansions hidden; pass --all to show)
 </code></pre>
-<p>Options: <code>--max &lt;N&gt;</code> (<code>0..=50</code>), <code>--all</code>.</p>
+<p>Options: <code>--max &lt;N&gt;</code> (<code>0..=50</code>), <code>--all</code>. Inscription-reading candidates stay <code>attested</code>, lemma candidates follow the spelling rule, and form or unknown candidates are labelled <code>reconstructed</code>.</p>
 <h3 id="wurda-translit"><a class="header" href="#wurda-translit"><code>wurda translit</code></a></h3>
 <p>Perform direct script-level transliteration (runes to Latin by default, or Latin to runes with <code>--reverse</code>). Works packless.</p>
 <pre><code class="language-sh">wurda translit ᚺᛁᛚᛞᛁᛉ
@@ -479,7 +494,7 @@ Transliteration profiles
 <pre><code class="language-sh">wurda --pack fixture.wpk info
 </code></pre>
 <p>Example output:</p>
-<pre><code class="language-txt">wurda 0.4.2 (alphabet 0.1.0, morphology 0.2.0, lexicon 0.2.0)
+<pre><code class="language-txt">wurda 0.4.3 (alphabet 0.1.0, morphology 0.2.0, lexicon 0.2.0)
 Rule/table packs: alphabet rules 2026.12.6, morphology tables 2026.12.7
 Packs
   2026.10.01-1   gem-pro   29 entries, 40 senses, 644 forms   CC BY-SA 4.0
@@ -488,7 +503,7 @@ Attribution: English Wiktionary contributors via kaikki.org (wiktextract; Tatu Y
 </code></pre>
 <h4 id="example-output-with-inscriptions-pack-signed-packs-20261001-2-and-20261220-1-2"><a class="header" href="#example-output-with-inscriptions-pack-signed-packs-20261001-2-and-20261220-1-2">Example output with inscriptions pack (signed packs 2026.10.01-2 and 2026.12.20-1)</a></h4>
 <p>Output of <code>wurda info</code> with both signed packs loaded:</p>
-<pre><code class="language-txt">wurda 0.4.2 (alphabet 0.1.0, morphology 0.2.0, lexicon 0.2.0)
+<pre><code class="language-txt">wurda 0.4.3 (alphabet 0.1.0, morphology 0.2.0, lexicon 0.2.0)
 Rule/table packs: alphabet rules 2026.12.6, morphology tables 2026.12.7
 Packs
   2026.10.01-2   gem-pro   5764 entries, 7790 senses, 178431 forms   CC BY-SA 4.0
