@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-4534a728.js";
+            window.path_to_searchindex_js = "searchindex-c99d09ae.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-1a66f6e6.js"></script>
@@ -177,7 +177,7 @@
                     <main>
                         <h1 id="wurda-documentation"><a class="header" href="#wurda-documentation">Wurda Documentation</a></h1>
 <p>Wurda is an open-core toolkit for working with old Germanic languages and historical runic scripts. It combines four pure-Rust engines (<code>wurda-alphabet</code>, <code>wurda-morphology</code>, <code>wurda-lexicon</code>, and <code>wurda-prosody</code>) behind a single SDK facade (<code>Core</code>) and the <code>wurda</code> command-line tool.</p>
-<p>Wurda 0.4.1 supports Proto-Germanic (<code>gem-pro</code>) paired with Elder Futhark (<code>elder-futhark</code>), along with a dithematic name builder and optional Proto-Norse runic inscriptions packs based on the Scandinavian Runic-text Database (Rundata).</p>
+<p>Wurda 0.4.2 supports Proto-Germanic (<code>gem-pro</code>) paired with Elder Futhark (<code>elder-futhark</code>), along with side-by-side word comparison, a dithematic name builder, and optional Proto-Norse runic inscriptions packs based on the Scandinavian Runic-text Database (Rundata).</p>
 <h2 id="attested-vs-reconstructed-labels"><a class="header" href="#attested-vs-reconstructed-labels">Attested vs. Reconstructed Labels</a></h2>
 <p>Proto-Germanic itself is a linguistic reconstruction and was never written directly in runes; the earliest runic inscriptions are early Northwest Germanic. Every dictionary entry, inflected form, runic rendering, and reading candidate returned by Wurda carries a structured <code>Label</code>:</p>
 <ul>
@@ -288,7 +288,7 @@ wurda data install wurda-inscriptions-2026.12.20-1.wpk
 <p>Example output:</p>
 <pre><code class="language-json">{
   "format": 1,
-  "wurda": "0.4.1",
+  "wurda": "0.4.2",
   "command": "analyse",
   "ok": true,
   "result": {
@@ -466,6 +466,11 @@ wurda --pack names-fixture.wpk --pack names-inscriptions.wpk name --elements
 <p>Example output:</p>
 <pre><code class="language-txt">*swerdą   gem-pro/swerda-1   dative plural (Case=Dat|Number=Plur)   from the pack
 </code></pre>
+<h3 id="wurda-compare"><a class="header" href="#wurda-compare"><code>wurda compare</code></a></h3>
+<p>Compare 2 to 8 words side by side (lemmas or entry IDs). Shows the word label, Elder Futhark runes and rune count, English meaning, gender and class, alliteration stave, full rhyme rime and total rhymes, attesting inscriptions, and singular case forms without per-form attested labels. Adjectives show strong masculine singular forms with a note, and verbs or adverbs leave the case rows empty. Words that alliterate or rhyme together are listed under the table. When more words are given than fit the terminal width (<code>COLUMNS</code>), the table wraps into stacked blocks.</p>
+<pre><code class="language-sh">wurda --pack fixture.wpk compare dagaz hundaz swerdą gōdaz
+wurda --pack fixture.wpk --json compare dagaz hundaz swerdą gōdaz
+</code></pre>
 <h3 id="wurda-alliterate"><a class="header" href="#wurda-alliterate"><code>wurda alliterate</code></a></h3>
 <p>Find lexicon lemmas that alliterate (share the initial stave of the stressed syllable) with a word. The query word does not need to be in the lexicon. Unstressed prefixes (<code>ga-</code> for all word classes; <code>ga-</code>, <code>bi-</code>, <code>fra-</code>, <code>uz-</code>, <code>and-</code>, <code>anda-</code>, <code>ana-</code>, <code>at-</code> for verbs) are skipped when the remainder is at least 3 base letters and exists as a non-affix lemma in the same pack.</p>
 <pre><code class="language-sh">wurda --pack fixture.wpk alliterate harjaz
@@ -562,7 +567,7 @@ Transliteration profiles
 <pre><code class="language-sh">wurda --pack fixture.wpk info
 </code></pre>
 <p>Example output:</p>
-<pre><code class="language-txt">wurda 0.4.1 (alphabet 0.1.0, morphology 0.2.0, lexicon 0.2.0)
+<pre><code class="language-txt">wurda 0.4.2 (alphabet 0.1.0, morphology 0.2.0, lexicon 0.2.0)
 Rule/table packs: alphabet rules 2026.12.6, morphology tables 2026.12.7
 Packs
   2026.10.01-1   gem-pro   29 entries, 40 senses, 644 forms   CC BY-SA 4.0
@@ -571,7 +576,7 @@ Attribution: English Wiktionary contributors via kaikki.org (wiktextract; Tatu Y
 </code></pre>
 <h4 id="example-output-with-inscriptions-pack-signed-packs-20261001-2-and-20261220-1-2"><a class="header" href="#example-output-with-inscriptions-pack-signed-packs-20261001-2-and-20261220-1-2">Example output with inscriptions pack (signed packs 2026.10.01-2 and 2026.12.20-1)</a></h4>
 <p>Output of <code>wurda info</code> with both signed packs loaded:</p>
-<pre><code class="language-txt">wurda 0.4.1 (alphabet 0.1.0, morphology 0.2.0, lexicon 0.2.0)
+<pre><code class="language-txt">wurda 0.4.2 (alphabet 0.1.0, morphology 0.2.0, lexicon 0.2.0)
 Rule/table packs: alphabet rules 2026.12.6, morphology tables 2026.12.7
 Packs
   2026.10.01-2   gem-pro   5764 entries, 7790 senses, 178431 forms   CC BY-SA 4.0
