@@ -227,6 +227,22 @@
       "id": "name_elements/not-available",
       "op": "name_elements",
       "request": {}
+    },
+    {
+      "id": "compare/four-words",
+      "op": "compare",
+      "request": {
+        "words": ["dagaz", "hundaz", "swerdą", "gōdaz"],
+        "language": "gem-pro"
+      }
+    },
+    {
+      "id": "compare/ambiguous",
+      "op": "compare",
+      "request": {
+        "words": ["ab", "dagaz"],
+        "language": "gem-pro"
+      }
     }
   ]
 }

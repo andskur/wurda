@@ -27,7 +27,7 @@ use wurda::{Core, ErrorCode, ErrorDetails, WurdaError};
 #[cfg(feature = "authoring")]
 use self::authoring::{BuildArgs, DiffArgs, ValidateArgs};
 use self::data::DataArgs;
-use self::dict::{AnalyseArgs, EntryArgs, FormsArgs, SearchArgs};
+use self::dict::{AnalyseArgs, CompareArgs, EntryArgs, FormsArgs, SearchArgs};
 use self::inscriptions::{AttestsArgs, InscriptionArgs};
 use self::names::NameArgs;
 use self::output::print_json_error;
@@ -101,6 +101,8 @@ pub enum Commands {
     Inscription(InscriptionArgs),
     /// Build a dithematic Proto-Germanic personal name from two elements.
     Name(NameArgs),
+    /// Compare 2 to 8 words side by side.
+    Compare(CompareArgs),
     /// Find lexicon lemmas that alliterate with a word.
     Alliterate(AlliterateArgs),
     /// Find lexicon lemmas that rhyme (hending) with a word.
@@ -155,6 +157,7 @@ impl Commands {
                     "name"
                 }
             }
+            Self::Compare(_) => "compare",
             Self::Alliterate(_) => "alliterate",
             Self::Rhyme(_) => "rhyme",
             Self::Write(_) => "write",
@@ -381,6 +384,7 @@ fn infer_command_from_args() -> Option<&'static str> {
                 }
                 return Some("name");
             }
+            "compare" => return Some("compare"),
             "alliterate" => return Some("alliterate"),
             "rhyme" => return Some("rhyme"),
             "write" => return Some("write"),
@@ -468,6 +472,7 @@ fn dispatch(cli: &Cli) -> Result<(), CliError> {
         Commands::Attests(args) => inscriptions::run_attests(&core, cli, args),
         Commands::Inscription(args) => inscriptions::run_inscription(&core, cli, args),
         Commands::Name(args) => names::run_name(&core, cli, args),
+        Commands::Compare(args) => dict::run_compare(&core, cli, args),
         Commands::Alliterate(args) => prosody::run_alliterate(&core, cli, args),
         Commands::Rhyme(args) => prosody::run_rhyme(&core, cli, args),
         Commands::Write(args) => runes::run_write(&core, cli, args),

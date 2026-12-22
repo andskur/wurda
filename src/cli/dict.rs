@@ -2,13 +2,13 @@
 
 use clap::{Args, ValueEnum};
 use wurda::{
-    AnalyseRequest, Core, EntryRequest, EntryResponse, ErrorCode, ErrorDetails, SearchMode,
-    SearchRequest, WurdaError, limits::is_entry_id,
+    AnalyseRequest, CompareRequest, Core, EntryRequest, EntryResponse, ErrorCode, ErrorDetails,
+    SearchMode, SearchRequest, WurdaError, limits::is_entry_id,
 };
 
 use super::output::{
-    EntryPrintOptions, Styler, print_analyse, print_entry, print_json_ok, print_paradigm,
-    print_search,
+    EntryPrintOptions, Styler, print_analyse, print_compare, print_entry, print_json_ok,
+    print_paradigm, print_search,
 };
 use super::{Cli, CliError};
 
@@ -176,6 +176,27 @@ pub fn run_forms(core: &Core, cli: &Cli, args: &FormsArgs) -> Result<(), CliErro
     } else {
         let styler = Styler::new(cli.color);
         print_paradigm(&paradigm, &styler, cli.quiet)
+    }
+}
+
+#[derive(Debug, Args)]
+pub struct CompareArgs {
+    /// Two to eight lemmas or entry IDs to compare side by side.
+    #[arg(required = true, num_args = 2..=8, value_name = "WORD", allow_hyphen_values = true)]
+    pub words: Vec<String>,
+}
+
+pub fn run_compare(core: &Core, cli: &Cli, args: &CompareArgs) -> Result<(), CliError> {
+    let req = CompareRequest {
+        words: args.words.clone(),
+        language: cli.lang.clone(),
+    };
+    let res = core.compare(&req).map_err(CliError::from_sdk)?;
+    if cli.json {
+        print_json_ok("compare", &res)
+    } else {
+        let styler = Styler::new(cli.color);
+        print_compare(&res, &styler, cli.quiet)
     }
 }
 

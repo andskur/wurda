@@ -252,6 +252,13 @@
       "request": {
         "argv": ["--json", "--pack", "fixture.wpk", "name", "--elements"]
       }
+    },
+    {
+      "id": "cli/compare",
+      "op": "cli.run",
+      "request": {
+        "argv": ["--json", "--pack", "fixture.wpk", "compare", "dagaz", "hundaz", "swerdą", "gōdaz"]
+      }
     }
   ]
 }

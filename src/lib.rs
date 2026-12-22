@@ -6,6 +6,7 @@
 mod adapter;
 #[cfg(feature = "bindings")]
 pub mod bindings;
+mod compare_ops;
 mod core;
 pub mod envelope;
 pub mod errors;
@@ -33,16 +34,18 @@ pub use crate::types::{
     AlliterateRequest, AlliterateResponse, AlternativeInfo, AnalyseRequest, AnalyseResponse,
     AnalysisHit, AnalysisSource, Attestation, AttestationContext, AttestationKind,
     AttestationSource, AttestsDetailResponse, AttestsResponse, BasisInfo, BasisKind,
-    CandidateSourceKind, CoreConfig, CoreInfo, DescendantInfo, Direction, EntryDetail,
-    EntryDetailWithContext, EntryEtymologySummary, EntryGloss, EntryRequest, EntryResponse,
-    EntryResponseWithContext, EntrySense, EntrySummary, EtymologyLinkInfo, EtymologyRelation,
-    EtymologyResponse, EtymologyStepInfo, FormOrigin, Gender, GlyphInfo, InscriptionDatingInfo,
-    InscriptionDetail, InscriptionDetailWithSpans, InscriptionFindPlace, InscriptionObjectInfo,
-    InscriptionReadingInfo, InscriptionSourceInfo, InscriptionSummary, InscriptionTokenInfo,
-    InscriptionTokenLinkInfo, InscriptionTokenWithSpan, InscriptionsCountsSummary,
-    InscriptionsListResponse, InscriptionsPackSummary, InstalledPack, LetterSummary,
-    NameElementListItem, NameElementPartInfo, NameElementsResponse, NameEvidenceInfo,
-    NameLabelKind, NamePartOrigin, NameRequest, NameResponse, NameRunesInfo,
+    CandidateSourceKind, CompareAlliterationGroup, CompareAmbiguous, CompareAttestation,
+    CompareCaseScope, CompareCases, CompareRequest, CompareResponse, CompareResult,
+    CompareRhymeGroup, CompareRime, CompareWord, CoreConfig, CoreInfo, DescendantInfo, Direction,
+    EntryDetail, EntryDetailWithContext, EntryEtymologySummary, EntryGloss, EntryRequest,
+    EntryResponse, EntryResponseWithContext, EntrySense, EntrySummary, EtymologyLinkInfo,
+    EtymologyRelation, EtymologyResponse, EtymologyStepInfo, FormOrigin, Gender, GlyphInfo,
+    InscriptionDatingInfo, InscriptionDetail, InscriptionDetailWithSpans, InscriptionFindPlace,
+    InscriptionObjectInfo, InscriptionReadingInfo, InscriptionSourceInfo, InscriptionSummary,
+    InscriptionTokenInfo, InscriptionTokenLinkInfo, InscriptionTokenWithSpan,
+    InscriptionsCountsSummary, InscriptionsListResponse, InscriptionsPackSummary, InstalledPack,
+    LetterSummary, NameElementListItem, NameElementPartInfo, NameElementsResponse,
+    NameEvidenceInfo, NameLabelKind, NamePartOrigin, NameRequest, NameResponse, NameRunesInfo,
     NameSecondElementListItem, NameWarningInfo, PackCountsSummary, PackSourceSummary, PackSummary,
     PairingRefInfo, PairingSummary, ParadigmForm, ParadigmResponse, ParadigmRow, Pos,
     ProfileRefInfo, ProfileSummary, ProfilesResponse, ProsodyHit, ReadCandidate, ReadRequest,

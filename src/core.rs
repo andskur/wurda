@@ -9,6 +9,7 @@ use wurda_morphology::Morphology;
 use wurda_prosody::Prosody;
 
 use crate::adapter::LoadedPack;
+use crate::compare_ops;
 use crate::errors::WurdaError;
 use crate::inscriptions::{InscriptionsPack, InscriptionsSourceMeta};
 use crate::limits::{DEFAULT_PAIRING, DEFAULT_SCRIPT};
@@ -17,15 +18,15 @@ use crate::ops;
 use crate::prosody_ops;
 use crate::types::{
     AlliterateRequest, AlliterateResponse, AnalyseRequest, AnalyseResponse, Attestation,
-    AttestsDetailResponse, AttestsResponse, BasisInfo, CoreConfig, CoreInfo, EntryRequest,
-    EntryResponse, EntryResponseWithContext, EtymologyResponse, InscriptionDetail,
-    InscriptionDetailWithSpans, InscriptionSourceInfo, InscriptionsCountsSummary,
-    InscriptionsListResponse, InscriptionsPackSummary, InstalledPack, LetterSummary,
-    NameElementsResponse, NameRequest, NameResponse, PackCountsSummary, PackSourceSummary,
-    PackSummary, PairingRefInfo, PairingSummary, ParadigmResponse, ProfileRefInfo, ProfileSummary,
-    ProfilesResponse, ReadRequest, ReadResponse, RhymeRequest, RhymeResponse, ScriptSummary,
-    SearchRequest, SearchResponse, TranslitRequest, TranslitResponse, UpdatePlan, WriteRequest,
-    WriteResponse,
+    AttestsDetailResponse, AttestsResponse, BasisInfo, CompareRequest, CompareResponse, CoreConfig,
+    CoreInfo, EntryRequest, EntryResponse, EntryResponseWithContext, EtymologyResponse,
+    InscriptionDetail, InscriptionDetailWithSpans, InscriptionSourceInfo,
+    InscriptionsCountsSummary, InscriptionsListResponse, InscriptionsPackSummary, InstalledPack,
+    LetterSummary, NameElementsResponse, NameRequest, NameResponse, PackCountsSummary,
+    PackSourceSummary, PackSummary, PairingRefInfo, PairingSummary, ParadigmResponse,
+    ProfileRefInfo, ProfileSummary, ProfilesResponse, ReadRequest, ReadResponse, RhymeRequest,
+    RhymeResponse, ScriptSummary, SearchRequest, SearchResponse, TranslitRequest, TranslitResponse,
+    UpdatePlan, WriteRequest, WriteResponse,
 };
 
 #[derive(Debug)]
@@ -297,6 +298,12 @@ impl Core {
     /// Finds lexicon lemmas that rhyme (*aðalhending* or *skothending*) with `req.word`.
     pub fn rhyme(&self, req: &RhymeRequest) -> Result<RhymeResponse, WurdaError> {
         prosody_ops::rhyme(&self.inner, req)
+    }
+
+    /// Compares 2 to 8 words side by side using existing entry, paradigm, runes,
+    /// attestation, and prosody operations.
+    pub fn compare(&self, req: &CompareRequest) -> Result<CompareResponse, WurdaError> {
+        compare_ops::compare(&self.inner, req)
     }
 
     /// Lists all scripts in the loaded Alphabet rule pack.

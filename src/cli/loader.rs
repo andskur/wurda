@@ -134,6 +134,7 @@ fn allows_packless(cli: &Cli) -> bool {
         | Commands::Analyse(_)
         | Commands::Attests(_)
         | Commands::Inscription(_)
+        | Commands::Compare(_)
         | Commands::Alliterate(_)
         | Commands::Rhyme(_)
         | Commands::Name(_)

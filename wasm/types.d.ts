@@ -1,7 +1,7 @@
 // GENERATED FILE - DO NOT EDIT.
 // Run `node wasm/scripts/generate-types.mjs` after editing schemas/cli/*.schema.json.
 
-export type WurdaCommand = "search" | "entry" | "forms" | "analyse" | "attests" | "inscription" | "inscriptions" | "name" | "name_elements" | "alliterate" | "rhyme" | "write" | "read" | "translit" | "scripts" | "pairings" | "profiles" | "info" | "etymology" | "verify_release" | "verify_pack" | "data" | "data extract" | "data install" | "build" | "build lexicon" | "build inscriptions" | "validate" | "diff" | "sign" | "verify" | "vectors" | "vectors generate" | "vectors check" | "wurda";
+export type WurdaCommand = "search" | "entry" | "forms" | "analyse" | "attests" | "inscription" | "inscriptions" | "name" | "name_elements" | "compare" | "alliterate" | "rhyme" | "write" | "read" | "translit" | "scripts" | "pairings" | "profiles" | "info" | "etymology" | "verify_release" | "verify_pack" | "data" | "data extract" | "data install" | "build" | "build lexicon" | "build inscriptions" | "validate" | "diff" | "sign" | "verify" | "vectors" | "vectors generate" | "vectors check" | "wurda";
 
 export interface EnvelopeOk<T, C extends WurdaCommand = WurdaCommand> {
   format: 1;
@@ -899,6 +899,75 @@ export interface NameElementsResult {
   inscriptions_attribution: string | null;
 }
 
+export type CompareCaseScope = "singular" | "strong_masculine_singular";
+
+export interface CompareCases {
+  scope: null | CompareCaseScope;
+  nominative: string[];
+  accusative: string[];
+  genitive: string[];
+  dative: string[];
+}
+
+export interface CompareRime {
+  nucleus: string;
+  coda: string;
+  total: number;
+}
+
+export interface CompareAttestation {
+  inscription_id: string;
+  signum: string;
+  form: string;
+  kind: "direct" | "compound";
+}
+
+export interface CompareWord {
+  entry_id: string;
+  language: string;
+  lemma: string;
+  label: Label;
+  runes: string | null;
+  rune_count: number;
+  meaning: string;
+  pos: string;
+  gender: null | Gender;
+  class: string | null;
+  stave: null | StaveInfo;
+  rime: null | CompareRime;
+  attestations: CompareAttestation[];
+  cases: CompareCases;
+}
+
+export interface CompareAlliterationGroup {
+  stave: string;
+  is_vowel: boolean;
+  entry_ids: string[];
+}
+
+export interface CompareRhymeGroup {
+  rime: RimeInfo;
+  entry_ids: string[];
+}
+
+export interface CompareAmbiguous {
+  word: string;
+  candidates: EntrySummary[];
+}
+
+export interface ComparePayload {
+  words: CompareWord[];
+  alliteration_groups: CompareAlliterationGroup[];
+  rhyme_groups: CompareRhymeGroup[];
+  inscriptions_source: null | InscriptionSourceInfo;
+}
+
+export type CompareResult = {
+  compared: ComparePayload;
+} | {
+  ambiguous: CompareAmbiguous;
+};
+
 // --- Request types from schemas/cli/requests.schema.json ---
 
 export type SearchMode = "auto" | "headword" | "gloss";
@@ -957,6 +1026,11 @@ export interface TranslitRequest {
   text: string;
   script?: string | null;
   reverse?: boolean;
+}
+
+export interface CompareRequest {
+  words: string[];
+  language?: string | null;
 }
 
 export interface AlliterateRequest {

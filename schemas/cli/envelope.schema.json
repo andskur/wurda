@@ -21,6 +21,7 @@
         "inscriptions",
         "name",
         "name_elements",
+        "compare",
         "alliterate",
         "rhyme",
         "write",
@@ -107,6 +108,10 @@
     {
       "if": { "properties": { "ok": { "const": true }, "command": { "const": "name_elements" } } },
       "then": { "properties": { "result": { "$ref": "#/$defs/NameElementsResult" } } }
+    },
+    {
+      "if": { "properties": { "ok": { "const": true }, "command": { "const": "compare" } } },
+      "then": { "properties": { "result": { "$ref": "#/$defs/CompareResult" } } }
     },
     {
       "if": { "properties": { "ok": { "const": true }, "command": { "const": "alliterate" } } },
@@ -1589,6 +1594,138 @@
         "second_elements": { "type": "array", "items": { "$ref": "#/$defs/NameSecondElementListItem" } },
         "inscriptions_attribution": { "type": ["string", "null"] }
       }
+    },
+    "CompareCaseScope": {
+      "type": "string",
+      "enum": ["singular", "strong_masculine_singular"]
+    },
+    "CompareCases": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["scope", "nominative", "accusative", "genitive", "dative"],
+      "properties": {
+        "scope": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/CompareCaseScope" }] },
+        "nominative": { "type": "array", "items": { "type": "string" } },
+        "accusative": { "type": "array", "items": { "type": "string" } },
+        "genitive": { "type": "array", "items": { "type": "string" } },
+        "dative": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "CompareRime": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["nucleus", "coda", "total"],
+      "properties": {
+        "nucleus": { "type": "string" },
+        "coda": { "type": "string" },
+        "total": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "CompareAttestation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["inscription_id", "signum", "form", "kind"],
+      "properties": {
+        "inscription_id": { "type": "string" },
+        "signum": { "type": "string" },
+        "form": { "type": "string" },
+        "kind": { "type": "string", "enum": ["direct", "compound"] }
+      }
+    },
+    "CompareWord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "entry_id",
+        "language",
+        "lemma",
+        "label",
+        "runes",
+        "rune_count",
+        "meaning",
+        "pos",
+        "gender",
+        "class",
+        "stave",
+        "rime",
+        "attestations",
+        "cases"
+      ],
+      "properties": {
+        "entry_id": { "type": "string" },
+        "language": { "type": "string" },
+        "lemma": { "type": "string" },
+        "label": { "$ref": "#/$defs/Label" },
+        "runes": { "type": ["string", "null"] },
+        "rune_count": { "type": "integer", "minimum": 0 },
+        "meaning": { "type": "string" },
+        "pos": { "type": "string" },
+        "gender": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/Gender" }] },
+        "class": { "type": ["string", "null"] },
+        "stave": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/StaveInfo" }] },
+        "rime": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/CompareRime" }] },
+        "attestations": { "type": "array", "items": { "$ref": "#/$defs/CompareAttestation" } },
+        "cases": { "$ref": "#/$defs/CompareCases" }
+      }
+    },
+    "CompareAlliterationGroup": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["stave", "is_vowel", "entry_ids"],
+      "properties": {
+        "stave": { "type": "string" },
+        "is_vowel": { "type": "boolean" },
+        "entry_ids": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "CompareRhymeGroup": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rime", "entry_ids"],
+      "properties": {
+        "rime": { "$ref": "#/$defs/RimeInfo" },
+        "entry_ids": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "CompareAmbiguous": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["word", "candidates"],
+      "properties": {
+        "word": { "type": "string" },
+        "candidates": { "type": "array", "items": { "$ref": "#/$defs/EntrySummary" } }
+      }
+    },
+    "ComparePayload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["words", "alliteration_groups", "rhyme_groups", "inscriptions_source"],
+      "properties": {
+        "words": { "type": "array", "items": { "$ref": "#/$defs/CompareWord" } },
+        "alliteration_groups": { "type": "array", "items": { "$ref": "#/$defs/CompareAlliterationGroup" } },
+        "rhyme_groups": { "type": "array", "items": { "$ref": "#/$defs/CompareRhymeGroup" } },
+        "inscriptions_source": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/InscriptionSourceInfo" }] }
+      }
+    },
+    "CompareResult": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["compared"],
+          "properties": {
+            "compared": { "$ref": "#/$defs/ComparePayload" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["ambiguous"],
+          "properties": {
+            "ambiguous": { "$ref": "#/$defs/CompareAmbiguous" }
+          }
+        }
+      ]
     }
   }
 }
