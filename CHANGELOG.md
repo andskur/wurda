@@ -12,6 +12,20 @@ The format follows Keep a Changelog (`https://keepachangelog.com/en/1.1.0/`), an
 - Add strict JSON Schemas for `metre` and `metres`, regenerated `wasm/types.d.ts`, conformance vectors, `tests/metre_golden.rs`, and `docs/book/src/metre.md`.
 - Note: `wurda-wasm` omits `metre` and `metres` exports to stay under the `550,000 B` gzip budget (`545,358 B` without them, `574,834 B` with them; see `docs/budgets.md`).
 
+## [0.4.3] - 2026-12-22
+
+Released from `release/0.4.3` (branched from `v0.4.2`; does not include the unreleased verse metre checker above). Engine crates remain at `wurda-alphabet 0.1.0`, `wurda-morphology 0.2.0`, `wurda-lexicon 0.2.0`, `wurda-lexicon-builder 0.2.0`, and `wurda-prosody 0.1.0` (all from crates.io, no git dependencies). Signed data packs remain [`2026.10.01-2`](https://github.com/andskur/wurda-lexicon-data/releases/tag/2026.10.01-2) (format `2.1`) and [`2026.12.20-1`](https://github.com/andskur/wurda-inscriptions/releases/tag/2026.12.20-1). `wurda/wasm` (`wurda-wasm`) and `wurda/swift` (`wurda-ffi`) remain `publish = false` and unpublished on crates.io.
+
+### Changed
+
+- **Stop calling generated word forms attested.** No public Rust types or JSON fields changed, but programs reading `--json` output will see different `label` values:
+  - Paradigm forms (including name builder tables) are now always labelled `reconstructed` with `inscriptions: []` and `checked_against` set, dropping attested paradigm forms on the released packs from `1,800` to `0` across the `75` attested words.
+  - Rune renderings (`entry` runes and `write` by entry ID) and `read` lemma candidates are now labelled `attested` only when the transliteration matches the normalised carved form of a `direct` link for that entry (case-insensitive), listing only the inscriptions with that spelling. On the released packs, attested headword rune lines drop from `75` to `18` (`after`, `aljamarkiz`, `alu`, `an`, `arbiją`, `ek`, `hagustaldaz`, `hlaiwą`, `hrōzaz`, `laukaz`, `līną`, `rūnō`, `stainaz`, `wakraz`, `was`, `þar`, `þat`, `þewaz`). Compound-only words never qualify. Free-text `write` stays `reconstructed`.
+  - In `read`, `rune_key_inscription` candidates stay `attested`, lemma candidates follow the spelling rule, and `rune_key_form` and `unknown` candidates are now labelled `reconstructed`.
+  - Word labels (`search`, `entry`, paradigm header, `analyse`, `alliterate`, `rhyme`, `compare`, `etymology`), the leading asterisk rule, and `--attested-only` are unchanged.
+- `wurda forms` prints a `Carved:` line under the heading listing each distinct carved form and its signums (prefixing compounds with `in `, capping at three signums followed by `and N more`), and ends the output with the Rundata attribution line when shown.
+- `wurda entry` prints `attested` or `reconstructed` on the `Runes:` line.
+
 ## [0.4.2] - 2026-12-22
 
 Engine crates remain at `wurda-alphabet 0.1.0`, `wurda-morphology 0.2.0`, `wurda-lexicon 0.2.0`, `wurda-lexicon-builder 0.2.0`, and `wurda-prosody 0.1.0`. Signed data packs remain [`2026.10.01-2`](https://github.com/andskur/wurda-lexicon-data/releases/tag/2026.10.01-2) (format `2.1`) and [`2026.12.20-1`](https://github.com/andskur/wurda-inscriptions/releases/tag/2026.12.20-1). `wurda/swift` (`wurda-ffi`) and `wurda/wasm` (`wurda-wasm`) remain `publish = false` and unpublished on crates.io.
@@ -144,7 +158,8 @@ Status: Initial `0.1.0` release. Engine crates (`wurda-alphabet`, `wurda-morphol
   - Linked `wasm32` size gate (`< 500,000 B` gzip `-9`), deterministic fixture `.wpk` regression gate (`<= 8 MiB`), CLI startup gate (`< 100 ms`), per-operation latency gates, and 4,000-entry synthetic scale search/entry gate (`< 10 ms`).
   - `release-plz.toml` and `dist-workspace.toml` configured for 5 release targets (`aarch64-apple-darwin`, `x86_64-apple-darwin`, `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu`, `x86_64-pc-windows-msvc`) with `publish = false`, `git_tag_enable = false`, `git_release_enable = false`, `pr-run-mode = "skip"`, and `publish-jobs = []`.
 
-[Unreleased]: https://github.com/andskur/wurda/compare/v0.4.2...HEAD
+[Unreleased]: https://github.com/andskur/wurda/compare/v0.4.3...HEAD
+[0.4.3]: https://github.com/andskur/wurda/compare/v0.4.2...v0.4.3
 [0.4.2]: https://github.com/andskur/wurda/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/andskur/wurda/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/andskur/wurda/compare/v0.3.1...v0.4.0
