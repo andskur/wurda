@@ -1955,3 +1955,148 @@ pub struct RhymeResponse {
     /// Number of matching same-root hits hidden when `same_root` is `false`.
     pub same_root_hidden: usize,
 }
+
+/// Request payload for [`crate::Core::compare`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CompareRequest {
+    /// Two to eight words (lemmas or stable entry IDs) to compare side by side.
+    pub words: Vec<String>,
+    /// Optional language filter applied when resolving lemmas.
+    pub language: Option<String>,
+}
+
+/// Which subset of paradigm forms a compared word's case rows show.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CompareCaseScope {
+    /// Singular noun, proper noun, or pronoun forms.
+    Singular,
+    /// Strong masculine singular adjective forms.
+    StrongMasculineSingular,
+}
+
+/// Singular case forms for a compared word.
+///
+/// Forms carry no epistemic label because packs do not record per-form inscription links.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub struct CompareCases {
+    /// Which subset of forms is shown, or `None` when the word has no such forms.
+    pub scope: Option<CompareCaseScope>,
+    /// Nominative variants stored in the pack.
+    pub nominative: Vec<String>,
+    /// Accusative variants stored in the pack.
+    pub accusative: Vec<String>,
+    /// Genitive variants stored in the pack.
+    pub genitive: Vec<String>,
+    /// Dative variants stored in the pack.
+    pub dative: Vec<String>,
+}
+
+/// Rhyme nucleus, coda, and lexicon rhyme count for a compared word.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CompareRime {
+    /// Stressed vowel or diphthong nucleus.
+    pub nucleus: String,
+    /// Post-vocalic consonant coda.
+    pub coda: String,
+    /// Total number of other lexicon entries that share this full rhyme.
+    pub total: usize,
+}
+
+/// One accepted inscription attestation summary for a compared word.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CompareAttestation {
+    /// Stable inscription identifier.
+    pub inscription_id: String,
+    /// Human-readable Rundata signum.
+    pub signum: String,
+    /// Form as inscribed (or full compound text for compound links).
+    pub form: String,
+    /// Whether the link is direct or part of a compound.
+    pub kind: AttestationKind,
+}
+
+/// Side-by-side comparison data for one resolved word.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CompareWord {
+    /// Stable entry identifier.
+    pub entry_id: String,
+    /// Language code of the entry.
+    pub language: String,
+    /// Headword lemma string.
+    pub lemma: String,
+    /// Epistemic status label for the word as a whole.
+    pub label: Label,
+    /// Runic rendering of the lemma, if a pairing exists for the language.
+    pub runes: Option<String>,
+    /// Number of rune glyphs in `runes` (excluding separators and spaces).
+    pub rune_count: usize,
+    /// Preview of the first English gloss.
+    pub meaning: String,
+    /// Universal Dependencies part of speech.
+    pub pos: Pos,
+    /// Grammatical gender, if recorded.
+    pub gender: Option<Gender>,
+    /// Inflection class identifier, if recorded.
+    pub class: Option<String>,
+    /// Extracted alliteration stave, if available.
+    pub stave: Option<StaveInfo>,
+    /// Extracted full rhyme rime and lexicon total, if available.
+    pub rime: Option<CompareRime>,
+    /// Accepted inscription attestations for this entry.
+    pub attestations: Vec<CompareAttestation>,
+    /// Singular case forms (or empty when the word has none).
+    pub cases: CompareCases,
+}
+
+/// Group of two or more compared words that alliterate with each other.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CompareAlliterationGroup {
+    /// Shared consonant stave, or `"vowel"` for any vowel group.
+    pub stave: String,
+    /// Whether the group alliterates on vowels.
+    pub is_vowel: bool,
+    /// Entry IDs in input order.
+    pub entry_ids: Vec<String>,
+}
+
+/// Group of two or more compared words that share a full rhyme.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CompareRhymeGroup {
+    /// Shared rhyme nucleus and coda.
+    pub rime: RimeInfo,
+    /// Entry IDs in input order.
+    pub entry_ids: Vec<String>,
+}
+
+/// Ambiguity details returned when a compared lemma matches multiple entries.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CompareAmbiguous {
+    /// The input word that matched more than one entry.
+    pub word: String,
+    /// Candidate entry summaries matching `word`.
+    pub candidates: Vec<EntrySummary>,
+}
+
+/// Comparison table payload returned when every word resolved uniquely.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CompareResult {
+    /// Compared words in the exact order requested.
+    pub words: Vec<CompareWord>,
+    /// Groups of two or more compared words that alliterate together.
+    pub alliteration_groups: Vec<CompareAlliterationGroup>,
+    /// Groups of two or more compared words that rhyme together.
+    pub rhyme_groups: Vec<CompareRhymeGroup>,
+    /// Inscriptions source metadata and attribution, when an inscriptions pack is loaded.
+    pub inscriptions_source: Option<InscriptionSourceInfo>,
+}
+
+/// Response returned by [`crate::Core::compare`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CompareResponse {
+    /// Every requested word resolved to a unique entry.
+    Compared(Box<CompareResult>),
+    /// One input lemma matched multiple entries.
+    Ambiguous(CompareAmbiguous),
+}

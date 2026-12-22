@@ -6,8 +6,8 @@ use crate::core::Core;
 use crate::envelope::JsonEnvelope;
 use crate::errors::{ErrorCode, ErrorDetails, WurdaError};
 use crate::types::{
-    AlliterateRequest, AnalyseRequest, Direction, EntryRequest, NameRequest, Pos, ReadRequest,
-    RhymeRequest, SearchMode, SearchRequest, Separator, TranslitRequest, WriteRequest,
+    AlliterateRequest, AnalyseRequest, CompareRequest, Direction, EntryRequest, NameRequest, Pos,
+    ReadRequest, RhymeRequest, SearchMode, SearchRequest, Separator, TranslitRequest, WriteRequest,
 };
 
 const DEFAULT_ETYMOLOGY_DEPTH: u8 = 4;
@@ -151,6 +151,17 @@ pub struct TranslitInput {
     /// Reverse direction (Latin transliteration to runes).
     #[serde(default)]
     pub reverse: bool,
+}
+
+/// JSON request payload for `compare`.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CompareInput {
+    /// Two to eight lemmas or entry IDs to compare.
+    pub words: Vec<String>,
+    /// Optional language filter.
+    #[serde(default)]
+    pub language: Option<String>,
 }
 
 /// JSON request payload for `alliterate`.
@@ -395,6 +406,16 @@ pub fn transliterate(core: &Core, request_json: &str) -> String {
     })
 }
 
+/// Executes `compare` from a JSON request string and returns a JSON envelope.
+pub fn compare(core: &Core, request_json: &str) -> String {
+    run_json("compare", request_json, |input: CompareInput| {
+        core.compare(&CompareRequest {
+            words: input.words,
+            language: input.language,
+        })
+    })
+}
+
 /// Executes `alliterate` from a JSON request string and returns a JSON envelope.
 pub fn alliterate(core: &Core, request_json: &str) -> String {
     run_json("alliterate", request_json, |input: AlliterateInput| {
@@ -490,6 +511,7 @@ pub fn call(core: &Core, op: &str, request_json: &str) -> String {
         "transliterate" | "translit" => transliterate(core, request_json),
         "alliterate" => alliterate(core, request_json),
         "rhyme" => rhyme(core, request_json),
+        "compare" => compare(core, request_json),
         "attests" | "attestations" => attests(core, request_json),
         "inscription" => inscription(core, request_json),
         "name" | "build_name" => build_name(core, request_json),

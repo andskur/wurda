@@ -269,6 +269,15 @@ Example output:
 *swerdą   gem-pro/swerda-1   dative plural (Case=Dat|Number=Plur)   from the pack
 ```
 
+### `wurda compare`
+
+Compare 2 to 8 words side by side (lemmas or entry IDs). Shows the word label, Elder Futhark runes and rune count, English meaning, gender and class, alliteration stave, full rhyme rime and total rhymes, attesting inscriptions, and singular case forms without per-form attested labels. Adjectives show strong masculine singular forms with a note, and verbs or adverbs leave the case rows empty. Words that alliterate or rhyme together are listed under the table. When more words are given than fit the terminal width (`COLUMNS`), the table wraps into stacked blocks.
+
+```sh
+wurda --pack fixture.wpk compare dagaz hundaz swerdą gōdaz
+wurda --pack fixture.wpk --json compare dagaz hundaz swerdą gōdaz
+```
+
 ### `wurda alliterate`
 
 Find lexicon lemmas that alliterate (share the initial stave of the stressed syllable) with a word. The query word does not need to be in the lexicon. Unstressed prefixes (`ga-` for all word classes; `ga-`, `bi-`, `fra-`, `uz-`, `and-`, `anda-`, `ana-`, `at-` for verbs) are skipped when the remainder is at least 3 base letters and exists as a non-affix lemma in the same pack.

@@ -226,6 +226,92 @@ pub(crate) fn rhyme(inner: &CoreInner, req: &RhymeRequest) -> Result<RhymeRespon
     })
 }
 
+pub(crate) struct WordProsody {
+    pub(crate) stave: Option<Stave>,
+    pub(crate) rime: Option<wurda_prosody::Rime>,
+    pub(crate) rime_total: usize,
+}
+
+pub(crate) fn word_prosody(
+    inner: &CoreInner,
+    language: &str,
+    lemma: &str,
+    is_verb: bool,
+) -> Result<WordProsody, WurdaError> {
+    let opts = ProsodyOptions {
+        prefix_skip: true,
+        same_vowel: false,
+        norse: false,
+        loose: false,
+    };
+    let Some(&pack_idx) = inner.lang_to_pack.get(language) else {
+        return Err(WurdaError::unknown_language(language));
+    };
+    let pack = &inner.packs[pack_idx].pack;
+    let Some(stressed) = inner
+        .prosody
+        .stressed_part(language, lemma, is_verb, opts, |cand| {
+            is_non_affix_lemma(&inner.prosody, language, pack, cand)
+        })?
+    else {
+        return Ok(WordProsody {
+            stave: None,
+            rime: None,
+            rime_total: 0,
+        });
+    };
+    let stave = inner.prosody.stave(&stressed, opts)?;
+    let rime = inner.prosody.rime(&stressed, opts)?;
+    let rime_total = if let Some(ref query_rime) = rime {
+        let query_norm = inner.prosody.normalise(language, lemma)?;
+        let mut count = 0usize;
+        for idx in 0..pack.entry_count() {
+            let Some(view) = pack.entry_by_index(idx) else {
+                continue;
+            };
+            if view.lang() != Some(language) || view.record().affix.is_some() {
+                continue;
+            }
+            let cand_lemma = view.lemma();
+            if is_affix_lemma(cand_lemma) {
+                continue;
+            }
+            let cand_pos = Pos::from(view.record().pos);
+            let Some(cand_stressed) = inner.prosody.stressed_part(
+                language,
+                cand_lemma,
+                cand_pos == Pos::Verb,
+                opts,
+                |cand| is_non_affix_lemma(&inner.prosody, language, pack, cand),
+            )?
+            else {
+                continue;
+            };
+            if is_same_normalised(&cand_stressed, &query_norm) {
+                continue;
+            }
+            let Some(cand_rime) = inner.prosody.rime(&cand_stressed, opts)? else {
+                continue;
+            };
+            if inner
+                .prosody
+                .rhymes(language, query_rime, &cand_rime, RhymeKind::Full, opts)?
+                && !inner.prosody.same_root(&stressed, &cand_stressed)?
+            {
+                count += 1;
+            }
+        }
+        count
+    } else {
+        0
+    };
+    Ok(WordProsody {
+        stave,
+        rime,
+        rime_total,
+    })
+}
+
 fn resolve_limit(limit: u16) -> Result<usize, WurdaError> {
     if limit > MAX_PROSODY_LIMIT {
         return Err(WurdaError::input_too_long(

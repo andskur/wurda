@@ -91,7 +91,7 @@ Wurda is organized across seven repositories:
 Crate features:
 
 - Default (`default = []`): Pure-Rust SDK library with zero runtime I/O, network, clock, randomness, or `unsafe` code; builds for `wasm32-unknown-unknown`.
-- `cli`: Enables the `wurda` command-line binary (`search`, `entry`, `forms`, `analyse`, `attests`, `inscription`, `name`, `alliterate`, `rhyme`, `write`, `read`, `translit`, `scripts`, `profiles`, `info`, `data install`).
+- `cli`: Enables the `wurda` command-line binary (`search`, `entry`, `forms`, `analyse`, `compare`, `attests`, `inscription`, `name`, `alliterate`, `rhyme`, `write`, `read`, `translit`, `scripts`, `profiles`, `info`, `data install`).
 - `authoring`: Extends `cli` with data-pipeline, signing, and conformance subcommands (`data extract`, `build lexicon`, `build inscriptions`, `validate`, `diff`, `sign`, `verify`, `vectors generate`, `vectors check`).
 
 ## Documentation

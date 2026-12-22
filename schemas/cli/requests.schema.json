@@ -102,6 +102,20 @@
         "reverse": { "type": "boolean" }
       }
     },
+    "CompareRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["words"],
+      "properties": {
+        "words": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 8,
+          "items": { "type": "string" }
+        },
+        "language": { "type": ["string", "null"] }
+      }
+    },
     "AlliterateRequest": {
       "type": "object",
       "additionalProperties": false,

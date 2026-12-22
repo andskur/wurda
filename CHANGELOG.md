@@ -4,6 +4,12 @@ All notable changes to `wurda` are documented in this file.
 
 The format follows Keep a Changelog (`https://keepachangelog.com/en/1.1.0/`), and this project adheres to Semantic Versioning (`https://semver.org/spec/v2.0.0.html`).
 
+## [Unreleased]
+
+### Added
+
+- Add `Core::compare`, `wurda compare WORD WORD [WORD...] [--json]`, `bindings::compare` (also dispatched via `bindings::call`), and `Wurda.compare` in the wasm bindings to compare 2 to 8 words side by side (label, runes and rune count, meaning, class, stave, rhyme and total count, accepted attestations, singular case forms without per-form labels, and alliteration/rhyme groups).
+
 ## [0.4.1] - 2026-12-21
 
 Engine crates remain at `wurda-alphabet 0.1.0`, `wurda-morphology 0.2.0`, `wurda-lexicon 0.2.0`, `wurda-lexicon-builder 0.2.0`, and `wurda-prosody 0.1.0`. Signed data packs remain [`2026.10.01-2`](https://github.com/andskur/wurda-lexicon-data/releases/tag/2026.10.01-2) (format `2.1`) and [`2026.12.20-1`](https://github.com/andskur/wurda-inscriptions/releases/tag/2026.12.20-1). `wurda/swift` (`wurda-ffi`) and `wurda/wasm` (`wurda-wasm`) remain `publish = false` and unpublished on crates.io.

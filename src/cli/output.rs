@@ -9,13 +9,13 @@ use std::sync::OnceLock;
 use serde::Serialize;
 use wurda::{
     AlliterateResponse, AnalyseResponse, AnalysisSource, AttestationContext, AttestationKind,
-    AttestsDetailResponse, BasisKind, CandidateSourceKind, Core, CoreInfo, DescendantInfo,
-    Direction, EntryDetailWithContext, EntryResponseWithContext, ErrorSpan, EtymologyLinkInfo,
-    EtymologyRelation, Gender, InscriptionDetailWithSpans, JsonEnvelope, Label, LabelKind,
-    ParadigmResponse, Pos, ProfileSummary, ProfilesResponse, ProsodyHit, ReadCandidate,
-    ReadResponse, ReviewStatus, RhymeKindInfo, RhymeResponse, RuleToggleInfo, ScriptSummary,
-    SearchResponse, Separator, SourceInfo, StaveInfo, TraceStage, TraceStepInfo, TranslitResponse,
-    WriteResponse, WurdaError,
+    AttestsDetailResponse, BasisKind, CandidateSourceKind, CompareCaseScope, CompareResponse,
+    CompareResult, Core, CoreInfo, DescendantInfo, Direction, EntryDetailWithContext,
+    EntryResponseWithContext, ErrorSpan, EtymologyLinkInfo, EtymologyRelation, Gender,
+    InscriptionDetailWithSpans, JsonEnvelope, Label, LabelKind, ParadigmResponse, Pos,
+    ProfileSummary, ProfilesResponse, ProsodyHit, ReadCandidate, ReadResponse, ReviewStatus,
+    RhymeKindInfo, RhymeResponse, RuleToggleInfo, ScriptSummary, SearchResponse, Separator,
+    SourceInfo, StaveInfo, TraceStage, TraceStepInfo, TranslitResponse, WriteResponse, WurdaError,
 };
 
 const LANGUAGE_NAMES_TSV: &str = include_str!("language-names.tsv");
@@ -706,6 +706,264 @@ pub fn print_analyse(res: &AnalyseResponse, styler: &Styler, quiet: bool) -> Res
         })
         .collect();
     print_aligned_rows_styled(&rows, styler)
+}
+
+pub fn print_compare(res: &CompareResponse, styler: &Styler, quiet: bool) -> Result<(), CliError> {
+    match res {
+        CompareResponse::Ambiguous(amb) => {
+            write_stdout_line(&format!(
+                "Ambiguous lemma '{}'; specify an entry ID:",
+                amb.word
+            ))?;
+            let rows: Vec<[String; 5]> = amb
+                .candidates
+                .iter()
+                .map(|c| {
+                    [
+                        c.id.clone(),
+                        display_lemma(&c.lemma, &c.label),
+                        human_pos_gender_class(c.pos, c.gender, c.class.as_deref()),
+                        c.gloss_preview.clone(),
+                        label_word(&c.label).to_owned(),
+                    ]
+                })
+                .collect();
+            print_aligned_rows(&rows)?;
+            Ok(())
+        }
+        CompareResponse::Compared(data) => print_compare_table(data, styler, quiet),
+    }
+}
+
+fn compare_output_width() -> Option<usize> {
+    if let Ok(raw) = env::var("COLUMNS")
+        && let Ok(cols) = raw.trim().parse::<usize>()
+        && cols >= 20
+    {
+        return Some(cols);
+    }
+    None
+}
+
+fn format_compare_class(pos: Pos, gender: Option<Gender>, class: Option<&str>) -> String {
+    let gender_str = gender.map(|g| match g {
+        Gender::Masc => "masculine",
+        Gender::Fem => "feminine",
+        Gender::Neut => "neuter",
+    });
+    let cls_str = class.and_then(human_class);
+    match (pos, gender_str, cls_str) {
+        (Pos::Noun | Pos::Propn, Some(g), Some(c)) => format!("{g}, {c}"),
+        (Pos::Noun | Pos::Propn, Some(g), None) => g.to_owned(),
+        (Pos::Noun | Pos::Propn, None, Some(c)) => c,
+        _ => human_pos_gender_class(pos, gender, class),
+    }
+}
+
+fn format_compare_attestations(word: &wurda::CompareWord) -> String {
+    let mut seen = Vec::new();
+    for att in &word.attestations {
+        if !seen.contains(&att.signum.as_str()) {
+            seen.push(att.signum.as_str());
+        }
+    }
+    if seen.is_empty() {
+        "-".to_owned()
+    } else {
+        seen.join(", ")
+    }
+}
+
+fn format_compare_case(scope: Option<CompareCaseScope>, forms: &[String]) -> String {
+    if scope.is_none() {
+        return String::new();
+    }
+    if forms.is_empty() {
+        "-".to_owned()
+    } else {
+        forms.join(", ")
+    }
+}
+
+fn print_compare_table(data: &CompareResult, styler: &Styler, quiet: bool) -> Result<(), CliError> {
+    let labels = [
+        "",
+        "label",
+        "runes",
+        "meaning",
+        "class",
+        "alliterates on",
+        "rhymes on",
+        "attested in",
+        "nominative",
+        "accusative",
+        "genitive",
+        "dative",
+    ];
+    let gap = 2usize;
+
+    let mut cols: Vec<[String; 12]> = Vec::with_capacity(data.words.len());
+    let mut lemma_by_id: BTreeMap<&str, String> = BTreeMap::new();
+    let mut adj_lemmas: Vec<String> = Vec::new();
+
+    for w in &data.words {
+        let head = display_lemma(&w.lemma, &w.label);
+        lemma_by_id.insert(w.entry_id.as_str(), w.lemma.clone());
+        if w.cases.scope == Some(CompareCaseScope::StrongMasculineSingular) {
+            adj_lemmas.push(w.lemma.clone());
+        }
+        let runes = match &w.runes {
+            Some(r) => format!("{r} {}", w.rune_count),
+            None => "-".to_owned(),
+        };
+        let meaning = if w.meaning.is_empty() {
+            "-".to_owned()
+        } else {
+            w.meaning.clone()
+        };
+        let class = format_compare_class(w.pos, w.gender, w.class.as_deref());
+        let stave = match &w.stave {
+            Some(StaveInfo::Consonant(c) | StaveInfo::Vowel(c)) => c.clone(),
+            None => "-".to_owned(),
+        };
+        let rime = match &w.rime {
+            Some(r) => format!("-{}{}- ({})", r.nucleus, r.coda, r.total),
+            None => "-".to_owned(),
+        };
+        let attested_in = format_compare_attestations(w);
+        cols.push([
+            head,
+            label_word(&w.label).to_owned(),
+            runes,
+            meaning,
+            class,
+            stave,
+            rime,
+            attested_in,
+            format_compare_case(w.cases.scope, &w.cases.nominative),
+            format_compare_case(w.cases.scope, &w.cases.accusative),
+            format_compare_case(w.cases.scope, &w.cases.genitive),
+            format_compare_case(w.cases.scope, &w.cases.dative),
+        ]);
+    }
+
+    let label_width = labels
+        .iter()
+        .map(|l| display_width_ansi(l))
+        .max()
+        .unwrap_or(0);
+    let col_widths: Vec<usize> = cols
+        .iter()
+        .map(|col| {
+            col.iter()
+                .map(|cell| display_width_ansi(cell))
+                .max()
+                .unwrap_or(0)
+        })
+        .collect();
+
+    let max_width = compare_output_width();
+    let mut blocks: Vec<Vec<usize>> = Vec::new();
+    let mut current: Vec<usize> = Vec::new();
+    let mut current_width = label_width;
+    for (idx, &w) in col_widths.iter().enumerate() {
+        let next_width = current_width + gap + w;
+        if let Some(limit) = max_width
+            && !current.is_empty()
+            && next_width > limit
+        {
+            blocks.push(current);
+            current = vec![idx];
+            current_width = label_width + gap + w;
+        } else {
+            current.push(idx);
+            current_width = next_width;
+        }
+    }
+    if !current.is_empty() {
+        blocks.push(current);
+    }
+
+    for (block_idx, block) in blocks.iter().enumerate() {
+        if block_idx > 0 {
+            write_stdout_line("")?;
+        }
+        for (row_idx, row_label) in labels.iter().enumerate() {
+            let mut line = String::new();
+            let pad = label_width.saturating_sub(display_width_ansi(row_label));
+            line.push_str(row_label);
+            for _ in 0..pad {
+                line.push(' ');
+            }
+            for (pos, &col_idx) in block.iter().enumerate() {
+                let cell = &cols[col_idx][row_idx];
+                for _ in 0..gap {
+                    line.push(' ');
+                }
+                if row_idx == 0 {
+                    line.push_str(&styler.wrap("1", cell));
+                } else {
+                    line.push_str(cell);
+                }
+                if pos + 1 < block.len() {
+                    let cell_pad = col_widths[col_idx].saturating_sub(display_width_ansi(cell));
+                    for _ in 0..cell_pad {
+                        line.push(' ');
+                    }
+                }
+            }
+            write_stdout_line(line.trim_end())?;
+        }
+    }
+
+    let has_notes = !adj_lemmas.is_empty()
+        || !data.alliteration_groups.is_empty()
+        || !data.rhyme_groups.is_empty();
+    if has_notes {
+        write_stdout_line("")?;
+    }
+    if !adj_lemmas.is_empty() {
+        write_stdout_line(&format!(
+            "Case forms for {}: strong masculine singular.",
+            adj_lemmas.join(", ")
+        ))?;
+    }
+    for group in &data.alliteration_groups {
+        let names: Vec<&str> = group
+            .entry_ids
+            .iter()
+            .filter_map(|id| lemma_by_id.get(id.as_str()).map(String::as_str))
+            .collect();
+        let on_label = if group.is_vowel {
+            "vowels"
+        } else {
+            group.stave.as_str()
+        };
+        write_stdout_line(&format!(
+            "Alliterate together on {on_label}: {}",
+            names.join(", ")
+        ))?;
+    }
+    for group in &data.rhyme_groups {
+        let names: Vec<&str> = group
+            .entry_ids
+            .iter()
+            .filter_map(|id| lemma_by_id.get(id.as_str()).map(String::as_str))
+            .collect();
+        write_stdout_line(&format!(
+            "Rhyme together on -{}{}-: {}",
+            group.rime.nucleus,
+            group.rime.coda,
+            names.join(", ")
+        ))?;
+    }
+
+    if !quiet && let Some(src) = &data.inscriptions_source {
+        write_stdout_line("")?;
+        write_stdout_line(&src.attribution)?;
+    }
+
+    Ok(())
 }
 
 pub fn print_alliterate(

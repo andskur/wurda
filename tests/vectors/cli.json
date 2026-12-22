@@ -3296,6 +3296,209 @@
         },
         "exit_code": 4
       }
+    },
+    {
+      "id": "cli/compare",
+      "op": "cli.run",
+      "request": {
+        "argv": [
+          "--json",
+          "--pack",
+          "fixture.wpk",
+          "compare",
+          "dagaz",
+          "hundaz",
+          "swerdą",
+          "gōdaz"
+        ]
+      },
+      "response": {
+        "envelope": {
+          "command": "compare",
+          "error": null,
+          "format": 1,
+          "ok": true,
+          "result": {
+            "compared": {
+              "alliteration_groups": [],
+              "inscriptions_source": null,
+              "rhyme_groups": [],
+              "words": [
+                {
+                  "attestations": [],
+                  "cases": {
+                    "accusative": [
+                      "dagą"
+                    ],
+                    "dative": [
+                      "dagai"
+                    ],
+                    "genitive": [
+                      "dagas",
+                      "dagis"
+                    ],
+                    "nominative": [
+                      "dagaz"
+                    ],
+                    "scope": "singular"
+                  },
+                  "class": "noun.a.m",
+                  "entry_id": "gem-pro/dagaz-1",
+                  "gender": "masc",
+                  "label": {
+                    "checked_against": null,
+                    "inscriptions": [],
+                    "kind": "reconstructed"
+                  },
+                  "language": "gem-pro",
+                  "lemma": "dagaz",
+                  "meaning": "day (the period between sunrise and sunset)",
+                  "pos": "noun",
+                  "rime": {
+                    "coda": "g",
+                    "nucleus": "a",
+                    "total": 0
+                  },
+                  "rune_count": 5,
+                  "runes": "ᛞᚨᚷᚨᛉ",
+                  "stave": {
+                    "kind": "consonant",
+                    "value": "d"
+                  }
+                },
+                {
+                  "attestations": [],
+                  "cases": {
+                    "accusative": [
+                      "hundą"
+                    ],
+                    "dative": [
+                      "hundai"
+                    ],
+                    "genitive": [
+                      "hundas",
+                      "hundis"
+                    ],
+                    "nominative": [
+                      "hundaz"
+                    ],
+                    "scope": "singular"
+                  },
+                  "class": "noun.a.m",
+                  "entry_id": "gem-pro/hundaz-1",
+                  "gender": "masc",
+                  "label": {
+                    "checked_against": null,
+                    "inscriptions": [],
+                    "kind": "reconstructed"
+                  },
+                  "language": "gem-pro",
+                  "lemma": "hundaz",
+                  "meaning": "dog",
+                  "pos": "noun",
+                  "rime": {
+                    "coda": "nd",
+                    "nucleus": "u",
+                    "total": 0
+                  },
+                  "rune_count": 5,
+                  "runes": "ᚺᚢᛞᚨᛉ",
+                  "stave": {
+                    "kind": "consonant",
+                    "value": "h"
+                  }
+                },
+                {
+                  "attestations": [],
+                  "cases": {
+                    "accusative": [
+                      "swerdą"
+                    ],
+                    "dative": [
+                      "swerdai"
+                    ],
+                    "genitive": [
+                      "swerdas",
+                      "swirdis"
+                    ],
+                    "nominative": [
+                      "swerdą"
+                    ],
+                    "scope": "singular"
+                  },
+                  "class": "noun.a.n",
+                  "entry_id": "gem-pro/swerda-1",
+                  "gender": "neut",
+                  "label": {
+                    "checked_against": null,
+                    "inscriptions": [],
+                    "kind": "reconstructed"
+                  },
+                  "language": "gem-pro",
+                  "lemma": "swerdą",
+                  "meaning": "sword",
+                  "pos": "noun",
+                  "rime": {
+                    "coda": "rd",
+                    "nucleus": "e",
+                    "total": 0
+                  },
+                  "rune_count": 6,
+                  "runes": "ᛊᚹᛖᚱᛞᚨ",
+                  "stave": {
+                    "kind": "consonant",
+                    "value": "s"
+                  }
+                },
+                {
+                  "attestations": [],
+                  "cases": {
+                    "accusative": [
+                      "gōdanǭ"
+                    ],
+                    "dative": [
+                      "gōdammai"
+                    ],
+                    "genitive": [
+                      "gōdas",
+                      "gōdis"
+                    ],
+                    "nominative": [
+                      "gōdaz"
+                    ],
+                    "scope": "strong_masculine_singular"
+                  },
+                  "class": "adj.a",
+                  "entry_id": "gem-pro/godaz-1",
+                  "gender": null,
+                  "label": {
+                    "checked_against": null,
+                    "inscriptions": [],
+                    "kind": "reconstructed"
+                  },
+                  "language": "gem-pro",
+                  "lemma": "gōdaz",
+                  "meaning": "good",
+                  "pos": "adj",
+                  "rime": {
+                    "coda": "d",
+                    "nucleus": "ō",
+                    "total": 0
+                  },
+                  "rune_count": 5,
+                  "runes": "ᚷᛟᛞᚨᛉ",
+                  "stave": {
+                    "kind": "consonant",
+                    "value": "g"
+                  }
+                }
+              ]
+            }
+          },
+          "wurda": "0.4.1"
+        },
+        "exit_code": 0
+      }
     }
   ]
 }

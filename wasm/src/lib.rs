@@ -18,6 +18,8 @@ import type {
   AnalyseRequest,
   AnalyseResult,
   AttestsResult,
+  CompareRequest,
+  CompareResult,
   EntryRequest,
   EntryResult,
   Envelope,
@@ -246,6 +248,15 @@ impl Wurda {
             Ok(res) => JSON::parse(&envelope_ok("name_elements", &res)),
             Err(err) => JSON::parse(&envelope_err("name_elements", &err)),
         }
+    }
+
+    /// Compares 2 to 8 words side by side using lookup, paradigm, runes, attestations, and prosody.
+    #[wasm_bindgen(unchecked_return_type = "Envelope<CompareResult, \"compare\">")]
+    pub fn compare(
+        &self,
+        #[wasm_bindgen(unchecked_param_type = "CompareRequest")] req: JsValue,
+    ) -> Result<JsValue, JsValue> {
+        call_js(&self.core, "compare", req, bindings::compare)
     }
 
     /// Finds lexicon lemmas that rhyme with the query word.

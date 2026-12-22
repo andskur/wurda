@@ -167,6 +167,36 @@ const cliParityCases = [
     ["rhyme", "beraną"],
   ],
   [
+    "compare",
+    () =>
+      wurda.compare({
+        words: ["dagaz", "hundaz", "swerdą", "gōdaz"],
+        language: "gem-pro",
+      }),
+    ["compare", "dagaz", "hundaz", "swerdą", "gōdaz"],
+  ],
+  [
+    "compare (ambiguous)",
+    () =>
+      wurda.compare({
+        words: ["ab", "dagaz"],
+        language: "gem-pro",
+      }),
+    ["compare", "ab", "dagaz"],
+  ],
+  [
+    "compare (not_found)",
+    () => wurda.compare({ words: ["missingword", "dagaz"] }),
+    ["compare", "missingword", "dagaz"],
+    true,
+  ],
+  [
+    "compare (duplicate)",
+    () => wurda.compare({ words: ["dagaz", "gem-pro/dagaz-1"] }),
+    ["compare", "dagaz", "gem-pro/dagaz-1"],
+    true,
+  ],
+  [
     "error (not_found)",
     () => wurda.entry({ id_or_lemma: "gem-pro/missing-1", with_runes: true }),
     ["entry", "gem-pro/missing-1"],

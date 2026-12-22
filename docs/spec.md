@@ -168,6 +168,7 @@ impl Core {
     pub fn entry(&self, req: &EntryRequest) -> Result<EntryResponse, WurdaError>;
     pub fn paradigm(&self, id: &str) -> Result<ParadigmResponse, WurdaError>;
     pub fn analyse(&self, req: &AnalyseRequest) -> Result<AnalyseResponse, WurdaError>;
+    pub fn compare(&self, req: &CompareRequest) -> Result<CompareResponse, WurdaError>;
     pub fn write(&self, req: &WriteRequest) -> Result<WriteResponse, WurdaError>;
     pub fn read(&self, req: &ReadRequest) -> Result<ReadResponse, WurdaError>;
     pub fn transliterate(&self, req: &TranslitRequest) -> Result<TranslitResponse, WurdaError>;
@@ -220,6 +221,7 @@ Dictionary and runes commands:
 | `wurda entry ID-OR-LEMMA [--no-runes]` | entry, or the choices for an ambiguous lemma |
 | `wurda forms ID-OR-LEMMA` | the paradigm as a table |
 | `wurda analyse FORM` | entries and slots behind a form |
+| `wurda compare WORD WORD [WORD...]` | compare 2 to 8 words side by side (label, runes, meaning, class, stave, rhyme, attestations, singular cases, alliteration and rhyme groups) |
 | `wurda write TEXT-OR-ID [--separator none,space,dot,double,cross] [--direction ltr,rtl,boustrophedon] [--alternatives N] [--no-trace]` | runes with trace, alternatives, basis and label |
 | `wurda read RUNES [--max N]` | transliteration and ranked readings |
 | `wurda translit TEXT [--reverse]` | runes to Latin, or Latin to runes |
