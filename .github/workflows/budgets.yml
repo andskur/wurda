@@ -124,8 +124,8 @@ jobs:
           cp wasm/types.d.ts target/wasm-pkg/nodejs/types.d.ts
           raw_bytes=$(wc -c < target/wasm-pkg/web/wurda_wasm_bg.wasm)
           gz_bytes=$(gzip -9 -c target/wasm-pkg/web/wurda_wasm_bg.wasm | wc -c)
-          echo "wurda_wasm_bg.wasm: raw=${raw_bytes} B, gzip -9=${gz_bytes} B (budget < 548000 B)"
-          test "$gz_bytes" -lt 548000
+          echo "wurda_wasm_bg.wasm: raw=${raw_bytes} B, gzip -9=${gz_bytes} B (budget < 585000 B)"
+          test "$gz_bytes" -lt 585000
 
       - name: Run Node.js smoke test and CLI parity checks
         run: |

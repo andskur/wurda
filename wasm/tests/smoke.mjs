@@ -197,6 +197,52 @@ const cliParityCases = [
     true,
   ],
   [
+    "metres",
+    () => wurda.metres(),
+    ["metre", "--list"],
+  ],
+  [
+    "metre (gem-pro given breaks)",
+    () =>
+      wurda.metre({
+        text: "ek hlewagastiz holtijaz\nhorna tawido",
+        language: "gem-pro",
+      }),
+    ["metre", "--lang", "gem-pro", "ek hlewagastiz holtijaz\nhorna tawido"],
+  ],
+  [
+    "metre (gem-pro no breaks)",
+    () =>
+      wurda.metre({
+        text: "ek hlewagastiz holtijaz horna tawido",
+        language: "gem-pro",
+      }),
+    ["metre", "--lang", "gem-pro", "ek hlewagastiz holtijaz horna tawido"],
+  ],
+  [
+    "metre (non fornyrdislag)",
+    () =>
+      wurda.metre({
+        text: "Ár var alda\nþar er Ymir bygði\nvara sandr né sær\nné svalar unnir\njǫrð fannsk æva\nné upphiminn\ngap var ginnunga\nen gras hvergi",
+        language: "non",
+        metre: "fornyrdislag",
+      }),
+    [
+      "metre",
+      "--lang",
+      "non",
+      "--metre",
+      "fornyrdislag",
+      "Ár var alda\nþar er Ymir bygði\nvara sandr né sær\nné svalar unnir\njǫrð fannsk æva\nné upphiminn\ngap var ginnunga\nen gras hvergi",
+    ],
+  ],
+  [
+    "metre (invalid missing input)",
+    () => wurda.metre({ language: "gem-pro" }),
+    ["metre", "--lang", "gem-pro"],
+    true,
+  ],
+  [
     "error (not_found)",
     () => wurda.entry({ id_or_lemma: "gem-pro/missing-1", with_runes: true }),
     ["entry", "gem-pro/missing-1"],
@@ -235,6 +281,22 @@ const etymEnv = wurda.etymology({ id: "gem-pro/swerda-1", max_depth: 2 });
 assertValidEnvelope(schema, etymEnv, "wasm etymology");
 assert.equal(etymEnv.ok, true);
 assert.equal(etymEnv.result.root.id, "gem-pro/swerda-1");
+
+const metreWordsEnv = wurda.metre({
+  language: "gem-pro",
+  metre: "germanic_long_line",
+  words: [
+    { form: "ek", entry_id: "gem-pro/ek-1" },
+    { form: "hlewagastiz" },
+    { form: "holtijaz", line_break_after: true },
+    { form: "horna" },
+    { form: "tawido" },
+  ],
+});
+assertValidEnvelope(schema, metreWordsEnv, "wasm metre words");
+assert.equal(metreWordsEnv.ok, true);
+assert.equal(metreWordsEnv.result.source.kind, "composition");
+assert.equal(metreWordsEnv.result.metres[0].verdict, "fits");
 
 const badReqEnv = wurda.search({ query: "sword", bogus_field: true });
 assertValidEnvelope(schema, badReqEnv, "wasm invalid request");
@@ -297,6 +359,11 @@ if (args["inscriptions-pack"]) {
       () => wIns.inscription("XX 999"),
       ["inscription", "XX 999"],
       true,
+    ],
+    [
+      "metre (inscription DR 12)",
+      () => wIns.metre({ inscription: "DR 12", language: "gem-pro" }),
+      ["metre", "--lang", "gem-pro", "--inscription", "DR 12"],
     ],
   ];
 

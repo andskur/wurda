@@ -28,6 +28,9 @@ import type {
   InfoResult,
   InscriptionResult,
   InscriptionsListResult,
+  MetreListResult,
+  MetreRequest,
+  MetreResult,
   NameElementsResult,
   NameResult,
   PairingSummary,
@@ -266,6 +269,21 @@ impl Wurda {
         #[wasm_bindgen(unchecked_param_type = "RhymeRequest")] req: JsValue,
     ) -> Result<JsValue, JsValue> {
         call_js(&self.core, "rhyme", req, bindings::rhyme)
+    }
+
+    /// Checks a verse text, structured word list, or inscription reading against loaded metres.
+    #[wasm_bindgen(unchecked_return_type = "Envelope<MetreResult, \"metre\">")]
+    pub fn metre(
+        &self,
+        #[wasm_bindgen(unchecked_param_type = "MetreRequest")] req: JsValue,
+    ) -> Result<JsValue, JsValue> {
+        call_js(&self.core, "metre", req, bindings::metre)
+    }
+
+    /// Lists all loaded metres and their metadata.
+    #[wasm_bindgen(unchecked_return_type = "Envelope<MetreListResult, \"metres\">")]
+    pub fn metres(&self) -> Result<JsValue, JsValue> {
+        JSON::parse(&bindings::metres(&self.core))
     }
 }
 
