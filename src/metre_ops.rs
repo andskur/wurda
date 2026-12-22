@@ -60,6 +60,8 @@ pub(crate) fn check_metre(
     let language = req.language.as_deref().unwrap_or(DEFAULT_LANGUAGE);
     let mut not_found_words: Vec<String> = Vec::new();
     let mut seen_not_found = BTreeSet::new();
+    let mut clash_words: Vec<String> = Vec::new();
+    let mut seen_clashes = BTreeSet::new();
 
     let (raw_lines, line_breaks_given, source) = if let Some(text) = &req.text {
         check_max_chars("text", text, MAX_VERSE_CHARS)?;
@@ -88,14 +90,38 @@ pub(crate) fn check_metre(
                 return Err(WurdaError::input_too_long("chars", MAX_VERSE_CHARS));
             }
             let pos = if language == "gem-pro" {
-                resolve_word_pos(
-                    inner,
-                    language,
-                    trimmed,
-                    w.entry_id.as_deref(),
-                    &mut seen_not_found,
-                    &mut not_found_words,
-                )
+                if w.entry_id.is_some() || w.stress.is_some() {
+                    resolve_word_pos(
+                        inner,
+                        language,
+                        trimmed,
+                        w.entry_id.as_deref(),
+                        &mut seen_not_found,
+                        &mut not_found_words,
+                    )
+                } else if let Some(norm) = is_cited_unstressed(inner, language, trimmed) {
+                    let clean = clean_verse_word(trimmed);
+                    if check_unstressed_clash(
+                        inner,
+                        language,
+                        clean,
+                        &mut seen_not_found,
+                        &mut not_found_words,
+                    ) && seen_clashes.insert(norm)
+                    {
+                        clash_words.push(clean.to_owned());
+                    }
+                    None
+                } else {
+                    resolve_word_pos(
+                        inner,
+                        language,
+                        trimmed,
+                        None,
+                        &mut seen_not_found,
+                        &mut not_found_words,
+                    )
+                }
             } else {
                 None
             };
@@ -245,10 +271,25 @@ pub(crate) fn check_metre(
     }
 
     // For plain text or inscription readings in gem-pro, enrich unlinked words with lexicon POS when a pack is loaded.
+    // Words in the cited unstressed list stay unset so the prosody rule list wins over homographs.
     if (has_text || has_ins) && language == "gem-pro" && inner.lang_to_pack.contains_key(language) {
         for line in &mut lines {
             for vw in line.iter_mut() {
-                if vw.pos.is_some() || vw.entry_id.is_some() {
+                if vw.pos.is_some() || vw.entry_id.is_some() || vw.stress.is_some() {
+                    continue;
+                }
+                if let Some(norm) = is_cited_unstressed(inner, language, &vw.text) {
+                    let clean = clean_verse_word(&vw.text);
+                    if check_unstressed_clash(
+                        inner,
+                        language,
+                        clean,
+                        &mut seen_not_found,
+                        &mut not_found_words,
+                    ) && seen_clashes.insert(norm)
+                    {
+                        clash_words.push(clean.to_owned());
+                    }
                     continue;
                 }
                 let pos = resolve_word_pos(
@@ -276,13 +317,31 @@ pub(crate) fn check_metre(
         suggestions = build_gem_pro_suggestions(&result.metres);
     }
 
+    let mut metres: Vec<MetreCheckItem> = result.metres.into_iter().map(map_metre_result).collect();
+    if !clash_words.is_empty() {
+        for item in &mut metres {
+            if item.lines.is_empty() {
+                continue;
+            }
+            for word in &clash_words {
+                item.assumptions.push(MetreAssumption {
+                    line_index: None,
+                    code: "unstressed_word_clash".to_owned(),
+                    detail: format!(
+                        "'{word}' was taken as normally unstressed; the dictionary also has a stressed word with this spelling, so mark it as stressed if you meant that word."
+                    ),
+                });
+            }
+        }
+    }
+
     Ok(MetreResponse {
         source,
         language: result.language,
         rule_pack_version: result.rule_pack_version,
         not_found_words,
         suggestions,
-        metres: result.metres.into_iter().map(map_metre_result).collect(),
+        metres,
     })
 }
 
@@ -319,6 +378,109 @@ fn parse_plain_text(text: &str) -> (Vec<Vec<VerseWord>>, bool) {
         .filter(|l| !l.is_empty())
         .collect();
     (lines, breaks_given)
+}
+
+fn clean_verse_word(form: &str) -> &str {
+    form.trim().trim_matches(|c: char| {
+        !c.is_alphanumeric() && c != '-' && !('\u{0300}'..='\u{036F}').contains(&c)
+    })
+}
+
+fn is_cited_unstressed(inner: &CoreInner, language: &str, form: &str) -> Option<String> {
+    let clean = clean_verse_word(form);
+    if clean.is_empty() {
+        return None;
+    }
+    let norm = inner.prosody.normalise(language, clean).ok()?;
+    let words = inner.unstressed_words.get(language)?;
+    words.contains(&norm).then_some(norm)
+}
+
+fn is_stressed_pos(pos: Pos) -> bool {
+    matches!(
+        pos,
+        Pos::Noun | Pos::Propn | Pos::Verb | Pos::Adj | Pos::Adv | Pos::Num
+    )
+}
+
+fn is_affix_entry(lemma: &str, affix: Option<&str>) -> bool {
+    affix.is_some() || lemma.starts_with('-') || lemma.ends_with('-')
+}
+
+fn check_unstressed_clash(
+    inner: &CoreInner,
+    language: &str,
+    clean: &str,
+    seen_not_found: &mut BTreeSet<String>,
+    not_found_words: &mut Vec<String>,
+) -> bool {
+    if !inner.lang_to_pack.contains_key(language) || clean.is_empty() {
+        return false;
+    }
+    let mut found_any = false;
+    let mut has_stressed = false;
+
+    match ops::entry(
+        inner,
+        &EntryRequest {
+            id_or_lemma: clean.to_owned(),
+            language: Some(language.to_owned()),
+            with_runes: false,
+        },
+    ) {
+        Ok(EntryResponse::Found(detail)) => {
+            found_any = true;
+            if !is_affix_entry(&detail.lemma, detail.affix.as_deref())
+                && is_stressed_pos(detail.pos)
+            {
+                has_stressed = true;
+            }
+        }
+        Ok(EntryResponse::Ambiguous(summaries)) => {
+            found_any = true;
+            if summaries
+                .iter()
+                .any(|s| !is_affix_entry(&s.lemma, None) && is_stressed_pos(s.pos))
+            {
+                has_stressed = true;
+            }
+        }
+        Err(_) => {}
+    }
+
+    if let Ok(res) = ops::analyse(
+        inner,
+        &AnalyseRequest {
+            form: clean.to_owned(),
+            language: Some(language.to_owned()),
+        },
+    ) {
+        for hit in &res.analyses {
+            let Some(eid) = hit.entry_id.as_deref() else {
+                continue;
+            };
+            if let Ok(EntryResponse::Found(detail)) = ops::entry(
+                inner,
+                &EntryRequest {
+                    id_or_lemma: eid.to_owned(),
+                    language: None,
+                    with_runes: false,
+                },
+            ) {
+                found_any = true;
+                if !is_affix_entry(&detail.lemma, detail.affix.as_deref())
+                    && is_stressed_pos(detail.pos)
+                {
+                    has_stressed = true;
+                }
+            }
+        }
+    }
+
+    if !found_any {
+        record_not_found(clean, seen_not_found, not_found_words);
+    }
+    has_stressed
 }
 
 fn resolve_word_pos(

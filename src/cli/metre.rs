@@ -1,5 +1,6 @@
 //! Verse metre checker subcommand: `wurda metre`.
 
+use std::collections::BTreeMap;
 use std::fs;
 use std::path::PathBuf;
 
@@ -76,8 +77,14 @@ pub fn run_metre(core: &Core, cli: &Cli, args: &MetreArgs) -> Result<(), CliErro
     if cli.json {
         print_json_ok("metre", &res)
     } else {
+        let stanza_lines: BTreeMap<String, u16> = core
+            .metres()
+            .metres
+            .into_iter()
+            .map(|m| (m.id, m.stanza_lines))
+            .collect();
         let styler = Styler::new(cli.color);
-        print_metre_response(&res, &styler, cli.quiet)
+        print_metre_response(&res, &stanza_lines, &styler, cli.quiet)
     }
 }
 
@@ -117,6 +124,31 @@ fn verdict_label(v: MetreVerdict) -> &'static str {
     }
 }
 
+fn format_verdict_text(m: &MetreCheckItem, expected_lines: Option<u16>) -> String {
+    if m.fragment {
+        match m.verdict {
+            MetreVerdict::Fits => {
+                if let Some(expected) = expected_lines
+                    && !m.lines.is_empty()
+                {
+                    return format!("Fits so far ({} of {expected} lines)", m.lines.len());
+                }
+                return "Fits so far (incomplete)".to_owned();
+            }
+            MetreVerdict::Close => {
+                if let Some(expected) = expected_lines
+                    && !m.lines.is_empty()
+                {
+                    return format!("Close so far ({} of {expected} lines)", m.lines.len());
+                }
+                return "Close so far (incomplete)".to_owned();
+            }
+            MetreVerdict::DoesNotFit | MetreVerdict::CannotTell => {}
+        }
+    }
+    verdict_label(m.verdict).to_owned()
+}
+
 fn role_label(r: MetreLineRole) -> &'static str {
     match r {
         MetreLineRole::OnVerse => "on-verse",
@@ -140,7 +172,12 @@ fn status_symbol(s: MetreRuleStatus) -> &'static str {
     }
 }
 
-fn print_metre_response(res: &MetreResponse, styler: &Styler, quiet: bool) -> Result<(), CliError> {
+fn print_metre_response(
+    res: &MetreResponse,
+    stanza_lines: &BTreeMap<String, u16>,
+    styler: &Styler,
+    quiet: bool,
+) -> Result<(), CliError> {
     if let Some(ins) = &res.source.inscription {
         let sec = ins
             .section
@@ -181,7 +218,8 @@ fn print_metre_response(res: &MetreResponse, styler: &Styler, quiet: bool) -> Re
         } else if idx > 0 {
             write_stdout_line("")?;
         }
-        print_metre_item(m, styler)?;
+        let expected = stanza_lines.get(&m.metre_id).copied();
+        print_metre_item(m, expected, styler)?;
     }
 
     if !res.suggestions.is_empty() {
@@ -199,7 +237,11 @@ fn print_metre_response(res: &MetreResponse, styler: &Styler, quiet: bool) -> Re
     Ok(())
 }
 
-fn print_metre_item(m: &MetreCheckItem, styler: &Styler) -> Result<(), CliError> {
+fn print_metre_item(
+    m: &MetreCheckItem,
+    expected_lines: Option<u16>,
+    styler: &Styler,
+) -> Result<(), CliError> {
     let mut tags = Vec::new();
     if m.usage == MetreUsage::ModernUse {
         tags.push("modern_use".to_owned());
@@ -222,7 +264,7 @@ fn print_metre_item(m: &MetreCheckItem, styler: &Styler) -> Result<(), CliError>
         "{} ({}): {}{suffix}",
         styler.wrap("1", &m.metre_name),
         m.metre_id,
-        verdict_label(m.verdict)
+        format_verdict_text(m, expected_lines)
     ))?;
     if let Some(note) = &m.usage_note {
         write_stdout_line(&format!("  Usage: {note}"))?;

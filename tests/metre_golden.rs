@@ -11,8 +11,8 @@ use wurda::{
     MetreRuleStatus, MetreSourceKind, MetreStressMark, MetreUsage, MetreVerdict, MetreWordInput,
 };
 use wurda_lexicon_builder::{
-    EntryInput, EtymologyInput, GlossInput, PackInput, PackMetaInput, PackWriter, ReviewInput,
-    SenseInput, SourceInput,
+    EntryInput, EtymologyInput, FormInput, GlossInput, PackInput, PackMetaInput, PackWriter,
+    ReviewInput, SenseInput, SourceInput,
 };
 
 use self::common::{TempDir, build_cli_fixture_pack, parse_json, run_cli};
@@ -990,4 +990,509 @@ fn corpus_word_lists_never_fit_long_line_without_line_breaks_and_havamal_checks(
             );
         }
     }
+}
+
+fn make_entry_with_forms(
+    id: &str,
+    lemma: &str,
+    pos: wurda_lexicon::Pos,
+    gloss: &str,
+    forms: &[(&str, &str)],
+) -> EntryInput {
+    let mut entry = make_entry(id, lemma, pos, gloss);
+    entry.forms = forms
+        .iter()
+        .map(|&(slot, form)| FormInput {
+            slot: slot.to_owned(),
+            form: form.to_owned(),
+            origin: wurda_lexicon::FormOrigin::Generated,
+            rune_keys: vec![],
+        })
+        .collect();
+    entry
+}
+
+fn build_clashing_small_words_pack() -> Vec<u8> {
+    let verb_imp = "Mood=Imp|Number=Sing|Person=2|Tense=Pres|VerbForm=Fin|Voice=Act";
+    let verb_past = "Mood=Ind|Number=Sing|Person=1|Tense=Past|VerbForm=Fin|Voice=Act";
+    let noun_voc = "Case=Voc|Number=Sing";
+    let entries = vec![
+        make_entry("gem-pro/after-1", "after", wurda_lexicon::Pos::Adv, "after"),
+        make_entry("gem-pro/after-2", "after", wurda_lexicon::Pos::Adp, "after"),
+        make_entry("gem-pro/ak-1", "ak", wurda_lexicon::Pos::Cconj, "but"),
+        make_entry_with_forms(
+            "gem-pro/akana-1",
+            "akaną",
+            wurda_lexicon::Pos::Verb,
+            "to drive",
+            &[(verb_imp, "ak"), (verb_past, "ok")],
+        ),
+        make_entry("gem-pro/an-1", "an", wurda_lexicon::Pos::Adv, "on, onto"),
+        make_entry("gem-pro/an-2", "an", wurda_lexicon::Pos::Adp, "on, onto"),
+        make_entry_with_forms(
+            "gem-pro/ana-1",
+            "-aną",
+            wurda_lexicon::Pos::Verb,
+            "infinitive suffix",
+            &[],
+        ),
+        make_entry_with_forms(
+            "gem-pro/ana-2",
+            "-āną",
+            wurda_lexicon::Pos::Verb,
+            "stative suffix",
+            &[(verb_imp, "ana")],
+        ),
+        make_entry_with_forms(
+            "gem-pro/anana-1",
+            "ananą",
+            wurda_lexicon::Pos::Verb,
+            "to breathe",
+            &[(verb_imp, "an")],
+        ),
+        make_entry("gem-pro/at-1", "at", wurda_lexicon::Pos::Adp, "at"),
+        make_entry("gem-pro/ek-1", "ek", wurda_lexicon::Pos::Pron, "I"),
+        make_entry("gem-pro/furi-1", "furi", wurda_lexicon::Pos::Adv, "before"),
+        make_entry("gem-pro/furi-2", "furi", wurda_lexicon::Pos::Adp, "before"),
+        make_entry("gem-pro/in-1", "in", wurda_lexicon::Pos::Adp, "in"),
+        make_entry_with_forms(
+            "gem-pro/jehana-1",
+            "jehaną",
+            wurda_lexicon::Pos::Verb,
+            "to say",
+            &[(verb_past, "jah")],
+        ),
+        make_entry_with_forms(
+            "gem-pro/meana-1",
+            "mēaną",
+            wurda_lexicon::Pos::Verb,
+            "to mow",
+            &[(verb_imp, "me")],
+        ),
+        make_entry_with_forms(
+            "gem-pro/mithana-1",
+            "mīþaną",
+            wurda_lexicon::Pos::Verb,
+            "to avoid",
+            &[(verb_imp, "miþ")],
+        ),
+        make_entry("gem-pro/ne-1", "-nē", wurda_lexicon::Pos::Adv, "suffix"),
+        make_entry("gem-pro/ne-2", "ne", wurda_lexicon::Pos::Part, "not"),
+        make_entry_with_forms(
+            "gem-pro/neana-1",
+            "nēaną",
+            wurda_lexicon::Pos::Verb,
+            "to sew",
+            &[(verb_imp, "ne")],
+        ),
+        make_entry("gem-pro/ni-1", "ni", wurda_lexicon::Pos::Part, "not"),
+        make_entry_with_forms(
+            "gem-pro/niz-1",
+            "-niz",
+            wurda_lexicon::Pos::Noun,
+            "abstract noun suffix",
+            &[(noun_voc, "ni")],
+        ),
+        make_entry_with_forms(
+            "gem-pro/runo-1",
+            "rūnō",
+            wurda_lexicon::Pos::Noun,
+            "rune",
+            &[("Case=Acc|Number=Plur", "runoz")],
+        ),
+        make_entry("gem-pro/sa-1", "sa", wurda_lexicon::Pos::Det, "that, the"),
+        make_entry(
+            "gem-pro/stainaz-1",
+            "stainaz",
+            wurda_lexicon::Pos::Noun,
+            "stone",
+        ),
+        make_entry("gem-pro/swa-1", "swa", wurda_lexicon::Pos::Adv, "so"),
+        make_entry("gem-pro/than-1", "þan", wurda_lexicon::Pos::Adv, "then"),
+        make_entry("gem-pro/than-2", "þan", wurda_lexicon::Pos::Cconj, "than"),
+        make_entry("gem-pro/thau-1", "þau", wurda_lexicon::Pos::Adv, "though"),
+        make_entry("gem-pro/thu-1", "þū", wurda_lexicon::Pos::Pron, "you"),
+        make_entry_with_forms(
+            "gem-pro/thuz-1",
+            "-þuz",
+            wurda_lexicon::Pos::Noun,
+            "result noun suffix",
+            &[(noun_voc, "þu"), (noun_voc, "þū")],
+        ),
+        make_entry_with_forms(
+            "gem-pro/wurkijana-1",
+            "wurkijaną",
+            wurda_lexicon::Pos::Verb,
+            "to work",
+            &[(verb_past, "wurte")],
+        ),
+    ];
+    let meta = PackMetaInput {
+        data_version: "2026.10.01-clash".to_owned(),
+        languages: vec!["gem-pro".to_owned()],
+        licence: "CC BY-SA 4.0".to_owned(),
+        attribution: "Clashing unstressed words test fixture".to_owned(),
+        builder_version: "0.2.0".to_owned(),
+        alphabet_rule_pack: None,
+        morphology_table_pack: None,
+        orthography_majors: BTreeMap::new(),
+        sources: vec![],
+    };
+    PackWriter::write(&PackInput {
+        meta,
+        entries,
+        redirects: vec![],
+    })
+    .expect("build clashing fixture pack")
+}
+
+#[test]
+fn all_cited_unstressed_words_stay_unstressed_with_clashing_dictionary() {
+    let pack_bytes = build_clashing_small_words_pack();
+    let core = Core::open(CoreConfig::new(vec![Arc::from(pack_bytes.clone())]))
+        .expect("open clashing core");
+
+    let decoded =
+        wurda_prosody::decode_rule_pack(wurda_prosody::BUILTIN_RULE_PACK).expect("decode pack");
+    let gem_pro = decoded
+        .payload
+        .languages
+        .iter()
+        .find(|l| l.language == "gem-pro")
+        .expect("gem-pro language rules");
+    let all_words: Vec<&str> = gem_pro
+        .unstressed_word_groups
+        .iter()
+        .flat_map(|g| g.words.iter().map(String::as_str))
+        .collect();
+    assert_eq!(all_words.len(), 48, "expected 48 cited gem-pro small words");
+
+    let expect_clash = [
+        "me", "an", "miþ", "jah", "ak", "ne", "þau", "swā", "ok", "after", "furi", "þan",
+    ];
+    let expect_no_clash = ["ek", "in", "at", "sa", "nis", "uk", "þu", "þū", "ni", "ana"];
+
+    for word in &all_words {
+        let text = format!("stainaz / {word} stainaz");
+        let res = core
+            .metre(&plain_req("gem-pro", Some("germanic_long_line"), &text))
+            .expect("check small word");
+        let m = &res.metres[0];
+        assert_eq!(
+            m.verdict,
+            MetreVerdict::Fits,
+            "cited unstressed word '{word}' failed with clashing pack: {m:?}"
+        );
+        let clashes: Vec<_> = m
+            .assumptions
+            .iter()
+            .filter(|a| a.code == "unstressed_word_clash")
+            .collect();
+        if expect_clash.contains(word) {
+            assert_eq!(
+                clashes.len(),
+                1,
+                "expected 1 clash note for '{word}', got {clashes:?}"
+            );
+            assert!(
+                clashes[0].detail.contains(word)
+                    && clashes[0].detail.contains("unstressed")
+                    && clashes[0].detail.contains("stressed"),
+                "unexpected clash note wording for '{word}': {}",
+                clashes[0].detail
+            );
+        } else if expect_no_clash.contains(word) {
+            assert!(
+                clashes.is_empty(),
+                "expected no clash note for '{word}', got {clashes:?}"
+            );
+        }
+    }
+
+    // Representative CLI check against the clashing fixture pack.
+    let tmp = TempDir::new("metre-clashes");
+    let wpk_path = tmp.path().join("clash.wpk");
+    fs::write(&wpk_path, &pack_bytes).expect("write clash wpk");
+    let validator = load_envelope_validator();
+    for word in ["an", "ok", "me", "þu", "swā", "ni"] {
+        let text = format!("stainaz / {word} stainaz");
+        let out = run_cli(
+            &[
+                "--json",
+                "--pack",
+                wpk_path.to_str().expect("utf8"),
+                "metre",
+                "--metre",
+                "germanic_long_line",
+                &text,
+            ],
+            &[],
+        );
+        assert_eq!(
+            out.status.code(),
+            Some(0),
+            "CLI failed for '{word}': {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        let val = parse_json(&out);
+        assert_valid_envelope(&validator, &val, &format!("metre small word {word}"));
+        assert_eq!(
+            val["result"]["metres"][0]["verdict"], "fits",
+            "CLI verdict for '{word}'"
+        );
+    }
+
+    // Explicit entry_id override still wins (gem-pro/an-1 is adverb -> stressed).
+    let by_id = core
+        .metre(&MetreRequest {
+            language: Some("gem-pro".to_owned()),
+            metre: Some("germanic_long_line".to_owned()),
+            text: None,
+            words: Some(vec![
+                MetreWordInput {
+                    form: "stainaz".to_owned(),
+                    entry_id: None,
+                    stress: None,
+                    line_break_after: true,
+                },
+                MetreWordInput {
+                    form: "an".to_owned(),
+                    entry_id: Some("gem-pro/an-1".to_owned()),
+                    stress: None,
+                    line_break_after: false,
+                },
+                MetreWordInput {
+                    form: "stainaz".to_owned(),
+                    entry_id: None,
+                    stress: None,
+                    line_break_after: false,
+                },
+            ]),
+            inscription: None,
+            section: None,
+        })
+        .expect("entry_id override");
+    assert_eq!(by_id.metres[0].verdict, MetreVerdict::DoesNotFit);
+    assert!(
+        !by_id.metres[0]
+            .assumptions
+            .iter()
+            .any(|a| a.code == "unstressed_word_clash")
+    );
+
+    // Explicit stress override still wins (stressed -> DoesNotFit, unstressed -> Fits; no clash note).
+    let stress_on = core
+        .metre(&MetreRequest {
+            language: Some("gem-pro".to_owned()),
+            metre: Some("germanic_long_line".to_owned()),
+            text: None,
+            words: Some(vec![
+                MetreWordInput {
+                    form: "stainaz".to_owned(),
+                    entry_id: None,
+                    stress: None,
+                    line_break_after: true,
+                },
+                MetreWordInput {
+                    form: "an".to_owned(),
+                    entry_id: None,
+                    stress: Some(MetreStressMark::Stressed),
+                    line_break_after: false,
+                },
+                MetreWordInput {
+                    form: "stainaz".to_owned(),
+                    entry_id: None,
+                    stress: None,
+                    line_break_after: false,
+                },
+            ]),
+            inscription: None,
+            section: None,
+        })
+        .expect("manual stressed override");
+    assert_eq!(stress_on.metres[0].verdict, MetreVerdict::DoesNotFit);
+    assert!(
+        !stress_on.metres[0]
+            .assumptions
+            .iter()
+            .any(|a| a.code == "unstressed_word_clash")
+    );
+
+    let stress_off = core
+        .metre(&MetreRequest {
+            language: Some("gem-pro".to_owned()),
+            metre: Some("germanic_long_line".to_owned()),
+            text: None,
+            words: Some(vec![
+                MetreWordInput {
+                    form: "stainaz".to_owned(),
+                    entry_id: None,
+                    stress: None,
+                    line_break_after: true,
+                },
+                MetreWordInput {
+                    form: "an".to_owned(),
+                    entry_id: None,
+                    stress: Some(MetreStressMark::Unstressed),
+                    line_break_after: false,
+                },
+                MetreWordInput {
+                    form: "stainaz".to_owned(),
+                    entry_id: None,
+                    stress: None,
+                    line_break_after: false,
+                },
+            ]),
+            inscription: None,
+            section: None,
+        })
+        .expect("manual unstressed override");
+    assert_eq!(stress_off.metres[0].verdict, MetreVerdict::Fits);
+    assert!(
+        !stress_off.metres[0]
+            .assumptions
+            .iter()
+            .any(|a| a.code == "unstressed_word_clash")
+    );
+}
+
+#[test]
+fn tjurko_and_eggja_with_clashing_dictionary_entries() {
+    let pack_bytes = build_clashing_small_words_pack();
+    let core = Core::open(CoreConfig::new(vec![Arc::from(pack_bytes.clone())]))
+        .expect("open clashing core");
+    let tmp = TempDir::new("metre-tjurko-eggja");
+    let wpk_path = tmp.path().join("clash.wpk");
+    fs::write(&wpk_path, &pack_bytes).expect("write clash wpk");
+    let validator = load_envelope_validator();
+
+    // Tjurkö plain text with clashing `an` entries.
+    let tjurko = core
+        .metre(&plain_req(
+            "gem-pro",
+            Some("germanic_long_line"),
+            "wurte runoz / an walhakurne",
+        ))
+        .expect("tjurko clashing");
+    assert_eq!(tjurko.metres[0].verdict, MetreVerdict::Fits);
+    assert_eq!(tjurko.metres[0].lines[1].head_stave.as_deref(), Some("w"));
+    assert!(
+        tjurko.metres[0]
+            .assumptions
+            .iter()
+            .any(|a| a.code == "unstressed_word_clash" && a.detail.contains("'an'"))
+    );
+
+    let tjurko_cli = run_cli(
+        &[
+            "--json",
+            "--pack",
+            wpk_path.to_str().expect("utf8"),
+            "metre",
+            "--metre",
+            "germanic_long_line",
+            "wurte runoz / an walhakurne",
+        ],
+        &[],
+    );
+    assert_eq!(tjurko_cli.status.code(), Some(0));
+    let tjurko_val = parse_json(&tjurko_cli);
+    assert_valid_envelope(&validator, &tjurko_val, "tjurko plain text clash");
+    assert_eq!(tjurko_val["result"]["metres"][0]["verdict"], "fits");
+    assert_eq!(
+        tjurko_val["result"]["metres"][0]["lines"][1]["head_stave"],
+        "w"
+    );
+
+    // Eggja side C plain text with clashing `ok` and `ni` entries.
+    let eggja = core
+        .metre(&plain_req(
+            "gem-pro",
+            Some("germanic_long_line"),
+            "nis solu sot / ok ni sakse stain skorinn",
+        ))
+        .expect("eggja clashing");
+    assert_eq!(eggja.metres[0].verdict, MetreVerdict::Fits);
+    assert_eq!(eggja.metres[0].lines[1].head_stave.as_deref(), Some("s"));
+    assert!(
+        eggja.metres[0]
+            .assumptions
+            .iter()
+            .any(|a| a.code == "unstressed_word_clash" && a.detail.contains("'ok'"))
+    );
+
+    let eggja_cli = run_cli(
+        &[
+            "--json",
+            "--pack",
+            wpk_path.to_str().expect("utf8"),
+            "metre",
+            "--metre",
+            "germanic_long_line",
+            "nis solu sot / ok ni sakse stain skorinn",
+        ],
+        &[],
+    );
+    assert_eq!(eggja_cli.status.code(), Some(0));
+    let eggja_val = parse_json(&eggja_cli);
+    assert_valid_envelope(&validator, &eggja_val, "eggja plain text clash");
+    assert_eq!(eggja_val["result"]["metres"][0]["verdict"], "fits");
+    assert_eq!(
+        eggja_val["result"]["metres"][0]["lines"][1]["head_stave"],
+        "s"
+    );
+}
+
+#[test]
+fn short_text_cli_prints_fits_so_far_with_line_counts() {
+    let human = run_cli(
+        &[
+            "--lang",
+            "non",
+            "metre",
+            "--metre",
+            "ljodahattr",
+            "Deyr fé / deyja frændr",
+        ],
+        &[],
+    );
+    assert_eq!(human.status.code(), Some(0));
+    let stdout = String::from_utf8(human.stdout).expect("utf8");
+    assert!(
+        stdout.contains("Fits so far (2 of 6 lines)"),
+        "expected 'Fits so far (2 of 6 lines)' in:\n{stdout}"
+    );
+    assert!(
+        stdout.contains("[incomplete]"),
+        "expected [incomplete] tag in:\n{stdout}"
+    );
+
+    let json_out = run_cli(
+        &[
+            "--json",
+            "--lang",
+            "non",
+            "metre",
+            "--metre",
+            "ljodahattr",
+            "Deyr fé / deyja frændr",
+        ],
+        &[],
+    );
+    assert_eq!(json_out.status.code(), Some(0));
+    let val = parse_json(&json_out);
+    assert_eq!(val["result"]["metres"][0]["verdict"], "fits");
+    assert_eq!(val["result"]["metres"][0]["fragment"], true);
+
+    let gallehus_all = run_cli(&["metre", "ek hlewagastiz holtijaz / horna tawido"], &[]);
+    assert_eq!(gallehus_all.status.code(), Some(0));
+    let g_stdout = String::from_utf8(gallehus_all.stdout).expect("utf8");
+    assert!(
+        g_stdout.contains("germanic_long_line): fits"),
+        "expected complete germanic_long_line fits in:\n{g_stdout}"
+    );
+    assert!(
+        g_stdout.contains("Fits so far (2 of 6 lines)"),
+        "expected ljodahattr 'Fits so far (2 of 6 lines)' in:\n{g_stdout}"
+    );
 }

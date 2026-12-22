@@ -1,12 +1,12 @@
 //! Core immutable SDK facade and pack/engine lifecycle.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 use wurda_alphabet::{Alphabet, PairingInfo, ScriptInfo};
 use wurda_lexicon::Pack;
 use wurda_morphology::Morphology;
-use wurda_prosody::Prosody;
+use wurda_prosody::{BUILTIN_RULE_PACK, Prosody, decode_rule_pack};
 
 use crate::adapter::LoadedPack;
 use crate::compare_ops;
@@ -30,11 +30,31 @@ use crate::types::{
     SearchResponse, TranslitRequest, TranslitResponse, UpdatePlan, WriteRequest, WriteResponse,
 };
 
+type UnstressedWordsMap = BTreeMap<String, BTreeSet<String>>;
+
+static BUILTIN_UNSTRESSED_WORDS: OnceLock<Arc<UnstressedWordsMap>> = OnceLock::new();
+
+fn extract_unstressed_words(bytes: &[u8]) -> Result<UnstressedWordsMap, WurdaError> {
+    let decoded = decode_rule_pack(bytes)?;
+    let mut out = UnstressedWordsMap::new();
+    for lang in decoded.payload.languages {
+        let mut words = BTreeSet::new();
+        for group in lang.unstressed_word_groups {
+            for word in group.words {
+                words.insert(word);
+            }
+        }
+        out.insert(lang.language, words);
+    }
+    Ok(out)
+}
+
 #[derive(Debug)]
 pub(crate) struct CoreInner {
     pub(crate) alphabet: Alphabet,
     pub(crate) morphology: Morphology,
     pub(crate) prosody: Prosody,
+    pub(crate) unstressed_words: Arc<UnstressedWordsMap>,
     pub(crate) packs: Vec<LoadedPack>,
     pub(crate) inscriptions: Option<InscriptionsPack>,
     pub(crate) lang_to_pack: BTreeMap<String, usize>,
@@ -58,9 +78,21 @@ impl Core {
             Some(bytes) => Morphology::from_table_pack(&bytes)?,
             None => Morphology::builtin().clone(),
         };
-        let prosody = match config.prosody_rules {
-            Some(bytes) => Prosody::from_rule_pack(&bytes)?,
-            None => Prosody::builtin().clone(),
+        let (prosody, unstressed_words) = match config.prosody_rules {
+            Some(bytes) => {
+                let prosody = Prosody::from_rule_pack(&bytes)?;
+                let words = Arc::new(extract_unstressed_words(&bytes)?);
+                (prosody, words)
+            }
+            None => {
+                let words = Arc::clone(BUILTIN_UNSTRESSED_WORDS.get_or_init(|| {
+                    Arc::new(
+                        extract_unstressed_words(BUILTIN_RULE_PACK)
+                            .expect("valid built-in prosody rule pack"),
+                    )
+                }));
+                (Prosody::builtin().clone(), words)
+            }
         };
 
         let mut packs = Vec::with_capacity(config.packs.len());
@@ -129,6 +161,7 @@ impl Core {
                 alphabet,
                 morphology,
                 prosody,
+                unstressed_words,
                 packs,
                 inscriptions,
                 lang_to_pack,
