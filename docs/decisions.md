@@ -416,3 +416,17 @@ Component-specific implementation and data decisions live in each engine reposit
   2. Switch `.github/workflows/swift.yml` and `.github/workflows/release-xcframework.yml` from `macos-26` (Xcode 26.6) to `xcode-27` (macOS 27 + Xcode 27 GA) so CI and release builds match the watchOS 27.0 SDK and the `watchOSDevice.xcspec` evidence, and log `xcrun --find strip` plus before/after staticlib byte sizes in `swift/scripts/build-xcframework.sh`.
   3. Keep `rust-toolchain.toml` scoped to `wasm32-unknown-unknown` only; Apple targets are installed exclusively in the macOS workflows.
 - **Spec section:** [docs/budgets.md](budgets.md), [swift/README.md](../swift/README.md)
+
+## 2026-12-22: Export `metre` and `metres` from `wurda-wasm` under a 600,000 B gzip ceiling
+
+- **Question:** Exporting `metre(req)` and `metres()` from `wurda-wasm` brings `wurda_wasm_bg.wasm` past the previous `548,000 B` `gzip -9` gate and `550,000 B` ceiling. Should `wurda-wasm` run `wasm-opt`, omit the exports, or raise the gate under a higher approved ceiling?
+- **Options:**
+  1. Run `wasm-opt` (`-Oz` or `-O2`) to shrink the binary.
+  2. Omit `metre` and `metres` from `wurda-wasm`.
+  3. Raise the `gzip -9` gate only as far as needed (rounded up to the next `5,000 B`) within a higher ceiling approved by the maintainer.
+- **Choice:** Export `metre` and `metres` from `wurda-wasm` without `wasm-opt`, and raise the `wurda_wasm_bg.wasm` `gzip -9` gate in `.github/workflows/budgets.yml` from `548,000 B` to `580,000 B`, within the `600,000 B` ceiling approved by the maintainer on 22 December 2026. Keep the `wurda-wasm-probe` gate unchanged at `500,000 B`.
+- **Reason:** Measurements on Rust `1.100.1` (Apple Silicon release build):
+  - `wurda-wasm-probe.wasm`: `1,268,748 B` raw / `469,320 B` gzip `-9` (`30,680 B` below the `500,000 B` gate).
+  - `wurda_wasm_bg.wasm`: `1,753,466 B` raw / `545,371 B` gzip `-9` before -> `1,853,716 B` raw / `577,945 B` gzip `-9` after (`+32,574 B` gzip local). Rounding up to the next `5,000 B` gives `580,000 B`, leaving `20,000 B` below the approved `600,000 B` ceiling.
+  - `wasm-opt` is not used because `-Oz` and `-O2` cut the raw size but raise the gzipped size to about `640,000 B`.
+- **Spec section:** [docs/budgets.md](budgets.md), [wasm/README.md](../wasm/README.md)
