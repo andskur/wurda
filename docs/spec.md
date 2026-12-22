@@ -110,8 +110,11 @@ pub struct Label {
 }
 ```
 
-- Attested: an inscription token points to the entry (or, for a rendering or reading, to the entry it renders).
-- Reconstructed: otherwise. Before MS2 there is no inscriptions pack, so everything is reconstructed with `checked_against` empty, and the CLI says "reconstructed, no inscriptions checked yet".
+- Attested (word): an inscription token points to the entry (direct or compound link). Word labels appear on search hits, entries, paradigm headers, analysis lemmas, alliteration and rhyme hits, compare rows, and etymology.
+- Attested (spelling): a rune rendering (`entry` runes, `write` by entry ID) or a `read` lemma candidate is attested only when its transliteration matches the normalised carved form of a `direct` link for that entry (case-insensitive), listing only the inscriptions with that spelling. A word found only in a compound never qualifies. Free-text `write` always stays reconstructed.
+- Paradigm forms (including name builder tables) are always `reconstructed`, with `inscriptions` empty and `checked_against` set to the loaded inscriptions pack version.
+- In `read`, `RuneKeyInscription` candidates stay `attested`, lemma candidates follow the spelling rule, and form or unknown candidates stay `reconstructed`.
+- Reconstructed: otherwise. When no inscriptions pack is loaded, everything is reconstructed with `checked_against` empty, and the CLI says "reconstructed, no inscriptions checked yet".
 - The engines never set labels; only the SDK does.
 
 ## Errors

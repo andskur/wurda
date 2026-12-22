@@ -416,3 +416,17 @@ Component-specific implementation and data decisions live in each engine reposit
   2. Switch `.github/workflows/swift.yml` and `.github/workflows/release-xcframework.yml` from `macos-26` (Xcode 26.6) to `xcode-27` (macOS 27 + Xcode 27 GA) so CI and release builds match the watchOS 27.0 SDK and the `watchOSDevice.xcspec` evidence, and log `xcrun --find strip` plus before/after staticlib byte sizes in `swift/scripts/build-xcframework.sh`.
   3. Keep `rust-toolchain.toml` scoped to `wasm32-unknown-unknown` only; Apple targets are installed exclusively in the macOS workflows.
 - **Spec section:** [docs/budgets.md](budgets.md), [swift/README.md](../swift/README.md)
+
+## 2026-12-22: Stop calling generated word forms attested
+
+- **Question:** Copying an entry's `attested` label onto every generated paradigm form (1,800 forms across 75 attested words on lexicon `2026.10.01-2` and inscriptions `2026.12.20-1`), non-matching rune renderings (such as `write gem-pro/hurna-1` giving `ᚺᚢᚱᚾᚨ` instead of carved `ᚺᛟᚱᚾᚨ`), and unattested `read` form candidates (such as `harjamiz`) misleads readers about what is actually carved on stones.
+- **Options:** Keep copying the word label onto forms and spellings; tag only paradigm forms that share a spelling with a carving; or separate word labels from spelling labels and never label generated paradigm forms as attested.
+- **Choice:**
+  1. Keep word labels (`search`, `entry`, paradigm header, `analyse`, `alliterate`, `rhyme`, `compare`, `etymology`), the leading asterisk rule, and `--attested-only` unchanged.
+  2. Add a separate spelling label rule in `src/ops.rs`: `entry` runes, `write` by entry ID, and `read` lemma candidates are `attested` only when their transliteration matches the normalised carved form of a `direct` link for that entry (case-insensitive), listing only the inscriptions with that spelling. Compound-only words never qualify. Free-text `write` stays `reconstructed`.
+  3. Always label paradigm forms (including name builder table forms) as `reconstructed` with empty `inscriptions` and `checked_against` set, even when a form shares a spelling with a carving (because a shared spelling does not prove the grammatical case).
+  4. In `read`, keep inscription-reading candidates `attested`, label lemma candidates with the spelling rule, and label form and unknown candidates `reconstructed`.
+  5. Show a `Carved:` line under the heading of `wurda forms` (with `in ` before compounds, three signums plus `and N more` when there are many, and the Rundata attribution at the end), and print `attested` or `reconstructed` on the `Runes:` line of `wurda entry`.
+  6. Keep all public Rust types and JSON field sets unchanged; only label values change.
+- **Reason:** Generated inflections and reconstructed headword spellings should never claim direct epigraphic attestation. On the released packs, attested paradigm forms drop from `1,800` to `0`, and attested headword rune lines drop from `75` to `18` (`after`, `aljamarkiz`, `alu`, `an`, `arbiją`, `ek`, `hagustaldaz`, `hlaiwą`, `hrōzaz`, `laukaz`, `līną`, `rūnō`, `stainaz`, `wakraz`, `was`, `þar`, `þat`, `þewaz`).
+- **Spec section:** [docs/spec.md](spec.md), [docs/book/src/cli-guide.md](book/src/cli-guide.md), [docs/book/src/sdk.md](book/src/sdk.md)

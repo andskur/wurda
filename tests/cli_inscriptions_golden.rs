@@ -771,7 +771,14 @@ fn golden_real_signed_packs_full_inscriptions() {
     let Some(real_dir) = std::env::var_os("WURDA_REAL_PACKS_DIR").map(PathBuf::from) else {
         return;
     };
-    let lex_path = real_dir.join("wurda-lexicon-gem-pro-2026.10.01-1.wpk");
+    let lex_path = {
+        let v2 = real_dir.join("wurda-lexicon-gem-pro-2026.10.01-2.wpk");
+        if v2.is_file() {
+            v2
+        } else {
+            real_dir.join("wurda-lexicon-gem-pro-2026.10.01-1.wpk")
+        }
+    };
     let ins_path = real_dir.join("wurda-inscriptions-2026.12.20-1.wpk");
     if !lex_path.is_file() || !ins_path.is_file() {
         return;
@@ -843,4 +850,449 @@ fn golden_real_signed_packs_full_inscriptions() {
     .expect("open real packs");
     let list = core.inscriptions().expect("list real inscriptions");
     assert_eq!(list.inscriptions.len(), 278);
+
+    // Spelling label and paradigm form label invariants across all 75 attested entries.
+    let attested = core
+        .search(&wurda::SearchRequest {
+            query: String::new(),
+            language: Some("gem-pro".to_owned()),
+            mode: wurda::SearchMode::Auto,
+            limit: 100,
+            typos: false,
+            attested_only: true,
+        })
+        .expect("search attested");
+    assert_eq!(attested.hits.len(), 75);
+
+    let mut total_forms = 0usize;
+    let mut attested_forms = 0usize;
+    let mut attested_headword_runes = Vec::new();
+    for hit in &attested.hits {
+        let par = core.paradigm(&hit.entry_id).expect("paradigm");
+        assert_eq!(par.label.kind, LabelKind::Attested, "{}", hit.entry_id);
+        for row in &par.rows {
+            for form in &row.forms {
+                total_forms += 1;
+                if form.label.kind == LabelKind::Attested {
+                    attested_forms += 1;
+                }
+                assert!(
+                    form.label.inscriptions.is_empty(),
+                    "form {} of {} must not carry inscriptions",
+                    form.form,
+                    hit.entry_id
+                );
+                assert_eq!(
+                    form.label.checked_against.as_deref(),
+                    Some("2026.12.20-1"),
+                    "form {} of {}",
+                    form.form,
+                    hit.entry_id
+                );
+            }
+        }
+        let EntryResponse::Found(det) = core
+            .entry(&EntryRequest {
+                id_or_lemma: hit.entry_id.clone(),
+                language: None,
+                with_runes: true,
+            })
+            .expect("entry with runes")
+        else {
+            panic!("expected Found for {}", hit.entry_id);
+        };
+        assert_eq!(det.label.kind, LabelKind::Attested, "{}", hit.entry_id);
+        if let Some(runes) = det.runes {
+            let wr = core
+                .write(&wurda::WriteRequest {
+                    text_or_id: hit.entry_id.clone(),
+                    pairing: None,
+                    separator: None,
+                    direction: None,
+                    max_alternatives: 0,
+                    trace: false,
+                })
+                .expect("write by id");
+            assert_eq!(
+                runes.label, wr.label,
+                "entry runes and write label must match for {}",
+                hit.entry_id
+            );
+            if runes.label.kind == LabelKind::Attested {
+                attested_headword_runes.push(det.lemma.clone());
+            }
+        }
+    }
+    attested_headword_runes.sort();
+    assert_eq!(total_forms, 1800);
+    assert_eq!(attested_forms, 0);
+    assert_eq!(
+        attested_headword_runes,
+        vec![
+            "after",
+            "aljamarkiz",
+            "alu",
+            "an",
+            "arbiją",
+            "ek",
+            "hagustaldaz",
+            "hlaiwą",
+            "hrōzaz",
+            "laukaz",
+            "līną",
+            "rūnō",
+            "stainaz",
+            "wakraz",
+            "was",
+            "þar",
+            "þat",
+            "þewaz",
+        ]
+    );
+
+    // ek rune rendering excludes dr-357 and og-kj59 (which carve ekA / eka).
+    let ek_write = core
+        .write(&wurda::WriteRequest {
+            text_or_id: "gem-pro/ek-1".to_owned(),
+            pairing: None,
+            separator: None,
+            direction: None,
+            max_alternatives: 0,
+            trace: false,
+        })
+        .expect("write ek");
+    assert_eq!(ek_write.label.kind, LabelKind::Attested);
+    let ek_ids: Vec<&str> = ek_write
+        .label
+        .inscriptions
+        .iter()
+        .map(|r| r.id.as_str())
+        .collect();
+    assert!(!ek_ids.contains(&"dr-357"), "ek must exclude dr-357");
+    assert!(!ek_ids.contains(&"og-kj59"), "ek must exclude og-kj59");
+    assert!(ek_ids.contains(&"bo-kj73"), "ek must include bo-kj73");
+
+    // read ᚺᚨᚱᛃᚨᛗᛁᛉ offers harjamiz as reconstructed.
+    let read_harjamiz = core
+        .read(&ReadRequest {
+            runes: "ᚺᚨᚱᛃᚨᛗᛁᛉ".to_owned(),
+            pairing: Some("gem-pro.elder-futhark".to_owned()),
+            max_candidates: 10,
+        })
+        .expect("read harjamiz");
+    let hm_cand = read_harjamiz.words[0]
+        .candidates
+        .iter()
+        .find(|c| c.text == "harjamiz")
+        .expect("harjamiz candidate");
+    assert_eq!(hm_cand.source, CandidateSourceKind::RuneKeyForm);
+    assert_eq!(hm_cand.label.kind, LabelKind::Reconstructed);
+    assert!(hm_cand.label.inscriptions.is_empty());
+
+    // CLI checks: forms harjaz, entry hurną, entry laukaz.
+    let fh = run_cli(&["--pack", lex, "--pack", ins, "forms", "harjaz"], &[]);
+    assert_eq!(fh.status.code(), Some(0));
+    let fh_txt = String::from_utf8_lossy(&fh.stdout);
+    assert!(
+        fh_txt.contains("Carved: harja (DR 207), in swabaharjaz (Bo KJ73)"),
+        "{fh_txt}"
+    );
+    assert!(fh_txt.trim_end().ends_with(RUNDATA_ATTR), "{fh_txt}");
+
+    let ehurn = run_cli(&["--pack", lex, "--pack", ins, "entry", "hurną"], &[]);
+    assert_eq!(ehurn.status.code(), Some(0));
+    let ehurn_txt = String::from_utf8_lossy(&ehurn.stdout);
+    assert!(
+        ehurn_txt.contains("Runes: ᚺᚢᚱᚾᚨ (hurna)  reconstructed"),
+        "{ehurn_txt}"
+    );
+
+    let elauk = run_cli(&["--pack", lex, "--pack", ins, "entry", "laukaz"], &[]);
+    assert_eq!(elauk.status.code(), Some(0));
+    let elauk_txt = String::from_utf8_lossy(&elauk.stdout);
+    assert!(
+        elauk_txt.contains("Runes: ᛚᚨᚢᚲᚨᛉ (laukaz)  attested"),
+        "{elauk_txt}"
+    );
+}
+
+#[test]
+fn spelling_and_form_labels_fixture_matrix() {
+    let tmp = TempDir::new("spelling-labels-matrix");
+    let lex_bytes = build_golden_lexicon_pack();
+    let lex_path = tmp.path().join("lex.wpk");
+    fs::write(&lex_path, &*lex_bytes).expect("write lex");
+    let ins_out = tmp.path().join("ins-dist");
+    let corpus = golden_corpus_dir();
+    let build = run_cli(
+        &[
+            "--json",
+            "build",
+            "inscriptions",
+            "--corpus",
+            corpus.to_str().expect("utf8"),
+            "--lexicon",
+            lex_path.to_str().expect("utf8"),
+            "--out",
+            ins_out.to_str().expect("utf8"),
+            "--data-version",
+            "2026.12.19-golden",
+        ],
+        &[],
+    );
+    assert_eq!(build.status.code(), Some(0));
+    let ins_path = PathBuf::from(
+        parse_json(&build)["result"]["pack_path"]
+            .as_str()
+            .expect("pack_path"),
+    );
+    let ins_bytes: Arc<[u8]> = Arc::from(fs::read(&ins_path).expect("read ins"));
+    let lex_str = lex_path.to_str().expect("utf8");
+    let ins_str = ins_path.to_str().expect("utf8");
+
+    let core_with = Core::open(
+        CoreConfig::new(vec![lex_bytes.clone()]).with_inscriptions_pack(ins_bytes.clone()),
+    )
+    .expect("open with inscriptions");
+    let core_without = Core::open(CoreConfig::new(vec![lex_bytes])).expect("open without ins");
+
+    // 1. Direct carving with the same spelling (ek in Bo KJ73, DR 196, DR 261, etc.).
+    let ek_ent = match core_with
+        .entry(&EntryRequest {
+            id_or_lemma: "gem-pro/ek-1".to_owned(),
+            language: None,
+            with_runes: true,
+        })
+        .expect("entry ek")
+    {
+        EntryResponse::Found(d) => d,
+        _ => panic!("expected Found for ek"),
+    };
+    assert_eq!(ek_ent.label.kind, LabelKind::Attested);
+    let ek_runes = ek_ent.runes.expect("ek runes");
+    assert_eq!(ek_runes.label.kind, LabelKind::Attested);
+    assert!(!ek_runes.label.inscriptions.is_empty());
+    assert_eq!(
+        ek_runes.label.checked_against.as_deref(),
+        Some("2026.12.19-golden")
+    );
+    let ek_write = core_with
+        .write(&wurda::WriteRequest {
+            text_or_id: "gem-pro/ek-1".to_owned(),
+            pairing: None,
+            separator: None,
+            direction: None,
+            max_alternatives: 0,
+            trace: false,
+        })
+        .expect("write ek");
+    assert_eq!(ek_write.label, ek_runes.label);
+
+    // 2. Direct carving with another spelling (harjaz -> harja DR 207; compound swabaharjaz Bo KJ73).
+    let harjaz_ent = match core_with
+        .entry(&EntryRequest {
+            id_or_lemma: "gem-pro/harjaz-1".to_owned(),
+            language: None,
+            with_runes: true,
+        })
+        .expect("entry harjaz")
+    {
+        EntryResponse::Found(d) => d,
+        _ => panic!("expected Found for harjaz"),
+    };
+    assert_eq!(harjaz_ent.label.kind, LabelKind::Attested);
+    let harjaz_runes = harjaz_ent.runes.expect("harjaz runes");
+    assert_eq!(harjaz_runes.label.kind, LabelKind::Reconstructed);
+    assert!(harjaz_runes.label.inscriptions.is_empty());
+    assert_eq!(
+        harjaz_runes.label.checked_against.as_deref(),
+        Some("2026.12.19-golden")
+    );
+    let read_harja = core_with
+        .read(&ReadRequest {
+            runes: "ᚺᚨᚱᛃᚨ".to_owned(),
+            pairing: Some("gem-pro.elder-futhark".to_owned()),
+            max_candidates: 10,
+        })
+        .expect("read harja");
+    let ins_cand = read_harja.words[0]
+        .candidates
+        .iter()
+        .find(|c| c.source == CandidateSourceKind::RuneKeyInscription)
+        .expect("inscription reading candidate");
+    assert_eq!(ins_cand.label.kind, LabelKind::Attested);
+
+    // 3. Word only in a compound (warjaz -> stainawarijaz / similar compound).
+    let warjaz_ent = match core_with
+        .entry(&EntryRequest {
+            id_or_lemma: "gem-pro/warjaz-1".to_owned(),
+            language: None,
+            with_runes: true,
+        })
+        .expect("entry warjaz")
+    {
+        EntryResponse::Found(d) => d,
+        _ => panic!("expected Found for warjaz"),
+    };
+    assert_eq!(warjaz_ent.label.kind, LabelKind::Attested);
+    assert!(
+        warjaz_ent
+            .attestations
+            .iter()
+            .all(|a| a.kind == AttestationKind::Compound)
+    );
+    assert_eq!(
+        warjaz_ent.runes.expect("warjaz runes").label.kind,
+        LabelKind::Reconstructed
+    );
+    let fw = run_cli(
+        &["--pack", lex_str, "--pack", ins_str, "forms", "warjaz"],
+        &[],
+    );
+    assert_eq!(fw.status.code(), Some(0));
+    let fw_txt = String::from_utf8_lossy(&fw.stdout);
+    assert!(fw_txt.contains("Carved: in "), "{fw_txt}");
+    assert!(fw_txt.trim_end().ends_with(RUNDATA_ATTR), "{fw_txt}");
+
+    // 4. Word with several carved forms & >3 inscriptions (erlaz).
+    let fe = run_cli(
+        &["--pack", lex_str, "--pack", ins_str, "forms", "erlaz"],
+        &[],
+    );
+    assert_eq!(fe.status.code(), Some(0));
+    let fe_txt = String::from_utf8_lossy(&fe.stdout);
+    assert!(fe_txt.contains("Carved: "), "{fe_txt}");
+    assert!(fe_txt.trim_end().ends_with(RUNDATA_ATTR), "{fe_txt}");
+
+    // 5. Word with no inscription (swerdą).
+    let sw_ent = match core_with
+        .entry(&EntryRequest {
+            id_or_lemma: "gem-pro/swerda-1".to_owned(),
+            language: None,
+            with_runes: true,
+        })
+        .expect("entry swerda")
+    {
+        EntryResponse::Found(d) => d,
+        _ => panic!("expected Found for swerda"),
+    };
+    assert_eq!(sw_ent.label.kind, LabelKind::Reconstructed);
+    assert_eq!(
+        sw_ent.runes.expect("swerda runes").label.kind,
+        LabelKind::Reconstructed
+    );
+    let fsw = run_cli(
+        &["--pack", lex_str, "--pack", ins_str, "forms", "swerdą"],
+        &[],
+    );
+    assert_eq!(fsw.status.code(), Some(0));
+    let fsw_txt = String::from_utf8_lossy(&fsw.stdout);
+    assert!(!fsw_txt.contains("Carved:"), "{fsw_txt}");
+    assert!(!fsw_txt.contains(RUNDATA_ATTR), "{fsw_txt}");
+
+    // 6. No inscriptions pack loaded.
+    let no_ins_ent = match core_without
+        .entry(&EntryRequest {
+            id_or_lemma: "gem-pro/ek-1".to_owned(),
+            language: None,
+            with_runes: true,
+        })
+        .expect("entry ek without ins")
+    {
+        EntryResponse::Found(d) => d,
+        _ => panic!("expected Found for ek"),
+    };
+    assert_eq!(no_ins_ent.label.kind, LabelKind::Reconstructed);
+    assert_eq!(no_ins_ent.label.checked_against, None);
+    let no_ins_runes = no_ins_ent.runes.expect("ek runes");
+    assert_eq!(no_ins_runes.label.kind, LabelKind::Reconstructed);
+    assert_eq!(no_ins_runes.label.checked_against, None);
+    let fno = run_cli(&["--pack", lex_str, "forms", "ek"], &[]);
+    assert_eq!(fno.status.code(), Some(0));
+    let fno_txt = String::from_utf8_lossy(&fno.stdout);
+    assert!(!fno_txt.contains("Carved:"), "{fno_txt}");
+    assert!(!fno_txt.contains(RUNDATA_ATTR), "{fno_txt}");
+
+    // Free text write stays reconstructed.
+    let free_write = core_with
+        .write(&wurda::WriteRequest {
+            text_or_id: "ek".to_owned(),
+            pairing: None,
+            separator: None,
+            direction: None,
+            max_alternatives: 0,
+            trace: false,
+        })
+        .expect("write free text");
+    assert_eq!(free_write.label.kind, LabelKind::Reconstructed);
+    assert_eq!(
+        free_write.label.checked_against.as_deref(),
+        Some("2026.12.19-golden")
+    );
+
+    // Build wasm fixture packs (which include full paradigms) to assert form-level labels.
+    let fix_lex = tmp.path().join("wasm-lex.wpk");
+    let fix_ins = tmp.path().join("wasm-ins.wpk");
+    let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("wasm/tests/build-fixture.mjs");
+    let out = std::process::Command::new("node")
+        .arg(&script)
+        .arg(env!("CARGO_BIN_EXE_wurda"))
+        .arg(&fix_lex)
+        .arg("--with-inscriptions")
+        .arg(&fix_ins)
+        .output()
+        .expect("run build-fixture.mjs");
+    assert!(
+        out.status.success(),
+        "build-fixture.mjs failed: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let fix_core = Core::open(
+        CoreConfig::new(vec![Arc::from(fs::read(&fix_lex).expect("read fix lex"))])
+            .with_inscriptions_pack(Arc::from(fs::read(&fix_ins).expect("read fix ins"))),
+    )
+    .expect("open wasm fixture core");
+    let harjaz_par = fix_core.paradigm("gem-pro/harjaz-1").expect("harjaz par");
+    assert_eq!(harjaz_par.label.kind, LabelKind::Attested);
+    assert!(!harjaz_par.rows.is_empty());
+    for row in &harjaz_par.rows {
+        for form in &row.forms {
+            assert_eq!(form.label.kind, LabelKind::Reconstructed);
+            assert!(form.label.inscriptions.is_empty());
+            assert_eq!(
+                form.label.checked_against.as_deref(),
+                Some("2026.12.19-fixture")
+            );
+        }
+    }
+    let read_harja_fix = fix_core
+        .read(&ReadRequest {
+            runes: "ᚺᚨᚱᛃᚨ".to_owned(),
+            pairing: Some("gem-pro.elder-futhark".to_owned()),
+            max_candidates: 10,
+        })
+        .expect("read harja fixture");
+    let form_cand = read_harja_fix.words[0]
+        .candidates
+        .iter()
+        .find(|c| c.source == CandidateSourceKind::RuneKeyForm)
+        .expect("form candidate for harja");
+    assert_eq!(form_cand.label.kind, LabelKind::Reconstructed);
+    assert!(form_cand.label.inscriptions.is_empty());
+
+    let read_hm = fix_core
+        .read(&ReadRequest {
+            runes: "ᚺᚨᚱᛃᚨᛗᛁᛉ".to_owned(),
+            pairing: Some("gem-pro.elder-futhark".to_owned()),
+            max_candidates: 10,
+        })
+        .expect("read harjamiz fixture");
+    let hm_cand = read_hm.words[0]
+        .candidates
+        .iter()
+        .find(|c| c.text == "harjamiz")
+        .expect("harjamiz candidate");
+    assert_eq!(hm_cand.source, CandidateSourceKind::RuneKeyForm);
+    assert_eq!(hm_cand.label.kind, LabelKind::Reconstructed);
+    assert!(hm_cand.label.inscriptions.is_empty());
 }
