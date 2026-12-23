@@ -7,8 +7,8 @@ use std::sync::Arc;
 
 use serde_json::Value;
 use wurda::{
-    Core, CoreConfig, ErrorCode, MetreDivision, MetreLineRole, MetreRequest, MetreReviewStatus,
-    MetreRuleStatus, MetreSourceKind, MetreStressMark, MetreUsage, MetreVerdict, MetreWordInput,
+    Core, CoreConfig, ErrorCode, MetreDivision, MetreLineRole, MetreRequest, MetreRuleStatus,
+    MetreSourceKind, MetreStressMark, MetreUsage, MetreVerdict, MetreWordInput,
 };
 use wurda_lexicon_builder::{
     EntryInput, EtymologyInput, FormInput, GlossInput, PackInput, PackMetaInput, PackWriter,
@@ -540,7 +540,7 @@ fn golden_proto_germanic_and_old_norse_sdk_rows() {
     assert_eq!(havamal.metres[0].lines[5].role, MetreLineRole::FullLine);
 
     // 12. Karlevi stone (Öl 1; Söderberg & Brate 1900-1906, public domain / O'Donoghue 2023 CC BY-SA 4.0):
-    // dróttkvætt (review: pending), line 5 has 7 raw syllables before resolution.
+    // dróttkvætt, line 5 has 7 raw syllables before resolution.
     let karlevi = core
         .metre(&plain_req(
             "non",
@@ -548,13 +548,6 @@ fn golden_proto_germanic_and_old_norse_sdk_rows() {
             "Folginn liggr hinns fylgðu\nflestr vissi þat mestar\ndæðir dolga Þrúðar\ndraugr í þeimsi haugi\nMunat reið-Viðurr ráða\nrógstarkr í Danmörku\nEndils jörmungrundar\nørgrandari landi",
         ))
         .expect("karlevi");
-    assert_eq!(karlevi.metres[0].review, MetreReviewStatus::Pending);
-    assert!(
-        karlevi.metres[0]
-            .review_note
-            .as_deref()
-            .is_some_and(|n| n.contains("Gade") && n.contains("Myrvoll"))
-    );
     assert_eq!(karlevi.metres[0].verdict, MetreVerdict::Fits);
     assert_eq!(karlevi.metres[0].lines[4].raw_syllables, 7);
     assert_eq!(karlevi.metres[0].lines[4].resolved_syllables, 6);
@@ -568,7 +561,6 @@ fn golden_proto_germanic_and_old_norse_sdk_rows() {
             "Lætr sá er Hákon heitir\nhann rekkir lið bannat\njǫrð kann frelsa fyrðum\nfriðrofs konungr ofsa",
         ))
         .expect("hattatal");
-    assert_eq!(hattatal.metres[0].review, MetreReviewStatus::Pending);
     assert!(hattatal.metres[0].fragment);
     assert_eq!(hattatal.metres[0].verdict, MetreVerdict::Fits);
     assert!(
@@ -1488,11 +1480,65 @@ fn short_text_cli_prints_fits_so_far_with_line_counts() {
     assert_eq!(gallehus_all.status.code(), Some(0));
     let g_stdout = String::from_utf8(gallehus_all.stdout).expect("utf8");
     assert!(
-        g_stdout.contains("germanic_long_line): fits"),
-        "expected complete germanic_long_line fits in:\n{g_stdout}"
+        g_stdout.contains("germanic_long_line): Fits"),
+        "expected complete germanic_long_line Fits in:\n{g_stdout}"
     );
     assert!(
         g_stdout.contains("Fits so far (2 of 6 lines)"),
         "expected ljodahattr 'Fits so far (2 of 6 lines)' in:\n{g_stdout}"
+    );
+
+    let bad_out = run_cli(
+        &[
+            "metre",
+            "--metre",
+            "germanic_long_line",
+            "dagaz swerdą / wulfaz hurną",
+        ],
+        &[],
+    );
+    assert_eq!(bad_out.status.code(), Some(0));
+    let bad_stdout = String::from_utf8(bad_out.stdout).expect("utf8");
+    assert!(
+        bad_stdout.contains("germanic_long_line): Does not fit"),
+        "expected 'Does not fit' in:\n{bad_stdout}"
+    );
+
+    let no_breaks_out = run_cli(
+        &[
+            "metre",
+            "--metre",
+            "germanic_long_line",
+            "ek hlewagastiz holtijaz horna tawido",
+        ],
+        &[],
+    );
+    assert_eq!(no_breaks_out.status.code(), Some(0));
+    let nb_stdout = String::from_utf8(no_breaks_out.stdout).expect("utf8");
+    assert!(
+        nb_stdout.contains("germanic_long_line): Cannot tell"),
+        "expected 'Cannot tell' in:\n{nb_stdout}"
+    );
+
+    let odd_dk_out = run_cli(
+        &[
+            "--lang",
+            "non",
+            "metre",
+            "--metre",
+            "drottkvaett",
+            "Folginn kom hinns fólki / flestr vissi þat mestar",
+        ],
+        &[],
+    );
+    assert_eq!(odd_dk_out.status.code(), Some(0));
+    let dk_stdout = String::from_utf8(odd_dk_out.stdout).expect("utf8");
+    assert!(
+        dk_stdout.contains("rhyme [allowed (missing)] (missing_odd_line_rhyme)"),
+        "expected allowed (missing) odd-line rhyme in:\n{dk_stdout}"
+    );
+    assert!(
+        !dk_stdout.contains("rhyme [pass] (missing_odd_line_rhyme)"),
+        "unexpected [pass] for missing_odd_line_rhyme in:\n{dk_stdout}"
     );
 }

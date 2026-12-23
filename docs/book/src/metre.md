@@ -7,9 +7,9 @@
 - `malahattr`: Eddic málaháttr (stanza-level rhythm)
 - `ljodahattr`: Eddic ljóðaháttr (half-lines paired with a full line)
 - `galdralag`: Eddic galdralag (ljóðaháttr with at least one extra full line; without it the answer is `does_not_fit`)
-- `drottkvaett`: skaldic dróttkvætt (`review: pending` until Gade 1995 and Myrvoll 2016 are verified)
+- `drottkvaett`: skaldic dróttkvætt
 
-Every metre returns one of four verdicts: `fits`, `close`, `does_not_fit`, or `cannot_tell`, along with per-line rule outcomes (`pass`, `miss`, or `unknown`), syllable counts before and after resolution, staves, head stave, rhymes, and assumptions. There is no single numeric score.
+Every metre returns one of four verdicts: `fits`, `close`, `does_not_fit`, or `cannot_tell` in JSON (printed in plain text as `Fits`, `Close`, `Does not fit`, and `Cannot tell`), along with per-line rule outcomes (`pass`, `miss`, or `unknown`; an allowed missing odd-line dróttkvætt half rhyme prints as `allowed (missing)`), syllable counts before and after resolution, staves, head stave, rhymes, and assumptions. There is no single numeric score.
 
 ## Proto-Germanic and later Norse metres
 
@@ -23,7 +23,7 @@ When line breaks are not supplied, Wurda searches bounded divisions that follow 
 
 ## Basic usage
 
-List the available metres and their review status:
+List the available metres:
 
 ```sh
 wurda metre --list

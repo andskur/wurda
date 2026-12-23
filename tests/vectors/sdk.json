@@ -1,7 +1,7 @@
 {
   "vector_format": 1,
   "suite": "sdk",
-  "wurda": "0.4.3",
+  "wurda": "0.5.0",
   "inputs": {
     "alphabet_rules": "2026.12.6",
     "morphology_tables": "2026.12.7",
@@ -8056,9 +8056,9 @@
               ]
             }
           ],
-          "prosody_rule_pack_version": "2026.12.4",
-          "prosody_version": "0.1.0",
-          "sdk_version": "0.4.3",
+          "prosody_rule_pack_version": "2026.12.5",
+          "prosody_version": "0.2.0",
+          "sdk_version": "0.5.0",
           "warnings": []
         }
       }
@@ -8373,8 +8373,6 @@
                 "non"
               ],
               "period": "old_norse",
-              "review": "pending",
-              "review_note": "Pending verification against Gade (1995) and Myrvoll (2016) before release.",
               "sources": [
                 "Finnur Jónsson 1892, pp. 28, 45",
                 "Sievers 1893, §60, pp. 93-95",
@@ -8392,8 +8390,6 @@
                 "non"
               ],
               "period": "old_norse",
-              "review": "checked",
-              "review_note": null,
               "sources": [
                 "Sievers 1893, §45.2-4, p. 68; §52, pp. 78-79",
                 "Pettit 2023, p. 3; p. 20 n. 26",
@@ -8410,8 +8406,6 @@
                 "non"
               ],
               "period": "old_norse",
-              "review": "checked",
-              "review_note": null,
               "sources": [
                 "Finnur Jónsson 1892, pp. 10, 41-42",
                 "Sievers 1893, §57, pp. 82-83; §195.1, pp. 232-233",
@@ -8430,8 +8424,6 @@
                 "non"
               ],
               "period": "proto_germanic",
-              "review": "checked",
-              "review_note": null,
               "sources": [
                 "Sievers 1893, §18.1, p. 36",
                 "Marold 2011, pp. 74-75, 86",
@@ -8447,8 +8439,6 @@
                 "non"
               ],
               "period": "old_norse",
-              "review": "checked",
-              "review_note": null,
               "sources": [
                 "Finnur Jónsson 1892, p. 10",
                 "Sievers 1893, §57, pp. 82-83; §195.1, pp. 232-233",
@@ -8466,8 +8456,6 @@
                 "non"
               ],
               "period": "old_norse",
-              "review": "checked",
-              "review_note": null,
               "sources": [
                 "Sievers 1893, §49, pp. 71-72; §50.9, p. 78; §52, pp. 78-79",
                 "Finnur Jónsson 1892, p. 42",
@@ -8477,7 +8465,7 @@
               "stanza_lines": 8
             }
           ],
-          "rule_pack_version": "2026.12.4"
+          "rule_pack_version": "2026.12.5"
         }
       }
     },
@@ -8619,8 +8607,6 @@
               ],
               "metre_id": "germanic_long_line",
               "metre_name": "Germanic long line",
-              "review": "checked",
-              "review_note": null,
               "usage": "period_form",
               "usage_note": null,
               "verdict": "fits"
@@ -8632,7 +8618,7 @@
             "horna",
             "tawido"
           ],
-          "rule_pack_version": "2026.12.4",
+          "rule_pack_version": "2026.12.5",
           "source": {
             "inscription": null,
             "kind": "composition",
@@ -9017,15 +9003,13 @@
               ],
               "metre_id": "ljodahattr",
               "metre_name": "Ljóðaháttr",
-              "review": "checked",
-              "review_note": null,
               "usage": "period_form",
               "usage_note": null,
               "verdict": "fits"
             }
           ],
           "not_found_words": [],
-          "rule_pack_version": "2026.12.4",
+          "rule_pack_version": "2026.12.5",
           "source": {
             "inscription": null,
             "kind": "composition",
@@ -9144,8 +9128,6 @@
               ],
               "metre_id": "germanic_long_line",
               "metre_name": "Germanic long line",
-              "review": "checked",
-              "review_note": null,
               "usage": "period_form",
               "usage_note": null,
               "verdict": "does_not_fit"
@@ -9157,7 +9139,7 @@
             "wilagaz",
             "hateka"
           ],
-          "rule_pack_version": "2026.12.4",
+          "rule_pack_version": "2026.12.5",
           "source": {
             "inscription": null,
             "kind": "composition",

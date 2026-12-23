@@ -1316,7 +1316,7 @@ checksum = "3ad82d2a33cdc9674dc7465672f271e096168fcdbe0f799d9e6db8c5892679dc"
 
 [[package]]
 name = "wurda"
-version = "0.4.3"
+version = "0.5.0"
 dependencies = [
  "postcard",
  "serde",
@@ -1375,8 +1375,9 @@ dependencies = [
 
 [[package]]
 name = "wurda-prosody"
-version = "0.1.0"
-source = "git+https://github.com/andskur/wurda-prosody?rev=483cbbb28f2ce55a7a1669ad0ac2ac127dd22ee7#483cbbb28f2ce55a7a1669ad0ac2ac127dd22ee7"
+version = "0.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ec1a5ace5ba192e2a93227413420e491ef4b1879aab556a864cec2e36352ecf9"
 dependencies = [
  "jsonschema 0.18.3",
  "postcard",

@@ -1772,10 +1772,6 @@
       "type": "string",
       "enum": ["period_form", "modern_use"]
     },
-    "MetreReviewStatus": {
-      "type": "string",
-      "enum": ["checked", "pending"]
-    },
     "MetreDivision": {
       "type": "string",
       "enum": ["given", "chosen_by_wurda"]
@@ -1888,8 +1884,6 @@
         "metre_name",
         "usage",
         "usage_note",
-        "review",
-        "review_note",
         "verdict",
         "fragment",
         "division",
@@ -1902,8 +1896,6 @@
         "metre_name": { "type": "string" },
         "usage": { "$ref": "#/$defs/MetreUsage" },
         "usage_note": { "type": ["string", "null"] },
-        "review": { "$ref": "#/$defs/MetreReviewStatus" },
-        "review_note": { "type": ["string", "null"] },
         "verdict": { "$ref": "#/$defs/MetreVerdict" },
         "fragment": { "type": "boolean" },
         "division": { "$ref": "#/$defs/MetreDivision" },
@@ -1947,8 +1939,6 @@
         "description",
         "period",
         "native_languages",
-        "review",
-        "review_note",
         "stanza_lines",
         "sources"
       ],
@@ -1958,8 +1948,6 @@
         "description": { "type": "string" },
         "period": { "type": "string" },
         "native_languages": { "type": "array", "items": { "type": "string" } },
-        "review": { "$ref": "#/$defs/MetreReviewStatus" },
-        "review_note": { "type": ["string", "null"] },
         "stanza_lines": { "type": "integer", "minimum": 1 },
         "sources": { "type": "array", "items": { "type": "string" } }
       }

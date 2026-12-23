@@ -3,9 +3,9 @@
 use std::collections::BTreeSet;
 
 use wurda_prosody::{
-    Assumption, DivisionMode, LineAnalysis, LineRole, MetreResult, MetreSummary, ReviewStatus,
-    RhymeKind, RhymePair, RuleOutcome, RuleStatus, StaveOccurrence, StressMark, UsageLabel,
-    Verdict, VerseInput, VerseWord, WordPos,
+    Assumption, DivisionMode, LineAnalysis, LineRole, MetreResult, MetreSummary, RhymeKind,
+    RhymePair, RuleOutcome, RuleStatus, StaveOccurrence, StressMark, UsageLabel, Verdict,
+    VerseInput, VerseWord, WordPos,
 };
 
 use crate::core::CoreInner;
@@ -18,9 +18,9 @@ use crate::ops;
 use crate::types::{
     AnalyseRequest, EntryRequest, EntryResponse, MetreAssumption, MetreCheckItem, MetreDivision,
     MetreInscriptionCitation, MetreLine, MetreLineRole, MetreListItem, MetreListResponse,
-    MetreRequest, MetreResponse, MetreReviewStatus, MetreRhyme, MetreRuleOutcome, MetreRuleStatus,
-    MetreSource, MetreSourceKind, MetreStave, MetreStressMark, MetreSuggestion, MetreUsage,
-    MetreVerdict, Pos, RhymeKindInfo,
+    MetreRequest, MetreResponse, MetreRhyme, MetreRuleOutcome, MetreRuleStatus, MetreSource,
+    MetreSourceKind, MetreStave, MetreStressMark, MetreSuggestion, MetreUsage, MetreVerdict, Pos,
+    RhymeKindInfo,
 };
 
 pub(crate) fn list_metres(inner: &CoreInner) -> MetreListResponse {
@@ -828,8 +828,6 @@ fn map_metre_summary(m: MetreSummary) -> MetreListItem {
         description: m.description,
         period: m.period,
         native_languages: m.native_languages,
-        review: map_review(m.review),
-        review_note: m.review_note,
         stanza_lines: m.stanza_lines,
         sources: m.sources,
     }
@@ -844,8 +842,6 @@ fn map_metre_result(m: MetreResult) -> MetreCheckItem {
             UsageLabel::ModernUse => MetreUsage::ModernUse,
         },
         usage_note: m.usage_note,
-        review: map_review(m.review),
-        review_note: m.review_note,
         verdict: match m.verdict {
             Verdict::Fits => MetreVerdict::Fits,
             Verdict::Close => MetreVerdict::Close,
@@ -860,13 +856,6 @@ fn map_metre_result(m: MetreResult) -> MetreCheckItem {
         equally_good_divisions: m.equally_good_divisions,
         assumptions: m.assumptions.into_iter().map(map_assumption).collect(),
         lines: m.lines.into_iter().map(map_line).collect(),
-    }
-}
-
-fn map_review(r: ReviewStatus) -> MetreReviewStatus {
-    match r {
-        ReviewStatus::Checked => MetreReviewStatus::Checked,
-        ReviewStatus::Pending => MetreReviewStatus::Pending,
     }
 }
 

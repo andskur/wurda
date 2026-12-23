@@ -27,7 +27,7 @@ Example output:
 ```json
 {
   "format": 1,
-  "wurda": "0.4.3",
+  "wurda": "0.5.0",
   "command": "analyse",
   "ok": true,
   "result": {
@@ -340,7 +340,7 @@ Options: `--pos <POS>` (repeatable or comma-separated), `--limit <N>` (default `
 
 ### `wurda metre`
 
-Check verse metre for plain text, a UTF-8 file (`--file PATH`), or a released inscription reading (`--inscription ID [--section LABEL]`) against six metres: `germanic_long_line`, `fornyrdislag`, `malahattr`, `ljodahattr`, `galdralag`, and `drottkvaett` (`review: pending`). Use `--list` to print all loaded metres, `--metre NAME` to filter to one metre, and `--lang non` for Old Norse texts. Proto-Germanic texts are checked against all six metres, with later Norse metres labelled `modern_use`. See [Verse Metre Checker](metre.md) for full details.
+Check verse metre for plain text, a UTF-8 file (`--file PATH`), or a released inscription reading (`--inscription ID [--section LABEL]`) against six metres: `germanic_long_line`, `fornyrdislag`, `malahattr`, `ljodahattr`, `galdralag`, and `drottkvaett`. Use `--list` to print all loaded metres, `--metre NAME` to filter to one metre, and `--lang non` for Old Norse texts. Proto-Germanic texts are checked against all six metres, with later Norse metres labelled `modern_use`. See [Verse Metre Checker](metre.md) for full details.
 
 ```sh
 wurda metre --list
@@ -462,7 +462,7 @@ wurda --pack fixture.wpk info
 Example output:
 
 ```txt
-wurda 0.4.3 (alphabet 0.1.0, morphology 0.2.0, lexicon 0.2.0)
+wurda 0.5.0 (alphabet 0.1.0, morphology 0.2.0, lexicon 0.2.0)
 Rule/table packs: alphabet rules 2026.12.6, morphology tables 2026.12.7
 Packs
   2026.10.01-1   gem-pro   29 entries, 40 senses, 644 forms   CC BY-SA 4.0
@@ -475,7 +475,7 @@ Attribution: English Wiktionary contributors via kaikki.org (wiktextract; Tatu Y
 Output of `wurda info` with both signed packs loaded:
 
 ```txt
-wurda 0.4.3 (alphabet 0.1.0, morphology 0.2.0, lexicon 0.2.0)
+wurda 0.5.0 (alphabet 0.1.0, morphology 0.2.0, lexicon 0.2.0)
 Rule/table packs: alphabet rules 2026.12.6, morphology tables 2026.12.7
 Packs
   2026.10.01-2   gem-pro   5764 entries, 7790 senses, 178431 forms   CC BY-SA 4.0

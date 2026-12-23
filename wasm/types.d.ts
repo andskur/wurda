@@ -989,8 +989,6 @@ export type MetreVerdict = "fits" | "close" | "does_not_fit" | "cannot_tell";
 
 export type MetreUsage = "period_form" | "modern_use";
 
-export type MetreReviewStatus = "checked" | "pending";
-
 export type MetreDivision = "given" | "chosen_by_wurda";
 
 export type MetreLineRole = "on_verse" | "off_verse" | "full_line";
@@ -1051,8 +1049,6 @@ export interface MetreCheckItem {
   metre_name: string;
   usage: MetreUsage;
   usage_note: string | null;
-  review: MetreReviewStatus;
-  review_note: string | null;
   verdict: MetreVerdict;
   fragment: boolean;
   division: MetreDivision;
@@ -1085,8 +1081,6 @@ export interface MetreListItem {
   description: string;
   period: string;
   native_languages: string[];
-  review: MetreReviewStatus;
-  review_note: string | null;
   stanza_lines: number;
   sources: string[];
 }

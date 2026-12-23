@@ -6,11 +6,23 @@ The format follows Keep a Changelog (`https://keepachangelog.com/en/1.1.0/`), an
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-23
+
+Engine crate `wurda-prosody` is updated to `0.2.0` on crates.io (no git dependencies remain, and `allow-git` is cleared in `deny.toml`). Other engine crates remain at `wurda-alphabet 0.1.0`, `wurda-morphology 0.2.0`, `wurda-lexicon 0.2.0`, and `wurda-lexicon-builder 0.2.0`. Signed data packs remain [`2026.10.01-2`](https://github.com/andskur/wurda-lexicon-data/releases/tag/2026.10.01-2) (format `2.1`) and [`2026.12.20-1`](https://github.com/andskur/wurda-inscriptions/releases/tag/2026.12.20-1). `wurda/wasm` (`wurda-wasm`) and `wurda/swift` (`wurda-ffi`) remain `publish = false` and unpublished on crates.io.
+
 ### Added
 
-- Add `Core::metre`, `Core::metres`, `wurda metre [TEXT] [--file PATH] [--inscription ID] [--section LABEL] [--metre NAME] [--json]`, `wurda metre --list`, and `bindings::metre` / `bindings::metres` (also dispatched via `bindings::call`) backed by `wurda-prosody` rule pack format `2.0` (temporary pinned git revision until `wurda-prosody` is released).
+- Add `Core::metre`, `Core::metres`, `wurda metre [TEXT] [--file PATH] [--inscription ID] [--section LABEL] [--metre NAME] [--json]`, `wurda metre --list`, and `bindings::metre` / `bindings::metres` (also dispatched via `bindings::call`) backed by `wurda-prosody 0.2.0` rule pack format `2.0` (content version `2026.12.5`) with all six metres released (`germanic_long_line`, `fornyrdislag`, `malahattr`, `ljodahattr`, `galdralag`, `drottkvaett`).
+- Export `metre` and `metres` from `wurda-wasm` under the `585,000 B` gzip `-9` gate (within the `600,000 B` ceiling approved by the maintainer on 22 December 2026).
 - Add strict JSON Schemas for `metre` and `metres`, regenerated `wasm/types.d.ts`, conformance vectors, `tests/metre_golden.rs`, and `docs/book/src/metre.md`.
-- Note: `wurda-wasm` omits `metre` and `metres` exports to stay under the `550,000 B` gzip budget (`545,358 B` without them, `574,834 B` with them; see `docs/budgets.md`).
+
+### Changed
+
+- Keep cited Proto-Germanic unstressed words unstressed when no entry ID, accepted inscription link, or explicit stress mark is supplied, emitting an `unstressed_word_clash` note when the dictionary also has a stressed homograph.
+- Show incomplete passing verse checks as `Fits so far (N of M lines)` / `Close so far (N of M lines)` in human CLI output while keeping JSON verdicts (`fits`, `close`, `does_not_fit`, `cannot_tell`) and `fragment` unchanged.
+- Print CLI verdicts in plain wording (`Fits`, `Close`, `Does not fit`, `Cannot tell`) and print missing odd-line dróttkvætt half rhyme (`missing_odd_line_rhyme`) as `[allowed (missing)]` instead of `[pass]`. JSON values are unchanged.
+- Remove metre review status types and fields (`MetreReviewStatus`, `review`, `review_note`) from metre responses, schemas, generated TypeScript types, vectors, CLI output, tests, and docs per the maintainer's decision on 23 December 2026. Dictionary review status (`ReviewStatus`, `ReviewInfo`) is unchanged.
+- Bump intra-repo `wurda` dependency version specs in `wasm/Cargo.toml`, `swift/Cargo.toml`, and `benches/wasm-probe/Cargo.toml` to `0.5.0`.
 
 ## [0.4.3] - 2026-12-22
 
@@ -158,7 +170,8 @@ Status: Initial `0.1.0` release. Engine crates (`wurda-alphabet`, `wurda-morphol
   - Linked `wasm32` size gate (`< 500,000 B` gzip `-9`), deterministic fixture `.wpk` regression gate (`<= 8 MiB`), CLI startup gate (`< 100 ms`), per-operation latency gates, and 4,000-entry synthetic scale search/entry gate (`< 10 ms`).
   - `release-plz.toml` and `dist-workspace.toml` configured for 5 release targets (`aarch64-apple-darwin`, `x86_64-apple-darwin`, `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu`, `x86_64-pc-windows-msvc`) with `publish = false`, `git_tag_enable = false`, `git_release_enable = false`, `pr-run-mode = "skip"`, and `publish-jobs = []`.
 
-[Unreleased]: https://github.com/andskur/wurda/compare/v0.4.3...HEAD
+[Unreleased]: https://github.com/andskur/wurda/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/andskur/wurda/compare/v0.4.3...v0.5.0
 [0.4.3]: https://github.com/andskur/wurda/compare/v0.4.2...v0.4.3
 [0.4.2]: https://github.com/andskur/wurda/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/andskur/wurda/compare/v0.4.0...v0.4.1
