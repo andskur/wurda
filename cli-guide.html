@@ -35,10 +35,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-078512ef.js";
+            window.path_to_searchindex_js = "searchindex-db8bfe54.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-1a66f6e6.js"></script>
+        <script src="toc-5ae8c645.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -200,7 +200,7 @@
 <p>Example output:</p>
 <pre><code class="language-json">{
   "format": 1,
-  "wurda": "0.4.3",
+  "wurda": "0.5.0",
   "command": "analyse",
   "ok": true,
   "result": {
@@ -423,6 +423,12 @@ wurda --pack fixture.wpk rhyme beraną --half
 2 results. Data: English Wiktionary contributors via kaikki.org (wiktextract; Tatu Ylonen, LREC 2022) and Wurda contributors, CC BY-SA 4.0
 </code></pre>
 <p>Options: <code>--pos &lt;POS&gt;</code> (repeatable or comma-separated), <code>--limit &lt;N&gt;</code> (default <code>50</code>, max <code>1000</code>), <code>--half</code>, <code>--loose</code>, <code>--no-prefix-skip</code>, <code>--same-root</code>. Same-root hits are hidden by default and counted in the summary line (<code>&lt;N&gt; same-root hidden, --same-root to show</code>). On the full Proto-Germanic pack, <code>wurda rhyme harjaz</code> matches <code>-arj-</code> words such as <code>*warjaz</code>, <code>*farjaną</code>, <code>*karjaną</code>, <code>*swarjaną</code>, <code>*arjaz</code>, and <code>*hwarjaz</code>, and <code>wurda rhyme harjaz --half</code> matches <code>-rj-</code> words such as <code>*hurjaz</code>, <code>*burjaną</code>, <code>*spurjaną</code>, and <code>*sturjô</code>.</p>
+<h3 id="wurda-metre"><a class="header" href="#wurda-metre"><code>wurda metre</code></a></h3>
+<p>Check verse metre for plain text, a UTF-8 file (<code>--file PATH</code>), or a released inscription reading (<code>--inscription ID [--section LABEL]</code>) against six metres: <code>germanic_long_line</code>, <code>fornyrdislag</code>, <code>malahattr</code>, <code>ljodahattr</code>, <code>galdralag</code>, and <code>drottkvaett</code>. Use <code>--list</code> to print all loaded metres, <code>--metre NAME</code> to filter to one metre, and <code>--lang non</code> for Old Norse texts. Proto-Germanic texts are checked against all six metres, with later Norse metres labelled <code>modern_use</code>. See <a href="metre.html">Verse Metre Checker</a> for full details.</p>
+<pre><code class="language-sh">wurda metre --list
+wurda metre "ek hlewagastiz holtijaz / horna tawido"
+wurda --lang non metre --metre ljodahattr "Deyr fé / deyja frændr / deyr sjálfr it sama / ek veit einn / at aldri deyr / dómr um dauðan hvern"
+</code></pre>
 <h3 id="wurda-write"><a class="header" href="#wurda-write"><code>wurda write</code></a></h3>
 <p>Render phonological text or an entry ID in runes, showing rewrite <code>Trace</code> steps, <code>Alternative</code> toggled rules, <code>Basis:</code>, and epistemic <code>Label</code>. Works packless on plain text.</p>
 <pre><code class="language-sh">wurda write hundaz
@@ -494,7 +500,7 @@ Transliteration profiles
 <pre><code class="language-sh">wurda --pack fixture.wpk info
 </code></pre>
 <p>Example output:</p>
-<pre><code class="language-txt">wurda 0.4.3 (alphabet 0.1.0, morphology 0.2.0, lexicon 0.2.0)
+<pre><code class="language-txt">wurda 0.5.0 (alphabet 0.1.0, morphology 0.2.0, lexicon 0.2.0)
 Rule/table packs: alphabet rules 2026.12.6, morphology tables 2026.12.7
 Packs
   2026.10.01-1   gem-pro   29 entries, 40 senses, 644 forms   CC BY-SA 4.0
@@ -503,7 +509,7 @@ Attribution: English Wiktionary contributors via kaikki.org (wiktextract; Tatu Y
 </code></pre>
 <h4 id="example-output-with-inscriptions-pack-signed-packs-20261001-2-and-20261220-1-2"><a class="header" href="#example-output-with-inscriptions-pack-signed-packs-20261001-2-and-20261220-1-2">Example output with inscriptions pack (signed packs 2026.10.01-2 and 2026.12.20-1)</a></h4>
 <p>Output of <code>wurda info</code> with both signed packs loaded:</p>
-<pre><code class="language-txt">wurda 0.4.3 (alphabet 0.1.0, morphology 0.2.0, lexicon 0.2.0)
+<pre><code class="language-txt">wurda 0.5.0 (alphabet 0.1.0, morphology 0.2.0, lexicon 0.2.0)
 Rule/table packs: alphabet rules 2026.12.6, morphology tables 2026.12.7
 Packs
   2026.10.01-2   gem-pro   5764 entries, 7790 senses, 178431 forms   CC BY-SA 4.0

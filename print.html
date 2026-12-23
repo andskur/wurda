@@ -36,10 +36,10 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-078512ef.js";
+            window.path_to_searchindex_js = "searchindex-db8bfe54.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="toc-1a66f6e6.js"></script>
+        <script src="toc-5ae8c645.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -177,7 +177,7 @@
                     <main>
                         <h1 id="wurda-documentation"><a class="header" href="#wurda-documentation">Wurda Documentation</a></h1>
 <p>Wurda is an open-core toolkit for working with old Germanic languages and historical runic scripts. It combines four pure-Rust engines (<code>wurda-alphabet</code>, <code>wurda-morphology</code>, <code>wurda-lexicon</code>, and <code>wurda-prosody</code>) behind a single SDK facade (<code>Core</code>) and the <code>wurda</code> command-line tool.</p>
-<p>Wurda 0.4.3 supports Proto-Germanic (<code>gem-pro</code>) paired with Elder Futhark (<code>elder-futhark</code>), along with side-by-side word comparison, a dithematic name builder, and optional Proto-Norse runic inscriptions packs based on the Scandinavian Runic-text Database (Rundata).</p>
+<p>Wurda 0.5.0 supports Proto-Germanic (<code>gem-pro</code>) paired with Elder Futhark (<code>elder-futhark</code>), along with verse metre checking, side-by-side word comparison, a dithematic name builder, and optional Proto-Norse runic inscriptions packs based on the Scandinavian Runic-text Database (Rundata).</p>
 <h2 id="attested-vs-reconstructed-labels"><a class="header" href="#attested-vs-reconstructed-labels">Attested vs. Reconstructed Labels</a></h2>
 <p>Proto-Germanic itself is a linguistic reconstruction and was never written directly in runes; the earliest runic inscriptions are early Northwest Germanic. Every dictionary entry, inflected form, runic rendering, and reading candidate returned by Wurda carries a structured <code>Label</code>:</p>
 <ul>
@@ -190,7 +190,8 @@
 <h2 id="where-to-start"><a class="header" href="#where-to-start">Where to Start</a></h2>
 <ul>
 <li><a href="#installation-and-data-packs">Installation and Data Packs</a>: compile <code>wurda</code>, verify <code>wasm32</code>, and install or build <code>.wpk</code> lexicon and inscriptions packs.</li>
-<li><a href="#cli-guide">CLI Guide</a>: examples and exit codes for all 24 commands plus <code>--json</code>.</li>
+<li><a href="#cli-guide">CLI Guide</a>: examples and exit codes for all 26 commands plus <code>--json</code>.</li>
+<li><a href="#verse-metre-checker">Verse Metre Checker</a>: Eddic, skaldic, and Germanic verse metre checking.</li>
 <li><a href="#sdk-reference-core">SDK Reference</a>: embedding <code>Core</code> directly from Rust.</li>
 </ul>
 <div style="break-before: page; page-break-before: always;"></div>
@@ -288,7 +289,7 @@ wurda data install wurda-inscriptions-2026.12.20-1.wpk
 <p>Example output:</p>
 <pre><code class="language-json">{
   "format": 1,
-  "wurda": "0.4.3",
+  "wurda": "0.5.0",
   "command": "analyse",
   "ok": true,
   "result": {
@@ -511,6 +512,12 @@ wurda --pack fixture.wpk rhyme beraną --half
 2 results. Data: English Wiktionary contributors via kaikki.org (wiktextract; Tatu Ylonen, LREC 2022) and Wurda contributors, CC BY-SA 4.0
 </code></pre>
 <p>Options: <code>--pos &lt;POS&gt;</code> (repeatable or comma-separated), <code>--limit &lt;N&gt;</code> (default <code>50</code>, max <code>1000</code>), <code>--half</code>, <code>--loose</code>, <code>--no-prefix-skip</code>, <code>--same-root</code>. Same-root hits are hidden by default and counted in the summary line (<code>&lt;N&gt; same-root hidden, --same-root to show</code>). On the full Proto-Germanic pack, <code>wurda rhyme harjaz</code> matches <code>-arj-</code> words such as <code>*warjaz</code>, <code>*farjaną</code>, <code>*karjaną</code>, <code>*swarjaną</code>, <code>*arjaz</code>, and <code>*hwarjaz</code>, and <code>wurda rhyme harjaz --half</code> matches <code>-rj-</code> words such as <code>*hurjaz</code>, <code>*burjaną</code>, <code>*spurjaną</code>, and <code>*sturjô</code>.</p>
+<h3 id="wurda-metre"><a class="header" href="#wurda-metre"><code>wurda metre</code></a></h3>
+<p>Check verse metre for plain text, a UTF-8 file (<code>--file PATH</code>), or a released inscription reading (<code>--inscription ID [--section LABEL]</code>) against six metres: <code>germanic_long_line</code>, <code>fornyrdislag</code>, <code>malahattr</code>, <code>ljodahattr</code>, <code>galdralag</code>, and <code>drottkvaett</code>. Use <code>--list</code> to print all loaded metres, <code>--metre NAME</code> to filter to one metre, and <code>--lang non</code> for Old Norse texts. Proto-Germanic texts are checked against all six metres, with later Norse metres labelled <code>modern_use</code>. See <a href="#verse-metre-checker">Verse Metre Checker</a> for full details.</p>
+<pre><code class="language-sh">wurda metre --list
+wurda metre "ek hlewagastiz holtijaz / horna tawido"
+wurda --lang non metre --metre ljodahattr "Deyr fé / deyja frændr / deyr sjálfr it sama / ek veit einn / at aldri deyr / dómr um dauðan hvern"
+</code></pre>
 <h3 id="wurda-write"><a class="header" href="#wurda-write"><code>wurda write</code></a></h3>
 <p>Render phonological text or an entry ID in runes, showing rewrite <code>Trace</code> steps, <code>Alternative</code> toggled rules, <code>Basis:</code>, and epistemic <code>Label</code>. Works packless on plain text.</p>
 <pre><code class="language-sh">wurda write hundaz
@@ -582,7 +589,7 @@ Transliteration profiles
 <pre><code class="language-sh">wurda --pack fixture.wpk info
 </code></pre>
 <p>Example output:</p>
-<pre><code class="language-txt">wurda 0.4.3 (alphabet 0.1.0, morphology 0.2.0, lexicon 0.2.0)
+<pre><code class="language-txt">wurda 0.5.0 (alphabet 0.1.0, morphology 0.2.0, lexicon 0.2.0)
 Rule/table packs: alphabet rules 2026.12.6, morphology tables 2026.12.7
 Packs
   2026.10.01-1   gem-pro   29 entries, 40 senses, 644 forms   CC BY-SA 4.0
@@ -591,7 +598,7 @@ Attribution: English Wiktionary contributors via kaikki.org (wiktextract; Tatu Y
 </code></pre>
 <h4 id="example-output-with-inscriptions-pack-signed-packs-20261001-2-and-20261220-1-2"><a class="header" href="#example-output-with-inscriptions-pack-signed-packs-20261001-2-and-20261220-1-2">Example output with inscriptions pack (signed packs 2026.10.01-2 and 2026.12.20-1)</a></h4>
 <p>Output of <code>wurda info</code> with both signed packs loaded:</p>
-<pre><code class="language-txt">wurda 0.4.3 (alphabet 0.1.0, morphology 0.2.0, lexicon 0.2.0)
+<pre><code class="language-txt">wurda 0.5.0 (alphabet 0.1.0, morphology 0.2.0, lexicon 0.2.0)
 Rule/table packs: alphabet rules 2026.12.6, morphology tables 2026.12.7
 Packs
   2026.10.01-2   gem-pro   5764 entries, 7790 senses, 178431 forms   CC BY-SA 4.0
@@ -721,6 +728,48 @@ $ wurda name ansuz hildiz --female
 </ul>
 <h2 id="data-sources-and-licences"><a class="header" href="#data-sources-and-licences">Data sources and licences</a></h2>
 <p>Name element data is derived from English Wiktionary (CC BY-SA 4.0) and accepted runic inscription links derived from the Scandinavian Runic-text Database (Uppsala University, ODbL 1.0). Inscription text and attribution are kept in the inscriptions pack. Whenever inscription data is displayed, the CLI and web app show the Rundata attribution line.</p>
+<div style="break-before: page; page-break-before: always;"></div>
+<h1 id="verse-metre-checker"><a class="header" href="#verse-metre-checker">Verse Metre Checker</a></h1>
+<p><code>wurda metre</code> checks a text, file, or released inscription reading against six historical Germanic metres:</p>
+<ul>
+<li><code>germanic_long_line</code>: Germanic alliterative long line (period form for Proto-Germanic; alliteration only, rhythm is not judged, and alliteration alone does not prove verse)</li>
+<li><code>fornyrdislag</code>: Eddic fornyrðislag (stanza-level rhythm)</li>
+<li><code>malahattr</code>: Eddic málaháttr (stanza-level rhythm)</li>
+<li><code>ljodahattr</code>: Eddic ljóðaháttr (half-lines paired with a full line)</li>
+<li><code>galdralag</code>: Eddic galdralag (ljóðaháttr with at least one extra full line; without it the answer is <code>does_not_fit</code>)</li>
+<li><code>drottkvaett</code>: skaldic dróttkvætt</li>
+</ul>
+<p>Every metre returns one of four verdicts: <code>fits</code>, <code>close</code>, <code>does_not_fit</code>, or <code>cannot_tell</code> in JSON (printed in plain text as <code>Fits</code>, <code>Close</code>, <code>Does not fit</code>, and <code>Cannot tell</code>), along with per-line rule outcomes (<code>pass</code>, <code>miss</code>, or <code>unknown</code>; an allowed missing odd-line dróttkvætt half rhyme prints as <code>allowed (missing)</code>), syllable counts before and after resolution, staves, head stave, rhymes, and assumptions. There is no single numeric score.</p>
+<h2 id="proto-germanic-and-later-norse-metres"><a class="header" href="#proto-germanic-and-later-norse-metres">Proto-Germanic and later Norse metres</a></h2>
+<p>Proto-Germanic (<code>--lang gem-pro</code>, the default) is checked against all six metres. Only <code>germanic_long_line</code> is reported as a form of the period and listed first. Matches against the five later Norse metres carry the label <code>modern_use</code> (“modern use of a later Norse metre”).</p>
+<p>When a Proto-Germanic lexicon pack is loaded, <code>wurda metre</code> looks up each word for its part of speech, lists words not found in the lexicon, and prints matching <code>wurda alliterate</code> or <code>wurda rhyme</code> commands for failed staves or rhymes. Words in the cited list of normally unstressed words stay unstressed when typed as plain text with no entry ID and no user stress mark, even if the dictionary also has a stressed homograph; in that case an <code>unstressed_word_clash</code> note names the word and explains how to mark it as stressed. An explicit entry ID, an accepted inscription link, or a manual stress mark always wins. In human output, repeated <code>assumed_stressed</code> notes are grouped onto one line listing the words. The <code>--json</code> output keeps one assumption item per word.</p>
+<p>When a text has fewer lines than one full stanza and passes the checked rules so far, the human output says <code>Fits so far (N of M lines)</code> (or <code>Close so far (N of M lines)</code>) while keeping the JSON verdict (<code>fits</code> or <code>close</code>) and <code>fragment: true</code>.</p>
+<p>When line breaks are not supplied, Wurda searches bounded divisions that follow each metre’s stress and syllable limits (never promoting a pronoun or particle into a half-line of its own). For <code>germanic_long_line</code>, <code>fornyrdislag</code>, <code>malahattr</code>, and <code>ljodahattr</code> (and for any incomplete stanza), a matching division chosen by Wurda answers <code>cannot_tell</code> with reason code <code>division_not_given</code> and still shows the proposed division. For <code>germanic_long_line</code> texts longer than one long line (with or without one added full line), Wurda reports the best bounded matching part and lists the remaining unmatched words under <code>unmatched_text</code>.</p>
+<h2 id="basic-usage"><a class="header" href="#basic-usage">Basic usage</a></h2>
+<p>List the available metres:</p>
+<pre><code class="language-sh">wurda metre --list
+</code></pre>
+<p>Check a Proto-Germanic composition with an explicit line break (<code>/</code> or newlines):</p>
+<pre><code class="language-sh">wurda metre "ek hlewagastiz holtijaz / horna tawido"
+</code></pre>
+<p>Check an Old Norse stanza with <code>--lang non</code>:</p>
+<pre><code class="language-sh">wurda --lang non metre --metre ljodahattr "Deyr fé / deyja frændr / deyr sjálfr it sama / ek veit einn / at aldri deyr / dómr um dauðan hvern"
+</code></pre>
+<p>Read input from a UTF-8 file:</p>
+<pre><code class="language-sh">wurda metre --file verse.txt
+</code></pre>
+<p>Text supplied directly or from a file is labelled <code>composition</code> and is never called attested.</p>
+<h2 id="checking-inscriptions"><a class="header" href="#checking-inscriptions">Checking inscriptions</a></h2>
+<p>Pass <code>--inscription</code> with an inscription ID or signum when an inscriptions pack is loaded:</p>
+<pre><code class="language-sh">wurda metre --inscription "N KJ69" --metre germanic_long_line
+</code></pre>
+<p>The output cites the inscription, its Rundata signum, the reading kind (<code>fornspr</code> or <code>fvn</code>), and the Rundata attribution. Words with accepted token links in the inscriptions pack use the linked lexicon entry’s part of speech so they are not reported as unknown or assumed stressed. Because inscription readings do not carry explicit verse line breaks, a long line that alliterates under a chosen division answers <code>cannot_tell</code> (<code>division_not_given</code>) until line breaks are supplied.</p>
+<p>If an inscription has parallel alternative readings (for example <code>§AP</code> and <code>§AQ</code> on <code>DR 261</code>), <code>wurda metre</code> refuses to join them and lists the available labels. Pass <code>--section</code> to pick one:</p>
+<pre><code class="language-sh">wurda metre --inscription "DR 261" --section AP --metre germanic_long_line
+</code></pre>
+<h2 id="limits-and-sdk-input"><a class="header" href="#limits-and-sdk-input">Limits and SDK input</a></h2>
+<p>The SDK (<code>Core::metre</code> and <code>Core::metres</code>) also accepts an ordered list of words with optional entry IDs, stress marks, and line breaks so callers can check draft inscriptions while keeping unknown words such as names.</p>
+<p>Bounded input limits: <code>8,192</code> characters, <code>512</code> words, and <code>64</code> lines.</p>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="sdk-reference-core"><a class="header" href="#sdk-reference-core">SDK Reference (<code>Core</code>)</a></h1>
 <p>The <code>wurda</code> library exposes a single immutable, thread-safe (<code>Send + Sync</code>) facade type, <code>Core</code>, backed by <code>Arc&lt;CoreInner&gt;</code> and plain serde-serializable request and response types.</p>
