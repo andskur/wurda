@@ -7,7 +7,7 @@ use std::path::PathBuf;
 use clap::Args;
 use wurda::{
     Core, ErrorCode, MetreCheckItem, MetreDivision, MetreLineRole, MetreListResponse, MetreRequest,
-    MetreResponse, MetreReviewStatus, MetreRuleStatus, MetreUsage, MetreVerdict, RhymeKindInfo,
+    MetreResponse, MetreRuleOutcome, MetreRuleStatus, MetreUsage, MetreVerdict, RhymeKindInfo,
 };
 
 use super::output::{Styler, print_json_ok};
@@ -95,12 +95,8 @@ fn print_metre_list(res: &MetreListResponse, styler: &Styler) -> Result<(), CliE
         res.rule_pack_version
     ))?;
     for m in &res.metres {
-        let review = match m.review {
-            MetreReviewStatus::Checked => "",
-            MetreReviewStatus::Pending => " [review: pending]",
-        };
         write_stdout_line(&format!(
-            "  {:<20} {} ({}, {} lines, native: {}){review}",
+            "  {:<20} {} ({}, {} lines, native: {})",
             m.id,
             m.name,
             m.period,
@@ -108,19 +104,16 @@ fn print_metre_list(res: &MetreListResponse, styler: &Styler) -> Result<(), CliE
             m.native_languages.join(", ")
         ))?;
         write_stdout_line(&format!("    {}", m.description))?;
-        if let Some(note) = &m.review_note {
-            write_stdout_line(&format!("    Note: {note}"))?;
-        }
     }
     Ok(())
 }
 
 fn verdict_label(v: MetreVerdict) -> &'static str {
     match v {
-        MetreVerdict::Fits => "fits",
-        MetreVerdict::Close => "close",
-        MetreVerdict::DoesNotFit => "does_not_fit",
-        MetreVerdict::CannotTell => "cannot_tell",
+        MetreVerdict::Fits => "Fits",
+        MetreVerdict::Close => "Close",
+        MetreVerdict::DoesNotFit => "Does not fit",
+        MetreVerdict::CannotTell => "Cannot tell",
     }
 }
 
@@ -170,6 +163,13 @@ fn status_symbol(s: MetreRuleStatus) -> &'static str {
         MetreRuleStatus::Miss => "miss",
         MetreRuleStatus::Unknown => "unknown",
     }
+}
+
+fn rule_status_label(r: &MetreRuleOutcome) -> &'static str {
+    if r.reason_code == "missing_odd_line_rhyme" {
+        return "allowed (missing)";
+    }
+    status_symbol(r.status)
 }
 
 fn print_metre_response(
@@ -246,9 +246,6 @@ fn print_metre_item(
     if m.usage == MetreUsage::ModernUse {
         tags.push("modern_use".to_owned());
     }
-    if m.review == MetreReviewStatus::Pending {
-        tags.push("review: pending".to_owned());
-    }
     if m.fragment {
         tags.push("incomplete".to_owned());
     }
@@ -268,9 +265,6 @@ fn print_metre_item(
     ))?;
     if let Some(note) = &m.usage_note {
         write_stdout_line(&format!("  Usage: {note}"))?;
-    }
-    if let Some(note) = &m.review_note {
-        write_stdout_line(&format!("  Review: {note}"))?;
     }
     let mut assumed_words: Vec<String> = Vec::new();
     for a in &m.assumptions {
@@ -343,7 +337,7 @@ fn print_metre_item(
             write_stdout_line(&format!(
                 "    - {} [{}] ({}): {}",
                 r.rule,
-                status_symbol(r.status),
+                rule_status_label(r),
                 r.reason_code,
                 r.detail
             ))?;

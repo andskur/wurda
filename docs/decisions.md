@@ -444,3 +444,14 @@ Component-specific implementation and data decisions live in each engine reposit
   - `wurda_wasm_bg.wasm`: `1,753,466 B` raw / `545,371 B` gzip `-9` before -> `1,853,586 B` raw / `578,177 B` gzip `-9` locally after merging the spelling-label changes (pre-merge Linux CI measured `1,854,044 B` raw / `579,864 B` gzip `-9`). Rounding the Linux CI reference up to the next `5,000 B` gives `585,000 B`, leaving `15,000 B` below the approved `600,000 B` ceiling.
   - `wasm-opt` is not used because `-Oz` and `-O2` cut the raw size but raise the gzipped size to about `640,000 B`.
 - **Spec section:** [docs/budgets.md](budgets.md), [wasm/README.md](../wasm/README.md)
+
+## 2026-12-23: Release all six metres without metre review status and align CLI metre labels
+
+- **Question:** Whether to release *dróttkvætt* alongside the other five metres in `wurda 0.5.0` without a "Rules under review" status, and how CLI human output should display verdicts and an allowed missing odd-line *dróttkvætt* half rhyme.
+- **Options:**
+  1. Keep *dróttkvætt* marked `review = "pending"` and held back from release.
+  2. Mark *dróttkvætt* as `checked` without consulting Gade (1995) and Myrvoll (2016).
+  3. Remove the metre review status (`MetreReviewStatus`, `review`, `review_note`) completely before the first release of the metre checker, keep all rule citations (and note in `wurda-prosody/docs/verse.md` that Gade 1995 and Myrvoll 2016 were not consulted), and align CLI human wording with the web page.
+- **Choice:** Option 3. Switch `wurda` to `wurda-prosody = "0.2.0"` from crates.io (removing the `allow-git` line from `deny.toml`). Remove `MetreReviewStatus` and the `review`/`review_note` fields from `MetreListItem`, `MetreCheckItem`, `schemas/cli/envelope.schema.json`, `wasm/types.d.ts`, CLI output, vectors, tests, and docs (leaving dictionary `ReviewStatus` and `ReviewInfo` unchanged). In human CLI output (`src/cli/metre.rs`), print verdicts as `Fits`, `Close`, `Does not fit`, and `Cannot tell` (keeping snake_case values in JSON), and print `missing_odd_line_rhyme` as `[allowed (missing)]` instead of `[pass]`.
+- **Reason:** The maintainer decided on 23 December 2026 to release all six metres now with no "Rules under review" note for *dróttkvætt*. Removing the unused status avoids misstating that Gade (1995) and Myrvoll (2016) were consulted. Matching the web page wording removes confusing `[pass]` and snake_case labels from human CLI output without changing JSON values.
+- **Spec section:** [docs/book/src/metre.md](book/src/metre.md), [docs/book/src/cli-guide.md](book/src/cli-guide.md)

@@ -2216,16 +2216,6 @@ pub enum MetreUsage {
     ModernUse,
 }
 
-/// Scholarly review status of a metre definition.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum MetreReviewStatus {
-    /// Rules verified against the cited opened sources.
-    Checked,
-    /// Awaiting verification against specialist monographs before release.
-    Pending,
-}
-
 /// Source of line breaks used during checking.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -2367,11 +2357,6 @@ pub struct MetreCheckItem {
     /// Human-readable usage note when `usage == MetreUsage::ModernUse`.
     #[serde(default)]
     pub usage_note: Option<String>,
-    /// Scholarly review status of this metre definition.
-    pub review: MetreReviewStatus,
-    /// Explanation when `review == MetreReviewStatus::Pending`.
-    #[serde(default)]
-    pub review_note: Option<String>,
     /// Four-valued verdict.
     pub verdict: MetreVerdict,
     /// True when the input is shorter than a complete stanza.
@@ -2435,11 +2420,6 @@ pub struct MetreListItem {
     pub period: String,
     /// Native language codes.
     pub native_languages: Vec<String>,
-    /// Scholarly review status.
-    pub review: MetreReviewStatus,
-    /// Explanation when `review == MetreReviewStatus::Pending`.
-    #[serde(default)]
-    pub review_note: Option<String>,
     /// Expected stanza line count.
     pub stanza_lines: u16,
     /// Rule sources.

@@ -721,8 +721,6 @@ fn stored_conformance_vectors_check_drift_and_schemas() {
                     "metre_name": "Germanic long line",
                     "usage": "period_form",
                     "usage_note": null,
-                    "review": "checked",
-                    "review_note": null,
                     "verdict": "maybe",
                     "fragment": true,
                     "division": "given",
