@@ -6,6 +6,27 @@ The format follows Keep a Changelog (`https://keepachangelog.com/en/1.1.0/`), an
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-24
+
+Engine crates `wurda-lexicon` and `wurda-lexicon-builder` are updated to `0.3.0` on crates.io. Other engine crates remain at `wurda-alphabet 0.1.0`, `wurda-morphology 0.2.0`, and `wurda-prosody 0.2.0`. Signed data packs are [`2026.10.01-3`](https://github.com/andskur/wurda-lexicon-data/releases/tag/2026.10.01-3) (format `2.2`) and [`2026.12.20-1`](https://github.com/andskur/wurda-inscriptions/releases/tag/2026.12.20-1). `wurda/wasm` (`wurda-wasm`) and `wurda/swift` (`wurda-ffi`) remain `publish = false` and unpublished on crates.io.
+
+### Added
+
+- Carry Wiktionary's optional verbatim `roman` spelling on `DescendantInfo.roman` across the library, CLI, JSON envelope, schemas, generated TypeScript types, and Swift FFI without runtime transliteration.
+- Move `src/language-names.tsv` (405 Wiktionary language codes) and bottom-up spelling-variant subtree merging into `wurda::descendants` (`language_names`, `language_name`, `DescendantTerm`, `MergedDescendant`, `DescendantsResponse`, `merge_descendants`, `count_merged_nodes`, `count_merged_languages`).
+- Add `Core::descendants`, `bindings::descendants`, `bindings::language_names`, `wurda-wasm` `descendants` and `languageNames` wrappers, and corresponding JSON Schema definitions.
+- Display `term (roman)` in `wurda entry --tree` and flat `Descendants:` lines when a descendant carries a `roman` spelling.
+
+### Changed
+
+- Pass `roman: node.roman` through `src/cli/authoring.rs` `map_descendant` so curated pack rebuilds keep descendant spellings.
+- Raise the `wurda_wasm_bg.wasm` `gzip -9` gate in `.github/workflows/budgets.yml` from `585,000 B` to `595,000 B` (within the approved `600,000 B` ceiling; Linux CI measured `589,840 B`).
+- Bump intra-repo `wurda` dependency version specs in `wasm/Cargo.toml`, `swift/Cargo.toml`, and `benches/wasm-probe/Cargo.toml` to `0.6.0`.
+
+### Breaking changes
+
+- `DescendantInfo` gained the public field `roman: Option<String>` (`cargo semver-checks` reports `constructible_struct_adds_field`). The JSON representation remains backwards-compatible because `roman` is omitted when `None`.
+
 ## [0.5.0] - 2026-12-23
 
 Engine crate `wurda-prosody` is updated to `0.2.0` on crates.io (no git dependencies remain, and `allow-git` is cleared in `deny.toml`). Other engine crates remain at `wurda-alphabet 0.1.0`, `wurda-morphology 0.2.0`, `wurda-lexicon 0.2.0`, and `wurda-lexicon-builder 0.2.0`. Signed data packs remain [`2026.10.01-2`](https://github.com/andskur/wurda-lexicon-data/releases/tag/2026.10.01-2) (format `2.1`) and [`2026.12.20-1`](https://github.com/andskur/wurda-inscriptions/releases/tag/2026.12.20-1). `wurda/wasm` (`wurda-wasm`) and `wurda/swift` (`wurda-ffi`) remain `publish = false` and unpublished on crates.io.
@@ -170,7 +191,8 @@ Status: Initial `0.1.0` release. Engine crates (`wurda-alphabet`, `wurda-morphol
   - Linked `wasm32` size gate (`< 500,000 B` gzip `-9`), deterministic fixture `.wpk` regression gate (`<= 8 MiB`), CLI startup gate (`< 100 ms`), per-operation latency gates, and 4,000-entry synthetic scale search/entry gate (`< 10 ms`).
   - `release-plz.toml` and `dist-workspace.toml` configured for 5 release targets (`aarch64-apple-darwin`, `x86_64-apple-darwin`, `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu`, `x86_64-pc-windows-msvc`) with `publish = false`, `git_tag_enable = false`, `git_release_enable = false`, `pr-run-mode = "skip"`, and `publish-jobs = []`.
 
-[Unreleased]: https://github.com/andskur/wurda/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/andskur/wurda/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/andskur/wurda/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/andskur/wurda/compare/v0.4.3...v0.5.0
 [0.4.3]: https://github.com/andskur/wurda/compare/v0.4.2...v0.4.3
 [0.4.2]: https://github.com/andskur/wurda/compare/v0.4.1...v0.4.2
