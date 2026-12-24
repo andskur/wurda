@@ -53,6 +53,12 @@ struct SourceConfig {
     corpus_label: Option<String>,
     #[serde(default)]
     pack_prefix: Option<String>,
+    #[serde(default)]
+    release_repo: Option<String>,
+    #[serde(default)]
+    manifest_name: Option<String>,
+    #[serde(default)]
+    language: Option<String>,
     database: String,
     version: String,
     archive: String,
@@ -906,17 +912,49 @@ pub fn run_build_inscriptions(cli: &Cli, args: &BuildInscriptionsArgs) -> Result
 
     let mut sums_lines = vec![format!("{pack_sha256}  {pack_name}")];
     let manifest_path = if DataVersion::parse(&args.data_version).is_ok() {
+        let corpus_id = &payload.meta.corpus_id;
+        let release_repo = if let Some(repo) = source_cfg.release_repo.as_deref() {
+            repo.to_owned()
+        } else if corpus_id == DEFAULT_V1_CORPUS_ID {
+            "andskur/wurda-inscriptions".to_owned()
+        } else {
+            return Err(CliError::build(
+                "missing_release_repo",
+                format!(
+                    "config/source.json for corpus '{corpus_id}' must specify release_repo (owner/repo)"
+                ),
+            ));
+        };
+        let manifest_name = source_cfg.manifest_name.clone().unwrap_or_else(|| {
+            if corpus_id == DEFAULT_V1_CORPUS_ID {
+                "inscriptions-gmq-pro".to_owned()
+            } else {
+                format!("inscriptions-{corpus_id}")
+            }
+        });
+        let manifest_language = source_cfg.language.clone().unwrap_or_else(|| {
+            if corpus_id == DEFAULT_V1_CORPUS_ID {
+                "gmq-pro".to_owned()
+            } else {
+                "und".to_owned()
+            }
+        });
+        let manifest_min_sdk = if INSCRIPTIONS_FORMAT_MAJOR >= 2 {
+            "0.7.0"
+        } else {
+            "0.2.0"
+        };
         let manifest_url = format!(
-            "https://github.com/andskur/wurda-inscriptions/releases/download/{}/{pack_name}",
+            "https://github.com/{release_repo}/releases/download/{}/{pack_name}",
             args.data_version
         );
         let manifest = ReleaseManifest::new(
             args.data_version.clone(),
-            "0.2.0",
+            manifest_min_sdk,
             vec![ManifestPack {
-                name: "inscriptions-gmq-pro".to_owned(),
+                name: manifest_name,
                 kind: "inscriptions".to_owned(),
-                language: "gmq-pro".to_owned(),
+                language: manifest_language,
                 format: format!("{INSCRIPTIONS_FORMAT_MAJOR}.{INSCRIPTIONS_FORMAT_MINOR}"),
                 url: manifest_url,
                 size: pack_bytes.len() as u64,

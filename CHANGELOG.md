@@ -8,7 +8,7 @@ The format follows Keep a Changelog (`https://keepachangelog.com/en/1.1.0/`), an
 
 ## [0.7.0] - 2026-12-24
 
-Engine crates remain at `wurda-alphabet 0.1.0`, `wurda-morphology 0.2.0`, `wurda-lexicon 0.3.0`, `wurda-lexicon-builder 0.3.0`, and `wurda-prosody 0.2.0`. Signed data packs are [`2026.10.01-3`](https://github.com/andskur/wurda-lexicon-data/releases/tag/2026.10.01-3) (format `2.2`), [`2026.12.20-1`](https://github.com/andskur/wurda-inscriptions/releases/tag/2026.12.20-1) (Scandinavia, format `1.0`), and [`2026.12.24-1`](https://github.com/andskur/wurda-inscriptions-continental/releases/tag/2026.12.24-1) (Germany and neighbours, format `2.0`, `146,436 B`). `wurda/wasm` (`wurda-wasm`) and `wurda/swift` (`wurda-ffi`) remain `publish = false` and unpublished on crates.io.
+Engine crates remain at `wurda-alphabet 0.1.0`, `wurda-morphology 0.2.0`, `wurda-lexicon 0.3.0`, `wurda-lexicon-builder 0.3.0`, and `wurda-prosody 0.2.0`. Signed data packs are [`2026.10.01-3`](https://github.com/andskur/wurda-lexicon-data/releases/tag/2026.10.01-3) (format `2.2`), [`2026.12.20-1`](https://github.com/andskur/wurda-inscriptions/releases/tag/2026.12.20-1) (Scandinavia, format `1.0`), and [`2026.12.24-2`](https://github.com/andskur/wurda-inscriptions-continental/releases/tag/2026.12.24-2) (Germany and neighbours, format `2.0`, `146,436 B`). `wurda/wasm` (`wurda-wasm`) and `wurda/swift` (`wurda-ffi`) remain `publish = false` and unpublished on crates.io.
 
 ### Added
 
@@ -19,6 +19,7 @@ Engine crates remain at `wurda-alphabet 0.1.0`, `wurda-morphology 0.2.0`, `wurda
 
 ### Changed
 
+- Update `wurda build inscriptions` to derive manifest `url` (`release_repo`), `name` (`manifest_name`), and `language` from `config/source.json` (defaulting to Rundata values only for `scandinavia`, failing cleanly if a non-Scandinavian corpus omits `release_repo`, and defaulting non-Scandinavian `language` to `und`) and to set `min_sdk` from the pack format major version (`0.7.0` for format `2.0`).
 - Update `wurda data install` to replace only an older pack with the same `corpus_id`, preserving other corpora and unreadable newer pack formats.
 - Update CLI output to print per-record source and licence lines, coordinates, source URL, both translations, notes, runes basis/reason, and numbered matches for shared signa.
 - Raise the `wurda_wasm_bg.wasm` `gzip -9` gate in `.github/workflows/budgets.yml` from `595,000 B` to `614,518 B` (within the approved `700,000 B` ceiling; Linux CI measured `604,512 B`).
@@ -26,7 +27,7 @@ Engine crates remain at `wurda-alphabet 0.1.0`, `wurda-morphology 0.2.0`, `wurda
 
 ### Upgrade note
 
-- Once a `WURDAIP` format `2.0` pack (such as continental `2026.12.24-1`) is installed in a data folder alongside `2026.12.20-1`, `wurda 0.6.0` run against that same folder exits with status `4` (`multiple inscriptions packs found`) without deleting any files. Upgrade every tool sharing that data folder to `0.7.0` or newer.
+- Once a `WURDAIP` format `2.0` pack (such as continental `2026.12.24-2`) is installed in a data folder alongside `2026.12.20-1`, `wurda 0.6.0` run against that same folder exits with status `4` (`multiple inscriptions packs found`) without deleting any files. Upgrade every tool sharing that data folder to `0.7.0` or newer.
 
 ## [0.6.0] - 2026-12-24
 
