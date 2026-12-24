@@ -4,6 +4,8 @@ Wurda is the Rust SDK facade and command-line tool for old Germanic languages an
 
 The name comes from Proto-Germanic *wurdą* ("word").
 
+Try the dictionary and runic tools in your browser at [app.wurda.net](https://app.wurda.net).
+
 ## Example
 
 Try writing a reconstructed Proto-Germanic word into Elder Futhark with the CLI (no lexicon pack required for text writing):
@@ -96,6 +98,7 @@ Crate features:
 
 ## Documentation
 
+- Web app: [app.wurda.net](https://app.wurda.net)
 - Documentation book: [docs/book/src/SUMMARY.md](docs/book/src/SUMMARY.md)
 - CLI guide (all 26 commands): [docs/book/src/cli-guide.md](docs/book/src/cli-guide.md)
 - Verse metre checker: [docs/book/src/metre.md](docs/book/src/metre.md)
