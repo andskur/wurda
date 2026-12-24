@@ -1,7 +1,7 @@
 {
   "vector_format": 1,
   "suite": "cli",
-  "wurda": "0.5.0",
+  "wurda": "0.6.0",
   "inputs": {
     "alphabet_rules": "2026.12.6",
     "morphology_tables": "2026.12.7",
@@ -166,7 +166,7 @@
             ],
             "truncated": false
           },
-          "wurda": "0.5.0"
+          "wurda": "0.6.0"
         },
         "exit_code": 0
       }
@@ -983,7 +983,7 @@
               ]
             }
           },
-          "wurda": "0.5.0"
+          "wurda": "0.6.0"
         },
         "exit_code": 0
       }
@@ -1022,7 +1022,7 @@
           "format": 1,
           "ok": false,
           "result": null,
-          "wurda": "0.5.0"
+          "wurda": "0.6.0"
         },
         "exit_code": 3
       }
@@ -1276,7 +1276,7 @@
               }
             ]
           },
-          "wurda": "0.5.0"
+          "wurda": "0.6.0"
         },
         "exit_code": 0
       }
@@ -1318,7 +1318,7 @@
           "format": 1,
           "ok": false,
           "result": null,
-          "wurda": "0.5.0"
+          "wurda": "0.6.0"
         },
         "exit_code": 3
       }
@@ -1360,7 +1360,7 @@
             ],
             "form": "swerdamaz"
           },
-          "wurda": "0.5.0"
+          "wurda": "0.6.0"
         },
         "exit_code": 0
       }
@@ -1442,7 +1442,7 @@
             "total": 3,
             "truncated": false
           },
-          "wurda": "0.5.0"
+          "wurda": "0.6.0"
         },
         "exit_code": 0
       }
@@ -1511,7 +1511,7 @@
             "total": 2,
             "truncated": false
           },
-          "wurda": "0.5.0"
+          "wurda": "0.6.0"
         },
         "exit_code": 0
       }
@@ -1581,7 +1581,7 @@
             "total": 2,
             "truncated": false
           },
-          "wurda": "0.5.0"
+          "wurda": "0.6.0"
         },
         "exit_code": 0
       }
@@ -1619,7 +1619,7 @@
             "total": 0,
             "truncated": false
           },
-          "wurda": "0.5.0"
+          "wurda": "0.6.0"
         },
         "exit_code": 0
       }
@@ -1674,7 +1674,7 @@
             "total": 1,
             "truncated": false
           },
-          "wurda": "0.5.0"
+          "wurda": "0.6.0"
         },
         "exit_code": 0
       }
@@ -1713,7 +1713,7 @@
           "format": 1,
           "ok": false,
           "result": null,
-          "wurda": "0.5.0"
+          "wurda": "0.6.0"
         },
         "exit_code": 3
       }
@@ -1905,7 +1905,7 @@
             "transliteration": "hildiz",
             "warnings": []
           },
-          "wurda": "0.5.0"
+          "wurda": "0.6.0"
         },
         "exit_code": 0
       }
@@ -1944,7 +1944,7 @@
           "format": 1,
           "ok": false,
           "result": null,
-          "wurda": "0.5.0"
+          "wurda": "0.6.0"
         },
         "exit_code": 2
       }
@@ -2322,7 +2322,7 @@
               }
             ]
           },
-          "wurda": "0.5.0"
+          "wurda": "0.6.0"
         },
         "exit_code": 0
       }
@@ -2349,7 +2349,7 @@
             "rule_pack_version": "2026.12.6",
             "script": "elder-futhark"
           },
-          "wurda": "0.5.0"
+          "wurda": "0.6.0"
         },
         "exit_code": 0
       }
@@ -2671,7 +2671,7 @@
               "rule_pack_version": "2026.12.6"
             }
           ],
-          "wurda": "0.5.0"
+          "wurda": "0.6.0"
         },
         "exit_code": 0
       }
@@ -2748,7 +2748,7 @@
               }
             ]
           },
-          "wurda": "0.5.0"
+          "wurda": "0.6.0"
         },
         "exit_code": 0
       }
@@ -2820,10 +2820,10 @@
             ],
             "prosody_rule_pack_version": "2026.12.5",
             "prosody_version": "0.2.0",
-            "sdk_version": "0.5.0",
+            "sdk_version": "0.6.0",
             "warnings": []
           },
-          "wurda": "0.5.0"
+          "wurda": "0.6.0"
         },
         "exit_code": 0
       }
@@ -2856,7 +2856,7 @@
             "output": "out/extracted.jsonl.zst",
             "total_read": 29
           },
-          "wurda": "0.5.0"
+          "wurda": "0.6.0"
         },
         "exit_code": 0
       }
@@ -2890,7 +2890,7 @@
             "sha256": "59951d5585d4fc99717e70bcb85ee99199a54a478a705c5863b1437c51217acf",
             "signed": false
           },
-          "wurda": "0.5.0"
+          "wurda": "0.6.0"
         },
         "exit_code": 0
       }
@@ -2936,7 +2936,7 @@
             "senses": 40,
             "sha256sums_path": "out/build/SHA256SUMS"
           },
-          "wurda": "0.5.0"
+          "wurda": "0.6.0"
         },
         "exit_code": 0
       }
@@ -2965,7 +2965,7 @@
             ],
             "path": "fixture"
           },
-          "wurda": "0.5.0"
+          "wurda": "0.6.0"
         },
         "exit_code": 0
       }
@@ -3028,7 +3028,7 @@
             "unsourced_changes": [],
             "without_class": []
           },
-          "wurda": "0.5.0"
+          "wurda": "0.6.0"
         },
         "exit_code": 0
       }
@@ -3060,7 +3060,7 @@
               }
             ]
           },
-          "wurda": "0.5.0"
+          "wurda": "0.6.0"
         },
         "exit_code": 0
       }
@@ -3092,7 +3092,7 @@
             "unsigned": false,
             "verified_packs": []
           },
-          "wurda": "0.5.0"
+          "wurda": "0.6.0"
         },
         "exit_code": 0
       }
@@ -3124,7 +3124,7 @@
             "unsigned": false,
             "verified_packs": []
           },
-          "wurda": "0.5.0"
+          "wurda": "0.6.0"
         },
         "exit_code": 0
       }
@@ -3155,7 +3155,7 @@
             "unsigned": true,
             "verified_packs": []
           },
-          "wurda": "0.5.0"
+          "wurda": "0.6.0"
         },
         "exit_code": 0
       }
@@ -3186,7 +3186,7 @@
             ],
             "suites": 1
           },
-          "wurda": "0.5.0"
+          "wurda": "0.6.0"
         },
         "exit_code": 0
       }
@@ -3215,7 +3215,7 @@
             ],
             "suites": 1
           },
-          "wurda": "0.5.0"
+          "wurda": "0.6.0"
         },
         "exit_code": 0
       }
@@ -3255,7 +3255,7 @@
           "format": 1,
           "ok": false,
           "result": null,
-          "wurda": "0.5.0"
+          "wurda": "0.6.0"
         },
         "exit_code": 4
       }
@@ -3294,7 +3294,7 @@
           "format": 1,
           "ok": false,
           "result": null,
-          "wurda": "0.5.0"
+          "wurda": "0.6.0"
         },
         "exit_code": 4
       }
@@ -3497,7 +3497,7 @@
               ]
             }
           },
-          "wurda": "0.5.0"
+          "wurda": "0.6.0"
         },
         "exit_code": 0
       }
@@ -3622,7 +3622,7 @@
             ],
             "rule_pack_version": "2026.12.5"
           },
-          "wurda": "0.5.0"
+          "wurda": "0.6.0"
         },
         "exit_code": 0
       }
@@ -3794,7 +3794,7 @@
             },
             "suggestions": []
           },
-          "wurda": "0.5.0"
+          "wurda": "0.6.0"
         },
         "exit_code": 0
       }
@@ -4198,7 +4198,7 @@
             },
             "suggestions": []
           },
-          "wurda": "0.5.0"
+          "wurda": "0.6.0"
         },
         "exit_code": 0
       }
