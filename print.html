@@ -36,7 +36,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-b6e8eb03.js";
+            window.path_to_searchindex_js = "searchindex-e59c702a.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-5ae8c645.js"></script>
@@ -177,7 +177,7 @@
                     <main>
                         <h1 id="wurda-documentation"><a class="header" href="#wurda-documentation">Wurda Documentation</a></h1>
 <p>Wurda is an open-core toolkit for working with old Germanic languages and historical runic scripts. It combines four pure-Rust engines (<code>wurda-alphabet</code>, <code>wurda-morphology</code>, <code>wurda-lexicon</code>, and <code>wurda-prosody</code>) behind a single SDK facade (<code>Core</code>) and the <code>wurda</code> command-line tool.</p>
-<p>Wurda supports Proto-Germanic (<code>gem-pro</code>) paired with Elder Futhark (<code>elder-futhark</code>) first, and normalised Old Norse (<code>non</code>) paired with Younger Futhark in three variants (<code>long-branch</code>, <code>short-twig</code>, and <code>staveless</code>, with no Old Norse dictionary required for packless writing and transliteration). It also provides verse metre checking, side-by-side word comparison, a dithematic name builder, and optional Proto-Norse runic inscriptions packs based on the Scandinavian Runic-text Database (Rundata).</p>
+<p>Wurda 0.5.0 supports Proto-Germanic (<code>gem-pro</code>) paired with Elder Futhark (<code>elder-futhark</code>), along with verse metre checking, side-by-side word comparison, a dithematic name builder, and optional Proto-Norse runic inscriptions packs based on the Scandinavian Runic-text Database (Rundata).</p>
 <h2 id="attested-vs-reconstructed-labels"><a class="header" href="#attested-vs-reconstructed-labels">Attested vs. Reconstructed Labels</a></h2>
 <p>Proto-Germanic itself is a linguistic reconstruction and was never written directly in runes; the earliest runic inscriptions are early Northwest Germanic. Every dictionary entry, inflected form, runic rendering, and reading candidate returned by Wurda carries a structured <code>Label</code>:</p>
 <ul>
@@ -189,7 +189,6 @@
 <p>Every lexicon fact carries an explicit source citation (<code>wiktionary</code>, scholarly <code>work</code>, or <code>inscription</code>) and a review status (<code>imported</code>, <code>reviewed</code>, or <code>verified</code>). Unsigned preview packs may contain <code>imported</code> records, while release builds (<code>wurda build lexicon --release</code>) enforce full sourcing and reviewer sign-off for curated entries.</p>
 <h2 id="where-to-start"><a class="header" href="#where-to-start">Where to Start</a></h2>
 <ul>
-<li><a href="https://app.wurda.net">Web app</a>: search the dictionary, explore runic inscriptions, and write in Elder Futhark in your browser.</li>
 <li><a href="#installation-and-data-packs">Installation and Data Packs</a>: compile <code>wurda</code>, verify <code>wasm32</code>, and install or build <code>.wpk</code> lexicon and inscriptions packs.</li>
 <li><a href="#cli-guide">CLI Guide</a>: examples and exit codes for all 26 commands plus <code>--json</code>.</li>
 <li><a href="#verse-metre-checker">Verse Metre Checker</a>: Eddic, skaldic, and Germanic verse metre checking.</li>
@@ -539,52 +538,10 @@ Alternative
 Basis: Proto-Germanic in Elder Futhark, a convention based on inscriptions of the 2nd to 5th century. Pairing gem-pro.elder-futhark, profiles 1.0.0.
 </code></pre>
 <p>Options: <code>--separator none|space|dot|double|cross</code>, <code>--direction ltr|rtl|boustrophedon</code>, <code>--alternatives &lt;N&gt;</code> (<code>0..=16</code>), <code>--no-trace</code>. When given an entry ID, the rune rendering is labelled <code>attested</code> only when its transliteration matches the normalised carved form of a <code>direct</code> link for that entry (listing only the inscriptions with that spelling). Free text is always <code>reconstructed</code>.</p>
-<p>For Old Norse (<code>--lang non</code>), the default pairing is <code>non.younger-futhark.long-branch</code> (a display choice because it needs no special font, not a claim about historical frequency). Use <code>--pairing</code> to select <code>non.younger-futhark.short-twig</code> or <code>non.younger-futhark.staveless</code>:</p>
-<pre><code class="language-sh">wurda --lang non write konungʀ
-wurda --pairing non.younger-futhark.staveless write steinn --no-trace
-</code></pre>
-<p>Example output for <code>wurda --lang non write konungʀ</code>:</p>
-<pre><code class="language-txt">ᚴᚢᚾᚢᚴᛦ   kunukR   reconstructed, no inscriptions checked yet
-
-Trace
-  k o n u n g ʀ         sounds from konungʀ
-  yf.nasal-velar-stop   n omitted (n before k or g is omitted)
-  yf.o-u                Oral o is written with the u rune (úr)
-  yf.g-k                g is written with the k rune (kaun)
-  yf.yr                 Typed ʀ is written with the yr rune (R)
-  ᚴ ᚢ ᚾ ᚢ ᚴ ᛦ           letters
-
-Alternatives
-  ᚴᚢᚾᚢᚾᚴᛦ   kununkR   with n written before k or g (yf.nasal-velar-stop-written)
-  ᚴᚬᚾᚢᚴᛦ    konukR    with oral o written as the fourth rune (yf.o-ass)
-  ᚴᚬᚾᚢᚾᚴᛦ   konunkR   with n written before k or g (yf.nasal-velar-stop-written), with oral o written as the fourth rune (yf.o-ass)
-
-Basis: Old Norse in Younger Futhark, long-branch (inscriptions): This rendering writes normalised Old Norse in the 16-rune long-branch Younger Futhark using Viking Age spelling habits attested in Rundata (srd2014.zip). Pairing non.younger-futhark.long-branch, profiles 1.0.0.
-</code></pre>
-<p>Example output for <code>wurda --pairing non.younger-futhark.staveless write steinn --no-trace</code>:</p>
-<pre><code class="language-txt">ᛌᛐᛆᛁᚿ   stain   reconstructed, no inscriptions checked yet
-Warning: Staveless runes have no separate Unicode code points (L2/24-129). Install BabelStone Runic Staveless (OFL 1.1, which maps m to U+16D8 and R to U+16E6) or another compatible staveless font to display staveless shapes.
-
-Alternative
-  ᛌᛐᛁᚿ   stin   with ei written as i (yf.ei-i)
-
-Basis: Old Norse in Younger Futhark, staveless (Hälsinge runes) (inscriptions): This rendering writes normalised Old Norse in staveless (Hälsinge) runes using Viking Age spelling habits attested in Rundata (srd2014.zip). Pairing non.younger-futhark.staveless, profiles 1.0.0.
-</code></pre>
 <h3 id="wurda-read"><a class="header" href="#wurda-read"><code>wurda read</code></a></h3>
-<p>Transliterate runes and rank candidate readings using the loaded lexicon’s rune-key index. Pass <code>--pairing none</code> for packless transliteration-only mode, or pass <code>--lang non</code> / <code>--pairing non.*</code> to read Old Norse runes without an Old Norse dictionary installed.</p>
+<p>Transliterate runes and rank candidate readings using the loaded lexicon’s rune-key index. Pass <code>--pairing none</code> for packless transliteration-only mode.</p>
 <pre><code class="language-sh">wurda --pack fixture.wpk read ᚺᛁᛚᛞᛁᛉ
 wurda --pairing none read ᚺᛁᛚᛞᛁᛉ
-wurda --lang non read ᚴᚢᚾᚢᚴᛦ --max 5
-</code></pre>
-<p>Example output for <code>wurda --lang non read ᚴᚢᚾᚢᚴᛦ --max 5</code> (no Old Norse dictionary installed):</p>
-<pre><code class="language-txt">kunukR
-Warning: No Old Norse words are installed; showing transliteration and unverified expansions.
-  *kunukʀ    -   -   unknown
-  *gunukʀ    -   -   unknown
-  *keynukʀ   -   -   unknown
-  *konukʀ    -   -   unknown
-  *kuneykʀ   -   -   unknown
-  (candidates truncated)
 </code></pre>
 <p>Example output:</p>
 <pre><code class="language-txt">hildiz
@@ -606,39 +563,26 @@ wurda translit hildiz --reverse
 <pre><code class="language-sh">wurda scripts
 </code></pre>
 <p>Example output:</p>
-<pre><code class="language-txt">elder-futhark                 Elder Futhark                                 24 letters (U+16A0..U+16DF)   rule pack 2026.12.8; rows: kylver, standard
-younger-futhark.long-branch   Younger Futhark, long-branch                  16 letters (U+16A0..U+16E6)   rule pack 2026.12.8; rows: standard
-younger-futhark.short-twig    Younger Futhark, short-twig                   16 letters (U+16A0..U+16E7)   rule pack 2026.12.8; rows: standard
-younger-futhark.staveless     Younger Futhark, staveless (Hälsinge runes)   16 letters (U+16A0..U+16E6)   rule pack 2026.12.8; rows: standard
+<pre><code class="language-txt">elder-futhark   Elder Futhark   24 letters (U+16A0..U+16DF)   rule pack 2026.12.6; rows: kylver, standard
 </code></pre>
 <h3 id="wurda-profiles"><a class="header" href="#wurda-profiles"><code>wurda profiles</code></a></h3>
 <p>List available phonology, orthography, transliteration profiles, and language-to-script pairings. Works packless.</p>
 <pre><code class="language-sh">wurda profiles
 </code></pre>
 <p>Example output:</p>
-<pre><code class="language-txt">Rule pack: 2026.12.8
+<pre><code class="language-txt">Rule pack: 2026.12.6
 
 Pairings
-  gem-pro.elder-futhark             phon=gem-pro.wiktionary, orth=elder-futhark.early, translit=elder-futhark.standard                     dir=ltr, sep=none   basis=convention (basis.gem-pro.elder-futhark)
-  non.younger-futhark.long-branch   phon=non.wiktionary, orth=younger-futhark.long-branch, translit=younger-futhark.long-branch.standard   dir=ltr, sep=none   basis=inscriptions (basis.non.younger-futhark.long-branch)
-  non.younger-futhark.short-twig    phon=non.wiktionary, orth=younger-futhark.short-twig, translit=younger-futhark.short-twig.standard     dir=ltr, sep=none   basis=inscriptions (basis.non.younger-futhark.short-twig)
-  non.younger-futhark.staveless     phon=non.wiktionary, orth=younger-futhark.staveless, translit=younger-futhark.staveless.standard       dir=ltr, sep=none   basis=inscriptions (basis.non.younger-futhark.staveless)
+  gem-pro.elder-futhark   phon=gem-pro.wiktionary, orth=elder-futhark.early, translit=elder-futhark.standard   dir=ltr, sep=none   basis=convention (basis.gem-pro.elder-futhark)
 
 Phonology profiles
   gem-pro.wiktionary   1.0.0   gem-pro   wiktionary-gem-pro
-  non.wiktionary       1.0.0   non       wiktionary-non, rundata
 
 Orthography profiles
-  elder-futhark.early           1.0.0   elder-futhark                 jhsl-2015-0004, rundata
-  younger-futhark.long-branch   1.0.0   younger-futhark.long-branch   rundata, unicode-runic, unicode-l2-24-129
-  younger-futhark.short-twig    1.0.0   younger-futhark.short-twig    rundata, unicode-runic, unicode-l2-24-129
-  younger-futhark.staveless     1.0.0   younger-futhark.staveless     rundata, babelstone-staveless, unicode-l2-24-129
+  elder-futhark.early   1.0.0   elder-futhark   jhsl-2015-0004, rundata
 
 Transliteration profiles
-  elder-futhark.standard                 1.0.0   elder-futhark                 -
-  younger-futhark.long-branch.standard   1.0.0   younger-futhark.long-branch   -
-  younger-futhark.short-twig.standard    1.0.0   younger-futhark.short-twig    -
-  younger-futhark.staveless.standard     1.0.0   younger-futhark.staveless     -
+  elder-futhark.standard   1.0.0   elder-futhark   -
 </code></pre>
 <h3 id="wurda-info"><a class="header" href="#wurda-info"><code>wurda info</code></a></h3>
 <p>Display SDK/engine crate versions, rule/table pack versions, loaded <code>.wpk</code> pack summaries, licences, and attribution. Works packless or with packs loaded.</p>
@@ -646,7 +590,7 @@ Transliteration profiles
 </code></pre>
 <p>Example output:</p>
 <pre><code class="language-txt">wurda 0.6.0 (alphabet 0.1.0, morphology 0.2.0, lexicon 0.3.0)
-Rule/table packs: alphabet rules 2026.12.8, morphology tables 2026.12.7
+Rule/table packs: alphabet rules 2026.12.6, morphology tables 2026.12.7
 Packs
   2026.10.01-1   gem-pro   29 entries, 40 senses, 644 forms   CC BY-SA 4.0
 Licences: CC BY-SA 4.0
@@ -655,7 +599,7 @@ Attribution: English Wiktionary contributors via kaikki.org (wiktextract; Tatu Y
 <h4 id="example-output-with-inscriptions-pack-signed-packs-20261001-2-and-20261220-1-2"><a class="header" href="#example-output-with-inscriptions-pack-signed-packs-20261001-2-and-20261220-1-2">Example output with inscriptions pack (signed packs 2026.10.01-2 and 2026.12.20-1)</a></h4>
 <p>Output of <code>wurda info</code> with both signed packs loaded:</p>
 <pre><code class="language-txt">wurda 0.6.0 (alphabet 0.1.0, morphology 0.2.0, lexicon 0.3.0)
-Rule/table packs: alphabet rules 2026.12.8, morphology tables 2026.12.7
+Rule/table packs: alphabet rules 2026.12.6, morphology tables 2026.12.7
 Packs
   2026.10.01-2   gem-pro   5764 entries, 7790 senses, 178431 forms   CC BY-SA 4.0
 Inscriptions pack
@@ -715,53 +659,6 @@ wurda verify --unsigned dist/wurda-lexicon-gem-pro-2026.10.01-1.wpk
 <p>Re-run stored vector suites and compare serialized output byte-for-byte against disk, verifying case alignment against <code>--cases</code> (defaulting to <code>&lt;DIR&gt;/cases</code>). Exits <code>5</code> (<code>validation_failed</code>) on any drift or missing/mismatched cases.</p>
 <pre><code class="language-sh">wurda --pack fixture.wpk vectors check tests/vectors
 wurda --pack fixture.wpk vectors check tests/vectors --cases tests/vectors/cases
-</code></pre>
-<hr>
-<h2 id="old-norse---lang-non"><a class="header" href="#old-norse---lang-non">Old Norse (<code>--lang non</code>)</a></h2>
-<p>Pass <code>--lang non</code> to <code>search</code>, <code>entry</code>, <code>forms</code>, <code>analyse</code>, <code>write</code>, <code>read</code>, <code>alliterate</code>, <code>rhyme</code>, <code>metre</code>, <code>compare</code>, and <code>attests</code>. Without <code>--lang</code>, Proto-Germanic remains the default. When a word is missing in the requested language but exists in another loaded pack, the CLI prints one line suggesting <code>--lang &lt;other&gt;</code>. The <code>name</code> command is Proto-Germanic only and says so for <code>--lang non</code>.</p>
-<p>Examples below are real output from the release <code>old-norse</code> build with the Old Norse preview pack (<code>2026.12.24-1</code>) and the released Proto-Germanic pack (<code>2026.10.01-3</code>).</p>
-<h3 id="bidirectional-links-between-nonulfr-1-and-gem-prowulfaz-1"><a class="header" href="#bidirectional-links-between-nonulfr-1-and-gem-prowulfaz-1">Bidirectional links between <code>non/ulfr-1</code> and <code>gem-pro/wulfaz-1</code></a></h3>
-<pre><code class="language-txt">ulfr (non/ulfr-1)  noun, masculine, a-stem  attested (English Wiktionary)
-Runes: ᚢᛚᚠᛦ (ulfR)  reconstructed
-1. wolf
-Links: gmq-pro: *ᚹᚢᛚᚠᚨᛉ, gem-pro: *wulfaz (gem-pro/wulfaz-1), ine-pro: *wĺ̥kʷos, osx: wulf, ofs: wolf, ang: ƿulf, goh: wolf, got: 𐍅𐌿𐌻𐍆𐍃
-</code></pre>
-<pre><code class="language-txt">*wulfaz (gem-pro/wulfaz-1)  noun, masculine, a-stem  reconstructed, no inscriptions checked yet
-Runes: ᚹᚢᛚᚠᚨᛉ (wulfaz)  reconstructed
-1. wolf
-Linked entries: non: Ulfarr (non/ulfarr-1, "a male given name"), non: ulfr (non/ulfr-1, "wolf")
-</code></pre>
-<h3 id="attached-article-and--sk-verb-tables-within-80-columns"><a class="header" href="#attached-article-and--sk-verb-tables-within-80-columns">Attached article and <code>-sk</code> verb tables (within 80 columns)</a></h3>
-<pre><code class="language-txt">sverð, noun, neuter, a-stem (non/sverd-1)
-
-            Sg ind.  Sg def.    Pl ind.  Pl def.
-Nominative  sverð    sverðit    sverð    sverðin
-Accusative  sverð    sverðit    sverð    sverðin
-Genitive    sverðs   sverðsins  sverða   sverðanna
-Dative      sverði   sverðinu   sverðum  sverðunum
-</code></pre>
-<p>Zoega-only entries generate their tables on demand (<code>lurkr</code>), while entries without a safe class report why no table is shown (<code>stubbr</code>):</p>
-<pre><code class="language-txt">lurkr, noun, masculine, a-stem (non/lurkr-1)
-
-            Sg ind.  Sg def.   Pl ind.  Pl def.
-Nominative  lurkr    lurkrinn  lurkar   lurkarnir
-Accusative  lurk     lurkinn   lurka    lurkana
-Genitive    lurks    lurksins  lurka    lurkanna
-Dative      lurki    lurkinum  lurkum   lurkunum
-</code></pre>
-<pre><code class="language-txt">stubbr, noun, masculine (non/stubbr-1)
-No inflection table: no safe inflection class identified
-</code></pre>
-<h3 id="write-by-entry-id-and-read"><a class="header" href="#write-by-entry-id-and-read"><code>write</code> by entry ID and <code>read</code></a></h3>
-<pre><code class="language-txt">ᚴᚢᚾᚢᚴᛦ (non/konungr-1)   kunukR   reconstructed, no inscriptions checked yet
-
-Variants
-  Younger Futhark, long-branch                  ᚴᚢᚾᚢᚴᛦ   kunukR
-  Younger Futhark, short-twig                   ᚴᚢᚿᚢᚴᛧ   kunukR
-  Younger Futhark, staveless (Hälsinge runes)   ᚴᚢᚿᚢᚴᛦ   kunukR
-</code></pre>
-<pre><code class="language-txt">kunukR
-  konungr   non/konungr-1   nominative singular   rune key
 </code></pre>
 <div style="break-before: page; page-break-before: always;"></div>
 <h1 id="name-builder"><a class="header" href="#name-builder">Name Builder</a></h1>
@@ -942,18 +839,6 @@ $ wurda name ansuz hildiz --female
 <li><strong>Paradigm forms</strong> (including name builder tables): always return <code>kind: "reconstructed"</code> with <code>inscriptions: []</code> and <code>checked_against</code> set.</li>
 <li><strong><code>read</code> candidates</strong>: inscription readings stay <code>attested</code>, lemma candidates follow the spelling rule, and form or unknown candidates stay <code>reconstructed</code>.</li>
 </ul>
-<h2 id="old-norse-and-younger-futhark"><a class="header" href="#old-norse-and-younger-futhark">Old Norse and Younger Futhark</a></h2>
-<ul>
-<li><code>elder-futhark</code> and <code>gem-pro.elder-futhark</code> remain first in <code>scripts()</code>, <code>pairings()</code>, and <code>profiles()</code>.</li>
-<li>Old Norse (<code>non</code>) adds <code>non.younger-futhark.long-branch</code> (default display choice), <code>non.younger-futhark.short-twig</code>, and <code>non.younger-futhark.staveless</code>. All three orthographies share <code>key_family: "younger-futhark"</code> (optional on <code>ProfileSummary</code>), so rune keys use <code>younger-futhark@1:&lt;transliteration&gt;</code>.</li>
-<li><code>younger-futhark.staveless</code> sets optional <code>font_note</code> on <code>ScriptSummary</code> and emits a <code>font_required</code> warning because Unicode has no separate code points for staveless runes (L2/24-129).</li>
-<li>Calling <code>read</code> with an Old Norse pairing when no <code>non</code> lexicon pack is loaded succeeds and adds a <code>rule_note</code> warning (<code>"No Old Norse words are installed; showing transliteration and unverified expansions."</code>).</li>
-<li><strong>Dictionary-attested labels:</strong> <code>Label</code> carries optional additive <code>dictionary_sources: Vec&lt;String&gt;</code> (omitted when empty). Old Norse words attested in a dictionary return <code>kind: "attested"</code> with <code>dictionary_sources</code> (for example <code>["English Wiktionary"]</code> or <code>["Zoega (1910)"]</code>), while table forms and Wiktionary senses marked as reconstructions remain <code>reconstructed</code>. Senses whose label differs from the entry carry optional additive <code>EntrySense.label</code>.</li>
-<li><strong>On-demand forms and <code>no_table_reason</code>:</strong> Entries without stored forms but with a safe <code>class</code> (such as Zoega-only nouns, verbs, and adjectives) are inflected on demand in <code>paradigm</code>, <code>search</code>, <code>analyse</code>, and <code>read</code>. Entries without a safe class carry optional additive <code>no_table_reason</code> on <code>EntryDetail</code>, <code>EntryDetailWithContext</code>, and <code>ParadigmResponse</code>.</li>
-<li><strong>Bidirectional cross-language links:</strong> When both <code>gem-pro</code> and <code>non</code> packs are open, <code>entry</code> populates optional additive <code>cross_links: Vec&lt;CrossLinkInfo&gt;</code> (<code>direction: "outgoing" | "incoming"</code>) using the Old Norse pack’s <code>CROSS_LINKS</code> section (<code>20</code>), so Proto-Germanic packs need no new release to display incoming Old Norse links. With only one pack open, <code>cross_links</code> is omitted.</li>
-<li><strong>Script variants on <code>write</code>:</strong> Writing an Old Norse entry ID without an explicit <code>--pairing</code> carries etymological <code>ʀ</code> from morphology or rune keys and populates optional additive <code>variants: Vec&lt;VariantRendering&gt;</code> with <code>long-branch</code>, <code>short-twig</code>, and <code>staveless</code>.</li>
-<li><strong><code>name</code> is Proto-Germanic only:</strong> Calling <code>build_name</code> or <code>name_elements</code> with a language other than <code>gem-pro</code> returns <code>ErrorCode::NotAvailable</code>.</li>
-</ul>
 <h2 id="typed-error-codes-errorcode"><a class="header" href="#typed-error-codes-errorcode">Typed Error Codes (<code>ErrorCode</code>)</a></h2>
 <p>Errors carry a snake_case <code>ErrorCode</code>, a plain-English <code>message</code>, and structured <code>ErrorDetails</code> (with explicit <code>null</code> for unused fields):</p>
 <ul>
@@ -1060,13 +945,6 @@ $ wurda name ansuz hildiz --female
 <li>Full <code>wurda-lexicon-data</code> releases combine the pinned Wiktionary extract with a reviewed YAML curated layer under CC BY-SA 4.0.</li>
 </ul>
 <p>Because Wiktionary material is licensed under <strong>CC BY-SA 4.0</strong>, modified or redistributed lexicon packs and derived dataset files must retain attribution and ShareAlike terms under CC BY-SA 4.0, while the surrounding <code>wurda</code> code remains <code>MPL-2.0</code>.</p>
-<h2 id="old-norse-dictionary-sources"><a class="header" href="#old-norse-dictionary-sources">Old Norse Dictionary Sources</a></h2>
-<p>Old Norse (<code>non</code>) lexicon packs combine:</p>
-<ul>
-<li><strong>English Wiktionary</strong> (<code>https://en.wiktionary.org/</code>) via pinned <code>kaikki.org</code> extracts (<code>wiktextract</code>), licensed under <strong>CC BY-SA 4.0</strong>. The built Old Norse pack carries <code>CC BY-SA 4.0</code>.</li>
-<li><strong>Geir T. Zoega</strong>, <em>A Concise Dictionary of Old Icelandic</em> (Oxford: Clarendon Press, 1910), public domain text via <code>old-icelandic-zoega</code> 1.2.5 (<code>https://github.com/stscoundrel/old-icelandic-zoega</code>, code under MIT).</li>
-<li>No Rundata content is included in the Old Norse lexicon pack.</li>
-</ul>
 <h2 id="morphological-reference-material-mit"><a class="header" href="#morphological-reference-material-mit">Morphological Reference Material (<code>MIT</code>)</a></h2>
 <p>Morphological tables and curated lexicon entries incorporate forms and paradigm logic from <strong>ProtoGermanicDictionary</strong> by Andrey Skurlatov (<a href="https://github.com/andskur/ProtoGermanicDictionary/tree/6879580a97fd882f0593ff50e8986458472231ce">commit <code>6879580</code></a>, <code>MIT</code> License, <a href="https://github.com/andskur/ProtoGermanicDictionary/blob/6879580a97fd882f0593ff50e8986458472231ce/LICENSE">LICENSE</a>):</p>
 <ul>
