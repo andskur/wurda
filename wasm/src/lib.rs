@@ -20,6 +20,7 @@ import type {
   AttestsResult,
   CompareRequest,
   CompareResult,
+  DescendantsResult,
   EntryRequest,
   EntryResult,
   Envelope,
@@ -28,6 +29,7 @@ import type {
   InfoResult,
   InscriptionResult,
   InscriptionsListResult,
+  LanguageNamesResult,
   MetreListResult,
   MetreRequest,
   MetreResult,
@@ -131,6 +133,24 @@ impl Wurda {
         #[wasm_bindgen(unchecked_param_type = "EtymologyRequest")] req: JsValue,
     ) -> Result<JsValue, JsValue> {
         call_js(&self.core, "etymology", req, bindings::etymology)
+    }
+
+    /// Returns the merged descendant tree, full language names, and counts for an entry ID.
+    #[wasm_bindgen(unchecked_return_type = "Envelope<DescendantsResult, \"descendants\">")]
+    pub fn descendants(
+        &self,
+        #[wasm_bindgen(unchecked_param_type = "DescendantsRequest | string")] req: JsValue,
+    ) -> Result<JsValue, JsValue> {
+        call_js(&self.core, "descendants", req, bindings::descendants)
+    }
+
+    /// Returns the map from Wiktionary language codes to full English display names.
+    #[wasm_bindgen(
+        js_name = "languageNames",
+        unchecked_return_type = "Envelope<LanguageNamesResult, \"language_names\">"
+    )]
+    pub fn language_names(&self) -> Result<JsValue, JsValue> {
+        JSON::parse(&bindings::language_names())
     }
 
     /// Returns stored paradigm forms in slot order for an entry ID.

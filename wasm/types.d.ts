@@ -1,7 +1,7 @@
 // GENERATED FILE - DO NOT EDIT.
 // Run `node wasm/scripts/generate-types.mjs` after editing schemas/cli/*.schema.json.
 
-export type WurdaCommand = "search" | "entry" | "forms" | "analyse" | "attests" | "inscription" | "inscriptions" | "name" | "name_elements" | "compare" | "alliterate" | "rhyme" | "metre" | "metres" | "write" | "read" | "translit" | "scripts" | "pairings" | "profiles" | "info" | "etymology" | "verify_release" | "verify_pack" | "data" | "data extract" | "data install" | "build" | "build lexicon" | "build inscriptions" | "validate" | "diff" | "sign" | "verify" | "vectors" | "vectors generate" | "vectors check" | "wurda";
+export type WurdaCommand = "search" | "entry" | "forms" | "analyse" | "attests" | "inscription" | "inscriptions" | "name" | "name_elements" | "compare" | "alliterate" | "rhyme" | "metre" | "metres" | "write" | "read" | "translit" | "scripts" | "pairings" | "profiles" | "info" | "etymology" | "descendants" | "language_names" | "verify_release" | "verify_pack" | "data" | "data extract" | "data install" | "build" | "build lexicon" | "build inscriptions" | "validate" | "diff" | "sign" | "verify" | "vectors" | "vectors generate" | "vectors check" | "wurda";
 
 export interface EnvelopeOk<T, C extends WurdaCommand = WurdaCommand> {
   format: 1;
@@ -189,12 +189,35 @@ export interface EtymologyLink {
 export interface DescendantNode {
   lang: string;
   term: string;
+  roman?: string | null;
   target_id: string | null;
   uncertain: boolean;
   source: SourceInfo;
   review: ReviewInfo;
   children: DescendantNode[];
 }
+
+export interface DescendantTerm {
+  term: string;
+  roman?: string | null;
+}
+
+export interface MergedDescendant {
+  lang: string;
+  lang_name?: string | null;
+  terms: DescendantTerm[];
+  uncertain: boolean;
+  children: MergedDescendant[];
+}
+
+export interface DescendantsResult {
+  entry_id: string;
+  nodes: MergedDescendant[];
+  total_nodes: number;
+  language_count: number;
+}
+
+export type LanguageNamesResult = Record<string, string>;
 
 export interface EntryEtymology {
   text: string | null;
@@ -1118,6 +1141,10 @@ export interface EntryRequest {
 export interface EtymologyRequest {
   id: string;
   max_depth?: number;
+}
+
+export interface DescendantsRequest {
+  id: string;
 }
 
 export interface ParadigmRequest {

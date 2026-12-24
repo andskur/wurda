@@ -27,7 +27,7 @@ Example output:
 ```json
 {
   "format": 1,
-  "wurda": "0.5.0",
+  "wurda": "0.6.0",
   "command": "analyse",
   "ok": true,
   "result": {
@@ -136,17 +136,17 @@ Descendants
 │  ├─ ang  Old English  heoru
 │  └─ osx  Old Saxon  *heru
 │     └─ … 1 more
-├─ gmq-pro  Proto-Norse  *ᚺᛖᚱᚢᛉ
-│  ├─ gmq-pro  Proto-Norse  ᚺᛡᛖᚱᚢᚹᚢᛚᚨᚠᛁᛉ
+├─ gmq-pro  Proto-Norse  *ᚺᛖᚱᚢᛉ (*heruʀ)
+│  ├─ gmq-pro  Proto-Norse  ᚺᛡᛖᚱᚢᚹᚢᛚᚨᚠᛁᛉ (hᴀeruwulafiʀ)
 │  └─ non  Old Norse  hjǫrr
 │     └─ … 1 more
-└─ got  Gothic  𐌷𐌰𐌹𐍂𐌿𐍃
+└─ got  Gothic  𐌷𐌰𐌹𐍂𐌿𐍃 (hairus)
 Sources: Wiktionary: Reconstruction:Proto-Germanic/heruz (https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/heruz, dump 2026-10-01) (imported)
 ```
 
 Options: `--no-runes`, `--tree` (replace the flat first-level `Descendants:` line with a merged box-drawing descendant tree with English language names from the pinned `2026-10-01` Wiktionary extract), `--depth <N>` (`N >= 1`, requires `--tree`; cut branches print `… N more` with the hidden merged line count). Without `--tree`, human output is unchanged. `--json` output does not change with or without `--tree` or `--depth`. Exits `3` (`not_found`) when no matching entry exists, and `2` on invalid `--depth` usage.
 
-Known data limits: descendant nodes carry no borrowing flag (loanwords appear alongside inherited descendants), `target_id` is empty when a single pack is loaded, and Proto-Norse terms in runes and Gothic terms in Gothic script are shown as stored without transliteration. Terms starting with `*` are reconstructed; the rest are attested.
+Known data limits: descendant nodes carry no borrowing flag (loanwords appear alongside inherited descendants), and `target_id` is empty when a single pack is loaded. When Wiktionary provides a `roman` spelling for a non-Latin descendant term (for example `ᚺᛟᚱᚾᚨ (horna)`, `𐌷𐌰𐌿𐍂𐌽 (haurn)`, `האָרן (horn)`), Wurda stores and displays that spelling verbatim without transliterating at runtime. Wiktionary writes Proto-Norse `ᛉ` as `ʀ` (so `*ᚺᛚᛖᚹᚨᛉ` appears as `*hlewaʀ`), while Wurda's own transliteration uses `z`. Terms without a Wiktionary `roman` value show only their original script. Terms starting with `*` are reconstructed; the rest are attested.
 
 When an inscriptions pack is loaded and an entry has accepted attestations, `wurda entry` shows the full attesting inscriptions (runes, full Rundata transliteration with the attesting token highlighted, and English translation, wrapped with a hanging indent) when there are 3 or fewer, or a summary line pointing to `wurda attests <lemma>` when there are more than 3, followed by the required Rundata attribution line.
 
@@ -462,7 +462,7 @@ wurda --pack fixture.wpk info
 Example output:
 
 ```txt
-wurda 0.5.0 (alphabet 0.1.0, morphology 0.2.0, lexicon 0.2.0)
+wurda 0.6.0 (alphabet 0.1.0, morphology 0.2.0, lexicon 0.3.0)
 Rule/table packs: alphabet rules 2026.12.6, morphology tables 2026.12.7
 Packs
   2026.10.01-1   gem-pro   29 entries, 40 senses, 644 forms   CC BY-SA 4.0
@@ -475,7 +475,7 @@ Attribution: English Wiktionary contributors via kaikki.org (wiktextract; Tatu Y
 Output of `wurda info` with both signed packs loaded:
 
 ```txt
-wurda 0.5.0 (alphabet 0.1.0, morphology 0.2.0, lexicon 0.2.0)
+wurda 0.6.0 (alphabet 0.1.0, morphology 0.2.0, lexicon 0.3.0)
 Rule/table packs: alphabet rules 2026.12.6, morphology tables 2026.12.7
 Packs
   2026.10.01-2   gem-pro   5764 entries, 7790 senses, 178431 forms   CC BY-SA 4.0

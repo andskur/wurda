@@ -1316,7 +1316,7 @@ checksum = "3ad82d2a33cdc9674dc7465672f271e096168fcdbe0f799d9e6db8c5892679dc"
 
 [[package]]
 name = "wurda"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "postcard",
  "serde",
@@ -1344,9 +1344,9 @@ dependencies = [
 
 [[package]]
 name = "wurda-lexicon"
-version = "0.2.0"
+version = "0.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "62af26ef9b612be93ab0a153b15c544401228282fcb74b8b209ed5498bd12206"
+checksum = "481750c159ef5bb39550a2535bb1eaad937e409912fec3cbf788d7e78ec437b3"
 dependencies = [
  "fst",
  "minisign-verify",

@@ -34,6 +34,8 @@
         "profiles",
         "info",
         "etymology",
+        "descendants",
+        "language_names",
         "verify_release",
         "verify_pack",
         "data",
@@ -168,6 +170,14 @@
     {
       "if": { "properties": { "ok": { "const": true }, "command": { "const": "etymology" } } },
       "then": { "properties": { "result": { "$ref": "#/$defs/EtymologyResult" } } }
+    },
+    {
+      "if": { "properties": { "ok": { "const": true }, "command": { "const": "descendants" } } },
+      "then": { "properties": { "result": { "$ref": "#/$defs/DescendantsResult" } } }
+    },
+    {
+      "if": { "properties": { "ok": { "const": true }, "command": { "const": "language_names" } } },
+      "then": { "properties": { "result": { "$ref": "#/$defs/LanguageNamesResult" } } }
     },
     {
       "if": { "properties": { "ok": { "const": true }, "command": { "const": "verify_release" } } },
@@ -515,12 +525,49 @@
       "properties": {
         "lang": { "type": "string" },
         "term": { "type": "string" },
+        "roman": { "type": ["string", "null"] },
         "target_id": { "type": ["string", "null"] },
         "uncertain": { "type": "boolean" },
         "source": { "$ref": "#/$defs/SourceInfo" },
         "review": { "$ref": "#/$defs/ReviewInfo" },
         "children": { "type": "array", "items": { "$ref": "#/$defs/DescendantNode" } }
       }
+    },
+    "DescendantTerm": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["term"],
+      "properties": {
+        "term": { "type": "string" },
+        "roman": { "type": ["string", "null"] }
+      }
+    },
+    "MergedDescendant": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["lang", "terms", "uncertain", "children"],
+      "properties": {
+        "lang": { "type": "string" },
+        "lang_name": { "type": ["string", "null"] },
+        "terms": { "type": "array", "items": { "$ref": "#/$defs/DescendantTerm" } },
+        "uncertain": { "type": "boolean" },
+        "children": { "type": "array", "items": { "$ref": "#/$defs/MergedDescendant" } }
+      }
+    },
+    "DescendantsResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["entry_id", "nodes", "total_nodes", "language_count"],
+      "properties": {
+        "entry_id": { "type": "string" },
+        "nodes": { "type": "array", "items": { "$ref": "#/$defs/MergedDescendant" } },
+        "total_nodes": { "type": "integer", "minimum": 0 },
+        "language_count": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "LanguageNamesResult": {
+      "type": "object",
+      "additionalProperties": { "type": "string" }
     },
     "EntryEtymology": {
       "type": "object",
