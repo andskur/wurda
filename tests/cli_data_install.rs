@@ -107,8 +107,16 @@ fn build_inscriptions_pack(data_version: &str) -> Vec<u8> {
     };
     let dr207 = PackedInscription {
         id: "dr-207".to_owned(),
+        corpus: "scandinavia".to_owned(),
+        corpus_label: "Scandinavia".to_owned(),
+        region_label: None,
         signum: "DR 207".to_owned(),
         rundata_signum: "DR 207 U".to_owned(),
+        source_id: Some("DR 207 U".to_owned()),
+        source_url: None,
+        title_en: None,
+        title_de: None,
+        certainty_note: None,
         other_signa: vec!["KJ 26".to_owned()],
         object: PackedObject {
             object_type: Some("kam".to_owned()),
@@ -123,6 +131,8 @@ fn build_inscriptions_pack(data_version: &str) -> Vec<u8> {
                 district: Some("Odense hd, Fyn".to_owned()),
                 municipality: Some("Odense".to_owned()),
                 country: Some("DK".to_owned()),
+                coordinates: None,
+                unknown_provenance: false,
             },
             current_location: Some("Nationalmuseet (22657)".to_owned()),
             lost: false,
@@ -141,6 +151,11 @@ fn build_inscriptions_pack(data_version: &str) -> Vec<u8> {
             lines: vec![PackedLine {
                 index: 0,
                 text: "harja".to_owned(),
+                cleaned: None,
+                runes: None,
+                runes_basis: None,
+                runes_reason: None,
+                damage: Vec::new(),
             }],
         }],
         readings: vec![PackedReading {
@@ -175,6 +190,8 @@ fn build_inscriptions_pack(data_version: &str) -> Vec<u8> {
     };
     let payload = InscriptionsPackPayload {
         meta: InscriptionsPackMeta {
+            corpus_id: "scandinavia".to_owned(),
+            corpus_label: "Scandinavia".to_owned(),
             data_version: data_version.to_owned(),
             builder_version: "0.3.0".to_owned(),
             alphabet_rule_pack: "2026.12.6".to_owned(),

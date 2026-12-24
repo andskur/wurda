@@ -5,7 +5,7 @@ use std::collections::BTreeSet;
 
 use wurda_prosody::{ProsodyOptions, RhymeKind, Rime, Stave};
 
-use crate::core::{CoreInner, map_inscription_source};
+use crate::core::CoreInner;
 use crate::errors::{ErrorCode, ErrorDetails, WurdaError};
 use crate::limits::is_entry_id;
 use crate::ops;
@@ -158,16 +158,33 @@ pub(crate) fn compare(
 
     let alliteration_groups = group_alliteration(&inner.prosody, &staves, opts);
     let rhyme_groups = group_rhymes(&inner.prosody, &rimes, opts)?;
-    let inscriptions_source = inner
-        .inscriptions
-        .as_ref()
-        .map(|ip| map_inscription_source(&ip.meta().source));
+    let mut inscriptions_sources = Vec::new();
+    for word in &words {
+        for att in &word.attestations {
+            if let Some((ip, _)) = inner.find_inscription_first(&att.inscription_id) {
+                let src = crate::core::map_inscription_source(&ip.meta().source);
+                if !inscriptions_sources
+                    .iter()
+                    .any(|s: &crate::types::InscriptionSourceInfo| {
+                        s.database == src.database && s.url == src.url
+                    })
+                {
+                    inscriptions_sources.push(src);
+                }
+            }
+        }
+    }
+    if inscriptions_sources.is_empty() {
+        inscriptions_sources = inner.all_inscription_sources();
+    }
+    let inscriptions_source = inscriptions_sources.first().cloned();
 
     Ok(CompareResponse::Compared(Box::new(CompareResult {
         words,
         alliteration_groups,
         rhyme_groups,
         inscriptions_source,
+        inscriptions_sources,
     })))
 }
 
