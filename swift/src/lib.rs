@@ -49,10 +49,22 @@ impl WurdaCore {
         packs: Vec<Vec<u8>>,
         inscriptions_pack: Option<Vec<u8>>,
     ) -> Result<Arc<Self>, WurdaFfiError> {
+        let ins = inscriptions_pack.into_iter().collect();
+        Self::open_multi(packs, ins)
+    }
+
+    /// Opens a `WurdaCore` from zero or more lexicon `.wpk` buffers and zero or more
+    /// inscriptions `.wpk` buffers (`WURDAIP\0`).
+    #[uniffi::constructor]
+    pub fn open_multi(
+        packs: Vec<Vec<u8>>,
+        inscriptions_packs: Vec<Vec<u8>>,
+    ) -> Result<Arc<Self>, WurdaFfiError> {
         let buffers: Vec<Arc<[u8]>> = packs.into_iter().map(Arc::from).collect();
+        let ins_buffers: Vec<Arc<[u8]>> = inscriptions_packs.into_iter().map(Arc::from).collect();
         let mut config = CoreConfig::new(buffers);
-        if let Some(ins) = inscriptions_pack {
-            config = config.with_inscriptions_pack(Arc::from(ins));
+        if !ins_buffers.is_empty() {
+            config = config.with_inscriptions_packs(ins_buffers);
         }
         let core = Core::open(config).map_err(|err| WurdaFfiError::Envelope {
             envelope_json: envelope_err("open", &err),
