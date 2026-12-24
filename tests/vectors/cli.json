@@ -3706,6 +3706,7 @@
             "redirected_ids": [],
             "removed_ids": [],
             "retired_ids": [],
+            "skipped_wiktionary_cells": [],
             "source_date_updates": [],
             "spelling_changes": [],
             "stale_changes": [],
