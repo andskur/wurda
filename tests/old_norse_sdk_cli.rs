@@ -726,12 +726,201 @@ fn old_norse_sdk_and_cli_contract_on_fixture_packs() {
 }
 
 #[test]
+fn compound_ondemand_forms_preserve_order_origin_and_yr() {
+    use std::time::Instant;
+
+    let tmp = std::env::temp_dir().join(format!(
+        "wurda_compound_ondemand_{}_{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .expect("clock")
+            .as_nanos()
+    ));
+    std::fs::create_dir_all(&tmp).expect("mkdir");
+    let src = SourceInput::Wiktionary {
+        page: "dagr".to_owned(),
+        url: "https://en.wiktionary.org/wiki/dagr".to_owned(),
+        dump_date: "2026-10-01".to_owned(),
+    };
+    let zoega_src = SourceInput::Work {
+        work: "zoega-1910".to_owned(),
+        locator: "1910 (compound last part: non/dagr-1)".to_owned(),
+    };
+    let rev = ReviewInput {
+        status: ReviewStatus::Imported,
+        by: None,
+        date: None,
+    };
+    let entries = vec![
+        EntryInput {
+            id: "non/dagr-1".to_owned(),
+            lang: "non".to_owned(),
+            lemma: "dagr".to_owned(),
+            pos: Pos::Noun,
+            affix: None,
+            gender: fact(Gender::Masc, &src, &rev),
+            class: fact("noun.a.m".to_owned(), &src, &rev),
+            stems: None,
+            overrides: vec![],
+            senses: vec![SenseInput {
+                id: "s1".to_owned(),
+                glosses: vec![GlossInput {
+                    lang: "en".to_owned(),
+                    text: "day".to_owned(),
+                    source: src.clone(),
+                    review: rev.clone(),
+                }],
+                tags: vec![],
+            }],
+            name: None,
+            wiktionary_forms: vec![],
+            rune_keys: vec![],
+            sources: vec![src],
+            review: rev.clone(),
+            forms: vec![
+                FormInput {
+                    slot: "Case=Nom|Definite=Ind|Number=Sing".to_owned(),
+                    form: "dagr".to_owned(),
+                    origin: FormOrigin::Wiktionary,
+                    rune_keys: vec!["younger-futhark@1:takR".to_owned()],
+                },
+                FormInput {
+                    slot: "Case=Dat|Definite=Ind|Number=Sing".to_owned(),
+                    form: "degi".to_owned(),
+                    origin: FormOrigin::Wiktionary,
+                    rune_keys: vec!["younger-futhark@1:tiki".to_owned()],
+                },
+            ],
+            etymology: EtymologyInput::default(),
+        },
+        EntryInput {
+            id: "non/hatidisdagr-1".to_owned(),
+            lang: "non".to_owned(),
+            lemma: "hátíðisdagr".to_owned(),
+            pos: Pos::Noun,
+            affix: None,
+            gender: fact(Gender::Masc, &zoega_src, &rev),
+            class: fact("noun.a.m".to_owned(), &zoega_src, &rev),
+            stems: None,
+            overrides: vec![],
+            senses: vec![SenseInput {
+                id: "s1".to_owned(),
+                glosses: vec![GlossInput {
+                    lang: "en".to_owned(),
+                    text: "feast day".to_owned(),
+                    source: zoega_src.clone(),
+                    review: rev.clone(),
+                }],
+                tags: vec![],
+            }],
+            name: None,
+            wiktionary_forms: vec![],
+            rune_keys: vec![],
+            sources: vec![zoega_src],
+            review: rev,
+            forms: vec![],
+            etymology: EtymologyInput::default(),
+        },
+    ];
+    let bytes = PackWriter::write(&PackInput {
+        meta: PackMetaInput {
+            data_version: "2026.12.24-1".to_owned(),
+            languages: vec!["non".to_owned()],
+            sources: vec![],
+            licence: "CC BY-SA 4.0".to_owned(),
+            attribution: "fixture".to_owned(),
+            builder_version: "0.3.0".to_owned(),
+            alphabet_rule_pack: None,
+            morphology_table_pack: None,
+            orthography_majors: BTreeMap::new(),
+        },
+        entries,
+        redirects: vec![],
+    })
+    .expect("write compound fixture");
+    let pack_path = tmp.join("compound-non.wpk");
+    std::fs::write(&pack_path, &bytes).expect("write pack");
+
+    // Measure in-process SDK compound resolution latency (< 10 ms in release builds).
+    let core = Core::open_builtin(vec![Arc::from(bytes)], true).expect("open core");
+    let _ = core.paradigm("non/dagr-1").expect("warm up");
+    let t0 = Instant::now();
+    let sdk_resp = core.paradigm("non/hatidisdagr-1").expect("sdk paradigm");
+    let elapsed = t0.elapsed();
+    let limit_ms = if cfg!(debug_assertions) { 250 } else { 10 };
+    assert!(
+        elapsed.as_millis() < limit_ms,
+        "compound resolution exceeded {limit_ms} ms: {elapsed:?}"
+    );
+    assert!(
+        sdk_resp
+            .rows
+            .iter()
+            .any(|r| r.forms.iter().any(|f| f.form == "hátíðisdegi"))
+    );
+
+    let out = run_cli(
+        &[
+            "--pack",
+            pack_path.to_str().expect("utf8"),
+            "--json",
+            "forms",
+            "non/hatidisdagr-1",
+        ],
+        &[],
+    );
+    let _ = std::fs::remove_dir_all(&tmp);
+    assert_eq!(
+        out.status.code(),
+        Some(0),
+        "stderr={}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let v: serde_json::Value = serde_json::from_slice(&out.stdout).expect("json");
+    let rows = v["result"]["rows"].as_array().expect("rows");
+    let mut forms_flat = Vec::new();
+    for r in rows {
+        for f in r["forms"].as_array().expect("forms") {
+            forms_flat.push((
+                r["slot"].as_str().unwrap_or_default().to_owned(),
+                f["form"].as_str().unwrap_or_default().to_owned(),
+                f["origin"].as_str().unwrap_or_default().to_owned(),
+                f["rune_keys"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .filter_map(|k| k.as_str().map(str::to_owned))
+                    .collect::<Vec<_>>(),
+            ));
+        }
+    }
+    let nom = forms_flat
+        .iter()
+        .find(|(s, _, _, _)| s == "Case=Nom|Definite=Ind|Number=Sing")
+        .expect("nom sg");
+    assert_eq!(nom.1, "hátíðisdagr");
+    assert_eq!(nom.2, "generated");
+    assert!(
+        nom.3.iter().any(|k| k.ends_with('R')),
+        "expected yr rune key (R) on compound nom sg: {:?}",
+        nom.3
+    );
+    let dat = forms_flat
+        .iter()
+        .find(|(s, _, _, _)| s == "Case=Dat|Definite=Ind|Number=Sing")
+        .expect("dat sg");
+    assert_eq!(dat.1, "hátíðisdegi");
+    assert_eq!(dat.2, "generated");
+}
+
+#[test]
 #[ignore = "requires WURDA_NON_PACK and WURDA_GEM_PRO_PACK env vars"]
 fn real_old_norse_and_pgmc_packs_checklist() {
     let p_non = std::env::var("WURDA_NON_PACK").expect("set WURDA_NON_PACK");
     let p_pgmc = std::env::var("WURDA_GEM_PRO_PACK").expect("set WURDA_GEM_PRO_PACK");
 
-    for q in ["sword", "wolf", "lǫnd", "lönd", "sverd"] {
+    for q in ["sword", "wolf", "house", "lǫnd", "lönd", "sverd"] {
         let out = run_cli(
             &[
                 "--pack", &p_non, "--pack", &p_pgmc, "--lang", "non", "search", q, "--limit", "5",
@@ -740,6 +929,172 @@ fn real_old_norse_and_pgmc_packs_checklist() {
         );
         assert_eq!(out.status.code(), Some(0), "search {q} failed");
     }
+
+    // `entry úlfr` and `entry ulfr` give one word with both glosses.
+    for q in ["úlfr", "ulfr"] {
+        let out = run_cli(
+            &[
+                "--pack", &p_non, "--pack", &p_pgmc, "--lang", "non", "--json", "entry", q,
+            ],
+            &[],
+        );
+        assert_eq!(out.status.code(), Some(0), "entry {q} failed");
+        let env: serde_json::Value = serde_json::from_slice(&out.stdout).expect("json");
+        let v = &env["result"]["found"];
+        assert_eq!(v["id"], "non/ulfr-1", "{q}: {v}");
+        assert!(
+            v["senses"].as_array().is_some_and(|s| s.len() >= 2),
+            "{q} should carry both Wiktionary and Zoega senses: {v}"
+        );
+    }
+
+    // `eldr`, `mál`, `á` with proper POS and no doubles.
+    for (id, expected_pos) in [
+        ("non/eldr-1", "noun"),
+        ("non/mal-1", "noun"),
+        ("non/a-11", "adp"),
+    ] {
+        let out = run_cli(
+            &["--pack", &p_non, "--pack", &p_pgmc, "--json", "entry", id],
+            &[],
+        );
+        assert_eq!(out.status.code(), Some(0), "entry {id} failed");
+        let env: serde_json::Value = serde_json::from_slice(&out.stdout).expect("json");
+        let v = &env["result"]["found"];
+        assert_eq!(v["pos"], expected_pos, "{id}: {v}");
+    }
+
+    // All 11 Part A words exact from Wiktionary.
+    for (id, slot, expected_forms) in [
+        (
+            "non/dagr-1",
+            "Case=Dat|Definite=Ind|Number=Sing",
+            vec!["degi"],
+        ),
+        (
+            "non/kona-1",
+            "Case=Gen|Definite=Ind|Number=Plur",
+            vec!["kvenna"],
+        ),
+        (
+            "non/vollr-1",
+            "Case=Nom|Definite=Ind|Number=Plur",
+            vec!["vellir"],
+        ),
+        (
+            "non/hond-1",
+            "Case=Nom|Definite=Ind|Number=Plur",
+            vec!["hendr"],
+        ),
+        (
+            "non/bok-1",
+            "Case=Nom|Definite=Ind|Number=Plur",
+            vec!["bǿkr"],
+        ),
+        (
+            "non/sonr-1",
+            "Case=Nom|Definite=Ind|Number=Plur",
+            vec!["synir"],
+        ),
+        (
+            "non/fjordr-1",
+            "Case=Gen|Definite=Ind|Number=Sing",
+            vec!["fjarðar"],
+        ),
+        (
+            "non/drengr-1",
+            "Case=Gen|Definite=Ind|Number=Plur",
+            vec!["drengja"],
+        ),
+        (
+            "non/beygja-1",
+            "Mood=Ind|Number=Plur|Person=3|Tense=Pres|VerbForm=Fin|Voice=Act",
+            vec!["beygja"],
+        ),
+        (
+            "non/kaldr-1",
+            "Case=Nom|Gender=Neut|Number=Sing|Strength=Strong",
+            vec!["kalt"],
+        ),
+        (
+            "non/godr-1",
+            "Case=Nom|Gender=Neut|Number=Sing|Strength=Strong",
+            vec!["gott", "gótt"],
+        ),
+    ] {
+        let out = run_cli(
+            &["--pack", &p_non, "--pack", &p_pgmc, "--json", "forms", id],
+            &[],
+        );
+        assert_eq!(out.status.code(), Some(0), "forms {id} failed");
+        let env: serde_json::Value = serde_json::from_slice(&out.stdout).expect("json");
+        let row = env["result"]["rows"]
+            .as_array()
+            .expect("rows")
+            .iter()
+            .find(|r| r["slot"] == slot)
+            .unwrap_or_else(|| panic!("{id} missing slot {slot}"));
+        let got: Vec<&str> = row["forms"]
+            .as_array()
+            .expect("forms")
+            .iter()
+            .filter_map(|f| f["form"].as_str())
+            .collect();
+        assert_eq!(got, expected_forms, "{id} {slot}");
+    }
+
+    // Part C compounds resolved on demand from last part.
+    for (id, want_form) in [
+        ("non/hornkona-1", "hornkvenna"),
+        ("non/hatidisdagr-1", "hátíðisdegi"),
+        ("non/vinaskipti-1", "vinaskipti"),
+        ("non/nidrfallssott-1", "niðrfallssótt"),
+        ("non/skipleggja-1", "skipleggja"),
+    ] {
+        let out = run_cli(
+            &["--pack", &p_non, "--pack", &p_pgmc, "--json", "forms", id],
+            &[],
+        );
+        assert_eq!(out.status.code(), Some(0), "forms {id} failed");
+        let txt = String::from_utf8_lossy(&out.stdout);
+        assert!(txt.contains(want_form), "{id} missing {want_form}:\n{txt}");
+    }
+
+    // `stubbr` still has no table; `lurkr` unchanged.
+    let stubbr = run_cli(
+        &[
+            "--pack",
+            &p_non,
+            "--pack",
+            &p_pgmc,
+            "--json",
+            "forms",
+            "non/stubbr-1",
+        ],
+        &[],
+    );
+    assert_eq!(stubbr.status.code(), Some(0));
+    let env: serde_json::Value = serde_json::from_slice(&stubbr.stdout).expect("json");
+    let sv = &env["result"];
+    assert!(sv["no_table_reason"].is_string(), "stubbr: {sv}");
+    assert!(sv["rows"].as_array().is_some_and(Vec::is_empty));
+
+    let lurkr = run_cli(
+        &[
+            "--pack",
+            &p_non,
+            "--pack",
+            &p_pgmc,
+            "--json",
+            "forms",
+            "non/lurkr-1",
+        ],
+        &[],
+    );
+    assert_eq!(lurkr.status.code(), Some(0));
+    let env: serde_json::Value = serde_json::from_slice(&lurkr.stdout).expect("json");
+    let lv = &env["result"];
+    assert_eq!(lv["class"], "noun.a.m");
 
     let ulfr = run_cli(
         &["--pack", &p_non, "--pack", &p_pgmc, "entry", "non/ulfr-1"],

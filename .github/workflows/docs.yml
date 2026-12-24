@@ -79,12 +79,33 @@ jobs:
   deploy:
     name: Deploy to gh-pages
     needs: build
-    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
+    if: >-
+      (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) ||
+      (github.event_name == 'workflow_dispatch' && (
+        (inputs.ref != '' && (inputs.ref == 'main' || inputs.ref == 'refs/heads/main' || startsWith(inputs.ref, 'v') || startsWith(inputs.ref, 'refs/tags/v'))) ||
+        (inputs.ref == '' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')))
+      ))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: write
     steps:
+      - name: Verify allowed deploy ref
+        env:
+          INPUT_REF: ${{ inputs.ref }}
+          EVENT_REF: ${{ github.ref }}
+        run: |
+          TARGET_REF="${INPUT_REF:-$EVENT_REF}"
+          case "$TARGET_REF" in
+            main|refs/heads/main|v*|refs/tags/v*)
+              echo "Allowed deploy ref: $TARGET_REF"
+              ;;
+            *)
+              echo "Refusing to deploy docs from disallowed ref: $TARGET_REF" >&2
+              exit 1
+              ;;
+          esac
+
       - name: Checkout gh-pages branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

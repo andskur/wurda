@@ -1005,9 +1005,9 @@ checksum = "20870f649af7073d53e38067b2a84312175d56ea15217e1b15bc83506ec50afb"
 
 [[package]]
 name = "libc"
-version = "0.2.191"
+version = "0.2.192"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "65cd87c9a6d60536580b316ad985726104730a5151c99845f2490428ef91240a"
+checksum = "8cccbe505377e09edd634cc071be482879f2a2c6e8503a71693da34dba924308"
 
 [[package]]
 name = "libredox"
@@ -1412,9 +1412,9 @@ dependencies = [
 
 [[package]]
 name = "rtoolbox"
-version = "0.0.6"
+version = "0.0.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9a1efe12a1469752d0e6ff5ebec0b6ef4924cc5c4c71046b0ec730040535819d"
+checksum = "7166875aabc88ac462caab8975ae8ff94c01b918f155865ff1f86a654333a7b3"
 dependencies = [
  "libc",
  "windows-sys 0.61.2",
@@ -1687,18 +1687,18 @@ dependencies = [
 
 [[package]]
 name = "thiserror"
-version = "2.0.21"
+version = "2.0.24"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "09e52cb86a36cede5cb101bf8908837b3e4c6e5e59fe7fd85c23fb56200d189e"
+checksum = "c21300cb2a837045128c2d4c73955e9e85128ad08d789c1b41c24ee1b116d8d6"
 dependencies = [
  "thiserror-impl",
 ]
 
 [[package]]
 name = "thiserror-impl"
-version = "2.0.21"
+version = "2.0.24"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "fe5197923287db20a58125f0bc85c062f7f2c892de97b18c356f9efb14b28524"
+checksum = "a34eeede7ab47a68da2c8682932c532f95f05d48040854615b1abea0beb3f2a1"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -1864,9 +1864,9 @@ checksum = "3a3b425286980a367278453f3b6d28cdcb134b574e5a35824a6ff5eebad50bb6"
 
 [[package]]
 name = "uuid"
-version = "1.29.3"
+version = "1.30.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3c14b15dffa2f4bd712103e857140aa04a4f2ff6e955c77d7eb8e53ee02a3b64"
+checksum = "22fba122fa19a06b197404c06a270ca3f71336b6be37e3caacbb1f8060bd844b"
 dependencies = [
  "js-sys",
  "wasm-bindgen",
@@ -2045,7 +2045,7 @@ dependencies = [
 [[package]]
 name = "wurda-lexicon"
 version = "0.3.0"
-source = "git+https://github.com/andskur/wurda-lexicon?rev=98f488cc0eb0cd309966fc48371f04b3a38cc810#98f488cc0eb0cd309966fc48371f04b3a38cc810"
+source = "git+https://github.com/andskur/wurda-lexicon?rev=a94c5af8e4f4dfc1a561370bdb5fc5c393e1e38b#a94c5af8e4f4dfc1a561370bdb5fc5c393e1e38b"
 dependencies = [
  "fst",
  "minisign-verify",
@@ -2061,7 +2061,7 @@ dependencies = [
 [[package]]
 name = "wurda-lexicon-builder"
 version = "0.3.0"
-source = "git+https://github.com/andskur/wurda-lexicon?rev=98f488cc0eb0cd309966fc48371f04b3a38cc810#98f488cc0eb0cd309966fc48371f04b3a38cc810"
+source = "git+https://github.com/andskur/wurda-lexicon?rev=a94c5af8e4f4dfc1a561370bdb5fc5c393e1e38b#a94c5af8e4f4dfc1a561370bdb5fc5c393e1e38b"
 dependencies = [
  "base64",
  "blake2",
@@ -2087,7 +2087,7 @@ dependencies = [
 [[package]]
 name = "wurda-morphology"
 version = "0.2.0"
-source = "git+https://github.com/andskur/wurda-morphology?rev=bbb821fa461963f8b02a73abd134da3bf9027179#bbb821fa461963f8b02a73abd134da3bf9027179"
+source = "git+https://github.com/andskur/wurda-morphology?rev=492c32ec4a2ee0829ecc0a4ae33b08d2437064ed#492c32ec4a2ee0829ecc0a4ae33b08d2437064ed"
 dependencies = [
  "jsonschema 0.66.1",
  "postcard",
@@ -2242,9 +2242,9 @@ dependencies = [
 
 [[package]]
 name = "zstd-sys"
-version = "2.2.0+zstd.1.6.0"
+version = "2.2.1+zstd.1.6.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c3f4089cda6dda4dc43c43dd9f8964140064fd2f752f3da46c3a483c3c175160"
+checksum = "f2942abde77c8e89708627091e1001f664c8f50e4979ca99d0d30a4ee5f40127"
 dependencies = [
  "cc",
  "pkg-config",

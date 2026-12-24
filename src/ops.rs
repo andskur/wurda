@@ -1424,40 +1424,80 @@ fn generate_morph_paradigm(
         .ok()
 }
 
+/// Resolves forms on demand when an entry stores no materialized rows in the pack.
+///
+/// Checks [`Pack::resolve_compound_forms`] first (inferred compound forms are computed on demand
+/// from the last part's stored table and are not indexed in `FST_FORM`, so `search` and `analyse`
+/// on an inflected compound form do not match the compound entry). Falls back to
+/// [`generate_morph_paradigm`] for classed entries without stored forms.
 fn generate_ondemand_forms(
     inner: &CoreInner,
     pack: &Pack,
     view: &EntryView,
     form_label: &Label,
 ) -> Vec<(String, ParadigmForm)> {
+    let lang = view.lang().unwrap_or_default();
+    let pairing_id = default_pairing_for_language(&inner.alphabet, lang);
+    let compute_rune_keys = |spell: &str| -> Vec<String> {
+        let mut rune_keys = Vec::new();
+        if let Some(pid) = pairing_id
+            && let Ok(rendered) = inner.alphabet.write(&AlphaWriteRequest::new(spell, pid))
+        {
+            let key_family = if lang == "non" {
+                "younger-futhark"
+            } else {
+                rendered.pairing.orthography.id.as_str()
+            };
+            let major = rendered
+                .pairing
+                .orthography
+                .version
+                .split('.')
+                .next()
+                .unwrap_or("1");
+            rune_keys.push(format!("{key_family}@{major}:{}", rendered.transliteration));
+        }
+        rune_keys
+    };
+
+    if let Ok(Some(compound_rows)) = pack.resolve_compound_forms(view)
+        && !compound_rows.is_empty()
+    {
+        return compound_rows
+            .into_iter()
+            .map(|row| {
+                // Younger Futhark transliterates the yr rune (ᛦ) as ASCII capital 'R'.
+                let base_ends_with_yr = row.base_rune_keys.iter().any(|k| k.ends_with('R'));
+                let spell = if base_ends_with_yr && row.form.ends_with('r') {
+                    let mut s = row.form[..row.form.len() - 1].to_owned();
+                    s.push('ʀ');
+                    std::borrow::Cow::Owned(s)
+                } else {
+                    std::borrow::Cow::Borrowed(row.form.as_str())
+                };
+                let rune_keys = compute_rune_keys(spell.as_ref());
+                (
+                    row.slot,
+                    ParadigmForm {
+                        form: row.form,
+                        origin: row.origin.into(),
+                        rune_keys,
+                        label: form_label.clone(),
+                    },
+                )
+            })
+            .collect();
+    }
+
     let Some(paradigm) = generate_morph_paradigm(inner, pack, view) else {
         return Vec::new();
     };
-    let lang = view.lang().unwrap_or_default();
-    let pairing_id = default_pairing_for_language(&inner.alphabet, lang);
     let mut out = Vec::new();
     for row in paradigm.rows {
         let slot = row.slot.to_string();
         for f in row.forms {
-            let mut rune_keys = Vec::new();
-            if let Some(pid) = pairing_id {
-                let spell = f.runic_text.as_deref().unwrap_or(&f.text);
-                if let Ok(rendered) = inner.alphabet.write(&AlphaWriteRequest::new(spell, pid)) {
-                    let key_family = if lang == "non" {
-                        "younger-futhark"
-                    } else {
-                        rendered.pairing.orthography.id.as_str()
-                    };
-                    let major = rendered
-                        .pairing
-                        .orthography
-                        .version
-                        .split('.')
-                        .next()
-                        .unwrap_or("1");
-                    rune_keys.push(format!("{key_family}@{major}:{}", rendered.transliteration));
-                }
-            }
+            let spell = f.runic_text.as_deref().unwrap_or(&f.text);
+            let rune_keys = compute_rune_keys(spell);
             let origin = match f.origin {
                 MorphOrigin::Generated => FormOrigin::Generated,
                 MorphOrigin::Override => FormOrigin::Overridden,

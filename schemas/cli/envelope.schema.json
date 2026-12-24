@@ -3326,6 +3326,29 @@
             "type": "integer"
           }
         },
+        "skipped_wiktionary_cells": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "entry_id",
+              "form",
+              "reason"
+            ],
+            "properties": {
+              "entry_id": {
+                "type": "string"
+              },
+              "form": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              }
+            }
+          }
+        },
         "source_date_updates": {
           "type": "array",
           "items": {
@@ -3348,6 +3371,29 @@
           "type": "object",
           "additionalProperties": {
             "type": "integer"
+          }
+        },
+        "wiktionary_morphology_notes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "code",
+              "entry_id",
+              "detail"
+            ],
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "entry_id": {
+                "type": "string"
+              },
+              "detail": {
+                "type": "string"
+              }
+            }
           }
         }
       }

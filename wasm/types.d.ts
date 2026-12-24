@@ -586,10 +586,20 @@ export interface DiffResult {
   diagnostic_counts?: Record<string, number>;
   errors?: Record<string, unknown>[];
   error_counts?: Record<string, number>;
+  skipped_wiktionary_cells?: {
+    entry_id: string;
+    form: string;
+    reason: string;
+  }[];
   source_date_updates?: Record<string, unknown>[];
   suffix_only_wiktionary_cells?: string[];
   uncompared_verb_slots?: string[];
   unmapped_wiktionary_tags?: Record<string, number>;
+  wiktionary_morphology_notes?: {
+    code: string;
+    entry_id: string;
+    detail: string;
+  }[];
 }
 
 export interface SignItem {
