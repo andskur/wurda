@@ -403,6 +403,7 @@ export interface ScriptSummary {
   rule_pack_version: string;
   letters: ScriptLetter[];
   row_orders: Record<string, string[]>;
+  font_note?: string;
 }
 
 export interface ProfileSummary {
@@ -410,6 +411,7 @@ export interface ProfileSummary {
   version: string;
   target: string;
   sources: string[];
+  key_family?: string;
 }
 
 export interface PairingSummary {

@@ -2031,8 +2031,7 @@ dependencies = [
 [[package]]
 name = "wurda-alphabet"
 version = "0.1.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9d527248c7cadba5e449da6e6ad22d0197375774fcfc8c13f810a05a0e499f42"
+source = "git+https://github.com/andskur/wurda-alphabet?rev=f0d3d00f016e87e568ad4b6e3261665f5a150a82#f0d3d00f016e87e568ad4b6e3261665f5a150a82"
 dependencies = [
  "jsonschema 0.66.1",
  "postcard",

@@ -127,7 +127,14 @@ fn allows_packless(cli: &Cli) -> bool {
     match &cli.command {
         Commands::Scripts | Commands::Profiles | Commands::Translit(_) | Commands::Info => true,
         Commands::Write(args) => !is_entry_id(args.text_or_id.trim()),
-        Commands::Read(_) => cli.pairing.as_deref() == Some("none"),
+        Commands::Read(_) => {
+            cli.pairing.as_deref() == Some("none")
+                || cli.lang.as_deref() == Some("non")
+                || cli
+                    .pairing
+                    .as_deref()
+                    .is_some_and(|p| p.starts_with("non."))
+        }
         Commands::Metre(args) => args.inscription.is_none(),
         Commands::Search(_)
         | Commands::Entry(_)

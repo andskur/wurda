@@ -122,9 +122,41 @@ const cliParityCases = [
     ["write", "hundaz"],
   ],
   [
+    "write (non long-branch)",
+    () =>
+      wurda.write({
+        text_or_id: "konungʀ",
+        pairing: "non.younger-futhark.long-branch",
+        max_alternatives: 4,
+        trace: true,
+      }),
+    ["--pairing", "non.younger-futhark.long-branch", "write", "konungʀ"],
+  ],
+  [
+    "write (non staveless)",
+    () =>
+      wurda.write({
+        text_or_id: "steinn",
+        pairing: "non.younger-futhark.staveless",
+        max_alternatives: 4,
+        trace: false,
+      }),
+    ["--pairing", "non.younger-futhark.staveless", "write", "steinn", "--no-trace"],
+  ],
+  [
     "read",
     () => wurda.read({ runes: "ᚺᛁᛚᛞᛁᛉ", pairing: "gem-pro.elder-futhark", max_candidates: 0 }),
     ["read", "ᚺᛁᛚᛞᛁᛉ"],
+  ],
+  [
+    "read (non without dictionary)",
+    () =>
+      wurda.read({
+        runes: "ᚴᚢᚾᚢᚴᛦ",
+        pairing: "non.younger-futhark.long-branch",
+        max_candidates: 5,
+      }),
+    ["--pairing", "non.younger-futhark.long-branch", "read", "ᚴᚢᚾᚢᚴᛦ", "--max", "5"],
   ],
   [
     "translit (forward)",

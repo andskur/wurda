@@ -136,7 +136,12 @@ impl Core {
                         "pack '{}' rune keys for '{}' used orthography major {}, but loaded rule pack has {}; reading will fall back to expansion",
                         meta.data_version, pairing_id, pack_major, loaded_str
                     ));
-                    disabled_runekeys.insert((pairing.orthography.id.clone(), loaded_str));
+                    let key_ns = alphabet
+                        .orthography_profiles()
+                        .iter()
+                        .find(|o| o.id == pairing.orthography.id)
+                        .map_or(pairing.orthography.id.as_str(), |o| o.key_namespace());
+                    disabled_runekeys.insert((key_ns.to_owned(), loaded_str));
                 }
             }
 
@@ -383,6 +388,7 @@ impl Core {
                     version: p.version.clone(),
                     target: p.language.clone(),
                     sources: p.sources.clone(),
+                    key_family: None,
                 })
                 .collect(),
             orthography: alpha
@@ -393,6 +399,7 @@ impl Core {
                     version: o.version.clone(),
                     target: o.script.clone(),
                     sources: o.sources.clone(),
+                    key_family: o.key_family.clone(),
                 })
                 .collect(),
             transliteration: alpha
@@ -403,6 +410,7 @@ impl Core {
                     version: t.version.clone(),
                     target: t.script.clone(),
                     sources: Vec::new(),
+                    key_family: None,
                 })
                 .collect(),
         }
@@ -603,6 +611,7 @@ fn map_script_summary(s: &ScriptInfo, rule_pack_version: &str) -> ScriptSummary 
             .collect(),
         row_orders: s.row_orders.clone(),
         rule_pack_version: rule_pack_version.to_owned(),
+        font_note: s.font_note.clone(),
     }
 }
 

@@ -376,13 +376,67 @@ Basis: Proto-Germanic in Elder Futhark, a convention based on inscriptions of th
 
 Options: `--separator none|space|dot|double|cross`, `--direction ltr|rtl|boustrophedon`, `--alternatives <N>` (`0..=16`), `--no-trace`. When given an entry ID, the rune rendering is labelled `attested` only when its transliteration matches the normalised carved form of a `direct` link for that entry (listing only the inscriptions with that spelling). Free text is always `reconstructed`.
 
+For Old Norse (`--lang non`), the default pairing is `non.younger-futhark.long-branch` (a display choice because it needs no special font, not a claim about historical frequency). Use `--pairing` to select `non.younger-futhark.short-twig` or `non.younger-futhark.staveless`:
+
+```sh
+wurda --lang non write konungʀ
+wurda --pairing non.younger-futhark.staveless write steinn --no-trace
+```
+
+Example output for `wurda --lang non write konungʀ`:
+
+```txt
+ᚴᚢᚾᚢᚴᛦ   kunukR   reconstructed, no inscriptions checked yet
+
+Trace
+  k o n u n g ʀ         sounds from konungʀ
+  yf.nasal-velar-stop   n omitted (n before k or g is omitted)
+  yf.o-u                Oral o is written with the u rune (úr)
+  yf.g-k                g is written with the k rune (kaun)
+  yf.yr                 Typed ʀ is written with the yr rune (R)
+  ᚴ ᚢ ᚾ ᚢ ᚴ ᛦ           letters
+
+Alternatives
+  ᚴᚢᚾᚢᚾᚴᛦ   kununkR   with n written before k or g (yf.nasal-velar-stop-written)
+  ᚴᚬᚾᚢᚴᛦ    konukR    with oral o written as the fourth rune (yf.o-ass)
+  ᚴᚬᚾᚢᚾᚴᛦ   konunkR   with n written before k or g (yf.nasal-velar-stop-written), with oral o written as the fourth rune (yf.o-ass)
+
+Basis: Old Norse in Younger Futhark, long-branch (inscriptions): This rendering writes normalised Old Norse in the 16-rune long-branch Younger Futhark using Viking Age spelling habits attested in Rundata (srd2014.zip). Pairing non.younger-futhark.long-branch, profiles 1.0.0.
+```
+
+Example output for `wurda --pairing non.younger-futhark.staveless write steinn --no-trace`:
+
+```txt
+ᛌᛐᛆᛁᚿ   stain   reconstructed, no inscriptions checked yet
+Warning: Staveless runes have no separate Unicode code points (L2/24-129). Install BabelStone Runic Staveless (OFL 1.1, which maps m to U+16D8 and R to U+16E6) or another compatible staveless font to display staveless shapes.
+
+Alternative
+  ᛌᛐᛁᚿ   stin   with ei written as i (yf.ei-i)
+
+Basis: Old Norse in Younger Futhark, staveless (Hälsinge runes) (inscriptions): This rendering writes normalised Old Norse in staveless (Hälsinge) runes using Viking Age spelling habits attested in Rundata (srd2014.zip). Pairing non.younger-futhark.staveless, profiles 1.0.0.
+```
+
 ### `wurda read`
 
-Transliterate runes and rank candidate readings using the loaded lexicon's rune-key index. Pass `--pairing none` for packless transliteration-only mode.
+Transliterate runes and rank candidate readings using the loaded lexicon's rune-key index. Pass `--pairing none` for packless transliteration-only mode, or pass `--lang non` / `--pairing non.*` to read Old Norse runes without an Old Norse dictionary installed.
 
 ```sh
 wurda --pack fixture.wpk read ᚺᛁᛚᛞᛁᛉ
 wurda --pairing none read ᚺᛁᛚᛞᛁᛉ
+wurda --lang non read ᚴᚢᚾᚢᚴᛦ --max 5
+```
+
+Example output for `wurda --lang non read ᚴᚢᚾᚢᚴᛦ --max 5` (no Old Norse dictionary installed):
+
+```txt
+kunukR
+Warning: No Old Norse words are installed; showing transliteration and unverified expansions.
+  *kunukʀ    -   -   unknown
+  *gunukʀ    -   -   unknown
+  *keynukʀ   -   -   unknown
+  *konukʀ    -   -   unknown
+  *kuneykʀ   -   -   unknown
+  (candidates truncated)
 ```
 
 Example output:
@@ -422,7 +476,10 @@ wurda scripts
 Example output:
 
 ```txt
-elder-futhark   Elder Futhark   24 letters (U+16A0..U+16DF)   rule pack 2026.12.6; rows: kylver, standard
+elder-futhark                 Elder Futhark                                 24 letters (U+16A0..U+16DF)   rule pack 2026.12.8; rows: kylver, standard
+younger-futhark.long-branch   Younger Futhark, long-branch                  16 letters (U+16A0..U+16E6)   rule pack 2026.12.8; rows: standard
+younger-futhark.short-twig    Younger Futhark, short-twig                   16 letters (U+16A0..U+16E7)   rule pack 2026.12.8; rows: standard
+younger-futhark.staveless     Younger Futhark, staveless (Hälsinge runes)   16 letters (U+16A0..U+16E6)   rule pack 2026.12.8; rows: standard
 ```
 
 ### `wurda profiles`
@@ -436,19 +493,29 @@ wurda profiles
 Example output:
 
 ```txt
-Rule pack: 2026.12.6
+Rule pack: 2026.12.8
 
 Pairings
-  gem-pro.elder-futhark   phon=gem-pro.wiktionary, orth=elder-futhark.early, translit=elder-futhark.standard   dir=ltr, sep=none   basis=convention (basis.gem-pro.elder-futhark)
+  gem-pro.elder-futhark             phon=gem-pro.wiktionary, orth=elder-futhark.early, translit=elder-futhark.standard                     dir=ltr, sep=none   basis=convention (basis.gem-pro.elder-futhark)
+  non.younger-futhark.long-branch   phon=non.wiktionary, orth=younger-futhark.long-branch, translit=younger-futhark.long-branch.standard   dir=ltr, sep=none   basis=inscriptions (basis.non.younger-futhark.long-branch)
+  non.younger-futhark.short-twig    phon=non.wiktionary, orth=younger-futhark.short-twig, translit=younger-futhark.short-twig.standard     dir=ltr, sep=none   basis=inscriptions (basis.non.younger-futhark.short-twig)
+  non.younger-futhark.staveless     phon=non.wiktionary, orth=younger-futhark.staveless, translit=younger-futhark.staveless.standard       dir=ltr, sep=none   basis=inscriptions (basis.non.younger-futhark.staveless)
 
 Phonology profiles
   gem-pro.wiktionary   1.0.0   gem-pro   wiktionary-gem-pro
+  non.wiktionary       1.0.0   non       wiktionary-non, rundata
 
 Orthography profiles
-  elder-futhark.early   1.0.0   elder-futhark   jhsl-2015-0004, rundata
+  elder-futhark.early           1.0.0   elder-futhark                 jhsl-2015-0004, rundata
+  younger-futhark.long-branch   1.0.0   younger-futhark.long-branch   rundata, unicode-runic, unicode-l2-24-129
+  younger-futhark.short-twig    1.0.0   younger-futhark.short-twig    rundata, unicode-runic, unicode-l2-24-129
+  younger-futhark.staveless     1.0.0   younger-futhark.staveless     rundata, babelstone-staveless, unicode-l2-24-129
 
 Transliteration profiles
-  elder-futhark.standard   1.0.0   elder-futhark   -
+  elder-futhark.standard                 1.0.0   elder-futhark                 -
+  younger-futhark.long-branch.standard   1.0.0   younger-futhark.long-branch   -
+  younger-futhark.short-twig.standard    1.0.0   younger-futhark.short-twig    -
+  younger-futhark.staveless.standard     1.0.0   younger-futhark.staveless     -
 ```
 
 ### `wurda info`
@@ -463,7 +530,7 @@ Example output:
 
 ```txt
 wurda 0.6.0 (alphabet 0.1.0, morphology 0.2.0, lexicon 0.3.0)
-Rule/table packs: alphabet rules 2026.12.6, morphology tables 2026.12.7
+Rule/table packs: alphabet rules 2026.12.8, morphology tables 2026.12.7
 Packs
   2026.10.01-1   gem-pro   29 entries, 40 senses, 644 forms   CC BY-SA 4.0
 Licences: CC BY-SA 4.0
@@ -476,7 +543,7 @@ Output of `wurda info` with both signed packs loaded:
 
 ```txt
 wurda 0.6.0 (alphabet 0.1.0, morphology 0.2.0, lexicon 0.3.0)
-Rule/table packs: alphabet rules 2026.12.6, morphology tables 2026.12.7
+Rule/table packs: alphabet rules 2026.12.8, morphology tables 2026.12.7
 Packs
   2026.10.01-2   gem-pro   5764 entries, 7790 senses, 178431 forms   CC BY-SA 4.0
 Inscriptions pack

@@ -62,6 +62,13 @@ When no inscriptions pack is loaded, every `Label` stays `reconstructed` with `c
 - **Paradigm forms** (including name builder tables): always return `kind: "reconstructed"` with `inscriptions: []` and `checked_against` set.
 - **`read` candidates**: inscription readings stay `attested`, lemma candidates follow the spelling rule, and form or unknown candidates stay `reconstructed`.
 
+## Old Norse and Younger Futhark
+
+- `elder-futhark` and `gem-pro.elder-futhark` remain first in `scripts()`, `pairings()`, and `profiles()`.
+- Old Norse (`non`) adds `non.younger-futhark.long-branch` (default display choice), `non.younger-futhark.short-twig`, and `non.younger-futhark.staveless`. All three orthographies share `key_family: "younger-futhark"` (optional on `ProfileSummary`), so rune keys use `younger-futhark@1:<transliteration>`.
+- `younger-futhark.staveless` sets optional `font_note` on `ScriptSummary` and emits a `font_required` warning because Unicode has no separate code points for staveless runes (L2/24-129).
+- Calling `read` with an Old Norse pairing when no `non` lexicon pack is loaded succeeds and adds a `rule_note` warning (`"No Old Norse words are installed; showing transliteration and unverified expansions."`).
+
 ## Typed Error Codes (`ErrorCode`)
 
 Errors carry a snake_case `ErrorCode`, a plain-English `message`, and structured `ErrorDetails` (with explicit `null` for unused fields):

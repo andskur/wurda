@@ -608,10 +608,28 @@ pub(crate) fn read(inner: &CoreInner, req: &ReadRequest) -> Result<ReadResponse,
         })
         .collect();
 
+    let mut warnings = map_warnings(reading.warnings);
+    if let Some(pref) = reading.pairing.as_ref()
+        && let Some(phon) = inner
+            .alphabet
+            .phonology_profiles()
+            .iter()
+            .find(|p| p.id == pref.phonology.id)
+        && phon.language == "non"
+        && !inner.lang_to_pack.contains_key("non")
+    {
+        warnings.push(WarningInfo {
+            kind: crate::types::WarningKind::RuleNote,
+            message: "No Old Norse words are installed; showing transliteration and unverified expansions.".to_owned(),
+            subject: Some("non".to_owned()),
+            span: None,
+        });
+    }
+
     Ok(ReadResponse {
         transliteration: reading.transliteration,
         words,
-        warnings: map_warnings(reading.warnings),
+        warnings,
         pairing: reading.pairing.as_ref().map(map_pairing_ref),
         rule_pack_version: reading.rule_pack_version,
         label: label_checked(inner),

@@ -1483,8 +1483,20 @@ fn format_trace_note(t: &TraceStepInfo, orig_text: Option<&str>) -> String {
 }
 
 fn format_toggle(t: &RuleToggleInfo) -> String {
-    if t.rule == "eld.nasal-stop-written" && t.active {
-        return format!("with the nasal written ({})", t.rule);
+    let custom = match (t.rule.as_str(), t.active) {
+        ("eld.nasal-stop-written", true) => Some("with the nasal written"),
+        ("yf.ei-i", true) => Some("with ei written as i"),
+        ("yf.ey-u", true) => Some("with ey written as u"),
+        ("yf.nasal-velar-stop-written", true) => Some("with n written before k or g"),
+        ("yf.nasal-nonvelar-stop-omitted", true) => {
+            Some("with m or n omitted before p, b, t, or d")
+        }
+        ("yf.o-ass", true) => Some("with oral o written as the fourth rune"),
+        ("yf.r-yr", true) => Some("with the yr rune (R) for non-initial r"),
+        _ => None,
+    };
+    if let Some(desc) = custom {
+        return format!("{desc} ({})", t.rule);
     }
     let base = t
         .rule
@@ -1504,6 +1516,7 @@ fn format_basis_summary(res: &WriteResponse, core: &Core) -> String {
         .unwrap_or((&res.pairing.id, ""));
     let lang_name = match lang_code {
         "gem-pro" => "Proto-Germanic",
+        "non" => "Old Norse",
         other => other,
     };
     let scripts = core.scripts();
@@ -1529,10 +1542,11 @@ fn format_basis_summary(res: &WriteResponse, core: &Core) -> String {
     let first_sentence = res
         .basis
         .text
-        .split('.')
+        .split(". ")
         .next()
         .unwrap_or(&res.basis.text)
-        .trim();
+        .trim()
+        .trim_end_matches('.');
     format!("{lang_name} in {script_name} ({kind_phrase}): {first_sentence}")
 }
 
