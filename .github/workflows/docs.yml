@@ -3,7 +3,7 @@ name: Docs
 on:
   push:
     tags:
-      - 'v*'
+      - 'v[0-9]*'
   pull_request:
     paths:
       - 'docs/book/**'
@@ -30,6 +30,7 @@ jobs:
     timeout-minutes: 10
     outputs:
       source_sha: ${{ steps.meta.outputs.source_sha }}
+      deploy_allowed: ${{ steps.meta.outputs.deploy_allowed }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -62,10 +63,22 @@ jobs:
           jobSummary: false
           output: /tmp/lychee-out.md
 
-      - name: Record source commit
+      - name: Record source commit and deploy guard
         id: meta
+        env:
+          INPUT_REF: ${{ inputs.ref }}
+          EVENT_REF: ${{ github.ref }}
         run: |
           echo "source_sha=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+          TARGET_REF="${INPUT_REF:-$EVENT_REF}"
+          case "$TARGET_REF" in
+            main|refs/heads/main|v[0-9]*|refs/tags/v[0-9]*)
+              echo "deploy_allowed=true" >> "$GITHUB_OUTPUT"
+              ;;
+            *)
+              echo "deploy_allowed=false" >> "$GITHUB_OUTPUT"
+              ;;
+          esac
 
       - name: Upload built book
         if: github.event_name != 'pull_request'
@@ -80,11 +93,10 @@ jobs:
     name: Deploy to gh-pages
     needs: build
     if: >-
-      (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) ||
-      (github.event_name == 'workflow_dispatch' && (
-        (inputs.ref != '' && (inputs.ref == 'main' || inputs.ref == 'refs/heads/main' || startsWith(inputs.ref, 'v') || startsWith(inputs.ref, 'refs/tags/v'))) ||
-        (inputs.ref == '' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')))
-      ))
+      needs.build.outputs.deploy_allowed == 'true' && (
+        github.event_name == 'push' ||
+        github.event_name == 'workflow_dispatch'
+      )
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -97,7 +109,7 @@ jobs:
         run: |
           TARGET_REF="${INPUT_REF:-$EVENT_REF}"
           case "$TARGET_REF" in
-            main|refs/heads/main|v*|refs/tags/v*)
+            main|refs/heads/main|v[0-9]*|refs/tags/v[0-9]*)
               echo "Allowed deploy ref: $TARGET_REF"
               ;;
             *)
