@@ -8,6 +8,7 @@ mod adapter;
 pub mod bindings;
 mod compare_ops;
 mod core;
+pub mod descendants;
 pub mod envelope;
 pub mod errors;
 #[doc(hidden)]
@@ -24,6 +25,10 @@ pub mod rundata_fmt;
 pub mod types;
 
 pub use crate::core::Core;
+pub use crate::descendants::{
+    DescendantTerm, DescendantsResponse, MergedDescendant, count_merged_languages,
+    count_merged_nodes, language_name, language_names, merge_descendants,
+};
 pub use crate::envelope::{ENVELOPE_FORMAT, JsonEnvelope};
 pub use crate::errors::{ErrorCode, ErrorDetails, ErrorSpan, WurdaError};
 pub use crate::labels::{InscriptionRef, Label, LabelKind};

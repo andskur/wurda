@@ -74,6 +74,24 @@ pub struct EtymologyInput {
     pub max_depth: u8,
 }
 
+/// JSON request payload for `descendants`.
+#[derive(Deserialize)]
+#[serde(untagged)]
+pub enum DescendantsInput {
+    /// Bare entry ID string.
+    Id(String),
+    /// Object carrying `{ "id": "..." }`.
+    Obj(DescendantsObj),
+}
+
+/// Object form of [`DescendantsInput`].
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DescendantsObj {
+    /// Stable entry ID.
+    pub id: String,
+}
+
 /// JSON request payload for `paradigm` / `forms`.
 #[derive(Deserialize)]
 #[serde(untagged)]
@@ -374,6 +392,22 @@ pub fn etymology(core: &Core, request_json: &str) -> String {
     })
 }
 
+/// Executes `descendants` from a JSON request string and returns a JSON envelope.
+pub fn descendants(core: &Core, request_json: &str) -> String {
+    run_json("descendants", request_json, |input: DescendantsInput| {
+        let id = match input {
+            DescendantsInput::Id(id) => id,
+            DescendantsInput::Obj(obj) => obj.id,
+        };
+        core.descendants(&id)
+    })
+}
+
+/// Returns the map from Wiktionary language codes to full English display names as a JSON envelope.
+pub fn language_names() -> String {
+    envelope_ok("language_names", crate::descendants::language_names())
+}
+
 /// Executes `paradigm` / `forms` from a JSON request string and returns a JSON envelope.
 pub fn paradigm(core: &Core, request_json: &str) -> String {
     run_json("forms", request_json, |input: ParadigmInput| {
@@ -548,6 +582,8 @@ pub fn call(core: &Core, op: &str, request_json: &str) -> String {
         "search" => search(core, request_json),
         "entry" => entry(core, request_json),
         "etymology" => etymology(core, request_json),
+        "descendants" => descendants(core, request_json),
+        "language_names" => language_names(),
         "paradigm" | "forms" => paradigm(core, request_json),
         "analyse" => analyse(core, request_json),
         "write" => write(core, request_json),
@@ -642,5 +678,18 @@ mod tests {
         assert_eq!(unknown["command"], "wurda");
         assert_eq!(unknown["ok"], false);
         assert_eq!(unknown["error"]["code"], "invalid_input");
+
+        let lang_names: serde_json::Value =
+            serde_json::from_str(&call(&core, "language_names", "{}")).expect("parse envelope");
+        assert_eq!(lang_names["command"], "language_names");
+        assert_eq!(lang_names["ok"], true);
+        assert_eq!(lang_names["result"]["gmq-pro"], "Proto-Norse");
+
+        let desc: serde_json::Value =
+            serde_json::from_str(&call(&core, "descendants", r#"{"id":"gem-pro/hurna-1"}"#))
+                .expect("parse envelope");
+        assert_eq!(desc["command"], "descendants");
+        assert_eq!(desc["ok"], false);
+        assert_eq!(desc["error"]["code"], "not_found");
     }
 }

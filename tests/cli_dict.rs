@@ -975,6 +975,7 @@ fn cli_entry_descendant_tree_flags_and_json() {
         |lang: &str, term: &str, uncertain: bool, children: Vec<DescendantInput>| DescendantInput {
             lang: lang.to_owned(),
             term: term.to_owned(),
+            roman: None,
             target_id: None,
             uncertain,
             source: src.clone(),

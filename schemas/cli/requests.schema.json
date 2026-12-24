@@ -52,6 +52,14 @@
         "max_depth": { "type": "integer", "minimum": 0 }
       }
     },
+    "DescendantsRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id"],
+      "properties": {
+        "id": { "type": "string" }
+      }
+    },
     "ParadigmRequest": {
       "type": "object",
       "additionalProperties": false,

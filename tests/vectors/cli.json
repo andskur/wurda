@@ -698,6 +698,7 @@
                       "date": null,
                       "status": "imported"
                     },
+                    "roman": "*hilds",
                     "source": {
                       "dump_date": "2026-10-01",
                       "kind": "wiktionary",
@@ -716,6 +717,7 @@
                       "date": null,
                       "status": "imported"
                     },
+                    "roman": "*hildi-",
                     "source": {
                       "dump_date": "2026-10-01",
                       "kind": "wiktionary",
@@ -2774,7 +2776,7 @@
             "attribution": [
               "English Wiktionary contributors via kaikki.org (wiktextract; Tatu Ylonen, LREC 2022) and Wurda contributors, CC BY-SA 4.0"
             ],
-            "lexicon_version": "0.2.0",
+            "lexicon_version": "0.3.0",
             "licences": [
               "CC BY-SA 4.0"
             ],
@@ -2784,7 +2786,7 @@
               {
                 "alphabet_rule_pack": "2026.12.6",
                 "attribution": "English Wiktionary contributors via kaikki.org (wiktextract; Tatu Ylonen, LREC 2022) and Wurda contributors, CC BY-SA 4.0",
-                "builder_version": "0.2.0",
+                "builder_version": "0.3.0",
                 "counts": {
                   "descendants": 33930,
                   "entries": 29,
@@ -2796,7 +2798,7 @@
                 },
                 "data_version": "2026.10.01-1",
                 "format_major": 2,
-                "format_minor": 0,
+                "format_minor": 2,
                 "languages": [
                   "gem-pro"
                 ],
@@ -2885,7 +2887,7 @@
             ],
             "path": "out/data_dir/fixture.wpk",
             "replaced": [],
-            "sha256": "a75ba5fb99a71df493f28f848c10335e938e742556fdf50c52b4207f647f7bb1",
+            "sha256": "59951d5585d4fc99717e70bcb85ee99199a54a478a705c5863b1437c51217acf",
             "signed": false
           },
           "wurda": "0.5.0"
@@ -2928,7 +2930,7 @@
             "manifest_path": "out/build/manifest.json",
             "mode": "preview",
             "pack_path": "out/build/wurda-lexicon-gem-pro-2026.10.01-1.wpk",
-            "pack_sha256": "a75ba5fb99a71df493f28f848c10335e938e742556fdf50c52b4207f647f7bb1",
+            "pack_sha256": "59951d5585d4fc99717e70bcb85ee99199a54a478a705c5863b1437c51217acf",
             "report_json_path": "out/build/report.json",
             "report_md_path": "out/build/report.md",
             "senses": 40,

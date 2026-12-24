@@ -953,6 +953,7 @@ fn map_descendant(node: ResolvedDescendant) -> DescendantInput {
     DescendantInput {
         lang: node.lang,
         term: node.term,
+        roman: node.roman,
         target_id: node.target_id,
         uncertain: node.uncertain,
         source: map_source(node.source),

@@ -299,6 +299,14 @@ impl Core {
         ops::etymology(&self.inner, id, max_depth)
     }
 
+    /// Returns the merged descendant tree, full language names, and counts for an entry ID.
+    pub fn descendants(
+        &self,
+        id: &str,
+    ) -> Result<crate::descendants::DescendantsResponse, WurdaError> {
+        ops::descendants(&self.inner, id)
+    }
+
     /// Returns stored paradigm forms in slot order for an entry ID.
     pub fn paradigm(&self, id: &str) -> Result<ParadigmResponse, WurdaError> {
         ops::paradigm(&self.inner, id)
