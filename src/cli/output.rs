@@ -4,52 +4,24 @@ use std::collections::BTreeMap;
 use std::env;
 use std::io::IsTerminal;
 use std::path::Path;
-use std::sync::OnceLock;
 
 use serde::Serialize;
 use wurda::{
     AlliterateResponse, AnalyseResponse, AnalysisSource, Attestation, AttestationContext,
     AttestationKind, AttestsDetailResponse, BasisKind, CandidateSourceKind, CompareCaseScope,
-    CompareResponse, CompareResult, Core, CoreInfo, DescendantInfo, Direction,
+    CompareResponse, CompareResult, Core, CoreInfo, DescendantInfo, DescendantTerm, Direction,
     EntryDetailWithContext, EntryResponseWithContext, ErrorSpan, EtymologyLinkInfo,
     EtymologyRelation, Gender, InscriptionDetailWithSpans, JsonEnvelope, Label, LabelKind,
-    ParadigmResponse, Pos, ProfileSummary, ProfilesResponse, ProsodyHit, ReadCandidate,
-    ReadResponse, ReviewStatus, RhymeKindInfo, RhymeResponse, RuleToggleInfo, ScriptSummary,
-    SearchResponse, Separator, SourceInfo, StaveInfo, TraceStage, TraceStepInfo, TranslitResponse,
-    WriteResponse, WurdaError,
+    MergedDescendant, ParadigmResponse, Pos, ProfileSummary, ProfilesResponse, ProsodyHit,
+    ReadCandidate, ReadResponse, ReviewStatus, RhymeKindInfo, RhymeResponse, RuleToggleInfo,
+    ScriptSummary, SearchResponse, Separator, SourceInfo, StaveInfo, TraceStage, TraceStepInfo,
+    TranslitResponse, WriteResponse, WurdaError, count_merged_nodes, merge_descendants,
 };
-
-const LANGUAGE_NAMES_TSV: &str = include_str!("language-names.tsv");
 
 #[derive(Debug, Clone, Copy, Default)]
 pub struct EntryPrintOptions {
     pub tree: bool,
     pub depth: Option<usize>,
-}
-
-fn language_names() -> &'static BTreeMap<&'static str, &'static str> {
-    static MAP: OnceLock<BTreeMap<&'static str, &'static str>> = OnceLock::new();
-    MAP.get_or_init(|| {
-        let mut map = BTreeMap::new();
-        let mut skipped_header = false;
-        for line in LANGUAGE_NAMES_TSV.lines() {
-            if line.is_empty() || line.starts_with('#') {
-                continue;
-            }
-            if !skipped_header && line == "code\tname" {
-                skipped_header = true;
-                continue;
-            }
-            if let Some((code, name)) = line.split_once('\t') {
-                map.insert(code, name);
-            }
-        }
-        map
-    })
-}
-
-fn language_name(code: &str) -> Option<&'static str> {
-    language_names().get(code).copied()
 }
 
 use super::{CliError, ColorMode, write_stdout_line};
@@ -226,7 +198,10 @@ fn print_entry_detail(
                 .etymology
                 .descendants
                 .iter()
-                .map(|x| format!("{}: {}", x.lang, x.term))
+                .map(|x| {
+                    let formatted = format_descendant_term_str(&x.term, x.roman.as_deref());
+                    format!("{}: {formatted}", x.lang)
+                })
                 .collect();
             write_stdout_line(&format!("Descendants: {}", desc_list.join(", ")))?;
         }
@@ -532,41 +507,15 @@ pub fn print_inscription(d: &InscriptionDetailWithSpans, styler: &Styler) -> Res
 use wurda::rundata_fmt::{country_name, swedish_province_from_signum};
 use wurda::rundata_fmt::{format_compact_find_place, format_dating_en, format_detail_find_place};
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-struct MergedDescendant<'a> {
-    lang: &'a str,
-    terms: Vec<&'a str>,
-    uncertain: bool,
-    children: Vec<MergedDescendant<'a>>,
-}
-
-fn merge_descendants<'a>(nodes: &'a [DescendantInfo]) -> Vec<MergedDescendant<'a>> {
-    let mut merged: Vec<MergedDescendant<'a>> = Vec::new();
-    for node in nodes {
-        let children = merge_descendants(&node.children);
-        if let Some(existing) = merged.iter_mut().find(|m| {
-            m.lang == node.lang.as_str() && m.uncertain == node.uncertain && m.children == children
-        }) {
-            if !existing.terms.contains(&node.term.as_str()) {
-                existing.terms.push(node.term.as_str());
-            }
-        } else {
-            merged.push(MergedDescendant {
-                lang: node.lang.as_str(),
-                terms: vec![node.term.as_str()],
-                uncertain: node.uncertain,
-                children,
-            });
-        }
+fn format_descendant_term_str(term: &str, roman: Option<&str>) -> String {
+    match roman {
+        Some(r) => format!("{term} ({r})"),
+        None => term.to_owned(),
     }
-    merged
 }
 
-fn count_merged_nodes(nodes: &[MergedDescendant<'_>]) -> usize {
-    nodes
-        .iter()
-        .map(|n| 1 + count_merged_nodes(&n.children))
-        .sum()
+fn format_descendant_term(term: &DescendantTerm) -> String {
+    format_descendant_term_str(&term.term, term.roman.as_deref())
 }
 
 pub(crate) fn format_descendant_tree_lines(
@@ -580,7 +529,7 @@ pub(crate) fn format_descendant_tree_lines(
 }
 
 fn emit_descendant_tree(
-    nodes: &[MergedDescendant<'_>],
+    nodes: &[MergedDescendant],
     prefix: &str,
     depth: usize,
     max_depth: Option<usize>,
@@ -594,9 +543,14 @@ fn emit_descendant_tree(
         } else {
             format!("{prefix}│  ")
         };
-        let terms = node.terms.join(", ");
+        let terms = node
+            .terms
+            .iter()
+            .map(format_descendant_term)
+            .collect::<Vec<_>>()
+            .join(", ");
         let unc = if node.uncertain { " (uncertain)" } else { "" };
-        let line = match language_name(node.lang) {
+        let line = match node.lang_name.as_deref() {
             Some(name) => format!("{prefix}{branch}{}  {name}  {terms}{unc}", node.lang),
             None => format!("{prefix}{branch}{}  {terms}{unc}", node.lang),
         };
@@ -3058,9 +3012,20 @@ mod tests {
         uncertain: bool,
         children: Vec<wurda::DescendantInfo>,
     ) -> wurda::DescendantInfo {
+        make_desc_roman(lang, term, None, uncertain, children)
+    }
+
+    fn make_desc_roman(
+        lang: &str,
+        term: &str,
+        roman: Option<&str>,
+        uncertain: bool,
+        children: Vec<wurda::DescendantInfo>,
+    ) -> wurda::DescendantInfo {
         wurda::DescendantInfo {
             lang: lang.to_owned(),
             term: term.to_owned(),
+            roman: roman.map(str::to_owned),
             target_id: None,
             uncertain,
             source: wurda::SourceInfo::Wiktionary {
@@ -3079,7 +3044,8 @@ mod tests {
 
     #[test]
     fn vendored_language_names_tsv_is_valid_and_matches_pinned_commit() {
-        let mut lines = super::LANGUAGE_NAMES_TSV.lines();
+        let tsv = include_str!("../language-names.tsv");
+        let mut lines = tsv.lines();
         let comment = lines.next().expect("comment line");
         assert!(comment.contains("Wiktionary"), "missing source: {comment}");
         assert!(
@@ -3112,17 +3078,17 @@ mod tests {
             count += 1;
         }
         assert_eq!(count, 405);
-        assert_eq!(super::language_name("ang"), Some("Old English"));
-        assert_eq!(super::language_name("gmw-pro"), Some("Proto-West Germanic"));
-        assert_eq!(super::language_name("gmq-pro"), Some("Proto-Norse"));
-        assert_eq!(super::language_name("got"), Some("Gothic"));
-        assert_eq!(super::language_name("non"), Some("Old Norse"));
-        assert_eq!(super::language_name("ine-pro"), Some("Proto-Indo-European"));
-        assert_eq!(super::language_name("la"), Some("Latin"));
-        assert_eq!(super::language_name("unknown"), None);
-        assert_eq!(super::language_name("und"), None);
+        assert_eq!(wurda::language_name("ang"), Some("Old English"));
+        assert_eq!(wurda::language_name("gmw-pro"), Some("Proto-West Germanic"));
+        assert_eq!(wurda::language_name("gmq-pro"), Some("Proto-Norse"));
+        assert_eq!(wurda::language_name("got"), Some("Gothic"));
+        assert_eq!(wurda::language_name("non"), Some("Old Norse"));
+        assert_eq!(wurda::language_name("ine-pro"), Some("Proto-Indo-European"));
+        assert_eq!(wurda::language_name("la"), Some("Latin"));
+        assert_eq!(wurda::language_name("unknown"), None);
+        assert_eq!(wurda::language_name("und"), None);
         assert_eq!(
-            sha256_hex(super::LANGUAGE_NAMES_TSV.as_bytes()),
+            sha256_hex(tsv.as_bytes()),
             PINNED_LANGUAGE_NAMES_SHA256,
             "vendored language-names.tsv differs from wurda-lexicon-data@{PINNED_LANGUAGE_NAMES_COMMIT}"
         );
@@ -3132,10 +3098,7 @@ mod tests {
         if sibling.is_file() {
             let sibling_bytes = std::fs::read(&sibling).expect("read sibling TSV");
             if sha256_hex(&sibling_bytes) == PINNED_LANGUAGE_NAMES_SHA256 {
-                assert_eq!(
-                    super::LANGUAGE_NAMES_TSV.as_bytes(),
-                    sibling_bytes.as_slice()
-                );
+                assert_eq!(tsv.as_bytes(), sibling_bytes.as_slice());
             }
         }
     }
@@ -3232,6 +3195,27 @@ mod tests {
     }
 
     #[test]
+    fn descendant_tree_displays_optional_roman_spellings_verbatim() {
+        let nodes = vec![
+            make_desc_roman("gmq-pro", "ᚺᛟᚱᚾᚨ", Some("horna"), false, vec![]),
+            make_desc_roman("got", "𐌷𐌰𐌿𐍂𐌽", Some("haurn"), false, vec![]),
+            make_desc_roman("yi", "האָרן", Some("horn"), false, vec![]),
+            make_desc_roman("gmq-pro", "*ᚺᛚᛖᚹᚨᛉ", Some("*hlewaʀ"), false, vec![]),
+            make_desc_roman("gmw-pro", "*horn", None, false, vec![]),
+        ];
+        let lines = super::format_descendant_tree_lines(&nodes, None);
+        assert_eq!(
+            lines.join("\n"),
+            concat!(
+                "├─ gmq-pro  Proto-Norse  ᚺᛟᚱᚾᚨ (horna), *ᚺᛚᛖᚹᚨᛉ (*hlewaʀ)\n",
+                "├─ got  Gothic  𐌷𐌰𐌿𐍂𐌽 (haurn)\n",
+                "├─ yi  Yiddish  האָרן (horn)\n",
+                "└─ gmw-pro  Proto-West Germanic  *horn",
+            )
+        );
+    }
+
+    #[test]
     #[ignore = "requires WURDA_FULL_PGMC_PACK pointing to the released Proto-Germanic pack"]
     fn full_pack_descendant_tree_counts_and_language_name_coverage() {
         use std::collections::BTreeSet;
@@ -3268,14 +3252,14 @@ mod tests {
 
         let missing: Vec<&String> = codes
             .iter()
-            .filter(|c| c.as_str() != "und" && super::language_name(c).is_none())
+            .filter(|c| c.as_str() != "und" && wurda::language_name(c).is_none())
             .collect();
         assert!(
             missing.is_empty(),
             "descendant language codes missing names: {missing:?}"
         );
         assert!(
-            super::language_name("und").is_none(),
+            wurda::language_name("und").is_none(),
             "sentinel code `und` must fall back to code alone"
         );
         eprintln!(
@@ -3306,9 +3290,10 @@ mod tests {
         let sibling = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("../wurda-lexicon-data/data/language-names.tsv");
         if sibling.is_file() {
+            let tsv = include_str!("../language-names.tsv");
             let sibling_bytes = std::fs::read(&sibling).expect("read sibling TSV");
             assert_eq!(
-                super::LANGUAGE_NAMES_TSV.as_bytes(),
+                tsv.as_bytes(),
                 sibling_bytes.as_slice(),
                 "vendored TSV must match ../wurda-lexicon-data/data/language-names.tsv"
             );

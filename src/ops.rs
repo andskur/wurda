@@ -264,6 +264,30 @@ pub(crate) fn etymology(
     })
 }
 
+pub(crate) fn descendants(
+    inner: &CoreInner,
+    id: &str,
+) -> Result<crate::descendants::DescendantsResponse, WurdaError> {
+    let trimmed = require_non_empty("id", id)?;
+    check_max_chars("id", trimmed, MAX_ID_OR_LEMMA_CHARS)?;
+    let all_indices: Vec<usize> = (0..inner.packs.len()).collect();
+    let (_pack, view) = lookup_by_id(inner, &all_indices, trimmed)?;
+    let entry_id = view.id().to_owned();
+    let raw: Vec<crate::types::DescendantInfo> = match _pack.etymology(view.id()) {
+        Some(ev) => ev.descendants_tree()?.into_iter().map(Into::into).collect(),
+        None => Vec::new(),
+    };
+    let nodes = crate::descendants::merge_descendants(&raw);
+    let total_nodes = crate::descendants::count_merged_nodes(&nodes);
+    let language_count = crate::descendants::count_merged_languages(&nodes);
+    Ok(crate::descendants::DescendantsResponse {
+        entry_id,
+        nodes,
+        total_nodes,
+        language_count,
+    })
+}
+
 pub(crate) fn paradigm(inner: &CoreInner, id: &str) -> Result<ParadigmResponse, WurdaError> {
     let trimmed = require_non_empty("id", id)?;
     check_max_chars("id", trimmed, MAX_ID_OR_LEMMA_CHARS)?;

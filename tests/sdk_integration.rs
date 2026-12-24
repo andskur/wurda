@@ -234,6 +234,7 @@ fn build_fixture_pack(ortho_major: u16, include_hildiz_runekeys: bool) -> Arc<[u
             descendants: vec![DescendantInput {
                 lang: "non".to_owned(),
                 term: "hildr".to_owned(),
+                roman: None,
                 target_id: None,
                 uncertain: false,
                 source: wiktionary_source("Reconstruction:Proto-Germanic/hildiz"),

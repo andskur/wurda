@@ -537,6 +537,12 @@ pub struct DescendantInfo {
     pub lang: String,
     /// Reflex term.
     pub term: String,
+    /// Optional Latin-script spelling preserved verbatim from Wiktionary's `roman` field.
+    ///
+    /// Never fabricated or transliterated at runtime. For example, Wiktionary writes
+    /// Proto-Norse `*ᚺᛚᛖᚹᚨᛉ` as `*hlewaʀ`, whereas Wurda's own transliteration uses `z`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub roman: Option<String>,
     /// Target Wurda entry ID when present in the pack.
     pub target_id: Option<String>,
     /// Whether the derivation is uncertain.
@@ -554,6 +560,7 @@ impl From<ResolvedDescendant> for DescendantInfo {
         Self {
             lang: value.lang,
             term: value.term,
+            roman: value.roman,
             target_id: value.target_id,
             uncertain: value.uncertain,
             source: value.source.into(),

@@ -99,6 +99,7 @@ fn build_pack_with_descendants(version: &str, gloss: &str, descendant_count: usi
         .map(|i| DescendantInput {
             lang: "non".to_owned(),
             term: format!("reflex-{i}"),
+            roman: None,
             target_id: None,
             uncertain: false,
             source: wiktionary_source("swerdą"),
