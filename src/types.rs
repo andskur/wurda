@@ -868,8 +868,12 @@ pub enum WarningKind {
     DisputedSoundValue,
     /// Input triggered a normalisation substitution.
     InputSubstitution,
+    /// Rendered script shares Unicode code points with another variant and needs a font.
+    FontRequired,
+    /// Orthography rule fired with an explanatory note.
+    RuleNote,
 }
-map_enum!(AlphaWarningKind => WarningKind { UnattestedInPeriod, DisputedSoundValue, InputSubstitution });
+map_enum!(AlphaWarningKind => WarningKind { UnattestedInPeriod, DisputedSoundValue, InputSubstitution, FontRequired, RuleNote });
 
 /// Non-fatal diagnostic warning.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -1078,6 +1082,9 @@ pub struct ScriptSummary {
     pub row_orders: BTreeMap<String, Vec<String>>,
     /// Rule pack content version.
     pub rule_pack_version: String,
+    /// Optional font notice for scripts without dedicated Unicode code points.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub font_note: Option<String>,
 }
 
 /// Summary of a language-to-script pairing.
@@ -1112,6 +1119,9 @@ pub struct ProfileSummary {
     pub target: String,
     /// Cited source keys.
     pub sources: Vec<String>,
+    /// Optional shared rune-key namespace across orthography variants.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub key_family: Option<String>,
 }
 
 /// Combined pairings and profile summaries returned by [`crate::Core::profiles`].

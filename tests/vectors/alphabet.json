@@ -3,7 +3,7 @@
   "suite": "alphabet",
   "wurda": "0.6.0",
   "inputs": {
-    "alphabet_rules": "2026.12.6",
+    "alphabet_rules": "2026.12.8",
     "morphology_tables": "2026.12.7",
     "packs": []
   },
@@ -108,7 +108,7 @@
               "version": "1.0.0"
             }
           },
-          "rule_pack_version": "2026.12.6",
+          "rule_pack_version": "2026.12.8",
           "text": "ᚺᚢᛞᚨᛉ",
           "trace": [
             {
@@ -292,7 +292,7 @@
               "version": "1.0.0"
             }
           },
-          "rule_pack_version": "2026.12.6",
+          "rule_pack_version": "2026.12.8",
           "text": "ᚺᛁᛚᛞᛁᛉ",
           "trace": [],
           "transliteration": "hildiz",
@@ -331,7 +331,7 @@
               "version": "1.0.0"
             }
           },
-          "rule_pack_version": "2026.12.6",
+          "rule_pack_version": "2026.12.8",
           "transliteration": "hildiz",
           "warnings": [],
           "words": [
@@ -516,7 +516,7 @@
         "result": {
           "output": "hildiz",
           "reverse": false,
-          "rule_pack_version": "2026.12.6",
+          "rule_pack_version": "2026.12.8",
           "script": "elder-futhark"
         }
       }
@@ -534,8 +534,753 @@
         "result": {
           "output": "ᚺᛁᛚᛞᛁᛉ",
           "reverse": true,
-          "rule_pack_version": "2026.12.6",
+          "rule_pack_version": "2026.12.8",
           "script": "elder-futhark"
+        }
+      }
+    },
+    {
+      "id": "alphabet.write/non-konungr-long-branch",
+      "op": "alphabet.write",
+      "request": {
+        "direction": null,
+        "max_alternatives": 4,
+        "pairing": "non.younger-futhark.long-branch",
+        "separator": null,
+        "text_or_id": "konungʀ",
+        "trace": true
+      },
+      "response": {
+        "ok": true,
+        "result": {
+          "alternatives": [
+            {
+              "text": "ᚴᚢᚾᚢᚾᚴᛦ",
+              "toggled": [
+                {
+                  "active": true,
+                  "rule": "yf.nasal-velar-stop-written"
+                }
+              ],
+              "transliteration": "kununkR"
+            },
+            {
+              "text": "ᚴᚬᚾᚢᚴᛦ",
+              "toggled": [
+                {
+                  "active": true,
+                  "rule": "yf.o-ass"
+                }
+              ],
+              "transliteration": "konukR"
+            },
+            {
+              "text": "ᚴᚬᚾᚢᚾᚴᛦ",
+              "toggled": [
+                {
+                  "active": true,
+                  "rule": "yf.nasal-velar-stop-written"
+                },
+                {
+                  "active": true,
+                  "rule": "yf.o-ass"
+                }
+              ],
+              "transliteration": "konunkR"
+            }
+          ],
+          "basis": {
+            "kind": "inscriptions",
+            "text": "This rendering writes normalised Old Norse in the 16-rune long-branch Younger Futhark using Viking Age spelling habits attested in Rundata (srd2014.zip). Long-branch is the default for Old Norse as a display choice because it needs no special font; this is not a claim about historical frequency. Normalised r is written ᚱ with ᛦ as an alternative unless ʀ is typed.",
+            "text_id": "basis.non.younger-futhark.long-branch"
+          },
+          "direction": "ltr",
+          "entry_id": null,
+          "glyphs": [
+            {
+              "char": "ᚴ",
+              "input_span": {
+                "end": 1,
+                "start": 0
+              },
+              "letter": "yf-lb.kaun",
+              "variant": null
+            },
+            {
+              "char": "ᚢ",
+              "input_span": {
+                "end": 2,
+                "start": 1
+              },
+              "letter": "yf-lb.ur",
+              "variant": null
+            },
+            {
+              "char": "ᚾ",
+              "input_span": {
+                "end": 3,
+                "start": 2
+              },
+              "letter": "yf-lb.naudr",
+              "variant": null
+            },
+            {
+              "char": "ᚢ",
+              "input_span": {
+                "end": 4,
+                "start": 3
+              },
+              "letter": "yf-lb.ur",
+              "variant": null
+            },
+            {
+              "char": "ᚴ",
+              "input_span": {
+                "end": 6,
+                "start": 5
+              },
+              "letter": "yf-lb.kaun",
+              "variant": null
+            },
+            {
+              "char": "ᛦ",
+              "input_span": {
+                "end": 8,
+                "start": 6
+              },
+              "letter": "yf-lb.yr",
+              "variant": null
+            }
+          ],
+          "label": {
+            "checked_against": null,
+            "inscriptions": [],
+            "kind": "reconstructed"
+          },
+          "pairing": {
+            "id": "non.younger-futhark.long-branch",
+            "orthography": {
+              "id": "younger-futhark.long-branch",
+              "version": "1.0.0"
+            },
+            "phonology": {
+              "id": "non.wiktionary",
+              "version": "1.0.0"
+            },
+            "transliteration": {
+              "id": "younger-futhark.long-branch.standard",
+              "version": "1.0.0"
+            }
+          },
+          "rule_pack_version": "2026.12.8",
+          "text": "ᚴᚢᚾᚢᚴᛦ",
+          "trace": [
+            {
+              "after": "k o n u n g ʀ",
+              "before": "konungʀ",
+              "note": "sounds from konungʀ",
+              "rule": "segment",
+              "span": {
+                "end": 8,
+                "start": 0
+              },
+              "stage": "segment"
+            },
+            {
+              "after": "",
+              "before": "n",
+              "note": "n before k or g is omitted.",
+              "rule": "yf.nasal-velar-stop",
+              "span": {
+                "end": 5,
+                "start": 4
+              },
+              "stage": "cluster"
+            },
+            {
+              "after": "yf-lb.ur",
+              "before": "o",
+              "note": "Oral o is written with the u rune (úr).",
+              "rule": "yf.o-u",
+              "span": {
+                "end": 2,
+                "start": 1
+              },
+              "stage": "letter"
+            },
+            {
+              "after": "yf-lb.kaun",
+              "before": "g",
+              "note": "g is written with the k rune (kaun).",
+              "rule": "yf.g-k",
+              "span": {
+                "end": 6,
+                "start": 5
+              },
+              "stage": "letter"
+            },
+            {
+              "after": "yf-lb.yr",
+              "before": "ʀ",
+              "note": "Typed ʀ is written with the yr rune (R).",
+              "rule": "yf.yr",
+              "span": {
+                "end": 8,
+                "start": 6
+              },
+              "stage": "letter"
+            },
+            {
+              "after": "yf-lb.kaun",
+              "before": "k",
+              "note": "Every remaining sound maps to its rune by the script letter table.",
+              "rule": "yf.letters",
+              "span": {
+                "end": 1,
+                "start": 0
+              },
+              "stage": "letter"
+            },
+            {
+              "after": "yf-lb.naudr",
+              "before": "n",
+              "note": "Every remaining sound maps to its rune by the script letter table.",
+              "rule": "yf.letters",
+              "span": {
+                "end": 3,
+                "start": 2
+              },
+              "stage": "letter"
+            },
+            {
+              "after": "yf-lb.ur",
+              "before": "u",
+              "note": "Every remaining sound maps to its rune by the script letter table.",
+              "rule": "yf.letters",
+              "span": {
+                "end": 4,
+                "start": 3
+              },
+              "stage": "letter"
+            }
+          ],
+          "transliteration": "kunukR",
+          "warnings": []
+        }
+      }
+    },
+    {
+      "id": "alphabet.write/non-konungr-short-twig",
+      "op": "alphabet.write",
+      "request": {
+        "direction": null,
+        "max_alternatives": 4,
+        "pairing": "non.younger-futhark.short-twig",
+        "separator": null,
+        "text_or_id": "konungʀ",
+        "trace": false
+      },
+      "response": {
+        "ok": true,
+        "result": {
+          "alternatives": [
+            {
+              "text": "ᚴᚢᚿᚢᚿᚴᛧ",
+              "toggled": [
+                {
+                  "active": true,
+                  "rule": "yf.nasal-velar-stop-written"
+                }
+              ],
+              "transliteration": "kununkR"
+            },
+            {
+              "text": "ᚴᚭᚿᚢᚴᛧ",
+              "toggled": [
+                {
+                  "active": true,
+                  "rule": "yf.o-ass"
+                }
+              ],
+              "transliteration": "konukR"
+            },
+            {
+              "text": "ᚴᚭᚿᚢᚿᚴᛧ",
+              "toggled": [
+                {
+                  "active": true,
+                  "rule": "yf.nasal-velar-stop-written"
+                },
+                {
+                  "active": true,
+                  "rule": "yf.o-ass"
+                }
+              ],
+              "transliteration": "konunkR"
+            }
+          ],
+          "basis": {
+            "kind": "inscriptions",
+            "text": "This rendering writes normalised Old Norse in the 16-rune short-twig Younger Futhark using Viking Age spelling habits attested in Rundata (srd2014.zip). Normalised r is written ᚱ with ᛦ as an alternative unless ʀ is typed.",
+            "text_id": "basis.non.younger-futhark.short-twig"
+          },
+          "direction": "ltr",
+          "entry_id": null,
+          "glyphs": [
+            {
+              "char": "ᚴ",
+              "input_span": {
+                "end": 1,
+                "start": 0
+              },
+              "letter": "yf-st.kaun",
+              "variant": null
+            },
+            {
+              "char": "ᚢ",
+              "input_span": {
+                "end": 2,
+                "start": 1
+              },
+              "letter": "yf-st.ur",
+              "variant": null
+            },
+            {
+              "char": "ᚿ",
+              "input_span": {
+                "end": 3,
+                "start": 2
+              },
+              "letter": "yf-st.naudr",
+              "variant": null
+            },
+            {
+              "char": "ᚢ",
+              "input_span": {
+                "end": 4,
+                "start": 3
+              },
+              "letter": "yf-st.ur",
+              "variant": null
+            },
+            {
+              "char": "ᚴ",
+              "input_span": {
+                "end": 6,
+                "start": 5
+              },
+              "letter": "yf-st.kaun",
+              "variant": null
+            },
+            {
+              "char": "ᛧ",
+              "input_span": {
+                "end": 8,
+                "start": 6
+              },
+              "letter": "yf-st.yr",
+              "variant": null
+            }
+          ],
+          "label": {
+            "checked_against": null,
+            "inscriptions": [],
+            "kind": "reconstructed"
+          },
+          "pairing": {
+            "id": "non.younger-futhark.short-twig",
+            "orthography": {
+              "id": "younger-futhark.short-twig",
+              "version": "1.0.0"
+            },
+            "phonology": {
+              "id": "non.wiktionary",
+              "version": "1.0.0"
+            },
+            "transliteration": {
+              "id": "younger-futhark.short-twig.standard",
+              "version": "1.0.0"
+            }
+          },
+          "rule_pack_version": "2026.12.8",
+          "text": "ᚴᚢᚿᚢᚴᛧ",
+          "trace": [],
+          "transliteration": "kunukR",
+          "warnings": []
+        }
+      }
+    },
+    {
+      "id": "alphabet.write/non-konungr-staveless",
+      "op": "alphabet.write",
+      "request": {
+        "direction": null,
+        "max_alternatives": 4,
+        "pairing": "non.younger-futhark.staveless",
+        "separator": null,
+        "text_or_id": "konungʀ",
+        "trace": false
+      },
+      "response": {
+        "ok": true,
+        "result": {
+          "alternatives": [
+            {
+              "text": "ᚴᚢᚿᚢᚿᚴᛦ",
+              "toggled": [
+                {
+                  "active": true,
+                  "rule": "yf.nasal-velar-stop-written"
+                }
+              ],
+              "transliteration": "kununkR"
+            },
+            {
+              "text": "ᚴᚭᚿᚢᚴᛦ",
+              "toggled": [
+                {
+                  "active": true,
+                  "rule": "yf.o-ass"
+                }
+              ],
+              "transliteration": "konukR"
+            },
+            {
+              "text": "ᚴᚭᚿᚢᚿᚴᛦ",
+              "toggled": [
+                {
+                  "active": true,
+                  "rule": "yf.nasal-velar-stop-written"
+                },
+                {
+                  "active": true,
+                  "rule": "yf.o-ass"
+                }
+              ],
+              "transliteration": "konunkR"
+            }
+          ],
+          "basis": {
+            "kind": "inscriptions",
+            "text": "This rendering writes normalised Old Norse in staveless (Hälsinge) runes using Viking Age spelling habits attested in Rundata (srd2014.zip). Unicode has no separate code points for staveless runes (L2/24-129), so the output uses Younger Futhark code points matching BabelStone Runic Staveless (OFL 1.1, with U+16D8 for m and U+16E6 for R) and needs a staveless font to display staveless shapes. Normalised r is written ᚱ with ᛦ as an alternative unless ʀ is typed.",
+            "text_id": "basis.non.younger-futhark.staveless"
+          },
+          "direction": "ltr",
+          "entry_id": null,
+          "glyphs": [
+            {
+              "char": "ᚴ",
+              "input_span": {
+                "end": 1,
+                "start": 0
+              },
+              "letter": "yf-sl.kaun",
+              "variant": null
+            },
+            {
+              "char": "ᚢ",
+              "input_span": {
+                "end": 2,
+                "start": 1
+              },
+              "letter": "yf-sl.ur",
+              "variant": null
+            },
+            {
+              "char": "ᚿ",
+              "input_span": {
+                "end": 3,
+                "start": 2
+              },
+              "letter": "yf-sl.naudr",
+              "variant": null
+            },
+            {
+              "char": "ᚢ",
+              "input_span": {
+                "end": 4,
+                "start": 3
+              },
+              "letter": "yf-sl.ur",
+              "variant": null
+            },
+            {
+              "char": "ᚴ",
+              "input_span": {
+                "end": 6,
+                "start": 5
+              },
+              "letter": "yf-sl.kaun",
+              "variant": null
+            },
+            {
+              "char": "ᛦ",
+              "input_span": {
+                "end": 8,
+                "start": 6
+              },
+              "letter": "yf-sl.yr",
+              "variant": null
+            }
+          ],
+          "label": {
+            "checked_against": null,
+            "inscriptions": [],
+            "kind": "reconstructed"
+          },
+          "pairing": {
+            "id": "non.younger-futhark.staveless",
+            "orthography": {
+              "id": "younger-futhark.staveless",
+              "version": "1.0.0"
+            },
+            "phonology": {
+              "id": "non.wiktionary",
+              "version": "1.0.0"
+            },
+            "transliteration": {
+              "id": "younger-futhark.staveless.standard",
+              "version": "1.0.0"
+            }
+          },
+          "rule_pack_version": "2026.12.8",
+          "text": "ᚴᚢᚿᚢᚴᛦ",
+          "trace": [],
+          "transliteration": "kunukR",
+          "warnings": [
+            {
+              "kind": "font_required",
+              "message": "Staveless runes have no separate Unicode code points (L2/24-129). Install BabelStone Runic Staveless (OFL 1.1, which maps m to U+16D8 and R to U+16E6) or another compatible staveless font to display staveless shapes.",
+              "span": null,
+              "subject": "younger-futhark.staveless"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "alphabet.read/non-haraltr-long-branch",
+      "op": "alphabet.read",
+      "request": {
+        "max_candidates": 10,
+        "pairing": "non.younger-futhark.long-branch",
+        "runes": "ᚼᛅᚱᛅᛚᛏᚱ"
+      },
+      "response": {
+        "ok": true,
+        "result": {
+          "label": {
+            "checked_against": null,
+            "inscriptions": [],
+            "kind": "reconstructed"
+          },
+          "pairing": {
+            "id": "non.younger-futhark.long-branch",
+            "orthography": {
+              "id": "younger-futhark.long-branch",
+              "version": "1.0.0"
+            },
+            "phonology": {
+              "id": "non.wiktionary",
+              "version": "1.0.0"
+            },
+            "transliteration": {
+              "id": "younger-futhark.long-branch.standard",
+              "version": "1.0.0"
+            }
+          },
+          "rule_pack_version": "2026.12.8",
+          "transliteration": "haraltr",
+          "warnings": [
+            {
+              "kind": "rule_note",
+              "message": "No Old Norse words are installed; showing transliteration and unverified expansions.",
+              "span": null,
+              "subject": "non"
+            }
+          ],
+          "words": [
+            {
+              "candidates": [
+                {
+                  "assumptions": [],
+                  "detail": null,
+                  "entry_id": null,
+                  "label": {
+                    "checked_against": null,
+                    "inscriptions": [],
+                    "kind": "reconstructed"
+                  },
+                  "score": 100000,
+                  "source": "unknown",
+                  "text": "haraltr"
+                },
+                {
+                  "assumptions": [
+                    "yf.d-t"
+                  ],
+                  "detail": null,
+                  "entry_id": null,
+                  "label": {
+                    "checked_against": null,
+                    "inscriptions": [],
+                    "kind": "reconstructed"
+                  },
+                  "score": 99999,
+                  "source": "unknown",
+                  "text": "haraldr"
+                },
+                {
+                  "assumptions": [
+                    "yf.geminate",
+                    "non.gemination"
+                  ],
+                  "detail": null,
+                  "entry_id": null,
+                  "label": {
+                    "checked_against": null,
+                    "inscriptions": [],
+                    "kind": "reconstructed"
+                  },
+                  "score": 99999,
+                  "source": "unknown",
+                  "text": "haralltr"
+                },
+                {
+                  "assumptions": [
+                    "yf.geminate",
+                    "non.gemination"
+                  ],
+                  "detail": null,
+                  "entry_id": null,
+                  "label": {
+                    "checked_against": null,
+                    "inscriptions": [],
+                    "kind": "reconstructed"
+                  },
+                  "score": 99999,
+                  "source": "unknown",
+                  "text": "harraltr"
+                },
+                {
+                  "assumptions": [
+                    "yf.length"
+                  ],
+                  "detail": null,
+                  "entry_id": null,
+                  "label": {
+                    "checked_against": null,
+                    "inscriptions": [],
+                    "kind": "reconstructed"
+                  },
+                  "score": 99999,
+                  "source": "unknown",
+                  "text": "haráltr"
+                },
+                {
+                  "assumptions": [
+                    "yf.ae-a"
+                  ],
+                  "detail": null,
+                  "entry_id": null,
+                  "label": {
+                    "checked_against": null,
+                    "inscriptions": [],
+                    "kind": "reconstructed"
+                  },
+                  "score": 99999,
+                  "source": "unknown",
+                  "text": "haræltr"
+                },
+                {
+                  "assumptions": [
+                    "yf.length"
+                  ],
+                  "detail": null,
+                  "entry_id": null,
+                  "label": {
+                    "checked_against": null,
+                    "inscriptions": [],
+                    "kind": "reconstructed"
+                  },
+                  "score": 99999,
+                  "source": "unknown",
+                  "text": "háraltr"
+                },
+                {
+                  "assumptions": [
+                    "yf.ae-a"
+                  ],
+                  "detail": null,
+                  "entry_id": null,
+                  "label": {
+                    "checked_against": null,
+                    "inscriptions": [],
+                    "kind": "reconstructed"
+                  },
+                  "score": 99999,
+                  "source": "unknown",
+                  "text": "hæraltr"
+                },
+                {
+                  "assumptions": [
+                    "yf.geminate",
+                    "non.gemination",
+                    "yf.d-t"
+                  ],
+                  "detail": null,
+                  "entry_id": null,
+                  "label": {
+                    "checked_against": null,
+                    "inscriptions": [],
+                    "kind": "reconstructed"
+                  },
+                  "score": 99998,
+                  "source": "unknown",
+                  "text": "haralldr"
+                },
+                {
+                  "assumptions": [
+                    "yf.geminate",
+                    "non.gemination",
+                    "yf.d-t"
+                  ],
+                  "detail": null,
+                  "entry_id": null,
+                  "label": {
+                    "checked_against": null,
+                    "inscriptions": [],
+                    "kind": "reconstructed"
+                  },
+                  "score": 99998,
+                  "source": "unknown",
+                  "text": "harraldr"
+                }
+              ],
+              "rune_key": "younger-futhark@1:haraltr",
+              "runes": "ᚼᛅᚱᛅᛚᛏᚱ",
+              "transliteration": "haraltr",
+              "truncated": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "alphabet.transliterate/non-short-twig",
+      "op": "alphabet.transliterate",
+      "request": {
+        "reverse": false,
+        "script": "younger-futhark.short-twig",
+        "text": "ᚴᚢᚿᚢᚴᛧ"
+      },
+      "response": {
+        "ok": true,
+        "result": {
+          "output": "kunukR",
+          "reverse": false,
+          "rule_pack_version": "2026.12.8",
+          "script": "younger-futhark.short-twig"
         }
       }
     }

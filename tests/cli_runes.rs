@@ -159,7 +159,12 @@ fn cli_runes_human_and_json_commands() {
     assert_eq!(scripts_out.status.code(), Some(0));
     assert_eq!(
         String::from_utf8_lossy(&scripts_out.stdout),
-        "elder-futhark   Elder Futhark   24 letters (U+16A0..U+16DF)   rule pack 2026.12.6; rows: kylver, standard\n"
+        concat!(
+            "elder-futhark                 Elder Futhark                                 24 letters (U+16A0..U+16DF)   rule pack 2026.12.8; rows: kylver, standard\n",
+            "younger-futhark.long-branch   Younger Futhark, long-branch                  16 letters (U+16A0..U+16E6)   rule pack 2026.12.8; rows: standard\n",
+            "younger-futhark.short-twig    Younger Futhark, short-twig                   16 letters (U+16A0..U+16E7)   rule pack 2026.12.8; rows: standard\n",
+            "younger-futhark.staveless     Younger Futhark, staveless (Hälsinge runes)   16 letters (U+16A0..U+16E6)   rule pack 2026.12.8; rows: standard\n",
+        )
     );
 
     let scripts_json = run_cli(&["--pack", pack_str, "--json", "scripts"], &[]);
@@ -170,24 +175,24 @@ fn cli_runes_human_and_json_commands() {
 
     let profiles_out = run_cli(&["--pack", pack_str, "profiles"], &[]);
     assert_eq!(profiles_out.status.code(), Some(0));
-    assert_eq!(
-        String::from_utf8_lossy(&profiles_out.stdout),
-        concat!(
-            "Rule pack: 2026.12.6\n",
-            "\n",
-            "Pairings\n",
-            "  gem-pro.elder-futhark   phon=gem-pro.wiktionary, orth=elder-futhark.early, translit=elder-futhark.standard   dir=ltr, sep=none   basis=convention (basis.gem-pro.elder-futhark)\n",
-            "\n",
-            "Phonology profiles\n",
-            "  gem-pro.wiktionary   1.0.0   gem-pro   wiktionary-gem-pro\n",
-            "\n",
-            "Orthography profiles\n",
-            "  elder-futhark.early   1.0.0   elder-futhark   jhsl-2015-0004, rundata\n",
-            "\n",
-            "Transliteration profiles\n",
-            "  elder-futhark.standard   1.0.0   elder-futhark   -\n",
-        )
+    let profiles_stdout = String::from_utf8_lossy(&profiles_out.stdout);
+    assert!(
+        profiles_stdout.starts_with("Rule pack: 2026.12.8\n\nPairings\n  gem-pro.elder-futhark")
     );
+    for needle in [
+        "non.younger-futhark.long-branch",
+        "non.younger-futhark.short-twig",
+        "non.younger-futhark.staveless",
+        "non.wiktionary",
+        "younger-futhark.long-branch",
+        "younger-futhark.short-twig",
+        "younger-futhark.staveless",
+    ] {
+        assert!(
+            profiles_stdout.contains(needle),
+            "profiles output missing '{needle}':\n{profiles_stdout}"
+        );
+    }
 
     let profiles_json = run_cli(&["--pack", pack_str, "--json", "profiles"], &[]);
     assert_eq!(profiles_json.status.code(), Some(0));
@@ -201,7 +206,7 @@ fn cli_runes_human_and_json_commands() {
         String::from_utf8_lossy(&info_out.stdout),
         format!(
             "wurda {} (alphabet 0.1.0, morphology 0.2.0, lexicon 0.3.0)\n\
-             Rule/table packs: alphabet rules 2026.12.6, morphology tables 2026.12.7\n\
+             Rule/table packs: alphabet rules 2026.12.8, morphology tables 2026.12.7\n\
              Packs\n  \
                2026.12.17-1   gem-pro   5 entries, 5 senses, 40 forms   CC BY-SA 4.0\n\
              Licences: CC BY-SA 4.0\n\
@@ -407,4 +412,59 @@ fn cli_runes_packless_errors_bounds_and_signatures() {
     assert_eq!(info_q.status.code(), Some(0));
     assert!(!String::from_utf8_lossy(&info_q.stdout).contains("Warning:"));
     assert!(info_q.stderr.is_empty());
+
+    // Old Norse works without a lexicon pack across write, read, and translit.
+    let on_write = run_cli(&["--lang", "non", "--json", "write", "konungʀ"], &env_iso);
+    assert_eq!(on_write.status.code(), Some(0));
+    let on_wv = parse_json(&on_write);
+    assert_eq!(
+        on_wv["result"]["pairing"]["id"],
+        "non.younger-futhark.long-branch"
+    );
+    assert_eq!(on_wv["result"]["text"], "ᚴᚢᚾᚢᚴᛦ");
+    assert_eq!(on_wv["result"]["transliteration"], "kunukR");
+
+    let on_sl = run_cli(
+        &[
+            "--pairing",
+            "non.younger-futhark.staveless",
+            "--json",
+            "write",
+            "steinn",
+        ],
+        &env_iso,
+    );
+    assert_eq!(on_sl.status.code(), Some(0));
+    let on_slv = parse_json(&on_sl);
+    assert_eq!(on_slv["result"]["transliteration"], "stain");
+    assert!(
+        on_slv["result"]["warnings"]
+            .as_array()
+            .is_some_and(|w| w.iter().any(|x| x["kind"] == "font_required"))
+    );
+
+    let on_read = run_cli(&["--lang", "non", "--json", "read", "ᚴᚢᚾᚢᚴᛦ"], &env_iso);
+    assert_eq!(on_read.status.code(), Some(0));
+    let on_rv = parse_json(&on_read);
+    assert_eq!(on_rv["result"]["transliteration"], "kunukR");
+    assert!(on_rv["result"]["warnings"].as_array().is_some_and(|w| {
+        w.iter().any(|x| {
+            x["message"]
+                .as_str()
+                .is_some_and(|m| m.contains("No Old Norse words are installed"))
+        })
+    }));
+
+    let on_profiles = run_cli(&["--json", "profiles"], &env_iso);
+    assert_eq!(on_profiles.status.code(), Some(0));
+    let on_pv = parse_json(&on_profiles);
+    assert_eq!(
+        on_pv["result"]["pairings"][0]["id"],
+        "gem-pro.elder-futhark"
+    );
+    assert!(
+        on_pv["result"]["orthography"]
+            .as_array()
+            .is_some_and(|arr| arr.iter().any(|o| o["key_family"] == "younger-futhark"))
+    );
 }

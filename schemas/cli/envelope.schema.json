@@ -855,7 +855,8 @@
         "row_orders": {
           "type": "object",
           "additionalProperties": { "type": "array", "items": { "type": "string" } }
-        }
+        },
+        "font_note": { "type": "string" }
       }
     },
     "ProfileSummary": {
@@ -866,7 +867,8 @@
         "id": { "type": "string" },
         "version": { "type": "string" },
         "target": { "type": "string" },
-        "sources": { "type": "array", "items": { "type": "string" } }
+        "sources": { "type": "array", "items": { "type": "string" } },
+        "key_family": { "type": "string" }
       }
     },
     "PairingSummary": {
