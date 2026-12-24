@@ -5153,14 +5153,14 @@
           "result": {
             "alternatives": [
               {
-                "text": "ᚽᛆᛧᛆᛚᛐᛧ",
+                "text": "ᚽᛆᚱᛆᛚᛐᛧ",
                 "toggled": [
                   {
                     "active": true,
                     "rule": "yf.r-yr"
                   }
                 ],
-                "transliteration": "haRaltR"
+                "transliteration": "haraltR"
               }
             ],
             "basis": {
@@ -5272,18 +5272,7 @@
               {
                 "after": "yf-st.reid",
                 "before": "r",
-                "note": "Non-initial normalised r is written with the r rune (reið); type ʀ for the yr rune (R).",
-                "rule": "yf.r",
-                "span": {
-                  "end": 3,
-                  "start": 2
-                },
-                "stage": "cluster"
-              },
-              {
-                "after": "yf-st.reid",
-                "before": "r",
-                "note": "Non-initial normalised r is written with the r rune (reið); type ʀ for the yr rune (R).",
+                "note": "Word-final normalised r is written with the r rune (reið); type ʀ for the yr rune (R).",
                 "rule": "yf.r",
                 "span": {
                   "end": 7,
@@ -5325,6 +5314,17 @@
                 "stage": "letter"
               },
               {
+                "after": "yf-st.reid",
+                "before": "r",
+                "note": "Every remaining sound maps to its rune by the script letter table.",
+                "rule": "yf.letters",
+                "span": {
+                  "end": 3,
+                  "start": 2
+                },
+                "stage": "letter"
+              },
+              {
                 "after": "yf-st.ar",
                 "before": "a",
                 "note": "Every remaining sound maps to its rune by the script letter table.",
@@ -5351,10 +5351,10 @@
             "warnings": [
               {
                 "kind": "rule_note",
-                "message": "Normalised Old Norse r covers both the r rune and the palatal R (yr) rune. This uses r; type ʀ where the word had R.",
+                "message": "Normalised Old Norse final r covers both the r rune and the palatal R (yr) rune. This uses r; type ʀ where the word had R.",
                 "span": {
-                  "end": 3,
-                  "start": 2
+                  "end": 7,
+                  "start": 6
                 },
                 "subject": "yf.r"
               }

@@ -478,6 +478,10 @@ pub struct EntrySense {
     pub glosses: Vec<EntryGloss>,
     /// Usage or semantic tags.
     pub tags: Vec<String>,
+    /// Optional sense-level epistemic label when it differs from the entry label
+    /// (for example a reconstructed sense inside a dictionary-attested entry).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub label: Option<Label>,
 }
 
 /// Etymological relationship kind.
@@ -581,6 +585,36 @@ pub struct EntryEtymologySummary {
     pub descendants: Vec<DescendantInfo>,
 }
 
+/// Direction of a resolved cross-language link relative to the current entry.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CrossLinkDirection {
+    /// Link from the current entry to an entry in another loaded pack.
+    Outgoing,
+    /// Reverse link from an entry in another loaded pack to the current entry.
+    Incoming,
+}
+
+/// Bidirectional cross-language link resolved across loaded packs.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CrossLinkInfo {
+    /// Linked entry identifier.
+    pub entry_id: String,
+    /// Linked entry language code.
+    pub language: String,
+    /// Linked entry lemma.
+    pub lemma: String,
+    /// Linked entry part of speech.
+    pub pos: Pos,
+    /// Short English gloss preview for the linked entry.
+    pub gloss_preview: String,
+    /// Direction relative to the current entry.
+    pub direction: CrossLinkDirection,
+    /// Etymological relationship kind when available.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub relation: Option<EtymologyRelation>,
+}
+
 /// Full entry record returned by [`crate::Core::entry`].
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct EntryDetail {
@@ -598,10 +632,16 @@ pub struct EntryDetail {
     pub gender: Option<Gender>,
     /// Optional inflection class identifier.
     pub class: Option<String>,
+    /// Optional plain-English reason when no safe inflection table can be generated.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub no_table_reason: Option<String>,
     /// Ordered senses.
     pub senses: Vec<EntrySense>,
     /// Etymology summary.
     pub etymology: EntryEtymologySummary,
+    /// Resolved bidirectional links to entries in other loaded language packs.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub cross_links: Vec<CrossLinkInfo>,
     /// Optional main rune rendering when `with_runes` is true.
     pub runes: Option<WriteResponse>,
     /// Entry-level sources.
@@ -713,6 +753,9 @@ pub struct ParadigmResponse {
     pub gender: Option<Gender>,
     /// Optional inflection class identifier.
     pub class: Option<String>,
+    /// Optional plain-English reason when no safe inflection table can be generated.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub no_table_reason: Option<String>,
     /// Paradigm rows in canonical slot order.
     pub rows: Vec<ParadigmRow>,
     /// Epistemic status label.
@@ -921,6 +964,21 @@ pub struct BasisInfo {
     pub text: String,
 }
 
+/// Additional runic script variant rendering (for example Younger Futhark variants).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct VariantRendering {
+    /// Pairing identifier (for example `non.younger-futhark.short-twig`).
+    pub pairing_id: String,
+    /// Script identifier (for example `younger-futhark.short-twig`).
+    pub script_id: String,
+    /// Display name of the script variant.
+    pub script_name: String,
+    /// Rendered Unicode runes.
+    pub text: String,
+    /// Standard Latin transliteration.
+    pub transliteration: String,
+}
+
 /// Complete rune rendering response returned by [`crate::Core::write`].
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct WriteResponse {
@@ -934,6 +992,9 @@ pub struct WriteResponse {
     pub glyphs: Vec<GlyphInfo>,
     /// Alternative spellings.
     pub alternatives: Vec<AlternativeInfo>,
+    /// Script variants when writing an Old Norse entry ID without an explicit pairing override.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub variants: Vec<VariantRendering>,
     /// Trace steps when requested.
     pub trace: Vec<TraceStepInfo>,
     /// Non-fatal warnings.
@@ -1438,10 +1499,16 @@ pub struct EntryDetailWithContext {
     pub gender: Option<Gender>,
     /// Optional inflection class identifier.
     pub class: Option<String>,
+    /// Optional plain-English reason when no safe inflection table can be generated.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub no_table_reason: Option<String>,
     /// Ordered senses.
     pub senses: Vec<EntrySense>,
     /// Etymology summary.
     pub etymology: EntryEtymologySummary,
+    /// Resolved bidirectional links to entries in other loaded language packs.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub cross_links: Vec<CrossLinkInfo>,
     /// Optional main rune rendering when `with_runes` is true.
     pub runes: Option<WriteResponse>,
     /// Entry-level sources.

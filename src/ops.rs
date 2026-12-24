@@ -7,10 +7,15 @@ use wurda_alphabet::{
     WriteRequest as AlphaWriteRequest,
 };
 use wurda_lexicon::{
-    EntryRef, EntryView, HitKind as LexHitKind, MatchKind as LexMatchKind, Pack, PackError,
-    Pos as LexPos, SearchMode as LexSearchMode, SearchQuery,
+    EntryMetaRecord, EntryRef, EntryView, Gender as LexGender, HitKind as LexHitKind,
+    MatchKind as LexMatchKind, OverrideKind as LexOverrideKind, Pack, PackError, Pos as LexPos,
+    ResolvedSource as LexSource, SearchMode as LexSearchMode, SearchQuery, SectionKind, fold_term,
+    madr_compound_lemma_candidates, madr_compound_overrides,
 };
-use wurda_morphology::{AnalyseRequest as MorphAnalyseRequest, MAX_ANALYSES, tags};
+use wurda_morphology::{
+    AnalyseRequest as MorphAnalyseRequest, GenerateRequest as MorphGenerateRequest, MAX_ANALYSES,
+    Origin as MorphOrigin, Override as MorphOverride, PrincipalParts, Row as MorphRow, tags,
+};
 
 use crate::adapter::PackLexiconAdapter;
 use crate::core::{
@@ -29,15 +34,16 @@ use crate::limits::{
 use crate::types::{
     AlternativeInfo, AnalyseRequest, AnalyseResponse, AnalysisHit, AnalysisSource, Attestation,
     AttestationContext, AttestationKind, AttestationSource, AttestsDetailResponse, AttestsResponse,
-    CandidateSourceKind, EntryDetail, EntryDetailWithContext, EntryEtymologySummary, EntryGloss,
-    EntryRequest, EntryResponse, EntryResponseWithContext, EntrySense, EntrySummary,
-    EtymologyResponse, EtymologyStepInfo, Gender, GlyphInfo, InscriptionDatingInfo,
-    InscriptionDetail, InscriptionDetailWithSpans, InscriptionFindPlace, InscriptionObjectInfo,
-    InscriptionReadingInfo, InscriptionSummary, InscriptionTokenInfo, InscriptionTokenLinkInfo,
-    InscriptionTokenWithSpan, InscriptionsListResponse, ParadigmForm, ParadigmResponse,
-    ParadigmRow, Pos, ReadCandidate, ReadRequest, ReadResponse, ReadWord, RuleToggleInfo,
-    SearchHit, SearchMatchKind, SearchMode, SearchRequest, SearchResponse, TraceStepInfo,
-    TranslitRequest, TranslitResponse, WarningInfo, WriteRequest, WriteResponse,
+    CandidateSourceKind, CrossLinkDirection, CrossLinkInfo, EntryDetail, EntryDetailWithContext,
+    EntryEtymologySummary, EntryGloss, EntryRequest, EntryResponse, EntryResponseWithContext,
+    EntrySense, EntrySummary, EtymologyLinkInfo, EtymologyResponse, EtymologyStepInfo, FormOrigin,
+    Gender, GlyphInfo, InscriptionDatingInfo, InscriptionDetail, InscriptionDetailWithSpans,
+    InscriptionFindPlace, InscriptionObjectInfo, InscriptionReadingInfo, InscriptionSummary,
+    InscriptionTokenInfo, InscriptionTokenLinkInfo, InscriptionTokenWithSpan,
+    InscriptionsListResponse, ParadigmForm, ParadigmResponse, ParadigmRow, Pos, ReadCandidate,
+    ReadRequest, ReadResponse, ReadWord, RuleToggleInfo, SearchHit, SearchMatchKind, SearchMode,
+    SearchRequest, SearchResponse, TraceStepInfo, TranslitRequest, TranslitResponse,
+    VariantRendering, WarningInfo, WriteRequest, WriteResponse,
 };
 
 pub(crate) fn search(inner: &CoreInner, req: &SearchRequest) -> Result<SearchResponse, WurdaError> {
@@ -134,6 +140,7 @@ pub(crate) fn search(inner: &CoreInner, req: &SearchRequest) -> Result<SearchRes
     };
 
     let mut hits = Vec::new();
+    let mut seen_ids = BTreeSet::new();
     let mut truncated = false;
     for idx in pack_indices {
         let pack = &inner.packs[idx].pack;
@@ -150,8 +157,13 @@ pub(crate) fn search(inner: &CoreInner, req: &SearchRequest) -> Result<SearchRes
             {
                 continue;
             }
-            let (gender, class) = entry_meta(pack, &hit.entry.id);
-            let label = label_for_entry(inner, &hit.entry.id);
+            let view = pack.entry(&hit.entry.id);
+            let (gender, class) = view.as_ref().map(view_meta).unwrap_or((None, None));
+            let label = match view.as_ref() {
+                Some(v) => label_for_entry_view(inner, pack, v),
+                None => label_for_entry(inner, &hit.entry.id),
+            };
+            seen_ids.insert(hit.entry.id.clone());
             hits.push(SearchHit {
                 entry_id: hit.entry.id,
                 language: hit.entry.lang,
@@ -164,6 +176,35 @@ pub(crate) fn search(inner: &CoreInner, req: &SearchRequest) -> Result<SearchRes
                 gloss_preview: hit.gloss_preview,
                 label,
             });
+        }
+
+        if !req.attested_only && req.mode == SearchMode::Auto {
+            for (view, slot) in ondemand_form_matches(inner, pack, trimmed) {
+                if !seen_ids.insert(view.id().to_owned()) {
+                    continue;
+                }
+                let (gender, class) = view_meta(&view);
+                let gloss_preview = view
+                    .record()
+                    .senses
+                    .first()
+                    .and_then(|s| s.glosses.first())
+                    .and_then(|g| pack.string(g.text))
+                    .unwrap_or_default();
+                let label = label_for_entry_view(inner, pack, &view);
+                hits.push(SearchHit {
+                    entry_id: view.id().to_owned(),
+                    language: view.lang().unwrap_or_default().to_owned(),
+                    lemma: view.lemma().to_owned(),
+                    pos: view.record().pos.into(),
+                    gender,
+                    class,
+                    matched: SearchMatchKind::Form { slot },
+                    score: 750,
+                    gloss_preview,
+                    label,
+                });
+            }
         }
     }
 
@@ -301,28 +342,43 @@ pub(crate) fn paradigm(inner: &CoreInner, id: &str) -> Result<ParadigmResponse, 
     let gender = record.gender.as_ref().map(|g| g.value.into());
     let pos: Pos = record.pos.into();
 
-    let entry_label = label_for_entry(inner, &entry_id);
+    let entry_label = label_for_entry_view(inner, pack, &view);
+    let no_table_reason =
+        entry_meta_for_id(pack, &entry_id).and_then(|m| m.no_table_reason.clone());
     let form_label = label_checked(inner);
     let mut grouped: BTreeMap<String, Vec<ParadigmForm>> = BTreeMap::new();
     let mut first_seen_order = Vec::new();
-    if let Some(forms_view) = pack.forms(view.id()) {
-        for row in &forms_view.forms().rows {
-            let slot = pack.string_result(row.slot)?;
-            let form = pack.string_result(row.form)?;
-            let rune_keys = row
-                .rune_keys
-                .iter()
-                .map(|&rk| pack.resolve_rune_key(rk))
-                .collect::<Result<Vec<_>, _>>()?;
+    let has_stored_forms = match pack.forms(view.id()) {
+        Some(forms_view) if !forms_view.forms().rows.is_empty() => {
+            for row in &forms_view.forms().rows {
+                let slot = pack.string_result(row.slot)?;
+                let form = pack.string_result(row.form)?;
+                let rune_keys = row
+                    .rune_keys
+                    .iter()
+                    .map(|&rk| pack.resolve_rune_key(rk))
+                    .collect::<Result<Vec<_>, _>>()?;
+                if !grouped.contains_key(&slot) {
+                    first_seen_order.push(slot.clone());
+                }
+                grouped.entry(slot).or_default().push(ParadigmForm {
+                    form,
+                    origin: row.origin.into(),
+                    rune_keys,
+                    label: form_label.clone(),
+                });
+            }
+            true
+        }
+        _ => false,
+    };
+
+    if !has_stored_forms {
+        for (slot, form) in generate_ondemand_forms(inner, pack, &view, &form_label) {
             if !grouped.contains_key(&slot) {
                 first_seen_order.push(slot.clone());
             }
-            grouped.entry(slot).or_default().push(ParadigmForm {
-                form,
-                origin: row.origin.into(),
-                rune_keys,
-                label: form_label.clone(),
-            });
+            grouped.entry(slot).or_default().push(form);
         }
     }
 
@@ -343,6 +399,7 @@ pub(crate) fn paradigm(inner: &CoreInner, id: &str) -> Result<ParadigmResponse, 
         pos,
         gender,
         class,
+        no_table_reason,
         rows,
         label: entry_label,
     })
@@ -378,14 +435,19 @@ pub(crate) fn analyse(
     if let Some(p) = pack {
         for hit in p.by_form(clean_form) {
             if let LexHitKind::Form { slot, .. } = hit.kind {
-                let class = p.entry(&hit.entry.id).and_then(|e| e.class());
+                let view = p.entry(&hit.entry.id);
+                let class = view.as_ref().and_then(|e| e.class());
+                let label = match view.as_ref() {
+                    Some(v) => label_for_entry_view(inner, p, v),
+                    None => label_for_entry(inner, &hit.entry.id),
+                };
                 if seen.insert((
                     Some(hit.entry.id.clone()),
                     hit.entry.lemma.clone(),
                     slot.clone(),
                 )) {
                     analyses.push(AnalysisHit {
-                        label: label_for_entry(inner, &hit.entry.id),
+                        label,
                         entry_id: Some(hit.entry.id),
                         lemma: hit.entry.lemma,
                         class,
@@ -395,6 +457,23 @@ pub(crate) fn analyse(
                         undone_rules: Vec::new(),
                     });
                 }
+            }
+        }
+        for (view, slot) in ondemand_form_matches(inner, p, clean_form) {
+            let class = view.class();
+            let id = view.id().to_owned();
+            let lemma = view.lemma().to_owned();
+            if seen.insert((Some(id.clone()), lemma.clone(), slot.clone())) {
+                analyses.push(AnalysisHit {
+                    label: label_for_entry_view(inner, p, &view),
+                    entry_id: Some(id),
+                    lemma,
+                    class,
+                    slot,
+                    source: AnalysisSource::Analyser,
+                    score: 900_000,
+                    undone_rules: Vec::new(),
+                });
             }
         }
     }
@@ -483,11 +562,16 @@ pub(crate) fn write(inner: &CoreInner, req: &WriteRequest) -> Result<WriteRespon
 
     let (text, entry_id, entry_lang) = if is_entry_id(trimmed) {
         let all_indices: Vec<usize> = (0..inner.packs.len()).collect();
-        let (_pack, view) = lookup_by_id(inner, &all_indices, trimmed)?;
+        let (pack, view) = lookup_by_id(inner, &all_indices, trimmed)?;
         let lemma = view.lemma().to_owned();
         check_write_text_limits(&lemma)?;
         let lang = view.lang().map(str::to_owned);
-        (lemma, Some(view.id().to_owned()), lang)
+        let write_text = if lang.as_deref() == Some("non") {
+            old_norse_runic_lemma_text(inner, pack, &view).unwrap_or(lemma)
+        } else {
+            lemma
+        };
+        (write_text, Some(view.id().to_owned()), lang)
     } else {
         (trimmed.to_owned(), None, None)
     };
@@ -511,7 +595,43 @@ pub(crate) fn write(inner: &CoreInner, req: &WriteRequest) -> Result<WriteRespon
     };
     let rendered = inner.alphabet.write(&alpha_req)?;
     let label = label_for_opt_spelling(inner, entry_id.as_deref(), &rendered.transliteration);
-    Ok(map_rendering(rendered, entry_id, label))
+    let mut response = map_rendering(rendered, entry_id, label);
+    if req.pairing.is_none() && entry_lang.as_deref() == Some("non") {
+        let scripts = inner.alphabet.scripts();
+        for variant_pairing in [
+            "non.younger-futhark.long-branch",
+            "non.younger-futhark.short-twig",
+            "non.younger-futhark.staveless",
+        ] {
+            if let Ok(var_rendered) = inner.alphabet.write(&AlphaWriteRequest {
+                text: &text,
+                pairing: variant_pairing,
+                separator: req.separator,
+                direction: req.direction,
+                max_alternatives: 0,
+                trace: false,
+            }) {
+                let script_id = variant_pairing
+                    .split_once('.')
+                    .map(|(_, s)| s)
+                    .unwrap_or(variant_pairing)
+                    .to_owned();
+                let script_name = scripts
+                    .iter()
+                    .find(|s| s.id == script_id)
+                    .map(|s| s.name.clone())
+                    .unwrap_or_else(|| script_id.clone());
+                response.variants.push(VariantRendering {
+                    pairing_id: variant_pairing.to_owned(),
+                    script_id,
+                    script_name,
+                    text: var_rendered.text,
+                    transliteration: var_rendered.transliteration,
+                });
+            }
+        }
+    }
+    Ok(response)
 }
 
 pub(crate) fn read(inner: &CoreInner, req: &ReadRequest) -> Result<ReadResponse, WurdaError> {
@@ -570,11 +690,11 @@ pub(crate) fn read(inner: &CoreInner, req: &ReadRequest) -> Result<ReadResponse,
                             label_for_rune_key_inscription(inner, &rk_str)
                         }
                         CandidateSourceKind::RuneKeyLemma => {
-                            label_for_opt_spelling(inner, c.entry_id.as_deref(), &w.transliteration)
+                            label_for_opt_lemma(inner, c.entry_id.as_deref(), &w.transliteration)
                         }
                         CandidateSourceKind::Known => {
                             if is_lemma_candidate(inner, c.entry_id.as_deref(), &c.text) {
-                                label_for_opt_spelling(
+                                label_for_opt_lemma(
                                     inner,
                                     c.entry_id.as_deref(),
                                     &w.transliteration,
@@ -712,8 +832,10 @@ fn build_entry_detail(
     let affix = record.affix.map(|a| format!("{a:?}").to_lowercase());
     let gender = record.gender.as_ref().map(|g| g.value.into());
 
+    let meta = entry_meta_for_id(pack, &id);
+    let no_table_reason = meta.and_then(|m| m.no_table_reason.clone());
     let mut senses = Vec::with_capacity(record.senses.len());
-    for s in &record.senses {
+    for (s_idx, s) in record.senses.iter().enumerate() {
         let mut glosses = Vec::with_capacity(s.glosses.len());
         for g in &s.glosses {
             let glang = pack.string_result(g.lang)?;
@@ -729,10 +851,14 @@ fn build_entry_detail(
         for &tid in &s.tags {
             tags_vec.push(pack.string_result(tid)?);
         }
+        let sense_label = meta
+            .is_some_and(|m| m.reconstructed_senses.contains(&(s_idx as u16)))
+            .then(|| label_checked(inner));
         senses.push(EntrySense {
             id: pack.string_result(s.id)?,
             glosses,
             tags: tags_vec,
+            label: sense_label,
         });
     }
 
@@ -753,14 +879,20 @@ fn build_entry_detail(
         },
     };
 
-    let label = label_for_entry(inner, &id);
+    let cross_links = build_cross_links(inner, pack, &id, &etymology.links);
+    let label = label_for_entry_view_with_meta(inner, pack, view, meta);
     let entry_attestations = attestations_for_entry_id(inner, &id);
 
     let runes = if with_runes {
         if let Some(pairing_id) = default_pairing_for_language(&inner.alphabet, &language) {
+            let write_text = if language == "non" {
+                old_norse_runic_lemma_text(inner, pack, view).unwrap_or_else(|| lemma.clone())
+            } else {
+                lemma.clone()
+            };
             let rendered = inner
                 .alphabet
-                .write(&AlphaWriteRequest::new(&lemma, pairing_id))?;
+                .write(&AlphaWriteRequest::new(&write_text, pairing_id))?;
             let rune_label = label_for_spelling(inner, &id, &rendered.transliteration);
             Some(map_rendering(rendered, Some(id.clone()), rune_label))
         } else {
@@ -784,8 +916,10 @@ fn build_entry_detail(
         affix,
         gender,
         class,
+        no_table_reason,
         senses,
         etymology,
+        cross_links,
         runes,
         sources,
         review,
@@ -980,9 +1114,458 @@ pub(crate) fn label_checked(inner: &CoreInner) -> Label {
             kind: LabelKind::Reconstructed,
             inscriptions: Vec::new(),
             checked_against: Some(ip.meta().data_version.clone()),
+            dictionary_sources: Vec::new(),
         },
         None => Label::reconstructed(),
     }
+}
+
+pub(crate) fn entry_meta_for_id<'a>(pack: &'a Pack, id: &str) -> Option<&'a EntryMetaRecord> {
+    if !pack
+        .sections()
+        .iter()
+        .any(|s| s.kind == Some(SectionKind::EntryMeta))
+    {
+        return None;
+    }
+    let mut lo = 0u32;
+    let mut hi = pack.entry_count();
+    while lo < hi {
+        let mid = lo + (hi - lo) / 2;
+        let view = pack.entry_by_index(mid)?;
+        match view.id().cmp(id) {
+            std::cmp::Ordering::Less => lo = mid + 1,
+            std::cmp::Ordering::Greater => hi = mid,
+            std::cmp::Ordering::Equal => return pack.entry_meta(mid),
+        }
+    }
+    None
+}
+
+fn dictionary_sources_for_view(pack: &Pack, view: &EntryView) -> Vec<String> {
+    let mut out = Vec::new();
+    for &src_id in &view.record().sources {
+        let Ok(src) = pack.resolve_source_id(src_id) else {
+            continue;
+        };
+        let label = match src {
+            LexSource::Wiktionary { .. } => "English Wiktionary".to_owned(),
+            LexSource::Work { work, .. } if work == "zoega-1910" => "Zoega (1910)".to_owned(),
+            LexSource::Work { work, .. } => work,
+            LexSource::Inscription { inscription } => inscription,
+        };
+        if !out.contains(&label) {
+            out.push(label);
+        }
+    }
+    out
+}
+
+pub(crate) fn label_for_entry_view(inner: &CoreInner, pack: &Pack, view: &EntryView) -> Label {
+    let meta = entry_meta_for_id(pack, view.id());
+    label_for_entry_view_with_meta(inner, pack, view, meta)
+}
+
+fn label_for_entry_view_with_meta(
+    inner: &CoreInner,
+    pack: &Pack,
+    view: &EntryView,
+    meta: Option<&EntryMetaRecord>,
+) -> Label {
+    let insc_label = label_for_entry(inner, view.id());
+    if insc_label.kind == LabelKind::Attested {
+        return insc_label;
+    }
+    if let Some(m) = meta
+        && m.dictionary_attested
+    {
+        let sense_count = view.record().senses.len();
+        let all_reconstructed = sense_count > 0
+            && (0..sense_count).all(|i| m.reconstructed_senses.contains(&(i as u16)));
+        if !all_reconstructed {
+            let dictionary_sources = dictionary_sources_for_view(pack, view);
+            if !dictionary_sources.is_empty() {
+                return Label {
+                    kind: LabelKind::Attested,
+                    inscriptions: Vec::new(),
+                    checked_against: insc_label.checked_against,
+                    dictionary_sources,
+                };
+            }
+        }
+    }
+    insc_label
+}
+
+fn build_cross_links(
+    inner: &CoreInner,
+    current_pack: &Pack,
+    entry_id: &str,
+    outgoing_links: &[EtymologyLinkInfo],
+) -> Vec<CrossLinkInfo> {
+    if inner.packs.len() < 2 {
+        return Vec::new();
+    }
+    let mut out = Vec::new();
+    let mut seen = BTreeSet::new();
+
+    for link in outgoing_links {
+        let Some(target_id) = link.target_id.as_deref() else {
+            continue;
+        };
+        for loaded in &inner.packs {
+            if std::ptr::eq(&loaded.pack, current_pack) {
+                continue;
+            }
+            if let Some(target_view) = loaded.pack.entry(target_id)
+                && seen.insert((CrossLinkDirection::Outgoing, target_view.id().to_owned()))
+            {
+                let gloss_preview = first_gloss_preview(&loaded.pack, &target_view);
+                out.push(CrossLinkInfo {
+                    entry_id: target_view.id().to_owned(),
+                    language: target_view.lang().unwrap_or_default().to_owned(),
+                    lemma: target_view.lemma().to_owned(),
+                    pos: target_view.record().pos.into(),
+                    gloss_preview,
+                    direction: CrossLinkDirection::Outgoing,
+                    relation: Some(link.relation),
+                });
+            }
+        }
+    }
+
+    for loaded in &inner.packs {
+        if std::ptr::eq(&loaded.pack, current_pack) {
+            continue;
+        }
+        for referrer in loaded.pack.cross_links_to(entry_id) {
+            if !seen.insert((CrossLinkDirection::Incoming, referrer.id.clone())) {
+                continue;
+            }
+            let Some(ref_view) = loaded.pack.entry(&referrer.id) else {
+                continue;
+            };
+            let gloss_preview = first_gloss_preview(&loaded.pack, &ref_view);
+            let relation = loaded.pack.etymology(&referrer.id).and_then(|ev| {
+                ev.resolved_links().ok().and_then(|links| {
+                    links
+                        .into_iter()
+                        .find(|l| l.target_id.as_deref() == Some(entry_id))
+                        .map(|l| l.relation.into())
+                })
+            });
+            out.push(CrossLinkInfo {
+                entry_id: referrer.id,
+                language: referrer.lang,
+                lemma: referrer.lemma,
+                pos: referrer.pos.into(),
+                gloss_preview,
+                direction: CrossLinkDirection::Incoming,
+                relation,
+            });
+        }
+    }
+
+    out.sort_by(|a, b| {
+        a.direction
+            .cmp(&b.direction)
+            .then_with(|| a.entry_id.cmp(&b.entry_id))
+    });
+    out
+}
+
+fn first_gloss_preview(pack: &Pack, view: &EntryView) -> String {
+    view.record()
+        .senses
+        .first()
+        .and_then(|s| s.glosses.first())
+        .and_then(|g| pack.string(g.text))
+        .unwrap_or_default()
+}
+
+fn build_morph_overrides(pack: &Pack, view: &EntryView) -> Vec<MorphOverride> {
+    let lemma = view.lemma();
+    if let Some(madr) = madr_compound_overrides(lemma) {
+        let mut by_slot: BTreeMap<String, Vec<wurda_morphology::Form>> = BTreeMap::new();
+        for (slot, form) in madr {
+            by_slot
+                .entry(slot.to_owned())
+                .or_default()
+                .push(wurda_morphology::Form {
+                    text: form,
+                    runic_text: None,
+                    origin: MorphOrigin::Override,
+                    rules: Vec::new(),
+                });
+        }
+        let rows: Vec<MorphRow> = by_slot
+            .into_iter()
+            .filter_map(|(slot_str, forms)| {
+                tags::Slot::parse(&slot_str)
+                    .ok()
+                    .map(|slot| MorphRow { slot, forms })
+            })
+            .collect();
+        if !rows.is_empty() {
+            return vec![MorphOverride::Full { rows }];
+        }
+    }
+
+    let mut grouped_replace: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    let mut full_rows: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    let mut out = Vec::new();
+    for ov in &view.record().overrides {
+        let Ok(slot_str) = pack.string_result(ov.slot) else {
+            continue;
+        };
+        let Ok(slot) = tags::Slot::parse(&slot_str) else {
+            continue;
+        };
+        match ov.kind {
+            LexOverrideKind::Form => {
+                if let Some(fid) = ov.form
+                    && let Ok(form) = pack.string_result(fid)
+                {
+                    grouped_replace.entry(slot_str).or_default().push(form);
+                }
+            }
+            LexOverrideKind::Addition => {
+                if let Some(fid) = ov.form
+                    && let Ok(form) = pack.string_result(fid)
+                {
+                    out.push(MorphOverride::Add { slot, form });
+                }
+            }
+            LexOverrideKind::FullTable => {
+                if let Some(fid) = ov.form
+                    && let Ok(form) = pack.string_result(fid)
+                {
+                    full_rows.entry(slot_str).or_default().push(form);
+                }
+            }
+            LexOverrideKind::Defective => {
+                out.push(MorphOverride::Defective { slot });
+            }
+        }
+    }
+    if !full_rows.is_empty() {
+        let rows: Vec<MorphRow> = full_rows
+            .into_iter()
+            .filter_map(|(slot_str, forms)| {
+                let slot = tags::Slot::parse(&slot_str).ok()?;
+                let forms = forms
+                    .into_iter()
+                    .map(|text| wurda_morphology::Form {
+                        text,
+                        runic_text: None,
+                        origin: MorphOrigin::Override,
+                        rules: Vec::new(),
+                    })
+                    .collect();
+                Some(MorphRow { slot, forms })
+            })
+            .collect();
+        if !rows.is_empty() {
+            out.push(MorphOverride::Full { rows });
+        }
+    }
+    for (slot_str, forms) in grouped_replace {
+        if let Ok(slot) = tags::Slot::parse(&slot_str) {
+            out.push(MorphOverride::Forms { slot, forms });
+        }
+    }
+    out
+}
+
+fn generate_morph_paradigm(
+    inner: &CoreInner,
+    pack: &Pack,
+    view: &EntryView,
+) -> Option<wurda_morphology::Paradigm> {
+    let class = view.class()?;
+    let lang = view.lang()?;
+    let gender = view.record().gender.as_ref().map(|g| match g.value {
+        LexGender::Masc => wurda_morphology::tags::Gender::Masc,
+        LexGender::Fem => wurda_morphology::tags::Gender::Fem,
+        LexGender::Neut => wurda_morphology::tags::Gender::Neut,
+    });
+    let stems_vec: Option<Vec<String>> = view.record().stems.as_ref().and_then(|s| {
+        s.value
+            .iter()
+            .map(|&sid| pack.string(sid))
+            .collect::<Option<Vec<_>>>()
+    });
+    let stems_pp = stems_vec.and_then(|v| match v.as_slice() {
+        [a, b, c, d] => Some(PrincipalParts {
+            present: a.clone(),
+            past_sing: b.clone(),
+            past_plur: c.clone(),
+            past_participle: d.clone(),
+        }),
+        [a, b, c] => Some(PrincipalParts {
+            present: a.clone(),
+            past_sing: b.clone(),
+            past_plur: c.clone(),
+            past_participle: String::new(),
+        }),
+        _ => None,
+    });
+    let overrides = build_morph_overrides(pack, view);
+    inner
+        .morphology
+        .generate(&MorphGenerateRequest {
+            language: lang,
+            lemma: view.lemma(),
+            class: &class,
+            gender,
+            stems: stems_pp.as_ref(),
+            overrides: &overrides,
+        })
+        .ok()
+}
+
+fn generate_ondemand_forms(
+    inner: &CoreInner,
+    pack: &Pack,
+    view: &EntryView,
+    form_label: &Label,
+) -> Vec<(String, ParadigmForm)> {
+    let Some(paradigm) = generate_morph_paradigm(inner, pack, view) else {
+        return Vec::new();
+    };
+    let lang = view.lang().unwrap_or_default();
+    let pairing_id = default_pairing_for_language(&inner.alphabet, lang);
+    let mut out = Vec::new();
+    for row in paradigm.rows {
+        let slot = row.slot.to_string();
+        for f in row.forms {
+            let mut rune_keys = Vec::new();
+            if let Some(pid) = pairing_id {
+                let spell = f.runic_text.as_deref().unwrap_or(&f.text);
+                if let Ok(rendered) = inner.alphabet.write(&AlphaWriteRequest::new(spell, pid)) {
+                    let key_family = if lang == "non" {
+                        "younger-futhark"
+                    } else {
+                        rendered.pairing.orthography.id.as_str()
+                    };
+                    let major = rendered
+                        .pairing
+                        .orthography
+                        .version
+                        .split('.')
+                        .next()
+                        .unwrap_or("1");
+                    rune_keys.push(format!("{key_family}@{major}:{}", rendered.transliteration));
+                }
+            }
+            let origin = match f.origin {
+                MorphOrigin::Generated => FormOrigin::Generated,
+                MorphOrigin::Override => FormOrigin::Overridden,
+            };
+            out.push((
+                slot.clone(),
+                ParadigmForm {
+                    form: f.text,
+                    origin,
+                    rune_keys,
+                    label: form_label.clone(),
+                },
+            ));
+        }
+    }
+    out
+}
+
+pub(crate) fn ondemand_form_matches(
+    inner: &CoreInner,
+    pack: &Pack,
+    query: &str,
+) -> Vec<(EntryView, String)> {
+    let lang = match pack.meta().languages.first() {
+        Some(l) if l == "non" => l.as_str(),
+        _ => return Vec::new(),
+    };
+    if inner.morphology.classes(lang).is_err() {
+        return Vec::new();
+    }
+    let clean = query.trim().trim_start_matches('*');
+    if clean.is_empty() {
+        return Vec::new();
+    }
+    let folded_query = fold_term(clean);
+    let mut candidate_lemmas: Vec<(String, Option<String>)> = Vec::new();
+    if let Ok(hits) = inner.morphology.analyse(&MorphAnalyseRequest {
+        language: lang,
+        form: clean,
+        max: MAX_ANALYSES,
+    }) {
+        for h in hits {
+            candidate_lemmas.push((h.lemma, Some(h.class)));
+        }
+    }
+    for cand in madr_compound_lemma_candidates(clean) {
+        candidate_lemmas.push((cand, Some("noun.c1.m".to_owned())));
+    }
+    let mut seen_entries = BTreeSet::new();
+    let mut out = Vec::new();
+    for (cand_lemma, want_class) in candidate_lemmas {
+        for entry_ref in pack.by_lemma(&cand_lemma) {
+            if !seen_entries.insert(entry_ref.id.clone()) {
+                continue;
+            }
+            if pack
+                .forms(&entry_ref.id)
+                .is_some_and(|fv| !fv.forms().rows.is_empty())
+            {
+                continue;
+            }
+            let Some(view) = pack.entry(&entry_ref.id) else {
+                continue;
+            };
+            let entry_class = view.class();
+            if want_class.is_some() && entry_class != want_class {
+                continue;
+            }
+            if let Some(p) = generate_morph_paradigm(inner, pack, &view) {
+                for row in p.rows {
+                    if row.forms.iter().any(|f| fold_term(&f.text) == folded_query) {
+                        out.push((view, row.slot.to_string()));
+                        break;
+                    }
+                }
+            }
+        }
+    }
+    out
+}
+
+fn old_norse_runic_lemma_text(inner: &CoreInner, pack: &Pack, view: &EntryView) -> Option<String> {
+    let lemma = view.lemma();
+    if let Some(p) = generate_morph_paradigm(inner, pack, view) {
+        for row in p.rows {
+            for f in row.forms {
+                if f.text == lemma
+                    && let Some(rt) = f.runic_text
+                    && rt != lemma
+                {
+                    return Some(rt);
+                }
+            }
+        }
+    }
+    if let Some(stem) = lemma.strip_suffix('r') {
+        let has_palatal_r = view
+            .record()
+            .rune_keys
+            .iter()
+            .any(|rk| pack.string(rk.body).is_some_and(|b| b.ends_with('R')));
+        if has_palatal_r {
+            let mut out = stem.to_owned();
+            out.push('ʀ');
+            return Some(out);
+        }
+    }
+    None
 }
 
 pub(crate) fn label_for_spelling(
@@ -1017,12 +1600,14 @@ pub(crate) fn label_for_spelling(
             kind: LabelKind::Reconstructed,
             inscriptions: Vec::new(),
             checked_against: ver,
+            dictionary_sources: Vec::new(),
         }
     } else {
         Label {
             kind: LabelKind::Attested,
             inscriptions: refs,
             checked_against: ver,
+            dictionary_sources: Vec::new(),
         }
     }
 }
@@ -1036,6 +1621,25 @@ fn label_for_opt_spelling(
         Some(id) => label_for_spelling(inner, id, transliteration),
         None => label_checked(inner),
     }
+}
+
+fn label_for_opt_lemma(inner: &CoreInner, entry_id: Option<&str>, transliteration: &str) -> Label {
+    let Some(id) = entry_id else {
+        return label_checked(inner);
+    };
+    let spell_label = label_for_spelling(inner, id, transliteration);
+    if spell_label.kind == LabelKind::Attested {
+        return spell_label;
+    }
+    for loaded in &inner.packs {
+        if let Some(view) = loaded.pack.entry(id) {
+            let entry_label = label_for_entry_view(inner, &loaded.pack, &view);
+            if entry_label.kind == LabelKind::Attested {
+                return entry_label;
+            }
+        }
+    }
+    spell_label
 }
 
 fn is_lemma_candidate(inner: &CoreInner, entry_id: Option<&str>, candidate_text: &str) -> bool {
@@ -1061,6 +1665,7 @@ pub(crate) fn label_for_entry(inner: &CoreInner, entry_id: &str) -> Label {
             kind: LabelKind::Reconstructed,
             inscriptions: Vec::new(),
             checked_against: ver,
+            dictionary_sources: Vec::new(),
         };
     }
     let mut seen = BTreeSet::new();
@@ -1077,6 +1682,7 @@ pub(crate) fn label_for_entry(inner: &CoreInner, entry_id: &str) -> Label {
         kind: LabelKind::Attested,
         inscriptions: refs,
         checked_against: ver,
+        dictionary_sources: Vec::new(),
     }
 }
 
@@ -1091,6 +1697,7 @@ fn label_for_rune_key_inscription(inner: &CoreInner, rune_key: &str) -> Label {
             kind: LabelKind::Reconstructed,
             inscriptions: Vec::new(),
             checked_against: ver,
+            dictionary_sources: Vec::new(),
         };
     }
     let mut seen = BTreeSet::new();
@@ -1107,6 +1714,7 @@ fn label_for_rune_key_inscription(inner: &CoreInner, rune_key: &str) -> Label {
         kind: LabelKind::Attested,
         inscriptions: refs,
         checked_against: ver,
+        dictionary_sources: Vec::new(),
     }
 }
 
@@ -1128,8 +1736,10 @@ pub(crate) fn entry_full(
                     affix: d.affix,
                     gender: d.gender,
                     class: d.class,
+                    no_table_reason: d.no_table_reason,
                     senses: d.senses,
                     etymology: d.etymology,
+                    cross_links: d.cross_links,
                     runes: d.runes,
                     sources: d.sources,
                     review: d.review,
@@ -1468,7 +2078,7 @@ fn map_attestation_source(src: &PackedLinkSource) -> AttestationSource {
 }
 
 fn summary_from_ref(inner: &CoreInner, pack: &Pack, r: EntryRef) -> EntrySummary {
-    let (gender, class, gloss_preview) = match pack.entry(&r.id) {
+    let (gender, class, gloss_preview, label) = match pack.entry(&r.id) {
         Some(view) => {
             let (gender, class) = view_meta(&view);
             let gloss = view
@@ -1478,11 +2088,11 @@ fn summary_from_ref(inner: &CoreInner, pack: &Pack, r: EntryRef) -> EntrySummary
                 .and_then(|s| s.glosses.first())
                 .and_then(|g| pack.string(g.text))
                 .unwrap_or_default();
-            (gender, class, gloss)
+            let label = label_for_entry_view(inner, pack, &view);
+            (gender, class, gloss, label)
         }
-        None => (None, None, String::new()),
+        None => (None, None, String::new(), label_for_entry(inner, &r.id)),
     };
-    let label = label_for_entry(inner, &r.id);
     EntrySummary {
         id: r.id,
         language: r.lang,
@@ -1493,12 +2103,6 @@ fn summary_from_ref(inner: &CoreInner, pack: &Pack, r: EntryRef) -> EntrySummary
         gloss_preview,
         label,
     }
-}
-
-fn entry_meta(pack: &Pack, id: &str) -> (Option<Gender>, Option<String>) {
-    pack.entry(id)
-        .map(|v| view_meta(&v))
-        .unwrap_or((None, None))
 }
 
 pub(crate) fn view_meta(view: &EntryView) -> (Option<Gender>, Option<String>) {
@@ -1602,6 +2206,7 @@ fn map_rendering(rendered: Rendering, entry_id: Option<String>, label: Label) ->
         basis: map_basis(&rendered.basis),
         direction: rendered.direction,
         label,
+        variants: Vec::new(),
     }
 }
 

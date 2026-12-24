@@ -1,0 +1,820 @@
+//! Integration tests for Old Norse (`non`) SDK and CLI behavior using Format 2.3 fixtures,
+//! plus an optional env-gated test against real packs (`WURDA_NON_PACK`, `WURDA_GEM_PRO_PACK`).
+
+mod common;
+
+use std::collections::BTreeMap;
+use std::fs;
+use std::path::Path;
+use std::sync::Arc;
+
+use jsonschema::Validator;
+use serde_json::Value;
+use unic_dummy::line_width;
+use wurda::{Core, CrossLinkDirection, EntryRequest, EntryResponse, LabelKind};
+use wurda_lexicon::{
+    CrossLinkBucket, CrossLinksSection, EntryMetaRecord, EntryMetaSection, EtymologyRelation,
+    FormOrigin, Gender, Pos, ReviewStatus,
+};
+use wurda_lexicon_builder::{
+    EntryInput, EtymologyInput, EtymologyLinkInput, FactInput, FormInput, GlossInput, PackInput,
+    PackMetaInput, PackWriter, ReviewInput, SenseInput, SourceInput,
+};
+
+use self::common::{TempDir, parse_json, run_cli};
+
+mod unic_dummy {
+    pub fn line_width(s: &str) -> usize {
+        s.chars()
+            .filter(|&c| {
+                !matches!(
+                    c,
+                    '\u{0300}'..='\u{036F}'
+                        | '\u{1AB0}'..='\u{1AFF}'
+                        | '\u{1DC0}'..='\u{1DFF}'
+                        | '\u{20D0}'..='\u{20FF}'
+                        | '\u{FE20}'..='\u{FE2F}'
+                )
+            })
+            .count()
+    }
+}
+
+fn schema_validator() -> Validator {
+    let schema_path =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("schemas/cli/envelope.schema.json");
+    let raw = fs::read_to_string(&schema_path).expect("read envelope.schema.json");
+    let schema: Value = serde_json::from_str(&raw).expect("parse envelope.schema.json");
+    jsonschema::draft202012::new(&schema).expect("compile envelope.schema.json")
+}
+
+fn assert_schema_valid(validator: &Validator, value: &Value, label: &str) {
+    let errs: Vec<String> = validator
+        .iter_errors(value)
+        .map(|e| format!("{e} at {}", e.instance_path()))
+        .collect();
+    assert!(
+        errs.is_empty(),
+        "schema validation failed for {label}: {}",
+        errs.join("; ")
+    );
+}
+
+fn mk_wikt_source(page: &str) -> SourceInput {
+    SourceInput::Wiktionary {
+        page: page.to_owned(),
+        url: format!("https://en.wiktionary.org/wiki/{page}"),
+        dump_date: "2026-10-01".to_owned(),
+    }
+}
+
+fn mk_review() -> ReviewInput {
+    ReviewInput {
+        status: ReviewStatus::Imported,
+        by: None,
+        date: None,
+    }
+}
+
+fn fact<T>(value: T, source: &SourceInput, review: &ReviewInput) -> Option<FactInput<T>> {
+    Some(FactInput {
+        value,
+        source: source.clone(),
+        review: review.clone(),
+    })
+}
+
+fn build_fixture_pair() -> (Vec<u8>, Vec<u8>) {
+    let rev = mk_review();
+    let pgmc_src = mk_wikt_source("Reconstruction:Proto-Germanic/wulfaz");
+    let pgmc_bytes = PackWriter::write(&PackInput {
+        meta: PackMetaInput {
+            data_version: "2026.10.01-3".to_owned(),
+            languages: vec!["gem-pro".to_owned()],
+            sources: vec![],
+            licence: "CC BY-SA 4.0".to_owned(),
+            attribution: "PGmc fixture".to_owned(),
+            builder_version: "0.3.0".to_owned(),
+            alphabet_rule_pack: None,
+            morphology_table_pack: None,
+            orthography_majors: BTreeMap::new(),
+        },
+        entries: vec![EntryInput {
+            id: "gem-pro/wulfaz-1".to_owned(),
+            lang: "gem-pro".to_owned(),
+            lemma: "wulfaz".to_owned(),
+            pos: Pos::Noun,
+            affix: None,
+            gender: fact(Gender::Masc, &pgmc_src, &rev),
+            class: fact("noun.a.m".to_owned(), &pgmc_src, &rev),
+            stems: None,
+            overrides: vec![],
+            senses: vec![SenseInput {
+                id: "s1".to_owned(),
+                glosses: vec![GlossInput {
+                    lang: "en".to_owned(),
+                    text: "wolf".to_owned(),
+                    source: pgmc_src.clone(),
+                    review: rev.clone(),
+                }],
+                tags: vec![],
+            }],
+            name: None,
+            wiktionary_forms: vec![],
+            rune_keys: vec![],
+            sources: vec![pgmc_src],
+            review: rev.clone(),
+            forms: vec![],
+            etymology: EtymologyInput::default(),
+        }],
+        redirects: vec![],
+    })
+    .expect("write pgmc fixture");
+
+    let ulfr_src = mk_wikt_source("ulfr");
+    let kon_src = mk_wikt_source("konungr");
+    let bera_src = mk_wikt_source("bera");
+    let sverd_src = mk_wikt_source("sverð");
+    let zoega_src = SourceInput::Work {
+        work: "zoega-1910".to_owned(),
+        locator: "1910".to_owned(),
+    };
+
+    // Sorted by ID:
+    // 0: non/bera-2
+    // 1: non/konungr-1
+    // 2: non/lurkr-1
+    // 3: non/stubbr-1
+    // 4: non/sverd-1
+    // 5: non/ulfr-1
+    let non_entries = vec![
+        EntryInput {
+            id: "non/bera-2".to_owned(),
+            lang: "non".to_owned(),
+            lemma: "bera".to_owned(),
+            pos: Pos::Verb,
+            affix: None,
+            gender: None,
+            class: fact("verb.st".to_owned(), &bera_src, &rev),
+            stems: fact(
+                vec![
+                    "ber".to_owned(),
+                    "bar".to_owned(),
+                    "bǫ́r".to_owned(),
+                    "bor".to_owned(),
+                ],
+                &bera_src,
+                &rev,
+            ),
+            overrides: vec![],
+            senses: vec![SenseInput {
+                id: "s1".to_owned(),
+                glosses: vec![GlossInput {
+                    lang: "en".to_owned(),
+                    text: "to carry, bear".to_owned(),
+                    source: bera_src.clone(),
+                    review: rev.clone(),
+                }],
+                tags: vec![],
+            }],
+            name: None,
+            wiktionary_forms: vec![],
+            rune_keys: vec![],
+            sources: vec![bera_src],
+            review: rev.clone(),
+            forms: vec![],
+            etymology: EtymologyInput::default(),
+        },
+        EntryInput {
+            id: "non/konungr-1".to_owned(),
+            lang: "non".to_owned(),
+            lemma: "konungr".to_owned(),
+            pos: Pos::Noun,
+            affix: None,
+            gender: fact(Gender::Masc, &kon_src, &rev),
+            class: fact("noun.a.m".to_owned(), &kon_src, &rev),
+            stems: None,
+            overrides: vec![],
+            senses: vec![SenseInput {
+                id: "s1".to_owned(),
+                glosses: vec![GlossInput {
+                    lang: "en".to_owned(),
+                    text: "king".to_owned(),
+                    source: kon_src.clone(),
+                    review: rev.clone(),
+                }],
+                tags: vec![],
+            }],
+            name: None,
+            wiktionary_forms: vec![],
+            rune_keys: vec!["younger-futhark@1:kunukR".to_owned()],
+            sources: vec![kon_src],
+            review: rev.clone(),
+            forms: vec![FormInput {
+                slot: "Case=Nom|Definite=Ind|Number=Sing".to_owned(),
+                form: "konungr".to_owned(),
+                origin: FormOrigin::Generated,
+                rune_keys: vec!["younger-futhark@1:kunukR".to_owned()],
+            }],
+            etymology: EtymologyInput::default(),
+        },
+        EntryInput {
+            id: "non/lurkr-1".to_owned(),
+            lang: "non".to_owned(),
+            lemma: "lurkr".to_owned(),
+            pos: Pos::Noun,
+            affix: None,
+            gender: fact(Gender::Masc, &zoega_src, &rev),
+            class: fact("noun.a.m".to_owned(), &zoega_src, &rev),
+            stems: None,
+            overrides: vec![],
+            senses: vec![SenseInput {
+                id: "s1".to_owned(),
+                glosses: vec![GlossInput {
+                    lang: "en".to_owned(),
+                    text: "cudgel".to_owned(),
+                    source: zoega_src.clone(),
+                    review: rev.clone(),
+                }],
+                tags: vec![],
+            }],
+            name: None,
+            wiktionary_forms: vec![],
+            rune_keys: vec![],
+            sources: vec![zoega_src.clone()],
+            review: rev.clone(),
+            forms: vec![],
+            etymology: EtymologyInput::default(),
+        },
+        EntryInput {
+            id: "non/stubbr-1".to_owned(),
+            lang: "non".to_owned(),
+            lemma: "stubbr".to_owned(),
+            pos: Pos::Noun,
+            affix: None,
+            gender: fact(Gender::Masc, &zoega_src, &rev),
+            class: None,
+            stems: None,
+            overrides: vec![],
+            senses: vec![SenseInput {
+                id: "s1".to_owned(),
+                glosses: vec![GlossInput {
+                    lang: "en".to_owned(),
+                    text: "stump".to_owned(),
+                    source: zoega_src.clone(),
+                    review: rev.clone(),
+                }],
+                tags: vec![],
+            }],
+            name: None,
+            wiktionary_forms: vec![],
+            rune_keys: vec![],
+            sources: vec![zoega_src],
+            review: rev.clone(),
+            forms: vec![],
+            etymology: EtymologyInput::default(),
+        },
+        EntryInput {
+            id: "non/sverd-1".to_owned(),
+            lang: "non".to_owned(),
+            lemma: "sverð".to_owned(),
+            pos: Pos::Noun,
+            affix: None,
+            gender: fact(Gender::Neut, &sverd_src, &rev),
+            class: fact("noun.a.n".to_owned(), &sverd_src, &rev),
+            stems: None,
+            overrides: vec![],
+            senses: vec![SenseInput {
+                id: "s1".to_owned(),
+                glosses: vec![GlossInput {
+                    lang: "en".to_owned(),
+                    text: "sword".to_owned(),
+                    source: sverd_src.clone(),
+                    review: rev.clone(),
+                }],
+                tags: vec![],
+            }],
+            name: None,
+            wiktionary_forms: vec![],
+            rune_keys: vec![],
+            sources: vec![sverd_src],
+            review: rev.clone(),
+            forms: vec![],
+            etymology: EtymologyInput::default(),
+        },
+        EntryInput {
+            id: "non/ulfr-1".to_owned(),
+            lang: "non".to_owned(),
+            lemma: "ulfr".to_owned(),
+            pos: Pos::Noun,
+            affix: None,
+            gender: fact(Gender::Masc, &ulfr_src, &rev),
+            class: fact("noun.a.m".to_owned(), &ulfr_src, &rev),
+            stems: None,
+            overrides: vec![],
+            senses: vec![
+                SenseInput {
+                    id: "s1".to_owned(),
+                    glosses: vec![GlossInput {
+                        lang: "en".to_owned(),
+                        text: "wolf".to_owned(),
+                        source: ulfr_src.clone(),
+                        review: rev.clone(),
+                    }],
+                    tags: vec![],
+                },
+                SenseInput {
+                    id: "s2".to_owned(),
+                    glosses: vec![GlossInput {
+                        lang: "en".to_owned(),
+                        text: "reconstructed sense".to_owned(),
+                        source: ulfr_src.clone(),
+                        review: rev.clone(),
+                    }],
+                    tags: vec!["reconstruction".to_owned()],
+                },
+            ],
+            name: None,
+            wiktionary_forms: vec![],
+            rune_keys: vec!["younger-futhark@1:ulfR".to_owned()],
+            sources: vec![ulfr_src.clone()],
+            review: rev.clone(),
+            forms: vec![],
+            etymology: EtymologyInput {
+                text: None,
+                links: vec![EtymologyLinkInput {
+                    relation: EtymologyRelation::Inherited,
+                    lang: "gem-pro".to_owned(),
+                    term: Some("*wulfaz".to_owned()),
+                    gloss: None,
+                    target_id: Some("gem-pro/wulfaz-1".to_owned()),
+                    source: ulfr_src,
+                    review: rev,
+                }],
+                descendants: vec![],
+            },
+        },
+    ];
+
+    let entry_meta = EntryMetaSection {
+        records: vec![
+            EntryMetaRecord {
+                entry_idx: 0,
+                dictionary_attested: true,
+                no_table_reason: None,
+                reconstructed_senses: vec![],
+            },
+            EntryMetaRecord {
+                entry_idx: 1,
+                dictionary_attested: true,
+                no_table_reason: None,
+                reconstructed_senses: vec![],
+            },
+            EntryMetaRecord {
+                entry_idx: 2,
+                dictionary_attested: true,
+                no_table_reason: None,
+                reconstructed_senses: vec![],
+            },
+            EntryMetaRecord {
+                entry_idx: 3,
+                dictionary_attested: true,
+                no_table_reason: Some("no safe inflection class identified".to_owned()),
+                reconstructed_senses: vec![],
+            },
+            EntryMetaRecord {
+                entry_idx: 4,
+                dictionary_attested: true,
+                no_table_reason: None,
+                reconstructed_senses: vec![],
+            },
+            EntryMetaRecord {
+                entry_idx: 5,
+                dictionary_attested: true,
+                no_table_reason: None,
+                reconstructed_senses: vec![1],
+            },
+        ],
+    };
+    let cross_links = CrossLinksSection {
+        buckets: vec![CrossLinkBucket {
+            target_id: "gem-pro/wulfaz-1".to_owned(),
+            entry_indices: vec![5],
+        }],
+    };
+    let non_bytes = PackWriter::write_extended(
+        &PackInput {
+            meta: PackMetaInput {
+                data_version: "2026.12.24-1".to_owned(),
+                languages: vec!["non".to_owned()],
+                sources: vec![],
+                licence: "CC BY-SA 4.0".to_owned(),
+                attribution: "Old Norse fixture".to_owned(),
+                builder_version: "0.3.0".to_owned(),
+                alphabet_rule_pack: None,
+                morphology_table_pack: None,
+                orthography_majors: BTreeMap::new(),
+            },
+            entries: non_entries,
+            redirects: vec![],
+        },
+        None,
+        Some(&entry_meta),
+        Some(&cross_links),
+    )
+    .expect("write non fixture");
+
+    (pgmc_bytes, non_bytes)
+}
+
+#[test]
+fn old_norse_sdk_and_cli_contract_on_fixture_packs() {
+    let validator = schema_validator();
+    let (pgmc_bytes, non_bytes) = build_fixture_pair();
+    let tmp = TempDir::new("non-sdk-cli");
+    let pgmc_path = tmp.path().join("gem-pro.wpk");
+    let non_path = tmp.path().join("non.wpk");
+    fs::write(&pgmc_path, &pgmc_bytes).expect("write pgmc");
+    fs::write(&non_path, &non_bytes).expect("write non");
+    let p_pgmc = pgmc_path.to_str().expect("utf8");
+    let p_non = non_path.to_str().expect("utf8");
+
+    // 1. Bidirectional cross-links when both packs are open; omitted when only one pack is open.
+    let core_both = Core::open_builtin(
+        vec![Arc::from(pgmc_bytes.clone()), Arc::from(non_bytes.clone())],
+        true,
+    )
+    .expect("open both packs");
+    let EntryResponse::Found(ulfr) = core_both
+        .entry(&EntryRequest {
+            id_or_lemma: "non/ulfr-1".to_owned(),
+            language: None,
+            with_runes: true,
+        })
+        .expect("entry ulfr")
+    else {
+        panic!("expected Found ulfr");
+    };
+    assert_eq!(ulfr.label.kind, LabelKind::Attested);
+    assert_eq!(ulfr.label.dictionary_sources, vec!["English Wiktionary"]);
+    assert!(ulfr.senses[0].label.is_none());
+    assert_eq!(
+        ulfr.senses[1].label.as_ref().map(|l| l.kind),
+        Some(LabelKind::Reconstructed)
+    );
+    assert!(ulfr.cross_links.iter().any(|cl| {
+        cl.direction == CrossLinkDirection::Outgoing && cl.entry_id == "gem-pro/wulfaz-1"
+    }));
+
+    let EntryResponse::Found(wulfaz) = core_both
+        .entry(&EntryRequest {
+            id_or_lemma: "gem-pro/wulfaz-1".to_owned(),
+            language: None,
+            with_runes: true,
+        })
+        .expect("entry wulfaz")
+    else {
+        panic!("expected Found wulfaz");
+    };
+    assert_eq!(wulfaz.label.kind, LabelKind::Reconstructed);
+    assert!(wulfaz.label.dictionary_sources.is_empty());
+    assert!(
+        wulfaz.cross_links.iter().any(|cl| {
+            cl.direction == CrossLinkDirection::Incoming && cl.entry_id == "non/ulfr-1"
+        })
+    );
+
+    let core_single = Core::open_builtin(vec![Arc::from(non_bytes)], true).expect("open non only");
+    let EntryResponse::Found(ulfr_single) = core_single
+        .entry(&EntryRequest {
+            id_or_lemma: "non/ulfr-1".to_owned(),
+            language: None,
+            with_runes: false,
+        })
+        .expect("entry ulfr single")
+    else {
+        panic!("expected Found ulfr single");
+    };
+    assert!(ulfr_single.cross_links.is_empty());
+
+    // 2. CLI JSON schema validation for entry, forms, write, read, search, analyse.
+    for (label, args) in [
+        (
+            "entry ulfr",
+            vec![
+                "--json",
+                "--pack",
+                p_pgmc,
+                "--pack",
+                p_non,
+                "entry",
+                "non/ulfr-1",
+            ],
+        ),
+        (
+            "entry stubbr",
+            vec![
+                "--json",
+                "--pack",
+                p_pgmc,
+                "--pack",
+                p_non,
+                "entry",
+                "non/stubbr-1",
+            ],
+        ),
+        (
+            "forms sverd",
+            vec![
+                "--json",
+                "--pack",
+                p_pgmc,
+                "--pack",
+                p_non,
+                "forms",
+                "non/sverd-1",
+            ],
+        ),
+        (
+            "forms stubbr",
+            vec![
+                "--json",
+                "--pack",
+                p_pgmc,
+                "--pack",
+                p_non,
+                "forms",
+                "non/stubbr-1",
+            ],
+        ),
+        (
+            "write konungr",
+            vec![
+                "--json",
+                "--pack",
+                p_pgmc,
+                "--pack",
+                p_non,
+                "write",
+                "non/konungr-1",
+            ],
+        ),
+        (
+            "search lurkar",
+            vec![
+                "--json", "--pack", p_pgmc, "--pack", p_non, "--lang", "non", "search", "lurkar",
+            ],
+        ),
+        (
+            "analyse lurkar",
+            vec![
+                "--json", "--pack", p_pgmc, "--pack", p_non, "--lang", "non", "analyse", "lurkar",
+            ],
+        ),
+    ] {
+        let out = run_cli(&args, &[]);
+        assert_eq!(
+            out.status.code(),
+            Some(0),
+            "{label} failed: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        let j = parse_json(&out);
+        assert_schema_valid(&validator, &j, label);
+
+        if label == "entry stubbr" {
+            assert_eq!(
+                j["result"]["found"]["no_table_reason"],
+                "no safe inflection class identified"
+            );
+        }
+        if label == "forms stubbr" {
+            assert_eq!(
+                j["result"]["no_table_reason"],
+                "no safe inflection class identified"
+            );
+            assert!(j["result"]["rows"].as_array().unwrap().is_empty());
+        }
+        if label == "write konungr" {
+            let variants = j["result"]["variants"].as_array().expect("variants");
+            assert_eq!(variants.len(), 3);
+            for v in variants {
+                let text = v["text"].as_str().unwrap();
+                assert!(
+                    text.ends_with('ᛦ') || text.ends_with('ᛧ'),
+                    "expected yr rune ending, got {text}"
+                );
+            }
+        }
+        if label == "search lurkar" {
+            let hits = j["result"]["hits"].as_array().expect("hits");
+            assert!(
+                hits.iter().any(|h| h["entry_id"] == "non/lurkr-1"),
+                "expected on-demand search hit for lurkr, got {hits:?}"
+            );
+        }
+        if label == "analyse lurkar" {
+            let analyses = j["result"]["analyses"].as_array().expect("analyses");
+            assert!(
+                analyses.iter().any(|a| a["entry_id"] == "non/lurkr-1"),
+                "expected on-demand analyse hit for lurkr, got {analyses:?}"
+            );
+        }
+    }
+
+    // 3. Human output: 80-col tables, no raw letter IDs in trace, hints, name error.
+    for id in ["non/sverd-1", "non/lurkr-1", "non/bera-2", "non/stubbr-1"] {
+        let out = run_cli(&["--pack", p_pgmc, "--pack", p_non, "forms", id], &[]);
+        assert_eq!(out.status.code(), Some(0));
+        let txt = String::from_utf8_lossy(&out.stdout);
+        for line in txt.lines() {
+            assert!(
+                line_width(line) <= 80,
+                "line exceeds 80 cols for {id}: {} ({})",
+                line_width(line),
+                line
+            );
+        }
+        if id == "non/bera-2" {
+            assert!(txt.contains("berask"), "expected -sk infinitive in:\n{txt}");
+            assert!(txt.contains("Present -sk"), "expected -sk block in:\n{txt}");
+        }
+        if id == "non/sverd-1" {
+            assert!(
+                txt.contains("sverðit"),
+                "expected attached article in:\n{txt}"
+            );
+        }
+        if id == "non/stubbr-1" {
+            assert!(
+                txt.contains("no safe inflection class identified"),
+                "expected no-table reason in:\n{txt}"
+            );
+        }
+    }
+
+    let write_out = run_cli(
+        &[
+            "--pack",
+            p_pgmc,
+            "--pack",
+            p_non,
+            "--pairing",
+            "non.younger-futhark.staveless",
+            "write",
+            "sverð",
+        ],
+        &[],
+    );
+    assert_eq!(write_out.status.code(), Some(0));
+    let wtxt = String::from_utf8_lossy(&write_out.stdout);
+    assert!(
+        !wtxt.contains("yf-sl.") && !wtxt.contains("yf-lb.") && !wtxt.contains("yf-st."),
+        "raw letter ID leaked into trace:\n{wtxt}"
+    );
+
+    let read_out = run_cli(
+        &[
+            "--pack",
+            p_pgmc,
+            "--pack",
+            p_non,
+            "--lang",
+            "non",
+            "read",
+            "ᚴᚢᚾᚢᚴᛦ",
+        ],
+        &[],
+    );
+    assert_eq!(read_out.status.code(), Some(0));
+    let rtxt = String::from_utf8_lossy(&read_out.stdout);
+    assert!(rtxt.contains("non/konungr-1"), "{rtxt}");
+    assert!(
+        !rtxt.contains("*konungr"),
+        "should be attested without *: {rtxt}"
+    );
+
+    let hint_search = run_cli(
+        &["--pack", p_pgmc, "--pack", p_non, "search", "konungr"],
+        &[],
+    );
+    assert_eq!(hint_search.status.code(), Some(0));
+    assert!(
+        String::from_utf8_lossy(&hint_search.stdout)
+            .contains("Not found in Proto-Germanic; found in Old Norse (try --lang non).")
+    );
+
+    let hint_entry = run_cli(&["--pack", p_pgmc, "--pack", p_non, "entry", "lurkr"], &[]);
+    assert_eq!(hint_entry.status.code(), Some(3));
+    assert!(
+        String::from_utf8_lossy(&hint_entry.stderr)
+            .contains("Not found in Proto-Germanic; found in Old Norse (try --lang non).")
+    );
+
+    let name_out = run_cli(
+        &[
+            "--pack", p_pgmc, "--pack", p_non, "--lang", "non", "name", "wulfaz", "garaz",
+        ],
+        &[],
+    );
+    assert_eq!(name_out.status.code(), Some(4));
+    let nerr = String::from_utf8_lossy(&name_out.stderr);
+    assert!(
+        nerr.contains("only available for Proto-Germanic"),
+        "unexpected name --lang non error: {nerr}"
+    );
+}
+
+#[test]
+#[ignore = "requires WURDA_NON_PACK and WURDA_GEM_PRO_PACK env vars"]
+fn real_old_norse_and_pgmc_packs_checklist() {
+    let p_non = std::env::var("WURDA_NON_PACK").expect("set WURDA_NON_PACK");
+    let p_pgmc = std::env::var("WURDA_GEM_PRO_PACK").expect("set WURDA_GEM_PRO_PACK");
+
+    for q in ["sword", "wolf", "lǫnd", "lönd", "sverd"] {
+        let out = run_cli(
+            &[
+                "--pack", &p_non, "--pack", &p_pgmc, "--lang", "non", "search", q, "--limit", "5",
+            ],
+            &[],
+        );
+        assert_eq!(out.status.code(), Some(0), "search {q} failed");
+    }
+
+    let ulfr = run_cli(
+        &["--pack", &p_non, "--pack", &p_pgmc, "entry", "non/ulfr-1"],
+        &[],
+    );
+    assert_eq!(ulfr.status.code(), Some(0));
+    assert!(String::from_utf8_lossy(&ulfr.stdout).contains("gem-pro/wulfaz-1"));
+
+    let wulfaz = run_cli(
+        &[
+            "--pack",
+            &p_non,
+            "--pack",
+            &p_pgmc,
+            "entry",
+            "gem-pro/wulfaz-1",
+        ],
+        &[],
+    );
+    assert_eq!(wulfaz.status.code(), Some(0));
+    assert!(String::from_utf8_lossy(&wulfaz.stdout).contains("non/ulfr-1"));
+
+    for id in [
+        "non/ulfr-1",
+        "non/sverd-1",
+        "non/armr-1",
+        "non/saga-1",
+        "non/konungr-1",
+        "non/madr-1",
+        "non/land-1",
+        "non/godr-1",
+        "non/kalla-1",
+        "non/bera-2",
+        "non/lurkr-1",
+        "non/stubbr-1",
+    ] {
+        let out = run_cli(&["--pack", &p_non, "--pack", &p_pgmc, "forms", id], &[]);
+        assert_eq!(out.status.code(), Some(0), "forms {id} failed");
+        for line in String::from_utf8_lossy(&out.stdout).lines() {
+            assert!(
+                line_width(line) <= 80,
+                "forms {id} exceeded 80 cols: {} ({line})",
+                line_width(line)
+            );
+        }
+    }
+
+    let write_kon = run_cli(
+        &[
+            "--pack",
+            &p_non,
+            "--pack",
+            &p_pgmc,
+            "write",
+            "non/konungr-1",
+        ],
+        &[],
+    );
+    assert_eq!(write_kon.status.code(), Some(0));
+    let wtxt = String::from_utf8_lossy(&write_kon.stdout);
+    assert!(wtxt.contains("ᚴᚢᚾᚢᚴᛦ") && wtxt.contains("ᚴᚢᚿᚢᚴᛧ"), "{wtxt}");
+
+    let read_kon = run_cli(
+        &[
+            "--pack",
+            &p_non,
+            "--pack",
+            &p_pgmc,
+            "--lang",
+            "non",
+            "read",
+            "ᚴᚢᚾᚢᚴᛦ",
+        ],
+        &[],
+    );
+    assert_eq!(read_kon.status.code(), Some(0));
+    assert!(String::from_utf8_lossy(&read_kon.stdout).contains("non/konungr-1"));
+}

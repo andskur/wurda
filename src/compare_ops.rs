@@ -180,10 +180,18 @@ fn extract_cases(pos: Pos, rows: &[ParadigmRow]) -> CompareCases {
             };
             for row in rows {
                 let target = match row.slot.as_str() {
-                    "Case=Nom|Number=Sing" => &mut cases.nominative,
-                    "Case=Acc|Number=Sing" => &mut cases.accusative,
-                    "Case=Gen|Number=Sing" => &mut cases.genitive,
-                    "Case=Dat|Number=Sing" => &mut cases.dative,
+                    "Case=Nom|Number=Sing" | "Case=Nom|Definite=Ind|Number=Sing" => {
+                        &mut cases.nominative
+                    }
+                    "Case=Acc|Number=Sing" | "Case=Acc|Definite=Ind|Number=Sing" => {
+                        &mut cases.accusative
+                    }
+                    "Case=Gen|Number=Sing" | "Case=Gen|Definite=Ind|Number=Sing" => {
+                        &mut cases.genitive
+                    }
+                    "Case=Dat|Number=Sing" | "Case=Dat|Definite=Ind|Number=Sing" => {
+                        &mut cases.dative
+                    }
                     _ => continue,
                 };
                 push_unique_forms(target, row);

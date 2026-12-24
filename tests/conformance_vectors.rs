@@ -226,6 +226,9 @@ fn stored_conformance_vectors_check_drift_and_schemas() {
 
     let validator = schema_validator();
     let tmp = TempDir::new("conformance");
+    let empty_home = tmp.path().join("empty_home");
+    fs::create_dir_all(&empty_home).expect("mkdir empty_home");
+    let empty_home_str = empty_home.to_str().expect("utf8");
     let (wpk_path, cfg_path, out_dir) = build_fixture_pack(tmp.path());
     let vec_dir = vectors_dir();
 
@@ -239,7 +242,7 @@ fn stored_conformance_vectors_check_drift_and_schemas() {
             "check",
             vec_dir.to_str().expect("utf8"),
         ],
-        &[],
+        &[("HOME", empty_home_str), ("XDG_DATA_HOME", empty_home_str)],
     );
     assert_eq!(
         chk.status.code(),
@@ -252,7 +255,7 @@ fn stored_conformance_vectors_check_drift_and_schemas() {
     assert_matches_schema(&validator, &chk_json, "vectors check");
     assert_eq!(chk_json["command"], "vectors check");
     assert_eq!(chk_json["result"]["suites"], 4);
-    assert_eq!(chk_json["result"]["cases"], 99);
+    assert_eq!(chk_json["result"]["cases"], 103);
 
     // 2. Validate every stored `cli` vector envelope (from real CLI runs) and check rich morphology/verify cases.
     let cli_vec_raw = fs::read_to_string(vec_dir.join("cli.json")).expect("read cli.json");
@@ -313,7 +316,7 @@ fn stored_conformance_vectors_check_drift_and_schemas() {
             "--out",
             gen_out.to_str().expect("utf8"),
         ],
-        &[],
+        &[("HOME", empty_home_str), ("XDG_DATA_HOME", empty_home_str)],
     );
     assert_eq!(gen_res.status.code(), Some(0));
     let gen_json = parse_json(&gen_res);
@@ -867,6 +870,9 @@ fn requests_schema_compiles_as_draft_2020_12() {
 #[ignore = "run explicitly to regenerate committed conformance vectors"]
 fn regenerate_vectors() {
     let tmp = TempDir::new("regen");
+    let empty_home = tmp.path().join("empty_home");
+    fs::create_dir_all(&empty_home).expect("mkdir empty_home");
+    let empty_home_str = empty_home.to_str().expect("utf8");
     let (wpk_path, _, _) = build_fixture_pack(tmp.path());
     let vec_dir = vectors_dir();
     let res = run_cli(
@@ -880,7 +886,7 @@ fn regenerate_vectors() {
             "--out",
             vec_dir.to_str().expect("utf8"),
         ],
-        &[],
+        &[("HOME", empty_home_str), ("XDG_DATA_HOME", empty_home_str)],
     );
     assert_eq!(res.status.code(), Some(0));
 }
