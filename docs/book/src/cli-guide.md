@@ -652,3 +652,72 @@ Re-run stored vector suites and compare serialized output byte-for-byte against 
 wurda --pack fixture.wpk vectors check tests/vectors
 wurda --pack fixture.wpk vectors check tests/vectors --cases tests/vectors/cases
 ```
+
+---
+
+## Old Norse (`--lang non`)
+
+Pass `--lang non` to `search`, `entry`, `forms`, `analyse`, `write`, `read`, `alliterate`, `rhyme`, `metre`, `compare`, and `attests`. Without `--lang`, Proto-Germanic remains the default. When a word is missing in the requested language but exists in another loaded pack, the CLI prints one line suggesting `--lang <other>`. The `name` command is Proto-Germanic only and says so for `--lang non`.
+
+Examples below are real output from the release `old-norse` build with the Old Norse preview pack (`2026.12.24-1`) and the released Proto-Germanic pack (`2026.10.01-3`).
+
+### Bidirectional links between `non/ulfr-1` and `gem-pro/wulfaz-1`
+
+```txt
+ulfr (non/ulfr-1)  noun, masculine, a-stem  attested (English Wiktionary)
+Runes: ᚢᛚᚠᛦ (ulfR)  reconstructed
+1. wolf
+Links: gmq-pro: *ᚹᚢᛚᚠᚨᛉ, gem-pro: *wulfaz (gem-pro/wulfaz-1), ine-pro: *wĺ̥kʷos, osx: wulf, ofs: wolf, ang: ƿulf, goh: wolf, got: 𐍅𐌿𐌻𐍆𐍃
+```
+
+```txt
+*wulfaz (gem-pro/wulfaz-1)  noun, masculine, a-stem  reconstructed, no inscriptions checked yet
+Runes: ᚹᚢᛚᚠᚨᛉ (wulfaz)  reconstructed
+1. wolf
+Linked entries: non: Ulfarr (non/ulfarr-1, "a male given name"), non: ulfr (non/ulfr-1, "wolf")
+```
+
+### Attached article and `-sk` verb tables (within 80 columns)
+
+```txt
+sverð, noun, neuter, a-stem (non/sverd-1)
+
+            Sg ind.  Sg def.    Pl ind.  Pl def.
+Nominative  sverð    sverðit    sverð    sverðin
+Accusative  sverð    sverðit    sverð    sverðin
+Genitive    sverðs   sverðsins  sverða   sverðanna
+Dative      sverði   sverðinu   sverðum  sverðunum
+```
+
+Zoega-only entries generate their tables on demand (`lurkr`), while entries without a safe class report why no table is shown (`stubbr`):
+
+```txt
+lurkr, noun, masculine, a-stem (non/lurkr-1)
+
+            Sg ind.  Sg def.   Pl ind.  Pl def.
+Nominative  lurkr    lurkrinn  lurkar   lurkarnir
+Accusative  lurk     lurkinn   lurka    lurkana
+Genitive    lurks    lurksins  lurka    lurkanna
+Dative      lurki    lurkinum  lurkum   lurkunum
+```
+
+```txt
+stubbr, noun, masculine (non/stubbr-1)
+No inflection table: no safe inflection class identified
+```
+
+### `write` by entry ID and `read`
+
+```txt
+ᚴᚢᚾᚢᚴᛦ (non/konungr-1)   kunukR   reconstructed, no inscriptions checked yet
+
+Variants
+  Younger Futhark, long-branch                  ᚴᚢᚾᚢᚴᛦ   kunukR
+  Younger Futhark, short-twig                   ᚴᚢᚿᚢᚴᛧ   kunukR
+  Younger Futhark, staveless (Hälsinge runes)   ᚴᚢᚿᚢᚴᛦ   kunukR
+```
+
+```txt
+kunukR
+  konungr   non/konungr-1   nominative singular   rune key
+```

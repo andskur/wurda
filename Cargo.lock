@@ -2031,7 +2031,7 @@ dependencies = [
 [[package]]
 name = "wurda-alphabet"
 version = "0.1.0"
-source = "git+https://github.com/andskur/wurda-alphabet?rev=f0d3d00f016e87e568ad4b6e3261665f5a150a82#f0d3d00f016e87e568ad4b6e3261665f5a150a82"
+source = "git+https://github.com/andskur/wurda-alphabet?rev=415e57227bd2fb540781ae3afded828ee03eca69#415e57227bd2fb540781ae3afded828ee03eca69"
 dependencies = [
  "jsonschema 0.66.1",
  "postcard",
@@ -2045,8 +2045,7 @@ dependencies = [
 [[package]]
 name = "wurda-lexicon"
 version = "0.3.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "481750c159ef5bb39550a2535bb1eaad937e409912fec3cbf788d7e78ec437b3"
+source = "git+https://github.com/andskur/wurda-lexicon?rev=98f488cc0eb0cd309966fc48371f04b3a38cc810#98f488cc0eb0cd309966fc48371f04b3a38cc810"
 dependencies = [
  "fst",
  "minisign-verify",
@@ -2062,8 +2061,7 @@ dependencies = [
 [[package]]
 name = "wurda-lexicon-builder"
 version = "0.3.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "87cf1dee2791bbf8fd51ea36abdde97326d86e4d76cc6f5b23ffa971cc8db992"
+source = "git+https://github.com/andskur/wurda-lexicon?rev=98f488cc0eb0cd309966fc48371f04b3a38cc810#98f488cc0eb0cd309966fc48371f04b3a38cc810"
 dependencies = [
  "base64",
  "blake2",
@@ -2089,8 +2087,7 @@ dependencies = [
 [[package]]
 name = "wurda-morphology"
 version = "0.2.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ab6ac8a4266b98e80bb21dfdec5ac0564b84d4f5c80e9fedbfe554344726c17a"
+source = "git+https://github.com/andskur/wurda-morphology?rev=bbb821fa461963f8b02a73abd134da3bf9027179#bbb821fa461963f8b02a73abd134da3bf9027179"
 dependencies = [
  "jsonschema 0.66.1",
  "postcard",

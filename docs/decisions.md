@@ -481,3 +481,12 @@ Component-specific implementation and data decisions live in each engine reposit
   5. **Wasm size gate:** After optimizing `wurda-alphabet`'s reader and deduplicating optional metadata across variant TOMLs, local Apple Silicon sizes are `1,311,381 B` raw / `479,656 B` gzip `-9` for `wurda-wasm-probe.wasm` (`+7,440 B` vs v0.6.0 `472,216 B`) and `1,917,488 B` raw / `596,375 B` gzip `-9` for `wurda_wasm_bg.wasm` (`+8,112 B` vs v0.6.0 `588,263 B`). Raise the `wurda_wasm_bg.wasm` CI gate in `.github/workflows/budgets.yml` from `595,000 B` to `599,000 B`, within the `600,000 B` ceiling approved by the maintainer on 22 December 2026. Keep the `wurda-wasm-probe` gate unchanged at `500,000 B`.
 - **Reason:** Delivers all three Younger Futhark variants with one shared rune-key namespace, transparent font/dictionary warnings, and unchanged Proto-Germanic behavior while remaining inside the approved `600,000 B` ceiling.
 - **Spec section:** [docs/budgets.md](budgets.md), [docs/book/src/cli-guide.md](book/src/cli-guide.md), [docs/book/src/sdk.md](book/src/sdk.md)
+
+## 2026-12-24: Raise `wurda-wasm` ceiling to 700,000 B gzip for Old Norse morphology and lexicon support
+
+- **Question:** Adding Old Norse morphology tables, Format 2.3 (`ENTRY_META` / `CROSS_LINKS`) reading, on-demand Zoega inflection, bidirectional cross-links, and the Stage 0 Younger Futhark rule corrections pushes `wurda_wasm_bg.wasm` above the previous `600,000 B` ceiling and `wurda-wasm-probe.wasm` above `500,000 B`.
+- **Choice:** Under the maintainer's 24 December 2026 ceiling of `700,000 B` `gzip -9` for `wurda_wasm_bg.wasm` (with optimization required above `660,000 B`) and the same delta allowance on `wurda-wasm-probe.wasm`:
+  1. Raise `.github/workflows/budgets.yml` gate on `wurda_wasm_bg.wasm` from `599,000 B` to `630,000 B` (measured `2,014,570 B` raw / `619,266 B` `gzip -9` locally on Apple Silicon, `+22,891 B` over Stage 1 `596,375 B`, leaving `70,000 B` below the `700,000 B` ceiling for medieval runes).
+  2. Raise `examples/budget_bench.rs` gate on `wurda-wasm-probe.wasm` from `500,000 B` to `530,000 B` (measured `1,407,056 B` raw / `510,527 B` `gzip -9` locally, `+30,871 B` over Stage 1 `479,656 B`).
+- **Reason:** The Old Norse tables remain compiled into the engine in one file without splitting or omitting features, and the measured sizes stay well under the `660,000 B` optimization threshold and `700,000 B` ceiling.
+- **Spec section:** [docs/budgets.md](budgets.md), [docs/book/src/cli-guide.md](book/src/cli-guide.md), [docs/book/src/sdk.md](book/src/sdk.md)

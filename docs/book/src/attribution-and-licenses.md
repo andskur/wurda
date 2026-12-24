@@ -16,6 +16,14 @@ Lexicon packs built from `wurda-lexicon-data` and the verification fixture in `t
 
 Because Wiktionary material is licensed under **CC BY-SA 4.0**, modified or redistributed lexicon packs and derived dataset files must retain attribution and ShareAlike terms under CC BY-SA 4.0, while the surrounding `wurda` code remains `MPL-2.0`.
 
+## Old Norse Dictionary Sources
+
+Old Norse (`non`) lexicon packs combine:
+
+- **English Wiktionary** (`https://en.wiktionary.org/`) via pinned `kaikki.org` extracts (`wiktextract`), licensed under **CC BY-SA 4.0**. The built Old Norse pack carries `CC BY-SA 4.0`.
+- **Geir T. Zoega**, *A Concise Dictionary of Old Icelandic* (Oxford: Clarendon Press, 1910), public domain text via `old-icelandic-zoega` 1.2.5 (`https://github.com/stscoundrel/old-icelandic-zoega`, code under MIT).
+- No Rundata content is included in the Old Norse lexicon pack.
+
 ## Morphological Reference Material (`MIT`)
 
 Morphological tables and curated lexicon entries incorporate forms and paradigm logic from **ProtoGermanicDictionary** by Andrey Skurlatov ([commit `6879580`](https://github.com/andskur/ProtoGermanicDictionary/tree/6879580a97fd882f0593ff50e8986458472231ce), `MIT` License, [LICENSE](https://github.com/andskur/ProtoGermanicDictionary/blob/6879580a97fd882f0593ff50e8986458472231ce/LICENSE)):

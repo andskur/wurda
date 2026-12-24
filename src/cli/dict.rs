@@ -80,10 +80,44 @@ pub struct AnalyseArgs {
     pub form: String,
 }
 
+fn lang_display_name(lang: &str) -> &str {
+    match lang {
+        "gem-pro" => "Proto-Germanic",
+        "non" => "Old Norse",
+        other => other,
+    }
+}
+
+fn find_in_other_language(core: &Core, current_lang: &str, query: &str) -> Option<String> {
+    let mut langs = std::collections::BTreeSet::new();
+    for pack in core.info().packs {
+        for l in pack.languages {
+            if l != current_lang {
+                langs.insert(l);
+            }
+        }
+    }
+    for other_lang in langs {
+        if let Ok(res) = core.search(&SearchRequest {
+            query: query.to_owned(),
+            language: Some(other_lang.clone()),
+            mode: SearchMode::Auto,
+            limit: 1,
+            typos: false,
+            attested_only: false,
+        }) && !res.hits.is_empty()
+        {
+            return Some(other_lang);
+        }
+    }
+    None
+}
+
 pub fn run_search(core: &Core, cli: &Cli, args: &SearchArgs) -> Result<(), CliError> {
+    let lang = cli.lang.as_deref().unwrap_or("gem-pro");
     let req = SearchRequest {
         query: args.query.clone(),
-        language: Some(cli.lang.as_deref().unwrap_or("gem-pro").to_owned()),
+        language: Some(lang.to_owned()),
         mode: args.mode.into(),
         limit: args.limit,
         typos: !args.no_typos,
@@ -95,7 +129,19 @@ pub fn run_search(core: &Core, cli: &Cli, args: &SearchArgs) -> Result<(), CliEr
     } else {
         let info = core.info();
         let styler = Styler::new(cli.color);
-        print_search(&res, &info, &styler, cli.quiet)
+        print_search(&res, &info, &styler, cli.quiet)?;
+        if !cli.quiet
+            && res.hits.is_empty()
+            && !args.query.trim().is_empty()
+            && let Some(other) = find_in_other_language(core, lang, &args.query)
+        {
+            super::write_stdout_line(&format!(
+                "Not found in {}; found in {} (try --lang {other}).",
+                lang_display_name(lang),
+                lang_display_name(&other)
+            ))?;
+        }
+        Ok(())
     }
 }
 
@@ -108,10 +154,28 @@ pub fn run_entry(core: &Core, cli: &Cli, args: &EntryArgs) -> Result<(), CliErro
     };
     let req = EntryRequest {
         id_or_lemma: args.id_or_lemma.clone(),
-        language,
+        language: language.clone(),
         with_runes: !args.no_runes,
     };
-    let res = core.entry_full(&req).map_err(CliError::from_sdk)?;
+    let res = match core.entry_full(&req) {
+        Ok(r) => r,
+        Err(err) => {
+            if !cli.json
+                && !cli.quiet
+                && err.code == ErrorCode::NotFound
+                && !is_entry_id(trimmed)
+                && let Some(cur_lang) = language.as_deref()
+                && let Some(other) = find_in_other_language(core, cur_lang, trimmed)
+            {
+                eprintln!(
+                    "Not found in {}; found in {} (try --lang {other}).",
+                    lang_display_name(cur_lang),
+                    lang_display_name(&other)
+                );
+            }
+            return Err(CliError::from_sdk(err));
+        }
+    };
     if cli.json {
         print_json_ok("entry", &res)
     } else {
@@ -129,19 +193,33 @@ pub(crate) fn resolve_forms_paradigm(
     core: &Core,
     id_or_lemma: &str,
     lang: Option<&str>,
+    print_hint: bool,
 ) -> Result<wurda::ParadigmResponse, CliError> {
     let trimmed = id_or_lemma.trim();
     let entry_id = if is_entry_id(trimmed) {
         trimmed.to_owned()
     } else {
         let lang = lang.unwrap_or("gem-pro").to_owned();
-        let res = core
-            .entry(&EntryRequest {
-                id_or_lemma: id_or_lemma.to_owned(),
-                language: Some(lang),
-                with_runes: false,
-            })
-            .map_err(CliError::from_sdk)?;
+        let res = match core.entry(&EntryRequest {
+            id_or_lemma: id_or_lemma.to_owned(),
+            language: Some(lang.clone()),
+            with_runes: false,
+        }) {
+            Ok(r) => r,
+            Err(err) => {
+                if print_hint
+                    && err.code == ErrorCode::NotFound
+                    && let Some(other) = find_in_other_language(core, &lang, trimmed)
+                {
+                    eprintln!(
+                        "Not found in {}; found in {} (try --lang {other}).",
+                        lang_display_name(&lang),
+                        lang_display_name(&other)
+                    );
+                }
+                return Err(CliError::from_sdk(err));
+            }
+        };
         match res {
             EntryResponse::Found(detail) => detail.id,
             EntryResponse::Ambiguous(choices) => {
@@ -170,7 +248,12 @@ pub(crate) fn resolve_forms_paradigm(
 }
 
 pub fn run_forms(core: &Core, cli: &Cli, args: &FormsArgs) -> Result<(), CliError> {
-    let paradigm = resolve_forms_paradigm(core, &args.id_or_lemma, cli.lang.as_deref())?;
+    let paradigm = resolve_forms_paradigm(
+        core,
+        &args.id_or_lemma,
+        cli.lang.as_deref(),
+        !cli.json && !cli.quiet,
+    )?;
     if cli.json {
         print_json_ok("forms", &paradigm)
     } else {

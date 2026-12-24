@@ -3,8 +3,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use wurda_alphabet::{HitKind as AlphaHitKind, Lexicon, LexiconHit, RuneKey};
-use wurda_lexicon::{HitKind as LexHitKind, Pack, Pos};
-use wurda_morphology::Morphology;
+use wurda_lexicon::{HitKind as LexHitKind, Pack, Pos, madr_compound_lemma_candidates};
+use wurda_morphology::{AnalyseRequest as MorphAnalyseRequest, MAX_ANALYSES, Morphology};
 
 use crate::inscriptions::InscriptionsPack;
 use crate::ops::order_paradigm_slots;
@@ -104,6 +104,45 @@ impl Lexicon for PackLexiconAdapter<'_> {
             }
             for hit in pack.by_form(cand) {
                 record_form_hit(&mut grouped, pack, hit);
+            }
+            if language == "non" && grouped.is_empty() && self.morphology.classes("non").is_ok() {
+                let mut cands: Vec<(String, Option<String>)> = Vec::new();
+                if let Ok(hits) = self.morphology.analyse(&MorphAnalyseRequest {
+                    language: "non",
+                    form: cand,
+                    max: MAX_ANALYSES,
+                }) {
+                    for h in hits {
+                        cands.push((h.lemma, Some(h.class)));
+                    }
+                }
+                for m_lemma in madr_compound_lemma_candidates(cand) {
+                    cands.push((m_lemma, Some("noun.c1.m".to_owned())));
+                }
+                for (c_lemma, want_class) in cands {
+                    for entry_ref in pack.by_lemma(&c_lemma) {
+                        if pack
+                            .forms(&entry_ref.id)
+                            .is_some_and(|fv| !fv.forms().rows.is_empty())
+                        {
+                            continue;
+                        }
+                        let Some(view) = pack.entry(&entry_ref.id) else {
+                            continue;
+                        };
+                        if want_class.is_some() && view.class() != want_class {
+                            continue;
+                        }
+                        grouped
+                            .entry((entry_ref.id, cand.to_owned()))
+                            .or_insert_with(|| MergedCandidate {
+                                pack,
+                                pos: entry_ref.pos,
+                                has_lemma: false,
+                                slots: Vec::new(),
+                            });
+                    }
+                }
             }
         }
         finalize_hits(self.morphology, grouped)

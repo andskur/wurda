@@ -17,3 +17,8 @@ lto = true
 codegen-units = 1
 panic = "abort"
 strip = "symbols"
+
+[patch.crates-io]
+wurda-alphabet = { version = "0.1.0", git = "https://github.com/andskur/wurda-alphabet", rev = "415e57227bd2fb540781ae3afded828ee03eca69" } # OLD-NORSE-STAGE-DEP
+wurda-morphology = { version = "0.2.0", git = "https://github.com/andskur/wurda-morphology", rev = "bbb821fa461963f8b02a73abd134da3bf9027179" } # OLD-NORSE-STAGE-DEP
+wurda-lexicon = { version = "0.3.0", git = "https://github.com/andskur/wurda-lexicon", rev = "98f488cc0eb0cd309966fc48371f04b3a38cc810" } # OLD-NORSE-STAGE-DEP

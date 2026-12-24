@@ -60,6 +60,7 @@ export interface Label {
   kind: "reconstructed" | "attested" | "mixed";
   inscriptions: (string | InscriptionRef)[];
   checked_against: string | null;
+  dictionary_sources?: string[];
 }
 
 export interface SourceInfo {
@@ -174,6 +175,7 @@ export interface SenseItem {
   id: string;
   glosses: GlossItem[];
   tags: string[];
+  label?: Label;
 }
 
 export interface EtymologyLink {
@@ -240,6 +242,8 @@ export interface EntryDetail {
   runes: null | WriteResult;
   label: Label;
   attestations?: Attestation[];
+  no_table_reason?: string | null;
+  cross_links?: CrossLinkInfo[];
 }
 
 export type EntryResult = {
@@ -269,6 +273,7 @@ export interface ParadigmResult {
   class: string | null;
   rows: ParadigmRow[];
   label: Label;
+  no_table_reason?: string | null;
 }
 
 export interface AnalysisHit {
@@ -352,6 +357,7 @@ export interface WriteResult {
   rule_pack_version: string;
   entry_id: string | null;
   label: Label;
+  variants?: VariantRendering[];
 }
 
 export interface ReadCandidate {
@@ -1113,6 +1119,26 @@ export interface MetreListItem {
 export interface MetreListResult {
   rule_pack_version: string;
   metres: MetreListItem[];
+}
+
+export type CrossLinkDirection = "outgoing" | "incoming";
+
+export interface CrossLinkInfo {
+  entry_id: string;
+  language: string;
+  lemma: string;
+  pos: string;
+  gloss_preview: string;
+  direction: CrossLinkDirection;
+  relation?: string | null;
+}
+
+export interface VariantRendering {
+  pairing_id: string;
+  script_id: string;
+  script_name: string;
+  text: string;
+  transliteration: string;
 }
 
 // --- Request types from schemas/cli/requests.schema.json ---

@@ -10,7 +10,7 @@ use crate::limits::{
     DEFAULT_LANGUAGE, DEFAULT_PROSODY_LIMIT, MAX_PROSODY_LIMIT, MAX_PROSODY_QUERY_CHARS,
     check_max_chars, require_non_empty,
 };
-use crate::ops::label_for_entry;
+use crate::ops::label_for_entry_view;
 use crate::types::{
     AlliterateRequest, AlliterateResponse, Gender, Pos, ProsodyHit, RhymeKindInfo, RhymeRequest,
     RhymeResponse, RimeInfo, StaveInfo,
@@ -413,7 +413,7 @@ fn finalize_hits(
                 .and_then(|s| s.glosses.first())
                 .and_then(|g| pack.string(g.text))
                 .unwrap_or_default();
-            let label = label_for_entry(inner, &m.entry_id);
+            let label = label_for_entry_view(inner, pack, &view);
             Some(ProsodyHit {
                 entry_id: m.entry_id,
                 language: language.to_owned(),

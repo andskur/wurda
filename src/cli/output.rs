@@ -9,13 +9,14 @@ use serde::Serialize;
 use wurda::{
     AlliterateResponse, AnalyseResponse, AnalysisSource, Attestation, AttestationContext,
     AttestationKind, AttestsDetailResponse, BasisKind, CandidateSourceKind, CompareCaseScope,
-    CompareResponse, CompareResult, Core, CoreInfo, DescendantInfo, DescendantTerm, Direction,
-    EntryDetailWithContext, EntryResponseWithContext, ErrorSpan, EtymologyLinkInfo,
-    EtymologyRelation, Gender, InscriptionDetailWithSpans, JsonEnvelope, Label, LabelKind,
-    MergedDescendant, ParadigmResponse, Pos, ProfileSummary, ProfilesResponse, ProsodyHit,
-    ReadCandidate, ReadResponse, ReviewStatus, RhymeKindInfo, RhymeResponse, RuleToggleInfo,
-    ScriptSummary, SearchResponse, Separator, SourceInfo, StaveInfo, TraceStage, TraceStepInfo,
-    TranslitResponse, WriteResponse, WurdaError, count_merged_nodes, merge_descendants,
+    CompareResponse, CompareResult, Core, CoreInfo, CrossLinkDirection, DescendantInfo,
+    DescendantTerm, Direction, EntryDetailWithContext, EntryResponseWithContext, ErrorSpan,
+    EtymologyLinkInfo, EtymologyRelation, Gender, InscriptionDetailWithSpans, JsonEnvelope, Label,
+    LabelKind, MergedDescendant, ParadigmResponse, Pos, ProfileSummary, ProfilesResponse,
+    ProsodyHit, ReadCandidate, ReadResponse, ReviewStatus, RhymeKindInfo, RhymeResponse,
+    RuleToggleInfo, ScriptSummary, SearchResponse, Separator, SourceInfo, StaveInfo, TraceStage,
+    TraceStepInfo, TranslitResponse, WriteResponse, WurdaError, count_merged_nodes,
+    merge_descendants,
 };
 
 #[derive(Debug, Clone, Copy, Default)]
@@ -177,15 +178,54 @@ fn print_entry_detail(
     for (idx, sense) in d.senses.iter().enumerate() {
         let glosses: Vec<&str> = sense.glosses.iter().map(|g| g.text.as_str()).collect();
         if !glosses.is_empty() {
-            write_stdout_line(&format!("{}. {}", idx + 1, glosses.join("; ")))?;
+            let suffix = match sense.label.as_ref().map(|l| l.kind) {
+                Some(LabelKind::Reconstructed) => " (reconstructed)",
+                _ => "",
+            };
+            write_stdout_line(&format!("{}. {}{suffix}", idx + 1, glosses.join("; ")))?;
         }
+    }
+    if let Some(reason) = &d.no_table_reason {
+        write_stdout_line(&format!("Inflection: {reason}"))?;
     }
     if let Some(text) = &d.etymology.text {
         write_stdout_line(&format!("Etymology: {text}"))?;
     }
     if !d.etymology.links.is_empty() {
-        let links: Vec<String> = d.etymology.links.iter().map(format_etym_link).collect();
+        let links: Vec<String> = d
+            .etymology
+            .links
+            .iter()
+            .map(|l| {
+                if let Some(tid) = &l.target_id {
+                    format!("{} ({tid})", format_etym_link(l))
+                } else {
+                    format_etym_link(l)
+                }
+            })
+            .collect();
         write_stdout_line(&format!("Links: {}", links.join(", ")))?;
+    }
+    let incoming_cross: Vec<_> = d
+        .cross_links
+        .iter()
+        .filter(|cl| cl.direction == CrossLinkDirection::Incoming)
+        .collect();
+    if !incoming_cross.is_empty() {
+        let items: Vec<String> = incoming_cross
+            .iter()
+            .map(|cl| {
+                if cl.gloss_preview.is_empty() {
+                    format!("{}: {} ({})", cl.language, cl.lemma, cl.entry_id)
+                } else {
+                    format!(
+                        "{}: {} ({}, \"{}\")",
+                        cl.language, cl.lemma, cl.entry_id, cl.gloss_preview
+                    )
+                }
+            })
+            .collect();
+        write_stdout_line(&format!("Linked entries: {}", items.join(", ")))?;
     }
     if !d.etymology.descendants.is_empty() {
         if opts.tree {
@@ -660,12 +700,19 @@ fn format_paradigm_lines_with_leftovers(
     )];
     if p.rows.is_empty() {
         if !quiet {
-            lines.push("(no stored forms)".to_owned());
+            if let Some(reason) = &p.no_table_reason {
+                lines.push(format!("No inflection table: {reason}"));
+            } else {
+                lines.push("(no stored forms)".to_owned());
+            }
         }
         return (lines, 0);
     }
     lines.push(String::new());
-    if let Some((cases, has_dual)) = extract_nominal_grid(p) {
+    if let Some(def_lines) = extract_nominal_definite_grid(p, styler) {
+        lines.extend(def_lines);
+        (lines, 0)
+    } else if let Some((cases, has_dual)) = extract_nominal_grid(p) {
         let mut rows: Vec<Vec<String>> = Vec::with_capacity(cases.len() + 1);
         if has_dual {
             rows.push(vec![
@@ -1154,7 +1201,24 @@ pub fn print_write(
             .iter()
             .filter_map(|g| g.char.map(|c| c.to_string()))
             .collect();
-        print_write_trace(&res.trace, &letters, styler)?;
+        let letter_map = build_letter_display_map(core);
+        print_write_trace(&res.trace, &letters, Some(&letter_map), styler)?;
+    }
+    if !res.variants.is_empty() {
+        write_stdout_line("")?;
+        write_stdout_line(&styler.wrap("1", "Variants"))?;
+        let var_rows: Vec<[String; 3]> = res
+            .variants
+            .iter()
+            .map(|v| {
+                [
+                    format!("  {}", v.script_name),
+                    v.text.clone(),
+                    v.transliteration.clone(),
+                ]
+            })
+            .collect();
+        print_aligned_rows(&var_rows)?;
     }
     if !res.alternatives.is_empty() {
         write_stdout_line("")?;
@@ -1431,9 +1495,44 @@ pub fn print_info(info: &CoreInfo, styler: &Styler) -> Result<(), CliError> {
     Ok(())
 }
 
+fn build_letter_display_map(core: &Core) -> BTreeMap<String, String> {
+    let mut map = BTreeMap::new();
+    for script in core.scripts() {
+        for letter in script.letters {
+            let display = letter.char.unwrap_or_else(|| {
+                letter
+                    .id
+                    .split('.')
+                    .next_back()
+                    .unwrap_or(&letter.id)
+                    .to_owned()
+            });
+            map.insert(letter.id, display);
+        }
+    }
+    map
+}
+
+fn replace_letter_ids(text: &str, letter_map: &BTreeMap<String, String>) -> String {
+    if !text.contains('.') {
+        return text.to_owned();
+    }
+    let mut out = Vec::new();
+    for tok in text.split_whitespace() {
+        let clean = tok.trim_matches(|c: char| matches!(c, ',' | ';' | '(' | ')' | '.'));
+        if let Some(display) = letter_map.get(clean) {
+            out.push(tok.replace(clean, display));
+        } else {
+            out.push(tok.to_owned());
+        }
+    }
+    out.join(" ")
+}
+
 pub(crate) fn print_write_trace(
     trace: &[TraceStepInfo],
     letters: &[String],
+    letter_map: Option<&BTreeMap<String, String>>,
     styler: &Styler,
 ) -> Result<(), CliError> {
     if trace.is_empty() {
@@ -1453,7 +1552,10 @@ pub(crate) fn print_write_trace(
         if t.stage == TraceStage::Segment {
             trace_rows.push([format!("  {}", t.after), t.note.clone()]);
         } else {
-            trace_rows.push([format!("  {}", t.rule), format_trace_note(t, orig_text)]);
+            trace_rows.push([
+                format!("  {}", t.rule),
+                format_trace_note(t, orig_text, letter_map),
+            ]);
         }
     }
     if !letters.is_empty() {
@@ -1462,8 +1564,18 @@ pub(crate) fn print_write_trace(
     print_aligned_rows(&trace_rows)
 }
 
-fn format_trace_note(t: &TraceStepInfo, orig_text: Option<&str>) -> String {
-    let note = t.note.trim_end_matches('.');
+fn format_trace_note(
+    t: &TraceStepInfo,
+    orig_text: Option<&str>,
+    letter_map: Option<&BTreeMap<String, String>>,
+) -> String {
+    let after_display = letter_map
+        .map(|m| replace_letter_ids(&t.after, m))
+        .unwrap_or_else(|| t.after.clone());
+    let note_raw = t.note.trim_end_matches('.');
+    let note = letter_map
+        .map(|m| replace_letter_ids(note_raw, m))
+        .unwrap_or_else(|| note_raw.to_owned());
     if t.after.is_empty() {
         let next_ch = orig_text
             .and_then(|s| s.get(t.span.end..))
@@ -1476,9 +1588,9 @@ fn format_trace_note(t: &TraceStepInfo, orig_text: Option<&str>) -> String {
         return format!("{} omitted ({note})", t.before);
     }
     if note.contains(&t.before) {
-        note.to_owned()
+        note
     } else {
-        format!("{} -> {} ({note})", t.before, t.after)
+        format!("{} -> {after_display} ({note})", t.before)
     }
 }
 
@@ -1492,7 +1604,11 @@ fn format_toggle(t: &RuleToggleInfo) -> String {
             Some("with m or n omitted before p, b, t, or d")
         }
         ("yf.o-ass", true) => Some("with oral o written as the fourth rune"),
-        ("yf.r-yr", true) => Some("with the yr rune (R) for non-initial r"),
+        ("yf.o-ogonek-o", true) => Some("with ǫ written as the fourth rune"),
+        ("yf.o-ogonek-u", true) => Some("with ǫ written as the u rune"),
+        ("yf.ok-uk", true) => Some("with ok written uk"),
+        ("yf.ok-ok", true) => Some("with ok written ok"),
+        ("yf.r-yr", true) => Some("with the yr rune (R) for word-final r"),
         _ => None,
     };
     if let Some(desc) = custom {
@@ -1597,6 +1713,86 @@ fn format_ud_slots(raw: &str) -> String {
 
 type NominalRow = [String; 4];
 
+fn extract_nominal_definite_grid(p: &ParadigmResponse, styler: &Styler) -> Option<Vec<String>> {
+    let mut has_def = false;
+    let mut order = Vec::new();
+    // Columns: [Sg Ind, Sg Def, Pl Ind, Pl Def]
+    let mut grid: BTreeMap<String, [Vec<&str>; 4]> = BTreeMap::new();
+    for row in &p.rows {
+        let (mut case, mut num, mut def) = (None, None, None);
+        for part in row.slot.split('|') {
+            match part.split_once('=')? {
+                ("Case", v) => case = Some(human_case(v)),
+                ("Number", v) => num = Some(v),
+                ("Definite", v) => def = Some(v),
+                _ => return None,
+            }
+        }
+        let (Some(c), Some(n), Some(d)) = (case, num, def) else {
+            return None;
+        };
+        if d == "Def" {
+            has_def = true;
+        }
+        let col = match (n, d) {
+            ("Sing", "Ind") => 0,
+            ("Sing", "Def") => 1,
+            ("Plur", "Ind") => 2,
+            ("Plur", "Def") => 3,
+            _ => return None,
+        };
+        if !grid.contains_key(&c) {
+            order.push(c.clone());
+        }
+        grid.entry(c).or_default()[col].extend(row.forms.iter().map(|f| f.form.as_str()));
+    }
+    if !has_def || order.is_empty() {
+        return None;
+    }
+
+    let mut four_col: Vec<Vec<String>> = Vec::with_capacity(order.len() + 1);
+    four_col.push(vec![
+        "".into(),
+        "Sg ind.".into(),
+        "Sg def.".into(),
+        "Pl ind.".into(),
+        "Pl def.".into(),
+    ]);
+    for c in &order {
+        let cols = &grid[c];
+        four_col.push(vec![
+            c.clone(),
+            join_cell(&cols[0]),
+            join_cell(&cols[1]),
+            join_cell(&cols[2]),
+            join_cell(&cols[3]),
+        ]);
+    }
+    let wide = format_dynamic_rows_with_gap(&four_col, 2, None);
+    if wide.iter().all(|l| display_width_ansi(l) <= 80) {
+        return Some(wide);
+    }
+
+    let ind_rows: Vec<(&str, Vec<String>)> = order
+        .iter()
+        .map(|c| {
+            let cols = &grid[c];
+            (c.as_str(), vec![join_cell(&cols[0]), join_cell(&cols[2])])
+        })
+        .collect();
+    let def_rows: Vec<(&str, Vec<String>)> = order
+        .iter()
+        .map(|c| {
+            let cols = &grid[c];
+            (c.as_str(), vec![join_cell(&cols[1]), join_cell(&cols[3])])
+        })
+        .collect();
+    Some(join_sections(vec![
+        format_paradigm_block("Indefinite", &["Singular", "Plural"], &ind_rows, styler),
+        format_paradigm_block("Definite", &["Singular", "Plural"], &def_rows, styler),
+    ]))
+}
+
 fn extract_nominal_grid(p: &ParadigmResponse) -> Option<(Vec<NominalRow>, bool)> {
     let mut order = Vec::new();
     let mut grid: BTreeMap<String, [String; 3]> = BTreeMap::new();
@@ -1695,13 +1891,16 @@ fn extract_verb_layout(p: &ParadigmResponse, styler: &Styler) -> Option<(Vec<Str
     let mut used = vec![false; p.rows.len()];
     let mut matched_any = false;
 
-    let mut non_finite: [Vec<&str>; 3] = Default::default();
+    let mut non_finite: [Vec<&str>; 4] = Default::default();
     // Block 0: Present active (Ind, Sub, Imp)
     // Block 1: Past active (Ind, Sub)
-    // Block 2: Present passive (Ind, Sub)
+    // Block 2: Present passive / mediopassive (Ind, Sub, Imp)
+    // Block 3: Past mediopassive (Ind, Sub)
     let mut pres_act: [[Vec<&str>; 3]; 8] = Default::default();
     let mut past_act: [[Vec<&str>; 2]; 8] = Default::default();
     let mut pres_pass: [[Vec<&str>; 2]; 8] = Default::default();
+    let mut pres_mid: [[Vec<&str>; 3]; 8] = Default::default();
+    let mut past_mid: [[Vec<&str>; 2]; 8] = Default::default();
 
     for (idx, row) in p.rows.iter().enumerate() {
         let Some(pairs) = parse_ud_pairs(&row.slot) else {
@@ -1710,6 +1909,15 @@ fn extract_verb_layout(p: &ParadigmResponse, styler: &Styler) -> Option<(Vec<Str
         let forms = row.forms.iter().map(|f| f.form.as_str());
         if pairs.len() == 1 && ud_get(&pairs, "VerbForm") == Some("Inf") {
             non_finite[0].extend(forms);
+            used[idx] = true;
+            matched_any = true;
+            continue;
+        }
+        if pairs.len() == 2
+            && ud_get(&pairs, "VerbForm") == Some("Inf")
+            && ud_get(&pairs, "Voice") == Some("Mid")
+        {
+            non_finite[3].extend(forms);
             used[idx] = true;
             matched_any = true;
             continue;
@@ -1755,6 +1963,11 @@ fn extract_verb_layout(p: &ParadigmResponse, styler: &Styler) -> Option<(Vec<Str
                 ("Past", "Act", "Sub") => past_act[row_idx][1].extend(forms),
                 ("Pres", "Pass", "Ind") => pres_pass[row_idx][0].extend(forms),
                 ("Pres", "Pass", "Sub") => pres_pass[row_idx][1].extend(forms),
+                ("Pres", "Mid", "Ind") => pres_mid[row_idx][0].extend(forms),
+                ("Pres", "Mid", "Sub") => pres_mid[row_idx][1].extend(forms),
+                ("Pres", "Mid", "Imp") => pres_mid[row_idx][2].extend(forms),
+                ("Past", "Mid", "Ind") => past_mid[row_idx][0].extend(forms),
+                ("Past", "Mid", "Sub") => past_mid[row_idx][1].extend(forms),
                 _ => continue,
             }
             used[idx] = true;
@@ -1767,7 +1980,12 @@ fn extract_verb_layout(p: &ParadigmResponse, styler: &Styler) -> Option<(Vec<Str
     }
 
     let mut sections: Vec<Vec<String>> = Vec::new();
-    let nf_labels = ["Infinitive", "Present participle", "Past participle"];
+    let nf_labels = [
+        "Infinitive",
+        "Present participle",
+        "Past participle",
+        "Infinitive (-sk)",
+    ];
     let nf_parts: Vec<String> = nf_labels
         .iter()
         .zip(non_finite.iter())
@@ -1775,7 +1993,28 @@ fn extract_verb_layout(p: &ParadigmResponse, styler: &Styler) -> Option<(Vec<Str
         .map(|(label, forms)| format!("{label} {}", forms.join(", ")))
         .collect();
     if !nf_parts.is_empty() {
-        sections.push(vec![nf_parts.join("   ")]);
+        let joined = nf_parts.join("   ");
+        if display_width(&joined) <= 80 {
+            sections.push(vec![joined]);
+        } else {
+            let mut nf_lines = Vec::new();
+            let mut current = String::new();
+            for part in nf_parts {
+                if current.is_empty() {
+                    current = part;
+                } else if display_width(&current) + 3 + display_width(&part) <= 80 {
+                    current.push_str("   ");
+                    current.push_str(&part);
+                } else {
+                    nf_lines.push(current);
+                    current = part;
+                }
+            }
+            if !current.is_empty() {
+                nf_lines.push(current);
+            }
+            sections.push(nf_lines);
+        }
     }
 
     let pres_act_rows: Vec<(&str, Vec<String>)> = VERB_PERSON_ROWS
@@ -1819,6 +2058,36 @@ fn extract_verb_layout(p: &ParadigmResponse, styler: &Styler) -> Option<(Vec<Str
             "Present passive",
             &["Indicative", "Subjunctive"],
             &pres_pass_rows,
+            styler,
+        ));
+    }
+
+    let pres_mid_rows: Vec<(&str, Vec<String>)> = VERB_PERSON_ROWS
+        .iter()
+        .zip(pres_mid.iter())
+        .filter(|(_, cells)| cells.iter().any(|c| !c.is_empty()))
+        .map(|(&(label, _, _), cells)| (label, cells.iter().map(|c| join_cell(c)).collect()))
+        .collect();
+    if !pres_mid_rows.is_empty() {
+        sections.push(format_paradigm_block(
+            "Present -sk (mediopassive)",
+            &["Indicative", "Subjunctive", "Imperative"],
+            &pres_mid_rows,
+            styler,
+        ));
+    }
+
+    let past_mid_rows: Vec<(&str, Vec<String>)> = VERB_PERSON_ROWS
+        .iter()
+        .zip(past_mid.iter())
+        .filter(|(_, cells)| cells.iter().any(|c| !c.is_empty()))
+        .map(|(&(label, _, _), cells)| (label, cells.iter().map(|c| join_cell(c)).collect()))
+        .collect();
+    if !past_mid_rows.is_empty() {
+        sections.push(format_paradigm_block(
+            "Past -sk (mediopassive)",
+            &["Indicative", "Subjunctive"],
+            &past_mid_rows,
             styler,
         ));
     }
@@ -2235,6 +2504,11 @@ const fn label_word(label: &Label) -> &'static str {
 
 fn label_note(label: &Label) -> String {
     match (label.kind, &label.checked_against) {
+        (LabelKind::Attested, _)
+            if !label.dictionary_sources.is_empty() && label.inscriptions.is_empty() =>
+        {
+            format!("attested ({})", label.dictionary_sources.join(", "))
+        }
         (LabelKind::Attested, _) => "attested".to_owned(),
         (LabelKind::Reconstructed, None) => "reconstructed, no inscriptions checked yet".to_owned(),
         (LabelKind::Reconstructed, Some(ver)) => format!("reconstructed (checked {ver})"),
@@ -2443,6 +2717,7 @@ mod tests {
             pos,
             gender: None,
             class: class.map(str::to_owned),
+            no_table_reason: None,
             rows,
             label: Label::reconstructed(),
         }

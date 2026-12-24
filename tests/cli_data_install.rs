@@ -471,3 +471,112 @@ fn cli_only_installs_real_signed_packs_when_available() {
     let srch_txt = String::from_utf8_lossy(&srch.stdout);
     assert!(srch_txt.contains("75 results."), "{srch_txt}");
 }
+
+#[test]
+fn data_install_keeps_gem_pro_and_non_packs_side_by_side() {
+    let tmp = TempDir::new("data-install-side-by-side");
+    let data_dir = tmp.path().join("data");
+    let data_str = data_dir.to_str().expect("utf8");
+
+    let gem_path = tmp.path().join("wurda-lexicon-gem-pro-2026.10.01-3.wpk");
+    fs::write(&gem_path, build_lexicon_pack("2026.10.01-3")).expect("write gem-pro pack");
+
+    let non_src = SourceInput::Work {
+        work: "zoega-1910".to_owned(),
+        locator: "1910".to_owned(),
+    };
+    let rev = ReviewInput {
+        status: wurda_lexicon::ReviewStatus::Imported,
+        by: None,
+        date: None,
+    };
+    let non_bytes = PackWriter::write(&PackInput {
+        meta: PackMetaInput {
+            data_version: "2026.12.24-1".to_owned(),
+            languages: vec!["non".to_owned()],
+            sources: vec![],
+            licence: "CC BY-SA 4.0".to_owned(),
+            attribution: "Test Old Norse fixture".to_owned(),
+            builder_version: "0.3.0".to_owned(),
+            alphabet_rule_pack: None,
+            morphology_table_pack: None,
+            orthography_majors: BTreeMap::new(),
+        },
+        entries: vec![EntryInput {
+            id: "non/lurkr-1".to_owned(),
+            lang: "non".to_owned(),
+            lemma: "lurkr".to_owned(),
+            pos: wurda_lexicon::Pos::Noun,
+            affix: None,
+            gender: Some(wurda_lexicon_builder::FactInput {
+                value: wurda_lexicon::Gender::Masc,
+                source: non_src.clone(),
+                review: rev.clone(),
+            }),
+            class: Some(wurda_lexicon_builder::FactInput {
+                value: "noun.a.m".to_owned(),
+                source: non_src.clone(),
+                review: rev.clone(),
+            }),
+            stems: None,
+            overrides: vec![],
+            senses: vec![SenseInput {
+                id: "s1".to_owned(),
+                glosses: vec![GlossInput {
+                    lang: "en".to_owned(),
+                    text: "cudgel".to_owned(),
+                    source: non_src.clone(),
+                    review: rev.clone(),
+                }],
+                tags: vec![],
+            }],
+            name: None,
+            wiktionary_forms: vec![],
+            rune_keys: vec![],
+            sources: vec![non_src],
+            review: rev,
+            forms: vec![],
+            etymology: EtymologyInput::default(),
+        }],
+        redirects: vec![],
+    })
+    .expect("build non pack");
+    let non_path = tmp.path().join("wurda-lexicon-non-2026.12.24-1.wpk");
+    fs::write(&non_path, non_bytes).expect("write non pack");
+
+    let out_gem = run_cli(
+        &[
+            "--json",
+            "data",
+            "install",
+            gem_path.to_str().expect("utf8"),
+        ],
+        &[("WURDA_DATA", data_str)],
+    );
+    assert_eq!(out_gem.status.code(), Some(0));
+
+    let out_non = run_cli(
+        &[
+            "--json",
+            "data",
+            "install",
+            non_path.to_str().expect("utf8"),
+        ],
+        &[("WURDA_DATA", data_str)],
+    );
+    assert_eq!(out_non.status.code(), Some(0));
+    let j_non = parse_json(&out_non);
+    assert_eq!(j_non["result"]["replaced"], serde_json::json!([]));
+
+    assert!(
+        data_dir
+            .join("wurda-lexicon-gem-pro-2026.10.01-3.wpk")
+            .exists()
+    );
+    assert!(data_dir.join("wurda-lexicon-non-2026.12.24-1.wpk").exists());
+
+    let info = run_cli(&["--json", "info"], &[("WURDA_DATA", data_str)]);
+    assert_eq!(info.status.code(), Some(0));
+    let j_info = parse_json(&info);
+    assert_eq!(j_info["result"]["packs"].as_array().map(Vec::len), Some(2));
+}

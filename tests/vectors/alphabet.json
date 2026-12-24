@@ -1194,6 +1194,21 @@
                 },
                 {
                   "assumptions": [
+                    "yf.o-ogonek-a"
+                  ],
+                  "detail": null,
+                  "entry_id": null,
+                  "label": {
+                    "checked_against": null,
+                    "inscriptions": [],
+                    "kind": "reconstructed"
+                  },
+                  "score": 99999,
+                  "source": "unknown",
+                  "text": "harǫltr"
+                },
+                {
+                  "assumptions": [
                     "yf.length"
                   ],
                   "detail": null,
@@ -1224,9 +1239,7 @@
                 },
                 {
                   "assumptions": [
-                    "yf.geminate",
-                    "non.gemination",
-                    "yf.d-t"
+                    "yf.o-ogonek-a"
                   ],
                   "detail": null,
                   "entry_id": null,
@@ -1235,26 +1248,9 @@
                     "inscriptions": [],
                     "kind": "reconstructed"
                   },
-                  "score": 99998,
+                  "score": 99999,
                   "source": "unknown",
-                  "text": "haralldr"
-                },
-                {
-                  "assumptions": [
-                    "yf.geminate",
-                    "non.gemination",
-                    "yf.d-t"
-                  ],
-                  "detail": null,
-                  "entry_id": null,
-                  "label": {
-                    "checked_against": null,
-                    "inscriptions": [],
-                    "kind": "reconstructed"
-                  },
-                  "score": 99998,
-                  "source": "unknown",
-                  "text": "harraldr"
+                  "text": "hǫraltr"
                 }
               ],
               "rune_key": "younger-futhark@1:haraltr",
