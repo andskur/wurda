@@ -35,7 +35,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-db8bfe54.js";
+            window.path_to_searchindex_js = "searchindex-e59c702a.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-5ae8c645.js"></script>
@@ -200,7 +200,7 @@
 <p>Example output:</p>
 <pre><code class="language-json">{
   "format": 1,
-  "wurda": "0.5.0",
+  "wurda": "0.6.0",
   "command": "analyse",
   "ok": true,
   "result": {
@@ -288,15 +288,15 @@ Descendants
 │  ├─ ang  Old English  heoru
 │  └─ osx  Old Saxon  *heru
 │     └─ … 1 more
-├─ gmq-pro  Proto-Norse  *ᚺᛖᚱᚢᛉ
-│  ├─ gmq-pro  Proto-Norse  ᚺᛡᛖᚱᚢᚹᚢᛚᚨᚠᛁᛉ
+├─ gmq-pro  Proto-Norse  *ᚺᛖᚱᚢᛉ (*heruʀ)
+│  ├─ gmq-pro  Proto-Norse  ᚺᛡᛖᚱᚢᚹᚢᛚᚨᚠᛁᛉ (hᴀeruwulafiʀ)
 │  └─ non  Old Norse  hjǫrr
 │     └─ … 1 more
-└─ got  Gothic  𐌷𐌰𐌹𐍂𐌿𐍃
+└─ got  Gothic  𐌷𐌰𐌹𐍂𐌿𐍃 (hairus)
 Sources: Wiktionary: Reconstruction:Proto-Germanic/heruz (https://en.wiktionary.org/wiki/Reconstruction:Proto-Germanic/heruz, dump 2026-10-01) (imported)
 </code></pre>
 <p>Options: <code>--no-runes</code>, <code>--tree</code> (replace the flat first-level <code>Descendants:</code> line with a merged box-drawing descendant tree with English language names from the pinned <code>2026-10-01</code> Wiktionary extract), <code>--depth &lt;N&gt;</code> (<code>N &gt;= 1</code>, requires <code>--tree</code>; cut branches print <code>… N more</code> with the hidden merged line count). Without <code>--tree</code>, human output is unchanged. <code>--json</code> output does not change with or without <code>--tree</code> or <code>--depth</code>. Exits <code>3</code> (<code>not_found</code>) when no matching entry exists, and <code>2</code> on invalid <code>--depth</code> usage.</p>
-<p>Known data limits: descendant nodes carry no borrowing flag (loanwords appear alongside inherited descendants), <code>target_id</code> is empty when a single pack is loaded, and Proto-Norse terms in runes and Gothic terms in Gothic script are shown as stored without transliteration. Terms starting with <code>*</code> are reconstructed; the rest are attested.</p>
+<p>Known data limits: descendant nodes carry no borrowing flag (loanwords appear alongside inherited descendants), and <code>target_id</code> is empty when a single pack is loaded. When Wiktionary provides a <code>roman</code> spelling for a non-Latin descendant term (for example <code>ᚺᛟᚱᚾᚨ (horna)</code>, <code>𐌷𐌰𐌿𐍂𐌽 (haurn)</code>, <code>האָרן (horn)</code>), Wurda stores and displays that spelling verbatim without transliterating at runtime. Wiktionary writes Proto-Norse <code>ᛉ</code> as <code>ʀ</code> (so <code>*ᚺᛚᛖᚹᚨᛉ</code> appears as <code>*hlewaʀ</code>), while Wurda’s own transliteration uses <code>z</code>. Terms without a Wiktionary <code>roman</code> value show only their original script. Terms starting with <code>*</code> are reconstructed; the rest are attested.</p>
 <p>When an inscriptions pack is loaded and an entry has accepted attestations, <code>wurda entry</code> shows the full attesting inscriptions (runes, full Rundata transliteration with the attesting token highlighted, and English translation, wrapped with a hanging indent) when there are 3 or fewer, or a summary line pointing to <code>wurda attests &lt;lemma&gt;</code> when there are more than 3, followed by the required Rundata attribution line.</p>
 <h4 id="example-output-with-inscriptions-pack-signed-packs-20261001-2-and-20261220-1-1"><a class="header" href="#example-output-with-inscriptions-pack-signed-packs-20261001-2-and-20261220-1-1">Example output with inscriptions pack (signed packs 2026.10.01-2 and 2026.12.20-1)</a></h4>
 <p>Output of <code>wurda entry þeubaz</code>:</p>
@@ -500,7 +500,7 @@ Transliteration profiles
 <pre><code class="language-sh">wurda --pack fixture.wpk info
 </code></pre>
 <p>Example output:</p>
-<pre><code class="language-txt">wurda 0.5.0 (alphabet 0.1.0, morphology 0.2.0, lexicon 0.2.0)
+<pre><code class="language-txt">wurda 0.6.0 (alphabet 0.1.0, morphology 0.2.0, lexicon 0.3.0)
 Rule/table packs: alphabet rules 2026.12.6, morphology tables 2026.12.7
 Packs
   2026.10.01-1   gem-pro   29 entries, 40 senses, 644 forms   CC BY-SA 4.0
@@ -509,7 +509,7 @@ Attribution: English Wiktionary contributors via kaikki.org (wiktextract; Tatu Y
 </code></pre>
 <h4 id="example-output-with-inscriptions-pack-signed-packs-20261001-2-and-20261220-1-2"><a class="header" href="#example-output-with-inscriptions-pack-signed-packs-20261001-2-and-20261220-1-2">Example output with inscriptions pack (signed packs 2026.10.01-2 and 2026.12.20-1)</a></h4>
 <p>Output of <code>wurda info</code> with both signed packs loaded:</p>
-<pre><code class="language-txt">wurda 0.5.0 (alphabet 0.1.0, morphology 0.2.0, lexicon 0.2.0)
+<pre><code class="language-txt">wurda 0.6.0 (alphabet 0.1.0, morphology 0.2.0, lexicon 0.3.0)
 Rule/table packs: alphabet rules 2026.12.6, morphology tables 2026.12.7
 Packs
   2026.10.01-2   gem-pro   5764 entries, 7790 senses, 178431 forms   CC BY-SA 4.0
