@@ -19,6 +19,7 @@ Every lexicon fact carries an explicit source citation (`wiktionary`, scholarly 
 
 ## Where to Start
 
+- [Web app](https://app.wurda.net): search the dictionary, explore runic inscriptions, and write in Elder Futhark in your browser.
 - [Installation and Data Packs](install.md): compile `wurda`, verify `wasm32`, and install or build `.wpk` lexicon and inscriptions packs.
 - [CLI Guide](cli-guide.md): examples and exit codes for all 26 commands plus `--json`.
 - [Verse Metre Checker](metre.md): Eddic, skaldic, and Germanic verse metre checking.
