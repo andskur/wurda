@@ -6,7 +6,7 @@ This document records the target budgets from [docs/architecture.md](architectur
 
 | Area | Spec / Architecture Target (*proposed*) | CI Enforced Gate (`budgets.yml`) | Current Measured Status |
 | --- | --- | --- | --- |
-| Linked `wasm32-unknown-unknown` size (engines + `Core`, no `.wpk` data) | `< 500 KB` (`500,000 B`) gzipped | `gzip -9 < 500,000 B` on `wurda-wasm-probe`; `gzip -9 < 614,518 B` on `wurda_wasm_bg.wasm` | **PASS:** probe `1,277,332 B` raw / `472,216 B` gzip `-9`; bindings `1,944,067 B` raw / `602,468 B` gzip `-9` locally (budget set to `ceil(602,468 * 1.02) = 614,518 B`, below `700,000 B` ceiling) |
+| Linked `wasm32-unknown-unknown` size (engines + `Core`, no `.wpk` data) | `< 500 KB` (`500,000 B`) gzipped | `gzip -9 < 500,000 B` on `wurda-wasm-probe`; `gzip -9 < 614,518 B` on `wurda_wasm_bg.wasm` | **PASS:** probe `1,277,332 B` raw / `472,216 B` gzip `-9`; bindings `1,944,203 B` raw / `604,512 B` gzip `-9` on Linux CI (gate `614,518 B`, below `700,000 B` ceiling) |
 | Fixture lexicon `.wpk` size (29 entries, 644 forms) | Builder regression guard | `<= 8,388,608 B` (`8 MiB`) | **PASS:** `34,178 B` (`33.4 KiB`) in format 2.0 |
 | Full `2026-10-01` Proto-Germanic `.wpk` size (5,760 entries) | `< 5 MB` (`5,000,000 B`) with all forms | Fails if `WURDA_FULL_PGMC_PACK > 5,000,000 B` when supplied locally | **PASS (format 2.0):** `4,703,602 B` (`4.70 MB` decimal / `4.49 MiB`) |
 | `Pack::open` (lexicon pack open) | `< 20 ms` (`20,000 us`) | Fixture: `mean <= 5,000 us`, `p95 <= 10,000 us` | **PASS:** `368.71 us` mean on fixture; `1.665 ms` median on full format 2.0 pack |
