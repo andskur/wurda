@@ -25,6 +25,9 @@ use super::{Cli, CliError, write_stdout_line};
 const DEFAULT_SCRIPT: &str = "elder-futhark";
 const DEFAULT_ORTHOGRAPHY: &str = "elder-futhark.early";
 const DEFAULT_ORTHO_MAJOR: u16 = 1;
+/// Accepted links that start from the source's normalised word: one that only one entry fits, or
+/// one from a word list compared with the source's translation.
+const NORMALISED_WORD_BASES: [&str; 2] = ["fvn_analyse_unique", "translated_word_list"];
 
 #[derive(Debug, Args)]
 pub struct BuildInscriptionsArgs {
@@ -665,7 +668,7 @@ pub fn run_build_inscriptions(cli: &Cli, args: &BuildInscriptionsArgs) -> Result
                 }
                 if link.basis != "sources_agree"
                     && link.basis != "reviewed"
-                    && !(is_viking_age && link.basis == "fvn_analyse_unique")
+                    && !(is_viking_age && NORMALISED_WORD_BASES.contains(&link.basis.as_str()))
                 {
                     errors.push(format!(
                         "{}: token[{}]: accepted link has disallowed basis '{}'",

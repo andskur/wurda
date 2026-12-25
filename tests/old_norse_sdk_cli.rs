@@ -1898,3 +1898,196 @@ fn part_d_viking_age_entry_attests_and_inscription_api() {
         "expected Carved on line in CLI output:\n{stdout}"
     );
 }
+
+#[test]
+fn stage5_leftovers_region_carved_spellings_and_uncertain_runes() {
+    use wurda::inscriptions::{
+        InscriptionsCounts, InscriptionsPack, InscriptionsPackMeta, InscriptionsPackPayload,
+        PackedLine, PackedSection, PackedToken,
+    };
+    use wurda::{AttestsQuery, CoreConfig};
+
+    let (pgmc, non) = build_fixture_pair();
+
+    let dr_42 = mk_viking_inscription(VikingInscSpec {
+        id: "dr-42",
+        signum: "DR 42",
+        country: "DK",
+        district: "Jylland",
+        rune_variant: vec!["long-branch"],
+        rune_types_raw: Some("långkvist"),
+        text: "st(a)in [þ]ana",
+        sections: vec![PackedSection {
+            label: "§A".to_owned(),
+            variant_group: None,
+            period: "viking".to_owned(),
+            lines: vec![PackedLine {
+                index: 0,
+                text: "st(a)in [þ]ana".to_owned(),
+                cleaned: None,
+                runes: None,
+                runes_basis: None,
+                runes_reason: None,
+                damage: vec![],
+            }],
+        }],
+        tokens: vec![
+            PackedToken {
+                index: 0,
+                section: "§A".to_owned(),
+                raw: "st(a)in".to_owned(),
+                span_start: 0,
+                span_end: 7,
+                normalised: Some("stain".to_owned()),
+                rune_key: None,
+                fvn: Some("ulfr".to_owned()),
+                is_name: false,
+                links: vec![mk_viking_link("non/ulfr-1", "direct", "ulfr", "DR 42")],
+            },
+            PackedToken {
+                index: 1,
+                section: "§A".to_owned(),
+                raw: "[þ]ana".to_owned(),
+                span_start: 8,
+                span_end: 14,
+                normalised: Some("þana".to_owned()),
+                rune_key: None,
+                fvn: None,
+                is_name: false,
+                links: vec![],
+            },
+            PackedToken {
+                index: 2,
+                section: "§A".to_owned(),
+                raw: "[-u-]a".to_owned(),
+                span_start: 15,
+                span_end: 21,
+                normalised: Some("ua".to_owned()),
+                rune_key: None,
+                fvn: None,
+                is_name: false,
+                links: vec![],
+            },
+        ],
+    });
+
+    let gs_11 = mk_viking_inscription(VikingInscSpec {
+        id: "gs-11",
+        signum: "Gs 11",
+        country: "SE",
+        district: "",
+        rune_variant: vec![],
+        rune_types_raw: None,
+        text: "ulfr",
+        sections: vec![PackedSection {
+            label: "§A".to_owned(),
+            variant_group: None,
+            period: "viking".to_owned(),
+            lines: vec![PackedLine {
+                index: 0,
+                text: "ulfr".to_owned(),
+                cleaned: None,
+                runes: None,
+                runes_basis: None,
+                runes_reason: None,
+                damage: vec![],
+            }],
+        }],
+        tokens: vec![PackedToken {
+            index: 0,
+            section: "§A".to_owned(),
+            raw: "ulfR".to_owned(),
+            span_start: 0,
+            span_end: 4,
+            normalised: Some("ulfR".to_owned()),
+            rune_key: None,
+            fvn: Some("ulfr".to_owned()),
+            is_name: false,
+            links: vec![mk_viking_link("non/ulfr-1", "direct", "ulfr", "Gs 11")],
+        }],
+    });
+
+    let vik_bytes = InscriptionsPack::encode_zstd(&InscriptionsPackPayload {
+        meta: InscriptionsPackMeta {
+            corpus_id: "viking-age".to_owned(),
+            corpus_label: "Scandinavia (Viking Age)".to_owned(),
+            data_version: "2026.12.25-2".to_owned(),
+            builder_version: "0.7.0".to_owned(),
+            alphabet_rule_pack: "2026.12.8".to_owned(),
+            lexicon_version: "2026.12.25-2".to_owned(),
+            source: mk_viking_source_meta(),
+            counts: InscriptionsCounts {
+                inscriptions: 2,
+                tokens: 3,
+                accepted_direct: 2,
+                accepted_compound: 0,
+                attested_entries: 1,
+            },
+        },
+        inscriptions: vec![dr_42, gs_11],
+    })
+    .expect("encode viking pack");
+    let core = Core::open(
+        CoreConfig::new(vec![Arc::from(pgmc.as_slice()), Arc::from(non.as_slice())])
+            .with_inscriptions_packs(vec![Arc::from(vik_bytes.as_slice())]),
+    )
+    .expect("open core");
+
+    // Jutland alias matches Jylland district.
+    let dk = core
+        .attests_full_query(
+            "non/ulfr-1",
+            Some("non"),
+            &AttestsQuery {
+                region: Some("Jutland".to_owned()),
+                ..Default::default()
+            },
+        )
+        .expect("jutland query");
+    assert_eq!(dk.total_inscriptions, Some(1));
+    assert_eq!(dk.carved_spellings.len(), 1);
+    assert_eq!(dk.carved_spellings[0].spelling, "stain");
+    assert_eq!(dk.carved_spellings[0].count, 1);
+    assert!(
+        dk.count_note
+            .as_deref()
+            .is_some_and(|n| n.contains("filtered")),
+        "expected filtered count_note: {:?}",
+        dk.count_note
+    );
+
+    // Gästrikland province resolved from signum prefix Gs (both accented and ASCII).
+    let gs = core
+        .attests_full_query(
+            "non/ulfr-1",
+            Some("non"),
+            &AttestsQuery {
+                region: Some("Gastrikland".to_owned()),
+                ..Default::default()
+            },
+        )
+        .expect("gastrikland query");
+    assert_eq!(gs.total_inscriptions, Some(1));
+    assert_eq!(gs.carved_spellings.len(), 1);
+    assert_eq!(gs.carved_spellings[0].spelling, "ulfr");
+
+    // Uncertain () and restored [] markers preserved in runes and explained in runes_note.
+    let detail = core.inscription("dr-42").expect("inscription query");
+    let runes = detail.runes.expect("rendered runes");
+    assert!(
+        runes.contains('(') && runes.contains(')') && runes.contains('[') && runes.contains(']'),
+        "expected () and [] markers in rendered runes: {runes}"
+    );
+    assert!(
+        !runes.contains("[]") && !runes.contains("()"),
+        "expected no empty bracket/paren pairs in rendered runes: {runes}"
+    );
+    assert!(
+        detail
+            .runes_note
+            .as_deref()
+            .is_some_and(|n| n.contains("Parentheses ()") && n.contains("brackets []")),
+        "expected uncertainty note even when rune_variant is set: {:?}",
+        detail.runes_note
+    );
+}
