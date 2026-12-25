@@ -1524,9 +1524,10 @@
     "InscriptionPhotoCredit": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["file", "kind", "creator", "institution", "licence", "licence_url", "source_name", "source_url", "also_shows"],
+      "required": ["file", "remote_url", "kind", "creator", "institution", "licence", "licence_url", "source_name", "source_url", "also_shows"],
       "properties": {
-        "file": { "type": "string" },
+        "file": { "type": ["string", "null"] },
+        "remote_url": { "type": ["string", "null"] },
         "kind": { "enum": ["photo", "drawing", "copy"] },
         "creator": { "type": ["string", "null"] },
         "institution": { "type": ["string", "null"] },

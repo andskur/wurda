@@ -40,6 +40,15 @@ const PHOTO_INDEX: &str = r#"{
         "source_name": "National Museum of Denmark (Nationalmuseet)",
         "source_url": "https://samlinger.natmus.dk/do/asset/4148",
         "changes": "resized", "also_shows": []
+      }, {
+        "file": null, "remote_url": "https://upload.wikimedia.org/wikipedia/commons/a/ab/Comb.jpg",
+        "width": 960, "height": 640, "bytes": 0, "sha256": null,
+        "kind": "photo", "caption": null, "creator": "B. Photographer",
+        "institution": null, "licence": "CC0 1.0",
+        "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "source_name": "Wikimedia Commons",
+        "source_url": "https://commons.wikimedia.org/wiki/File:Comb.jpg",
+        "changes": "unchanged", "also_shows": []
       }],
       "link": null
     }
@@ -578,6 +587,12 @@ fn golden_real_rundata_cli_and_sdk() {
     let photo = &p_env["result"]["photos"]["dr-207"]["photos"][0];
     assert_eq!(photo["licence"], "CC BY-SA 4.0");
     assert_eq!(photo["creator"], "A. Photographer");
+    let remote = &p_env["result"]["photos"]["dr-207"]["photos"][1];
+    assert!(remote["file"].is_null());
+    assert_eq!(
+        remote["remote_url"],
+        "https://upload.wikimedia.org/wikipedia/commons/a/ab/Comb.jpg"
+    );
     assert!(i_env["result"].get("photos").is_none());
 
     fs::write(&photo_index, r#"{"format_version":2,"inscriptions":{}}"#).expect("write index");

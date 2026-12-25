@@ -870,7 +870,8 @@ export interface InscriptionPhotoEntry {
 }
 
 export interface InscriptionPhotoCredit {
-  file: string;
+  file: string | null;
+  remote_url: string | null;
   kind: "photo" | "drawing" | "copy";
   creator: string | null;
   institution: string | null;

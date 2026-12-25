@@ -25,7 +25,10 @@ pub enum PhotoKind {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Photo {
-    pub file: String,
+    /// File in the collection, or `None` when the picture is only at `remote_url`.
+    pub file: Option<String>,
+    #[serde(default)]
+    pub remote_url: Option<String>,
     pub kind: PhotoKind,
     pub creator: Option<String>,
     pub institution: Option<String>,
