@@ -706,6 +706,52 @@ stubbr, noun, masculine (non/stubbr-1)
 No inflection table: no safe inflection class identified
 ```
 
+### Words from Gotland (Old Gutnish)
+
+The Old Gutnish pack is optional. When it is loaded beside the Old Norse one, an Old Norse word that also stands in Gotland's medieval law (*Guta lag*) or saga (*Guta saga*) shows it, with page and line of Hugo Pipping's edition. Without a Gotland source there is no such line. The examples are real output of a release build with the preview pack `2026.12.25-1`.
+
+`wurda --lang non entry non/eyra-1`:
+
+```txt
+eyra (non/eyra-1)  noun, neuter, an-stem  attested (English Wiktionary, Zoega (1910))
+Runes: ᛅᚢᚱᛅ (aura)  reconstructed
+1. ear
+2. ear (eyrum hlýðir gestr, en augum skoðar); setja hnefa við e. e-m, to give one a box on the ear; leiða e-n af eyrum, to get rid of one; koma e-m til eyrna, to come to one’s ears, of news; hafa nef í e. e-m, to put the nose in one’s ear, to whisper to one, of a tell-tale.
+On Gotland (Old Gutnish):
+  oyra (gmq-ogt/oyra-1)  ear (in the edition: öra)  attested
+    Guta lag: oyra  23:27, 26:7, 26:9, 26:11
+Etymology: From the voiced Verner alternant of Proto-Germanic *ausô, from Proto-Indo-European *h₂ows- (“ear”). Compare Old Dutch, Old High German, and Old Saxon ōra, Old English ēare, Old Frisian āre, Gothic 𐌰𐌿𐍃𐍉 (ausō).
+Links: gem-pro: *ausô (gem-pro/auso-1), ine-pro: *h₂ows-, odt: -, goh: -, osx: ōra, ang: ēare, ofs: āre, got: 𐌰𐌿𐍃𐍉
+Descendants: is: eyra, fo: oyra, nn: øyra, nn: øyre, nn: øra, nn: øre, gmq-jmk: ǿre, ovd: ära, gmq-osw: ø̄ra, gmq-oda: ø̄ræ, gmq-ogt: oyra
+Sources: Wiktionary: eyra (https://en.wiktionary.org/wiki/eyra, dump 2026-10-01); zoega-1910, 1910 (imported)
+```
+
+The meaning is always that of the Gutnish word, which can differ from its Old Norse relative. `search` and `analyse` list Old Norse hits first and name the language of the others. `wurda --lang non search lamb --limit 3`:
+
+```txt
+lamb     non/lamb-1       noun, neuter, a-stem   a lamb           attested
+lamb     gmq-ogt/lamb-1   noun, neuter           sheep            attested (Old Gutnish)
+lambær   non/lambaer-1    noun, feminine         ewe with lamb.   attested
+```
+
+A word known only from Gotland has its own entry. `wurda --lang non entry kexi`:
+
+```txt
+kexi (gmq-ogt/kexi-1)  noun, neuter  attested (Pipping (1905-1907))
+Runes: ᚴᛁᚴᛋᛁ (kiksi)  reconstructed
+1. boathook (in the edition: båtshake)
+Guta lag:
+  kexi, accusative singular: 56:2
+Places are page and line of Hugo Pipping, Guta lag och Guta saga jämte ordbok (Copenhagen, 1905-1907).
+Sources: pipping-1905, p. 43 (imported)
+```
+
+Runes of Gutnish headwords follow the Old Norse rules and are always marked as reconstructed. When a word has a sound without a sourced rule, the CLI says so. `wurda --lang non write gmq-ogt/oyra-1`:
+
+```txt
+error: no sourced rule writes all sounds of 'oyra' in runes
+```
+
 ### `write` by entry ID and `read`
 
 ```txt
