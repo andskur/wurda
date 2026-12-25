@@ -232,25 +232,53 @@ pub(crate) fn related_ids_of(
         .collect())
 }
 
-/// The inscriptions behind [`carved_in_same_place`], with their context.
-pub(crate) fn contexts_in_same_place(
+/// For a word of a text-form pack: the section of its pack, and its entries in the related language.
+fn local_word<'a>(
+    inner: &'a CoreInner,
+    entry_id: &str,
+) -> Result<Option<(&'a TextFormsSection, BTreeSet<String>)>, WurdaError> {
+    let pack = entry_id
+        .split_once('/')
+        .and_then(|(language, _)| inner.lang_to_pack.get(language))
+        .map(|&idx| &inner.packs[idx].pack);
+    let Some((pack, section)) = pack.and_then(|p| Some((p, p.text_forms()?))) else {
+        return Ok(None);
+    };
+    let Some(view) = pack.entry(entry_id) else {
+        return Ok(None);
+    };
+    Ok(Some((section, related_ids_of(pack, section, &view)?)))
+}
+
+/// Attestations of an entry. A word of a text-form pack has those of its related entries on
+/// inscriptions from the same place.
+pub(crate) fn attestations_of_word(
     inner: &CoreInner,
-    language: &str,
-    links: &[EtymologyLinkInfo],
-) -> Vec<AttestationContext> {
-    let section = inner
-        .lang_to_pack
-        .get(language)
-        .and_then(|&idx| inner.packs[idx].pack.text_forms());
-    section
-        .into_iter()
-        .flat_map(|s| {
-            related_ids(s, links)
-                .into_iter()
-                .flat_map(|id| attestations_context_for_entry_id(inner, id))
-                .filter(|c| is_same_place(s, &c.attestation.signum))
-        })
-        .collect()
+    entry_id: &str,
+) -> Result<Vec<Attestation>, WurdaError> {
+    let Some((section, related)) = local_word(inner, entry_id)? else {
+        return Ok(attestations_for_entry_id(inner, entry_id));
+    };
+    Ok(related
+        .iter()
+        .flat_map(|id| attestations_for_entry_id(inner, id))
+        .filter(|a| is_same_place(section, &a.signum))
+        .collect())
+}
+
+/// [`attestations_of_word`], with the context of each inscription.
+pub(crate) fn contexts_of_word(
+    inner: &CoreInner,
+    entry_id: &str,
+) -> Result<Vec<AttestationContext>, WurdaError> {
+    let Some((section, related)) = local_word(inner, entry_id)? else {
+        return Ok(attestations_context_for_entry_id(inner, entry_id));
+    };
+    Ok(related
+        .iter()
+        .flat_map(|id| attestations_context_for_entry_id(inner, id))
+        .filter(|c| is_same_place(section, &c.attestation.signum))
+        .collect())
 }
 
 /// Inscriptions of the same place that carry a word of a text-form pack.

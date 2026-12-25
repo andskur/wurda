@@ -12,6 +12,7 @@ The format follows Keep a Changelog (`https://keepachangelog.com/en/1.1.0/`), an
 - Show how a word was carved on Gotland: `regional[].carved_on` on the Old Norse entry and `carved_on` on the Gutnish one, from any open inscriptions pack.
 - Medieval carvings, from Gotland or elsewhere, do not mark a Younger Futhark spelling as attested, and `R` (ᛦ) is no longer taken for `r` (ᚱ) when a spelling is compared with the stones.
 - Write Gutnish headwords in medieval runes with the *s* and *y* of Gotland's own medieval inscriptions (ᛋ and ᚤ), and mark a headword in runes as attested when an inscription from Gotland carries that spelling.
+- `attests` lists the inscriptions from Gotland that carry a Gutnish word, with the same filters as for Old Norse.
 - Medieval inscriptions attest spellings in medieval runes. An inscription without a readable word no longer has a note about drawn runes.
 - Glosses in the language of the edition are printed after the English meaning (`in the edition: ...`).
 

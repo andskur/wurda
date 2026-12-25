@@ -1221,7 +1221,7 @@ pub(crate) fn attests(
         .filter(|t| !t.is_empty())
         .collect::<Vec<_>>()
         .join("; ");
-    let attestations = attestations_for_entry_id(inner, &detail.id);
+    let attestations = regional::attestations_of_word(inner, &detail.id)?;
     let mut sources: Vec<crate::types::InscriptionSourceInfo> = Vec::new();
     for att in &attestations {
         if let Some(src) = &att.source
@@ -1276,7 +1276,7 @@ pub(crate) fn attestations(inner: &CoreInner, id: &str) -> Result<Vec<Attestatio
     } else {
         trimmed.to_owned()
     };
-    Ok(attestations_for_entry_id(inner, &resolved_id))
+    regional::attestations_of_word(inner, &resolved_id)
 }
 
 fn build_inscription_detail(
@@ -2276,12 +2276,7 @@ pub(crate) fn entry_full(
         EntryResponse::Ambiguous(choices) => Ok(EntryResponseWithContext::Ambiguous(choices)),
         EntryResponse::Found(d) => {
             let d = *d;
-            let mut raw_ctx = attestations_context_for_entry_id(inner, &d.id);
-            raw_ctx.extend(regional::contexts_in_same_place(
-                inner,
-                &d.language,
-                &d.etymology.links,
-            ));
+            let raw_ctx = regional::contexts_of_word(inner, &d.id)?;
             let attestations = if d.carved_on.is_some() {
                 dedupe_and_sort_attestation_contexts(raw_ctx)
             } else {
@@ -2330,7 +2325,7 @@ pub(crate) fn attests_full_query(
     query: &AttestsQuery,
 ) -> Result<AttestsDetailResponse, WurdaError> {
     let base = attests(inner, id_or_lemma, language)?;
-    let all_ctx = attestations_context_for_entry_id(inner, &base.entry_id);
+    let all_ctx = regional::contexts_of_word(inner, &base.entry_id)?;
     let has_viking = all_ctx
         .iter()
         .any(|c| c.attestation.corpus.as_deref() == Some(VIKING_AGE_CORPUS_ID));

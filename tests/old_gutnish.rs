@@ -610,6 +610,19 @@ fn carved_words_from_gotland_stand_with_the_gutnish_word() {
     let oyra = found(&core, "gmq-ogt/oyra-1");
     assert_eq!(signa(oyra.carved_on.as_ref().expect("carved")), expected);
     assert!(found(&core, "kexi").carved_on.is_none());
+
+    // Asking for the inscriptions of the Gutnish word gives the same ones.
+    let id = oyra.id.as_str();
+    let detail = core.attests_full(id, None).expect("inscriptions of oyra");
+    assert_eq!(detail.total_inscriptions, Some(2));
+    let spellings: Vec<_> = detail
+        .carved_spellings
+        .iter()
+        .map(|s| (s.spelling.clone(), s.count))
+        .collect();
+    assert_eq!(spellings, expected);
+    let plain = core.attestations(id).expect("attestations of oyra");
+    assert_eq!(plain.len(), 2);
 }
 
 /// Opens the Old Norse and Gutnish packs with one inscription of `corpus`.
