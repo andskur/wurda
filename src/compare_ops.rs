@@ -13,8 +13,8 @@ use crate::prosody_ops;
 use crate::types::{
     AttestationKind, CompareAlliterationGroup, CompareAmbiguous, CompareAttestation,
     CompareCaseScope, CompareCases, CompareRequest, CompareResponse, CompareResult,
-    CompareRhymeGroup, CompareRime, CompareWord, EntryRequest, EntryResponse, ParadigmRow, Pos,
-    RimeInfo, StaveInfo,
+    CompareRhymeGroup, CompareRime, CompareWord, EntryDetail, EntryRequest, EntryResponse,
+    ParadigmRow, Pos, RimeInfo, StaveInfo,
 };
 
 const MIN_COMPARE_WORDS: usize = 2;
@@ -83,12 +83,7 @@ pub(crate) fn compare(
             ));
         }
 
-        let meaning = detail
-            .senses
-            .first()
-            .and_then(|s| s.glosses.first())
-            .map(|g| g.text.clone())
-            .unwrap_or_default();
+        let meaning = meaning_preview(inner, &detail);
 
         let (runes, rune_count) = match detail.runes {
             Some(r) => {
@@ -98,12 +93,22 @@ pub(crate) fn compare(
             None => (None, 0),
         };
 
-        let wp = prosody_ops::word_prosody(
+        let wp = match prosody_ops::word_prosody(
             inner,
             &detail.language,
             &detail.lemma,
             detail.pos == Pos::Verb,
-        )?;
+        ) {
+            Ok(wp) => wp,
+            // The dictionary has this language but there are no verse rules for it. The other rows
+            // of the comparison still hold, so the stave and rime stay empty.
+            Err(err) if err.code == ErrorCode::UnknownLanguage => prosody_ops::WordProsody {
+                stave: None,
+                rime: None,
+                rime_total: 0,
+            },
+            Err(err) => return Err(err),
+        };
         let stave_info = wp.stave.as_ref().map(|s| match s {
             Stave::Vowel(v) => StaveInfo::Vowel(v.clone()),
             Stave::Consonant(c) => StaveInfo::Consonant(c.clone()),
@@ -186,6 +191,16 @@ pub(crate) fn compare(
         inscriptions_source,
         inscriptions_sources,
     })))
+}
+
+/// First English meaning of the word, or its first meaning named by language when none is English.
+fn meaning_preview(inner: &CoreInner, detail: &EntryDetail) -> String {
+    inner
+        .lang_to_pack
+        .get(&detail.language)
+        .and_then(|&idx| inner.packs[idx].pack.entry(&detail.id))
+        .and_then(|view| view.gloss_preview().ok())
+        .unwrap_or_default()
 }
 
 fn extract_cases(pos: Pos, rows: &[ParadigmRow]) -> CompareCases {

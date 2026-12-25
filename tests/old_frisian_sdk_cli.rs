@@ -184,3 +184,11 @@ fn runes_are_marked_as_a_convention() {
     assert!(text.contains("ᚳᛖᚾᛁᛝ"), "{text}");
     assert!(text.contains("a convention"), "{text}");
 }
+
+#[test]
+fn compare_works_without_verse_rules() {
+    // There are no verse rules for Old Frisian, so the comparison has no stave and no rime.
+    let text = cli(&["compare", "kening", "swerd"]);
+    assert!(text.contains("German: schwert"), "{text}");
+    assert!(text.contains("ᛋᚹᛖᚱᛞ"), "{text}");
+}

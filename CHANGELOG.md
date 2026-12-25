@@ -16,6 +16,7 @@ The format follows Keep a Changelog (`https://keepachangelog.com/en/1.1.0/`), an
 
 - Previews show the first English meaning of a word, or else the first meaning with its language name (`German: …`).
 - `wurda entry` names dictionaries in its `Sources:` line instead of printing their keys.
+- `wurda compare` works for words of a language without verse rules, such as Old Frisian: `alliterates on` and `rhymes on` stay empty.
 
 ## [0.7.0] - 2026-12-24
 

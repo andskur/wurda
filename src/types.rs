@@ -2333,7 +2333,7 @@ pub struct CompareWord {
     pub runes: Option<String>,
     /// Number of rune glyphs in `runes` (excluding separators and spaces).
     pub rune_count: usize,
-    /// Preview of the first English gloss.
+    /// First English meaning, or the first meaning named by its language when none is English.
     pub meaning: String,
     /// Universal Dependencies part of speech.
     pub pos: Pos,
@@ -2341,7 +2341,7 @@ pub struct CompareWord {
     pub gender: Option<Gender>,
     /// Inflection class identifier, if recorded.
     pub class: Option<String>,
-    /// Extracted alliteration stave, if available.
+    /// Extracted alliteration stave, if available. Empty for a language without verse rules.
     pub stave: Option<StaveInfo>,
     /// Extracted full rhyme rime and lexicon total, if available.
     pub rime: Option<CompareRime>,
