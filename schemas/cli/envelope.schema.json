@@ -1726,6 +1726,22 @@
         }
       }
     },
+    "RunicSpellingInfo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "runes",
+        "source"
+      ],
+      "properties": {
+        "runes": {
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/$defs/SourceInfo"
+        }
+      }
+    },
     "EntryDetail": {
       "type": "object",
       "additionalProperties": false,
@@ -1832,6 +1848,12 @@
           "type": "array",
           "items": {
             "$ref": "#/$defs/CrossLinkInfo"
+          }
+        },
+        "runic_spellings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RunicSpellingInfo"
           }
         }
       }

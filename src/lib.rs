@@ -61,10 +61,10 @@ pub use crate::types::{
     PairingRefInfo, PairingSummary, ParadigmForm, ParadigmResponse, ParadigmRow, Pos,
     ProfileRefInfo, ProfileSummary, ProfilesResponse, ProsodyHit, ReadCandidate, ReadRequest,
     ReadResponse, ReadWord, ReviewInfo, ReviewStatus, RhymeKindInfo, RhymeRequest, RhymeResponse,
-    RimeInfo, RuleToggleInfo, ScriptSummary, SearchHit, SearchMatchKind, SearchMode, SearchRequest,
-    SearchResponse, Separator, SourceInfo, StaveInfo, TraceStage, TraceStepInfo, TranslitRequest,
-    TranslitResponse, UpdatePlan, VariantRendering, WarningInfo, WarningKind, WriteRequest,
-    WriteResponse,
+    RimeInfo, RuleToggleInfo, RunicSpellingInfo, ScriptSummary, SearchHit, SearchMatchKind,
+    SearchMode, SearchRequest, SearchResponse, Separator, SourceInfo, StaveInfo, TraceStage,
+    TraceStepInfo, TranslitRequest, TranslitResponse, UpdatePlan, VariantRendering, WarningInfo,
+    WarningKind, WriteRequest, WriteResponse,
 };
 
 /// Returns the crate version string.

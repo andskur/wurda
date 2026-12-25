@@ -640,6 +640,15 @@ pub struct CrossLinkInfo {
     pub relation: Option<EtymologyRelation>,
 }
 
+/// A runic spelling attested as a separate Wiktionary headword and folded onto this entry.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RunicSpellingInfo {
+    /// Runic spelling text (for example `"ᛋᛏᛅᛁᚾ"`).
+    pub runes: String,
+    /// Source attribution for this runic spelling.
+    pub source: SourceInfo,
+}
+
 /// Full entry record returned by [`crate::Core::entry`].
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct EntryDetail {
@@ -669,6 +678,9 @@ pub struct EntryDetail {
     pub cross_links: Vec<CrossLinkInfo>,
     /// Optional main rune rendering when `with_runes` is true.
     pub runes: Option<WriteResponse>,
+    /// Runic spellings folded from separate Wiktionary entries.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub runic_spellings: Vec<RunicSpellingInfo>,
     /// Entry-level sources.
     pub sources: Vec<SourceInfo>,
     /// Entry-level review metadata.
@@ -1798,6 +1810,9 @@ pub struct EntryDetailWithContext {
     pub cross_links: Vec<CrossLinkInfo>,
     /// Optional main rune rendering when `with_runes` is true.
     pub runes: Option<WriteResponse>,
+    /// Runic spellings folded from separate Wiktionary entries.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub runic_spellings: Vec<RunicSpellingInfo>,
     /// Entry-level sources.
     pub sources: Vec<SourceInfo>,
     /// Entry-level review metadata.
