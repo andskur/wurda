@@ -6,8 +6,13 @@ The format follows Keep a Changelog (`https://keepachangelog.com/en/1.1.0/`), an
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-25
+
+Engine crates are updated to `wurda-alphabet 0.2.0`, `wurda-morphology 0.3.0`, `wurda-lexicon 0.4.0`, and `wurda-lexicon-builder 0.4.0`. `wurda-prosody` remains at `0.2.0`.
+
 ### Added
 
+- Support Old Norse (`non`) with four rune choices (long-branch, short-twig, staveless, and medieval), lexicon format `2.3`, and inscriptions format `2.1` (requiring `wurda 0.8.0` or newer).
 - Open the optional Old Gutnish pack (`gmq-ogt`) beside Old Norse: `entry` lists the linked words from Gotland with their places in *Guta lag* and *Guta saga* (`regional`), Gutnish words have their own entries (`text_evidence`), and `search` and `analyse` with `--lang non` find Gutnish forms and meanings after the Old Norse ones.
 - Show how a word was carved on Gotland: `regional[].carved_on` on the Old Norse entry and `carved_on` on the Gutnish one, from any open inscriptions pack.
 - Medieval carvings, from Gotland or elsewhere, do not mark a Younger Futhark spelling as attested, and `R` (ᛦ) is no longer taken for `r` (ᚱ) when a spelling is compared with the stones.
@@ -16,10 +21,18 @@ The format follows Keep a Changelog (`https://keepachangelog.com/en/1.1.0/`), an
 - Medieval inscriptions attest spellings in medieval runes. An inscription without a readable word no longer has a note about drawn runes.
 - Glosses in the language of the edition are printed after the English meaning (`in the edition: ...`). A search that matches one shows the English meaning.
 
+### Fixed
+
+- Draw Maeshowe `o` as ᚮ and map only `ô` to `ø` (ᚯ), adding a note when a carved `ø` uses the three-stroke form.
+- Document the unsettled regional convention for Faroes (`FR`), Shetland (`Sh`), Isle of Man (`IM`), Ireland (`IR`), Scotland (`Sc`), and England (`E`).
+- Show country names for Faroes (`FR`) and Italy (`IT`), label Norwegian-only translations `[Norska]`, and use plain English labels for medieval rune alternatives in `wurda write` instead of codes like `med.g-k`.
+- Show year ranges beside Rundata dating wording for Viking Age and medieval inscriptions without changing Proto-Norse or continental records.
+
 ### Changed
 
+- Pin `binaryen` `version_134.a` with SHA-256 verification in CI workflows.
 - Build the Swift library with link-time optimisation, which Cargo had skipped because the crate was built as two library types at once. The library is much smaller, with no change in its interface.
-- Build the WebAssembly and Swift libraries with a copy of `unicode-normalization` that leaves out the compatibility tables (`vendor/unicode-normalization`). `wurda_wasm_bg.wasm` is `627,835 B` after `gzip -9`, with no change in results.
+- Build the WebAssembly and Swift libraries with a copy of `unicode-normalization` that leaves out the compatibility tables (`vendor/unicode-normalization`). `wurda_wasm_bg.wasm` stays well under the `660,000 B` CI gate and `700,000 B` ceiling, with no change in results.
 
 ## [0.7.0] - 2026-12-24
 

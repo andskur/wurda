@@ -1,6 +1,6 @@
 [package]
 name = "wurda"
-version = "0.7.0"
+version = "0.8.0"
 edition = "2024"
 license = "MPL-2.0"
 description = "SDK facade and CLI for the Wurda open core"
@@ -34,10 +34,10 @@ ruzstd = "0.9.1"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = { version = "1.0", optional = true }
 sha2 = "0.11"
-wurda-alphabet = { version = "0.1.0", git = "https://github.com/andskur/wurda-alphabet", rev = "e25427bdb82e5b26a550f90e9f8266e9d142a936" } # OLD-NORSE-STAGE-DEP
-wurda-lexicon = { version = "0.3.0", git = "https://github.com/andskur/wurda-lexicon", rev = "e20d5c39eb50925bbf48553a56760c461955edfa" } # OLD-NORSE-STAGE-DEP
-wurda-lexicon-builder = { version = "0.3.0", git = "https://github.com/andskur/wurda-lexicon", rev = "e20d5c39eb50925bbf48553a56760c461955edfa", optional = true } # OLD-NORSE-STAGE-DEP
-wurda-morphology = { version = "0.2.0", git = "https://github.com/andskur/wurda-morphology", rev = "492c32ec4a2ee0829ecc0a4ae33b08d2437064ed" } # OLD-NORSE-STAGE-DEP
+wurda-alphabet = { version = "0.2.0", git = "https://github.com/andskur/wurda-alphabet", rev = "1c2b5b11547f69220c354a7f3719cd583832b61f" } # OLD-NORSE-STAGE-DEP
+wurda-lexicon = { version = "0.4.0", git = "https://github.com/andskur/wurda-lexicon", rev = "331e6a64b2421a36092c93bb0e35b57a6e33339f" } # OLD-NORSE-STAGE-DEP
+wurda-lexicon-builder = { version = "0.4.0", git = "https://github.com/andskur/wurda-lexicon", rev = "331e6a64b2421a36092c93bb0e35b57a6e33339f", optional = true } # OLD-NORSE-STAGE-DEP
+wurda-morphology = { version = "0.3.0", git = "https://github.com/andskur/wurda-morphology", rev = "12d99181c9574ae8cc0e94cfa52629d062d31e62" } # OLD-NORSE-STAGE-DEP
 wurda-prosody = "0.2.0"
 zeroize = { version = "=1.9.2", optional = true }
 zstd = { version = "0.13.6", optional = true }
@@ -45,7 +45,7 @@ zstd = { version = "0.13.6", optional = true }
 [dev-dependencies]
 jsonschema = { version = "0.66", default-features = false }
 serde_json = "1.0"
-wurda-lexicon-builder = { version = "0.3.0", git = "https://github.com/andskur/wurda-lexicon", rev = "e20d5c39eb50925bbf48553a56760c461955edfa", features = ["test-signing"] } # OLD-NORSE-STAGE-DEP
+wurda-lexicon-builder = { version = "0.4.0", git = "https://github.com/andskur/wurda-lexicon", rev = "331e6a64b2421a36092c93bb0e35b57a6e33339f", features = ["test-signing"] } # OLD-NORSE-STAGE-DEP
 
 [[bin]]
 name = "wurda"
@@ -133,7 +133,7 @@ inherits = "release"
 lto = "thin"
 
 [patch.crates-io]
-wurda-alphabet = { version = "0.1.0", git = "https://github.com/andskur/wurda-alphabet", rev = "e25427bdb82e5b26a550f90e9f8266e9d142a936" } # OLD-NORSE-STAGE-DEP
-wurda-morphology = { version = "0.2.0", git = "https://github.com/andskur/wurda-morphology", rev = "492c32ec4a2ee0829ecc0a4ae33b08d2437064ed" } # OLD-NORSE-STAGE-DEP
-wurda-lexicon = { version = "0.3.0", git = "https://github.com/andskur/wurda-lexicon", rev = "e20d5c39eb50925bbf48553a56760c461955edfa" } # OLD-NORSE-STAGE-DEP
-wurda-lexicon-builder = { version = "0.3.0", git = "https://github.com/andskur/wurda-lexicon", rev = "e20d5c39eb50925bbf48553a56760c461955edfa" } # OLD-NORSE-STAGE-DEP
+wurda-alphabet = { version = "0.2.0", git = "https://github.com/andskur/wurda-alphabet", rev = "1c2b5b11547f69220c354a7f3719cd583832b61f" } # OLD-NORSE-STAGE-DEP
+wurda-morphology = { version = "0.3.0", git = "https://github.com/andskur/wurda-morphology", rev = "12d99181c9574ae8cc0e94cfa52629d062d31e62" } # OLD-NORSE-STAGE-DEP
+wurda-lexicon = { version = "0.4.0", git = "https://github.com/andskur/wurda-lexicon", rev = "331e6a64b2421a36092c93bb0e35b57a6e33339f" } # OLD-NORSE-STAGE-DEP
+wurda-lexicon-builder = { version = "0.4.0", git = "https://github.com/andskur/wurda-lexicon", rev = "331e6a64b2421a36092c93bb0e35b57a6e33339f" } # OLD-NORSE-STAGE-DEP
