@@ -2495,7 +2495,7 @@ pub struct MetreWordInput {
 /// Provide exactly one of `text`, `words`, or `inscription`.
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub struct MetreRequest {
-    /// Language code (`gem-pro` or `non`; defaults to `gem-pro`).
+    /// Language code (`gem-pro`, `non` or `ang`; defaults to `gem-pro`).
     #[serde(default)]
     pub language: Option<String>,
     /// Optional single metre ID to check; omitted checks every loaded metre.

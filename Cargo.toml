@@ -37,7 +37,7 @@ wurda-alphabet = { version = "0.1.0", git = "https://github.com/andskur/wurda-al
 wurda-lexicon = { version = "0.3.0", git = "https://github.com/andskur/wurda-lexicon", rev = "d8cdc748db0b52b626d07f98ccc99832b23b8603" } # OLD-ENGLISH-STAGE-DEP
 wurda-lexicon-builder = { version = "0.3.0", git = "https://github.com/andskur/wurda-lexicon", rev = "d8cdc748db0b52b626d07f98ccc99832b23b8603", optional = true } # OLD-ENGLISH-STAGE-DEP
 wurda-morphology = { version = "0.2.0", git = "https://github.com/andskur/wurda-morphology", rev = "7c24b32983804cd8a0aa9908254359070bec7b1e" } # OLD-ENGLISH-STAGE-DEP
-wurda-prosody = "0.2.0"
+wurda-prosody = { version = "0.2.0", git = "https://github.com/andskur/wurda-prosody", rev = "ad4d580a517cd3cc80401a1b5c40eb29cdd52f2d" } # OLD-ENGLISH-STAGE-DEP
 zeroize = { version = "=1.9.2", optional = true }
 
 [dev-dependencies]
@@ -130,4 +130,5 @@ lto = "thin"
 wurda-alphabet = { version = "0.1.0", git = "https://github.com/andskur/wurda-alphabet", rev = "4cbe79e144f4a02e66589d4dbe4c6031b51e6921" } # OLD-ENGLISH-STAGE-DEP
 wurda-morphology = { version = "0.2.0", git = "https://github.com/andskur/wurda-morphology", rev = "7c24b32983804cd8a0aa9908254359070bec7b1e" } # OLD-ENGLISH-STAGE-DEP
 wurda-lexicon = { version = "0.3.0", git = "https://github.com/andskur/wurda-lexicon", rev = "d8cdc748db0b52b626d07f98ccc99832b23b8603" } # OLD-ENGLISH-STAGE-DEP
+wurda-prosody = { version = "0.2.0", git = "https://github.com/andskur/wurda-prosody", rev = "ad4d580a517cd3cc80401a1b5c40eb29cdd52f2d" } # OLD-ENGLISH-STAGE-DEP
 wurda-lexicon-builder = { version = "0.3.0", git = "https://github.com/andskur/wurda-lexicon", rev = "d8cdc748db0b52b626d07f98ccc99832b23b8603" } # OLD-ENGLISH-STAGE-DEP

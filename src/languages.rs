@@ -25,6 +25,9 @@ pub struct LanguageSettings {
     pub reads_without_words: bool,
     /// Prosody has verse rules for the language, so verse words are looked up in the lexicon.
     pub verse_rules: bool,
+    /// In verse, the lexicon tells which words begin with an unstressed prefix (Old English
+    /// `for-bærnan`), so that the stave is read from the syllable after it.
+    pub verse_prefixes: bool,
     /// The name builder supports the language.
     pub names: bool,
     /// Letters that were written for each other. A query with the first one is also tried with the
@@ -46,6 +49,7 @@ const PLAIN: LanguageSettings = LanguageSettings {
     forms_on_demand: false,
     reads_without_words: false,
     verse_rules: false,
+    verse_prefixes: false,
     names: false,
     letter_variants: &[],
     no_prosody: false,
@@ -77,6 +81,8 @@ const LANGUAGES: &[LanguageSettings] = &[
         forms_on_demand: true,
         reads_without_words: true,
         typed_letters: &[("th", "þ")],
+        verse_rules: true,
+        verse_prefixes: true,
         letter_variants: &[('ð', 'þ'), ('Ð', 'Þ'), ('ƿ', 'w'), ('Ƿ', 'W')],
         ..PLAIN
     },

@@ -8,6 +8,9 @@ The format follows Keep a Changelog (`https://keepachangelog.com/en/1.1.0/`), an
 
 ### Added
 
+- Old English (`ang`) in the Anglo-Saxon futhorc: `search`, `entry`, `forms`, `analyse`, `write`, `read`, `translit`, `alliterate`, `rhyme`, `metre`, and `compare`. Packs combine Wiktionary with Clark Hall's dictionary of 1916 (`wurda build lexicon --clark-hall`).
+- `other_spellings` on entries, `ð` and `ƿ` as input for `þ` and `w`, and verb table rows without a person.
+- `metre` takes the stave of a word with an unstressed prefix from the syllable after it when the dictionary knows the parts (Old English only), and its suggested commands name the language.
 - Gothic (`got`): the Gothic alphabet and an Elder Futhark convention, input in Gothic letters or with `th` and `hw`, and forms marked as attested with their verse in the Gothic Bible (`in_text`, `other_forms`, `text`).
 - `Core::pairing_for_text`, and the options `--text` and `--cross-pack` of `wurda build lexicon`.
 

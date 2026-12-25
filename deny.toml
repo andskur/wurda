@@ -36,4 +36,5 @@ allow-git = [
     "https://github.com/andskur/wurda-alphabet",
     "https://github.com/andskur/wurda-morphology",
     "https://github.com/andskur/wurda-lexicon",
+    "https://github.com/andskur/wurda-prosody",
 ] # OLD-NORSE-STAGE-DEP

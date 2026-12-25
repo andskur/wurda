@@ -1889,7 +1889,9 @@ fn format_basis_summary(res: &WriteResponse, core: &Core) -> String {
             BasisKind::Inscriptions => String::new(),
             _ => format!("{kind_phrase} "),
         };
-        return format!("{lang_name} in {script_name}, {link}based on inscriptions of the {period}");
+        return format!(
+            "{lang_name} in {script_name}, {link}based on inscriptions of the {period}"
+        );
     }
     format!("{lang_name} in {script_name} ({kind_phrase}): {first_sentence}")
 }

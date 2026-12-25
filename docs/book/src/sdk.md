@@ -83,6 +83,17 @@ When no inscriptions pack is loaded, every `Label` stays `reconstructed` with `c
 - `entry` fills `runes.variants` with both scripts.
 - `alliterate`, `rhyme`, `metre`, and `build_name` return `ErrorCode::NotAvailable` for Gothic.
 
+## Old English
+
+- Old English (`ang`) adds the script `anglo-frisian-futhorc` and the pairing `ang.futhorc`.
+- `search`, `entry`, and `analyse` take `ð` for `þ` and `ƿ` for `w`. Hits for the respelled query come first when scores are equal.
+- `EntryDetail` and `EntryDetailWithContext` carry an optional `other_spellings: Vec<String>` with the spellings that the sources give for the same word. It is left out when empty.
+- `Label.dictionary_sources` may hold `"English Wiktionary"` and `"Clark Hall (1916)"`.
+- A compound without a stored table gets its forms on demand from the class of its last part or its ending. `paradigm`, `search`, `analyse`, and `read` find these forms. Entries without a safe class carry `no_table_reason`.
+- Verb slots can have a number without a person (`Number=Sing` or `Number=Plur` with `VerbForm=Fin`), because the subjunctive and the plural have one form for all persons.
+- `metre` looks each word up, so that the stave falls after an unstressed prefix (`for-bærnan`). The assumption `verb_before_head_stave` marks a finite verb that stands before the head stave.
+- `name_elements` and `build_name` return `ErrorCode::NotAvailable` for Old English.
+
 ## Typed Error Codes (`ErrorCode`)
 
 Errors carry a snake_case `ErrorCode`, a plain-English `message`, and structured `ErrorDetails` (with explicit `null` for unused fields):

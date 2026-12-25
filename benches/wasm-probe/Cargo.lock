@@ -1372,8 +1372,7 @@ dependencies = [
 [[package]]
 name = "wurda-prosody"
 version = "0.2.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ec1a5ace5ba192e2a93227413420e491ef4b1879aab556a864cec2e36352ecf9"
+source = "git+https://github.com/andskur/wurda-prosody?rev=ad4d580a517cd3cc80401a1b5c40eb29cdd52f2d#ad4d580a517cd3cc80401a1b5c40eb29cdd52f2d"
 dependencies = [
  "jsonschema 0.18.3",
  "postcard",

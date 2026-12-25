@@ -3,9 +3,9 @@
 use std::collections::BTreeSet;
 
 use wurda_prosody::{
-    Assumption, DivisionMode, LineAnalysis, LineRole, MetreResult, MetreSummary, RhymeKind,
-    RhymePair, RuleOutcome, RuleStatus, StaveOccurrence, StressMark, UsageLabel, Verdict,
-    VerseInput, VerseWord, WordPos,
+    Assumption, DivisionMode, LineAnalysis, LineRole, MetreResult, MetreSummary, ProsodyOptions,
+    RhymeKind, RhymePair, RuleOutcome, RuleStatus, StaveOccurrence, StressMark, UsageLabel,
+    Verdict, VerseInput, VerseWord, WordPos,
 };
 
 use crate::core::CoreInner;
@@ -16,6 +16,7 @@ use crate::limits::{
     DEFAULT_LANGUAGE, MAX_VERSE_CHARS, MAX_VERSE_LINES, MAX_VERSE_WORDS, check_max_chars,
 };
 use crate::ops;
+use crate::prosody_ops::is_non_affix_lemma;
 use crate::types::{
     AnalyseRequest, EntryRequest, EntryResponse, MetreAssumption, MetreCheckItem, MetreDivision,
     MetreInscriptionCitation, MetreLine, MetreLineRole, MetreListItem, MetreListResponse,
@@ -91,9 +92,9 @@ pub(crate) fn check_metre(
             if total_chars > MAX_VERSE_CHARS {
                 return Err(WurdaError::input_too_long("chars", MAX_VERSE_CHARS));
             }
-            let pos = if language_settings(language).verse_rules {
+            let resolved = if language_settings(language).verse_rules {
                 if w.entry_id.is_some() || w.stress.is_some() {
-                    resolve_word_pos(
+                    resolve_word(
                         inner,
                         language,
                         trimmed,
@@ -115,7 +116,7 @@ pub(crate) fn check_metre(
                     }
                     None
                 } else {
-                    resolve_word_pos(
+                    resolve_word(
                         inner,
                         language,
                         trimmed,
@@ -129,12 +130,13 @@ pub(crate) fn check_metre(
             };
             current.push(VerseWord {
                 text: trimmed.to_owned(),
-                pos,
+                pos: resolved.as_ref().map(|r| r.pos),
                 stress: w.stress.map(|s| match s {
                     MetreStressMark::Stressed => StressMark::Stressed,
                     MetreStressMark::Unstressed => StressMark::Unstressed,
                 }),
                 entry_id: w.entry_id.clone(),
+                unstressed_prefix: resolved.and_then(|r| r.unstressed_prefix),
             });
             if w.line_break_after && idx + 1 < words.len() {
                 any_break = true;
@@ -187,6 +189,7 @@ pub(crate) fn check_metre(
         for (idx, w) in cleaned_words.iter().enumerate() {
             let mut pos = None;
             let mut entry_id = None;
+            let mut prefix = None;
             let matched_tok = if section_tokens.len() == cleaned_words.len()
                 && !section_tokens[idx].links.is_empty()
             {
@@ -224,6 +227,7 @@ pub(crate) fn check_metre(
                     },
                 )
             {
+                prefix = unstressed_prefix(inner, language, &detail.lemma, detail.pos);
                 pos = Some(sdk_pos_to_verse(detail.pos));
                 entry_id = Some(link.entry.clone());
             }
@@ -232,6 +236,7 @@ pub(crate) fn check_metre(
                 pos,
                 stress: None,
                 entry_id,
+                unstressed_prefix: prefix,
             });
         }
         let src = MetreSource {
@@ -272,7 +277,7 @@ pub(crate) fn check_metre(
         return Err(WurdaError::input_too_long("lines", MAX_VERSE_LINES));
     }
 
-    // For plain text or inscription readings in gem-pro, enrich unlinked words with lexicon POS when a pack is loaded.
+    // For plain text or inscription readings, enrich unlinked words with lexicon POS when a pack is loaded.
     // Words in the cited unstressed list stay unset so the prosody rule list wins over homographs.
     if (has_text || has_ins)
         && language_settings(language).verse_rules
@@ -297,7 +302,7 @@ pub(crate) fn check_metre(
                     }
                     continue;
                 }
-                let pos = resolve_word_pos(
+                let resolved = resolve_word(
                     inner,
                     language,
                     &vw.text,
@@ -305,7 +310,10 @@ pub(crate) fn check_metre(
                     &mut seen_not_found,
                     &mut not_found_words,
                 );
-                vw.pos = pos;
+                if let Some(word) = resolved {
+                    vw.pos = Some(word.pos);
+                    vw.unstressed_prefix = word.unstressed_prefix;
+                }
             }
         }
     }
@@ -319,7 +327,7 @@ pub(crate) fn check_metre(
 
     let mut suggestions = Vec::new();
     if language_settings(language).verse_rules {
-        suggestions = build_gem_pro_suggestions(&result.metres);
+        suggestions = build_suggestions(language, &result.metres);
     }
 
     let mut metres: Vec<MetreCheckItem> = result.metres.into_iter().map(map_metre_result).collect();
@@ -377,6 +385,7 @@ fn parse_plain_text(text: &str) -> (Vec<Vec<VerseWord>>, bool) {
                     pos: None,
                     stress: None,
                     entry_id: None,
+                    unstressed_prefix: None,
                 })
                 .collect::<Vec<_>>()
         })
@@ -488,14 +497,46 @@ fn check_unstressed_clash(
     has_stressed
 }
 
-fn resolve_word_pos(
+/// What the lexicon says about one verse word.
+struct ResolvedWord {
+    pos: WordPos,
+    unstressed_prefix: Option<String>,
+}
+
+fn resolved_word(inner: &CoreInner, language: &str, lemma: &str, pos: Pos) -> ResolvedWord {
+    ResolvedWord {
+        pos: sdk_pos_to_verse(pos),
+        unstressed_prefix: unstressed_prefix(inner, language, lemma, pos),
+    }
+}
+
+/// Unstressed prefix of a headword, when the rest of it is a headword too.
+fn unstressed_prefix(inner: &CoreInner, language: &str, lemma: &str, pos: Pos) -> Option<String> {
+    if !language_settings(language).verse_prefixes {
+        return None;
+    }
+    let pack = &inner.packs[*inner.lang_to_pack.get(language)?].pack;
+    inner
+        .prosody
+        .stressed_part(
+            language,
+            lemma,
+            pos == Pos::Verb,
+            ProsodyOptions::default(),
+            |cand| is_non_affix_lemma(&inner.prosody, language, pack, cand),
+        )
+        .ok()??
+        .skipped_prefix
+}
+
+fn resolve_word(
     inner: &CoreInner,
     language: &str,
     form: &str,
     entry_id: Option<&str>,
     seen_not_found: &mut BTreeSet<String>,
     not_found_words: &mut Vec<String>,
-) -> Option<WordPos> {
+) -> Option<ResolvedWord> {
     if !inner.lang_to_pack.contains_key(language) {
         return None;
     }
@@ -513,7 +554,7 @@ fn resolve_word_pos(
                 with_runes: false,
             },
         ) {
-            return Some(sdk_pos_to_verse(detail.pos));
+            return Some(resolved_word(inner, language, &detail.lemma, detail.pos));
         }
         record_not_found(clean, seen_not_found, not_found_words);
         return None;
@@ -537,7 +578,7 @@ fn resolve_word_pos(
             },
         )
     {
-        return Some(sdk_pos_to_verse(detail.pos));
+        return Some(resolved_word(inner, language, &detail.lemma, detail.pos));
     }
 
     // 2. Fall back to direct headword lookup.
@@ -549,7 +590,7 @@ fn resolve_word_pos(
             with_runes: false,
         },
     ) {
-        return Some(sdk_pos_to_verse(detail.pos));
+        return Some(resolved_word(inner, language, &detail.lemma, detail.pos));
     }
 
     record_not_found(clean, seen_not_found, not_found_words);
@@ -741,7 +782,12 @@ fn clean_reading_words(text: &str) -> Vec<String> {
         .collect()
 }
 
-fn build_gem_pro_suggestions(metres: &[MetreResult]) -> Vec<MetreSuggestion> {
+fn build_suggestions(language: &str, metres: &[MetreResult]) -> Vec<MetreSuggestion> {
+    let lang_flag = if language == DEFAULT_LANGUAGE {
+        String::new()
+    } else {
+        format!(" --lang {language}")
+    };
     let mut out = Vec::new();
     let mut seen = BTreeSet::new();
     // Emit suggestions for the native period form first (germanic_long_line).
@@ -787,7 +833,7 @@ fn build_gem_pro_suggestions(metres: &[MetreResult]) -> Vec<MetreSuggestion> {
                     .or_else(|| line.words.first())
                     .cloned();
                 if let Some(word) = seed_word {
-                    let cmd = format!("wurda alliterate {word}");
+                    let cmd = format!("wurda alliterate {word}{lang_flag}");
                     if seen.insert((idx, cmd.clone())) {
                         let reason = match &target_head {
                             Some(st) => format!(
@@ -809,7 +855,7 @@ fn build_gem_pro_suggestions(metres: &[MetreResult]) -> Vec<MetreSuggestion> {
             } else if rule.rule == "rhyme"
                 && let Some(word) = line.words.last().cloned()
             {
-                let cmd = format!("wurda rhyme {word}");
+                let cmd = format!("wurda rhyme {word}{lang_flag}");
                 if seen.insert((idx, cmd.clone())) {
                     out.push(MetreSuggestion {
                         line_index: idx,

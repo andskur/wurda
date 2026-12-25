@@ -153,6 +153,7 @@ pub(crate) fn search(inner: &CoreInner, req: &SearchRequest) -> Result<SearchRes
 
     let mut hits = Vec::new();
     let mut seen_ids = BTreeSet::new();
+    let mut respelled_ids = BTreeSet::new();
     let mut truncated = false;
     for idx in pack_indices {
         let pack = &inner.packs[idx].pack;
@@ -164,6 +165,7 @@ pub(crate) fn search(inner: &CoreInner, req: &SearchRequest) -> Result<SearchRes
                 ..query.clone()
             })?;
             truncated |= res.truncated;
+            respelled_ids.extend(res.hits.iter().map(|hit| hit.entry.id.clone()));
             found.extend(res.hits);
         }
         let res = pack.search(&query)?;
@@ -231,6 +233,10 @@ pub(crate) fn search(inner: &CoreInner, req: &SearchRequest) -> Result<SearchRes
     hits.sort_by(|a, b| {
         b.score
             .cmp(&a.score)
+            .then_with(|| {
+                let found_as_typed = |hit: &SearchHit| !respelled_ids.contains(&hit.entry_id);
+                found_as_typed(a).cmp(&found_as_typed(b))
+            })
             .then_with(|| a.lemma.chars().count().cmp(&b.lemma.chars().count()))
             .then_with(|| a.entry_id.cmp(&b.entry_id))
     });

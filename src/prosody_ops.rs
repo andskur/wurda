@@ -379,7 +379,7 @@ fn is_affix_lemma(lemma: &str) -> bool {
     body.starts_with('-') || body.ends_with('-')
 }
 
-fn is_non_affix_lemma(
+pub(crate) fn is_non_affix_lemma(
     prosody: &wurda_prosody::Prosody,
     language: &str,
     pack: &Pack,

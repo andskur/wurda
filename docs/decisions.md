@@ -501,3 +501,15 @@ Component-specific implementation and data decisions live in each engine reposit
   4. All of this comes from `languages.rs` and the pack. No operation asks for a language code.
   5. The gate for `wurda_wasm_bg.wasm` rises from `630,000 B` to `644,500 B` (measured `643,546 B` `gzip -9` on Linux, `+24,032 B` of the `25,000 B` agreed for Gothic). The gate for `wurda-wasm-probe.wasm` rises from `530,000 B` to `545,000 B` (measured `540,698 B`), under its ceiling of `600,000 B`.
 - **Spec section:** [docs/budgets.md](budgets.md), [docs/book/src/cli-guide.md](book/src/cli-guide.md), [docs/book/src/sdk.md](book/src/sdk.md)
+
+## 2026-12-25: Old English, two dictionaries in one pack, and the wasm gates
+
+- **Question:** How Old English words from two dictionaries are shown, how people type them, where tables come from, and how much the browser engine may grow.
+- **Choice:**
+  1. One pack holds Wiktionary and Clark Hall (1916), with a limit of 7 MB for Old English only (maintainer decision). Every word and sense names its source.
+  2. Spellings that a dictionary gives for the same word are not entries. They lead to the entry, which lists them in `other_spellings`.
+  3. `ð` and `ƿ` are read as `þ` and `w` by a setting in `languages.rs`. A hit for the respelled query comes first on equal scores, because `ðing` would otherwise find *dung* (also spelled *ding*) before *þing*.
+  4. A word that only Clark Hall has gets a table when its last part or its ending gives a safe class. The forms are made on demand and not stored.
+  5. In verse, the dictionary tells which words begin with an unstressed prefix. This is on for Old English only, so Proto-Germanic results do not change.
+  6. The gate for `wurda_wasm_bg.wasm` rises to `675,000 B` (measured `670,734 B` `gzip -9`) and the gate for `wurda-wasm-probe.wasm` to `570,000 B` (measured `563,730 B`). Most of the growth is multi-pack inscriptions and Gothic, which were merged in.
+- **Spec section:** [docs/budgets.md](budgets.md), [docs/book/src/cli-guide.md](book/src/cli-guide.md), [docs/book/src/sdk.md](book/src/sdk.md)

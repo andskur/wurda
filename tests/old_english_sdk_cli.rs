@@ -7,8 +7,8 @@ use std::fs;
 use std::sync::Arc;
 
 use wurda::{
-    AnalyseRequest, Core, CoreConfig, EntryRequest, EntryResponse, ReadRequest, SearchRequest,
-    WriteRequest,
+    AlliterateRequest, AnalyseRequest, Core, CoreConfig, EntryRequest, EntryResponse, MetreRequest,
+    MetreVerdict, ReadRequest, SearchRequest, WriteRequest,
 };
 use wurda_lexicon::{
     COMPOUND_LAST_PART_MARKER, EntryExtrasSection, EntrySpellings, FormOrigin, Gender, Pos,
@@ -336,5 +336,40 @@ fn verb_tables_show_cells_without_a_person_in_their_own_rows() {
             "singular  \u{2013}           bace         \u{2013}\n",
             "plural    bacaþ       \u{2013}            \u{2013}\n",
         )
+    );
+}
+
+#[test]
+fn the_stave_falls_after_an_unstressed_prefix() {
+    let core = core();
+    let request = AlliterateRequest {
+        language: Some("ang".to_owned()),
+        ..AlliterateRequest::new("bēam")
+    };
+    let hits = core.alliterate(&request).expect("alliterate").hits;
+    let ids: Vec<&str> = hits.iter().map(|h| h.entry_id.as_str()).collect();
+    assert!(ids.contains(&"ang/abacan-1"), "{ids:?}");
+    assert!(!ids.contains(&"ang/thegn-1"));
+
+    let metre = |text: &str| {
+        let request = MetreRequest {
+            language: Some("ang".to_owned()),
+            metre: Some("germanic_long_line".to_owned()),
+            text: Some(text.to_owned()),
+            ..MetreRequest::default()
+        };
+        core.metre(&request).expect("metre")
+    };
+    // The dictionary knows ābacan as ā- and bacan, so b carries the stave.
+    let res = metre("hlāf ābacan / beorn ond þeġn");
+    assert_eq!(res.metres[0].verdict, MetreVerdict::Fits, "{res:?}");
+    let res = metre("hlāf ābacan / eorl ond þeġn");
+    assert_eq!(res.metres[0].verdict, MetreVerdict::DoesNotFit);
+    assert!(
+        res.suggestions
+            .iter()
+            .all(|s| s.command.ends_with(" --lang ang")),
+        "{:?}",
+        res.suggestions
     );
 }
