@@ -263,6 +263,18 @@ pub struct AttestsObj {
     /// Optional language filter.
     #[serde(default)]
     pub language: Option<String>,
+    /// Optional ISO-like country code filter.
+    #[serde(default)]
+    pub country: Option<String>,
+    /// Optional case-insensitive substring filter on find-place or region.
+    #[serde(default)]
+    pub region: Option<String>,
+    /// Optional maximum number of distinct inscriptions to return.
+    #[serde(default)]
+    pub limit: Option<usize>,
+    /// Optional zero-based offset into sorted matching inscriptions.
+    #[serde(default)]
+    pub offset: Option<usize>,
 }
 
 /// JSON request payload for `inscription`.
@@ -513,12 +525,18 @@ pub fn rhyme(core: &Core, request_json: &str) -> String {
 
 /// Executes `attests` / `attestations` with full inscription context and returns a JSON envelope.
 pub fn attests(core: &Core, request_json: &str) -> String {
-    run_json("attests", request_json, |input: AttestsInput| {
-        let (id_or_lemma, language) = match input {
-            AttestsInput::Text(s) => (s, None),
-            AttestsInput::Obj(obj) => (obj.id_or_lemma, obj.language),
-        };
-        core.attests_full(&id_or_lemma, language.as_deref())
+    run_json("attests", request_json, |input: AttestsInput| match input {
+        AttestsInput::Text(s) => core.attests_full(&s, None),
+        AttestsInput::Obj(obj) => core.attests_full_query(
+            &obj.id_or_lemma,
+            obj.language.as_deref(),
+            &crate::types::AttestsQuery {
+                country: obj.country,
+                region: obj.region,
+                limit: obj.limit,
+                offset: obj.offset,
+            },
+        ),
     })
 }
 

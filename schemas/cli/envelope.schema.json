@@ -1812,6 +1812,16 @@
             "$ref": "#/$defs/Attestation"
           }
         },
+        "carved_on": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/CarvedOnSummary"
+            }
+          ]
+        },
         "no_table_reason": {
           "type": [
             "string",
@@ -4076,6 +4086,129 @@
         }
       }
     },
+    "CarvedSpellingCount": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "spelling",
+        "count",
+        "origin"
+      ],
+      "properties": {
+        "spelling": {
+          "type": "string"
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "origin": {
+          "type": "string"
+        }
+      }
+    },
+    "ComputedSpelling": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "text",
+        "runes",
+        "pairing",
+        "origin"
+      ],
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "runes": {
+          "type": "string"
+        },
+        "pairing": {
+          "type": "string"
+        },
+        "origin": {
+          "type": "string"
+        }
+      }
+    },
+    "CarvedOnSample": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "inscription_id",
+        "signum",
+        "find_place",
+        "country",
+        "dating",
+        "token_raw"
+      ],
+      "properties": {
+        "inscription_id": {
+          "type": "string"
+        },
+        "signum": {
+          "type": "string"
+        },
+        "find_place": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "country": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "dating": {
+          "type": "string"
+        },
+        "token_raw": {
+          "type": "string"
+        }
+      }
+    },
+    "CarvedOnSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "count",
+        "count_note",
+        "sample"
+      ],
+      "properties": {
+        "count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "count_note": {
+          "type": "string"
+        },
+        "sample": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CarvedOnSample"
+          }
+        },
+        "carved_spellings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CarvedSpellingCount"
+          }
+        },
+        "computed_spelling": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/ComputedSpelling"
+            }
+          ]
+        }
+      }
+    },
     "AttestsResult": {
       "type": "object",
       "additionalProperties": false,
@@ -4118,6 +4251,48 @@
           "items": {
             "$ref": "#/$defs/InscriptionSourceInfo"
           }
+        },
+        "total_inscriptions": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "has_more": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "next_offset": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "count_note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "carved_spellings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CarvedSpellingCount"
+          }
+        },
+        "computed_spelling": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/ComputedSpelling"
+            }
+          ]
         }
       }
     },
@@ -4515,6 +4690,24 @@
           "items": {
             "$ref": "#/$defs/InscriptionResult"
           }
+        },
+        "rune_variant": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "rune_types_raw": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "runes_note": {
+          "type": [
+            "string",
+            "null"
+          ]
         }
       }
     },
@@ -4569,6 +4762,12 @@
         "attests_count": {
           "type": "integer",
           "minimum": 0
+        },
+        "rune_variant": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         },
         "corpus": {
           "type": [

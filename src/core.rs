@@ -21,9 +21,9 @@ use crate::ops;
 use crate::prosody_ops;
 use crate::types::{
     AlliterateRequest, AlliterateResponse, AnalyseRequest, AnalyseResponse, Attestation,
-    AttestsDetailResponse, AttestsResponse, BasisInfo, CompareRequest, CompareResponse, CoreConfig,
-    CoreInfo, EntryRequest, EntryResponse, EntryResponseWithContext, EtymologyResponse,
-    InscriptionDetail, InscriptionDetailWithSpans, InscriptionSourceInfo,
+    AttestsDetailResponse, AttestsQuery, AttestsResponse, BasisInfo, CompareRequest,
+    CompareResponse, CoreConfig, CoreInfo, EntryRequest, EntryResponse, EntryResponseWithContext,
+    EtymologyResponse, InscriptionDetail, InscriptionDetailWithSpans, InscriptionSourceInfo,
     InscriptionsCountsSummary, InscriptionsListResponse, InscriptionsPackSummary, InstalledPack,
     LetterSummary, MetreListResponse, MetreRequest, MetreResponse, NameElementsResponse,
     NameRequest, NameResponse, PackCountsSummary, PackSourceSummary, PackSummary, PairingRefInfo,
@@ -585,6 +585,16 @@ impl Core {
         language: Option<&str>,
     ) -> Result<AttestsDetailResponse, WurdaError> {
         ops::attests_full(&self.inner, id_or_lemma, language)
+    }
+
+    /// Resolves an entry ID or headword lemma with optional country/region filters and pagination.
+    pub fn attests_full_query(
+        &self,
+        id_or_lemma: &str,
+        language: Option<&str>,
+        query: &AttestsQuery,
+    ) -> Result<AttestsDetailResponse, WurdaError> {
+        ops::attests_full_query(&self.inner, id_or_lemma, language, query)
     }
 
     /// Returns a full inscription record with exact UTF-8 byte spans for every token.
