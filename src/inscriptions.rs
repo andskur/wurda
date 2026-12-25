@@ -1189,20 +1189,49 @@ fn wrap_pack_bytes(
 fn decompress_zstd_capped(compressed: &[u8]) -> Result<Vec<u8>, WurdaError> {
     use std::io::Read;
 
-    let decoder = ruzstd::decoding::StreamingDecoder::new(compressed)
+    use ruzstd::decoding::{BlockDecodingStrategy, FrameDecoder};
+
+    let mut decoder = FrameDecoder::new();
+    decoder.set_max_window_size(MAX_INSCRIPTIONS_DECOMPRESSED_BYTES as u64);
+    let mut input = compressed;
+    decoder
+        .reset(&mut input)
         .map_err(|err| pack_err("pack_archive", format!("zstd header decode failed: {err}")))?;
-    let mut limited = decoder.take((MAX_INSCRIPTIONS_DECOMPRESSED_BYTES as u64) + 1);
-    let mut out = Vec::new();
-    limited
-        .read_to_end(&mut out)
-        .map_err(|err| pack_err("pack_archive", format!("zstd decompress failed: {err}")))?;
-    if out.len() > MAX_INSCRIPTIONS_DECOMPRESSED_BYTES {
+    if decoder.content_size() > MAX_INSCRIPTIONS_DECOMPRESSED_BYTES as u64 {
         return Err(pack_err(
             "pack_bounds",
             format!(
                 "decompressed inscriptions payload exceeds limit {MAX_INSCRIPTIONS_DECOMPRESSED_BYTES}"
             ),
         ));
+    }
+
+    let mut out = Vec::new();
+    let mut buf = [0u8; 8192];
+    loop {
+        decoder
+            .decode_blocks(&mut input, BlockDecodingStrategy::UptoBytes(1))
+            .map_err(|err| pack_err("pack_archive", format!("zstd decompress failed: {err}")))?;
+        while decoder.can_collect() > 0 {
+            let n = decoder
+                .read(&mut buf)
+                .map_err(|err| pack_err("pack_archive", format!("zstd read failed: {err}")))?;
+            if n == 0 {
+                break;
+            }
+            if out.len().saturating_add(n) > MAX_INSCRIPTIONS_DECOMPRESSED_BYTES {
+                return Err(pack_err(
+                    "pack_bounds",
+                    format!(
+                        "decompressed inscriptions payload exceeds limit {MAX_INSCRIPTIONS_DECOMPRESSED_BYTES}"
+                    ),
+                ));
+            }
+            out.extend_from_slice(&buf[..n]);
+        }
+        if decoder.is_finished() && decoder.can_collect() == 0 {
+            break;
+        }
     }
     Ok(out)
 }
