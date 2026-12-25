@@ -4135,6 +4135,68 @@ mod tests {
                 "M? Ej äldre än 1500-t",
                 "Medieval period?, not older than 1500s",
             ),
+            (
+                "M ca 1200 eller lite senare",
+                "Medieval period, ca 1200 or slightly later",
+            ),
+            ("M 1100-talets mitt", "Medieval period, mid-1100s"),
+            (
+                "M 1200-talets mitt eller något tidigare (stratigr.) (Fv 1972:98)",
+                "Medieval period, mid-1200s or somewhat earlier (stratigraphic) (Fv 1972:98)",
+            ),
+            ("M 16 juli 1345", "Medieval period, 16 July 1345"),
+            ("M 21 juni 1197 (?)", "Medieval period, 21 June 1197 (?)"),
+            ("M början av 1100-t", "Medieval period, early 1100s"),
+            ("M slutet av 1300-t", "Medieval period, late 1300s"),
+            ("M mitten av 1100-t", "Medieval period, mid-1100s"),
+            (
+                "M, funnet i ett 1300-talslager",
+                "Medieval period, found in a 1300s layer",
+            ),
+            (
+                "V/M 1000-1200-tal",
+                "Viking Age or medieval period, 1000s\u{2013}1200s",
+            ),
+            (
+                "V kristen efter-Jelling",
+                "Viking Age, Christian after Jelling",
+            ),
+            ("V för-Jelling", "Viking Age, pre-Jelling"),
+            (
+                "M? Eller från nyare tid?",
+                "Medieval period?, Or from modern times?",
+            ),
+            (
+                "M går ej att tidfästa närmare",
+                "Medieval period, cannot be dated more closely",
+            ),
+            (
+                "M 1200-t eller ngt äldre",
+                "Medieval period, 1200s or somewhat older",
+            ),
+            (
+                "M 1383 eller strax efter",
+                "Medieval period, 1383 or shortly after",
+            ),
+            (
+                "M hög-senmedeltid",
+                "Medieval period, High to Late Middle Ages",
+            ),
+            ("M högmedeltid", "Medieval period, High Middle Ages"),
+            ("M romansk", "Medieval period, Romanesque"),
+            ("M senromansk", "Medieval period, late Romanesque"),
+            ("M övergångstid", "Medieval period, transitional period"),
+            ("M ev. renässans", "Medieval period, possibly Renaissance"),
+            ("M troligen", "Medieval period, probably"),
+            ("M äldre än 1198", "Medieval period, older than 1198"),
+            (
+                "M ca 1300, samtidig med N 297",
+                "Medieval period, ca 1300, contemporary with N 297",
+            ),
+            (
+                "V 990-1003 (myntet) 1000-1050 (runinskriften) (Imer 2007)",
+                "Viking Age, 990\u{2013}1003 (coin) 1000\u{2013}1050 (runic inscription) (Imer 2007)",
+            ),
         ] {
             assert_eq!(super::format_dating_en(raw), english);
         }

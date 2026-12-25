@@ -266,6 +266,8 @@ fn format_dating_clause(clause: &str) -> String {
         ("Medieval period", "")
     } else if let Some(r) = s.strip_prefix("M ") {
         ("Medieval period", r)
+    } else if let Some(r) = s.strip_prefix("M, ") {
+        ("Medieval period", r)
     } else {
         return format_dating_remainder(s);
     };
@@ -288,40 +290,109 @@ const SWEDISH_DATING_WORDS: &[(&str, &str)] = &[
         "ej yngre än mitten av ",
         "not later than the middle of the ",
     ),
-    ("inte före ", "not before "),
+    (
+        "utom D som är M troligen ",
+        "except D, which is medieval, probably ",
+    ),
+    (
+        "går ej att tidfästa närmare",
+        "cannot be dated more closely",
+    ),
+    (
+        "ev. sen efterbildning av runsten",
+        "possibly late imitation of a runestone",
+    ),
+    ("funnet i ett 1300-talslager", "found in a 1300s layer"),
+    ("eller något tidigare", "or somewhat earlier"),
+    ("eller något senare", "or somewhat later"),
+    ("eller lite senare", "or slightly later"),
+    ("eller strax efter", "or shortly after"),
+    ("eller ngt äldre", "or somewhat older"),
+    ("eller ännu yngre", "or even younger"),
+    ("eller möjligen M", "or possibly medieval"),
+    ("Eller från nyare tid?", "Or from modern times?"),
+    ("eller senare", "or later"),
+    ("eller sentida", "or post-medieval"),
     ("senare delen av ", "later part of the "),
     ("första delen av ", "first part of the "),
     ("arkeologisk datering", "archaeological dating"),
+    ("konsthistorisk datering", "art-historical dating"),
     ("numismatisk datering", "coin dating"),
     ("dendrokronologisk datering", "tree-ring dating"),
+    ("dendrokronologi", "tree-ring dating"),
+    ("dendrokr.", "tree-ring dating"),
     ("typologisk datering", "typological dating"),
-    ("eller något senare", "or somewhat later"),
-    ("eventuellt ", "possibly "),
-    ("ej senare än", "not later than"),
-    ("Ej äldre än", "not older than"),
-    ("tidigast ", "earliest "),
-    ("senast ", "latest "),
+    ("stratigr.", "stratigraphic"),
+    ("stratig.", "stratigraphic"),
+    ("runogr.", "runographic"),
     ("andra hälften av ", "second half of the "),
     ("senare hälften av ", "second half of the "),
     ("första hälften av ", "first half of the "),
+    ("sista hälften av ", "second half of the "),
+    ("2. hälften av ", "second half of the "),
+    ("början av ", "early "),
+    ("mitten av ", "mid-"),
+    ("slutet av ", "late "),
+    ("kristen efter-Jelling", "Christian after Jelling"),
+    ("efter-Jelling", "after Jelling"),
+    ("efter-jelling", "after Jelling"),
+    ("för-Jelling", "pre-Jelling"),
+    ("inte före ", "not before "),
+    ("ej senare än", "not later than"),
+    ("Ej äldre än", "not older than"),
+    ("äldre än ", "older than "),
+    ("tidigast ", "earliest "),
+    ("senast ", "latest "),
+    ("eventuellt ", "possibly "),
     ("troligen ", "probably "),
+    ("troligen", "probably"),
     ("trol. ", "probably "),
     ("möjl. ", "possibly "),
     ("ev. ", "possibly "),
+    ("ev ", "possibly "),
     ("omkr. ", "ca "),
     (" el. ", " or "),
-    ("eller sentida", "or post-medieval"),
+    ("strax efter ", "shortly after "),
+    ("samtidig med ", "contemporary with "),
+    ("hög-senmedeltid", "High to Late Middle Ages"),
+    ("hög/senmedeltid", "High or Late Middle Ages"),
+    ("högmedeltid", "High Middle Ages"),
+    ("sen medeltid", "late Middle Ages"),
+    ("tidig medeltid", "early Middle Ages"),
     ("senmedeltid", "late Middle Ages"),
+    ("eftermedeltida", "post-medieval"),
+    ("sen vikingatid", "late Viking Age"),
+    ("tidigvikingatida", "early Viking Age"),
+    ("senromansk", "late Romanesque"),
+    ("romansk", "Romanesque"),
+    ("renässans", "Renaissance"),
+    ("övergångstid", "transitional period"),
+    ("tidig oornamenterad", "early unornamented"),
+    ("oornerad", "unornamented"),
+    ("tidigt ", "early "),
+    ("periode ", "period "),
     ("korstolen är från", "the choir stall is from"),
+    ("(myntet)", "(coin)"),
+    ("(runinskriften)", "(runic inscription)"),
+    ("efter år ", "after "),
     ("äldre", "older"),
     ("yngre", "younger"),
     ("efter ", "after "),
     ("före ", "before "),
+    ("januari", "January"),
+    ("februari", "February"),
+    ("mars", "March"),
+    ("april", "April"),
+    ("maj", "May"),
+    ("juni", "June"),
+    ("juli", "July"),
     ("augusti", "August"),
+    ("september", "September"),
     ("oktober", "October"),
     ("november", "November"),
-    ("april", "April"),
+    ("december", "December"),
     ("eller ", "or "),
+    ("ung, ", "young, "),
 ];
 
 /// Writes out `s`, `m` and `b` before a century: the end, middle and beginning of it.
@@ -366,22 +437,45 @@ fn format_dating_remainder(rest: &str) -> String {
             .fold(s, |text, (sv, en)| text.replace(sv, en)),
     );
 
-    // Replace century shorthand `<digits>-t` -> `<digits>s` (and `<c1>-<c2>-t` -> `<c1>s–<c2>s`),
+    // Replace `<digits>-talets mitt` -> `mid-<digits>s`, `<digits>-talet` / `<digits>-tal`
+    // and `<digits>-t` -> `<digits>s` (and `<c1>-<c2>-t` -> `<c1>s–<c2>s`),
     // plus numeric range hyphens like `160-375/400` with en dash.
     let chars: Vec<char> = s.chars().collect();
     let mut out = String::with_capacity(s.len() + 4);
     let mut i = 0;
     while i < chars.len() {
-        if chars[i] == '-'
-            && i + 1 < chars.len()
-            && chars[i + 1] == 't'
-            && i > 0
-            && chars[i - 1].is_ascii_digit()
-            && (i + 2 == chars.len() || !chars[i + 2].is_alphabetic())
-        {
-            out.push('s');
-            i += 2;
-            continue;
+        if chars[i] == '-' && i > 0 && chars[i - 1].is_ascii_digit() {
+            let tail: String = chars[i..].iter().collect();
+            if tail.starts_with("-talets mitt")
+                && tail
+                    .chars()
+                    .nth("-talets mitt".chars().count())
+                    .is_none_or(|c| !c.is_alphabetic())
+            {
+                let start = out
+                    .rfind(|c: char| !c.is_ascii_digit())
+                    .map_or(0, |idx| idx + 1);
+                let digits = out[start..].to_owned();
+                out.truncate(start);
+                out.push_str("mid-");
+                out.push_str(&digits);
+                out.push('s');
+                i += "-talets mitt".chars().count();
+                continue;
+            }
+            for suffix in ["-talet", "-tal", "-t"] {
+                let len = suffix.chars().count();
+                if tail.starts_with(suffix)
+                    && tail.chars().nth(len).is_none_or(|c| !c.is_alphabetic())
+                {
+                    out.push('s');
+                    i += len;
+                    break;
+                }
+            }
+            if i >= chars.len() || chars[i] != '-' {
+                continue;
+            }
         }
         if chars[i] == '-'
             && i > 0
@@ -393,12 +487,15 @@ fn format_dating_remainder(rest: &str) -> String {
             while j < chars.len() && chars[j].is_ascii_digit() {
                 j += 1;
             }
-            if j + 1 < chars.len()
-                && chars[j] == '-'
-                && chars[j + 1] == 't'
-                && (j + 2 == chars.len() || !chars[j + 2].is_alphabetic())
-            {
-                out.push('s');
+            let tail: String = chars[j..].iter().collect();
+            for suffix in ["-talet", "-tal", "-t"] {
+                let len = suffix.chars().count();
+                if tail.starts_with(suffix)
+                    && tail.chars().nth(len).is_none_or(|c| !c.is_alphabetic())
+                {
+                    out.push('s');
+                    break;
+                }
             }
             out.push('\u{2013}');
             i += 1;
