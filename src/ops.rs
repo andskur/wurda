@@ -31,6 +31,7 @@ use crate::limits::{
     MAX_TRANSLIT_CHARS, check_max_chars, check_read_limits, check_write_text_limits, is_entry_id,
     require_non_empty,
 };
+use crate::regional;
 use crate::types::{
     AlternativeInfo, AnalyseRequest, AnalyseResponse, AnalysisHit, AnalysisSource, Attestation,
     AttestationContext, AttestationKind, AttestationSource, AttestsDetailResponse, AttestsResponse,
@@ -148,10 +149,19 @@ pub(crate) fn search(inner: &CoreInner, req: &SearchRequest) -> Result<SearchRes
 
     let mut hits = Vec::new();
     let mut seen_ids = BTreeSet::new();
+    let mut companion_languages = BTreeSet::new();
     let mut truncated = false;
     for idx in pack_indices {
         let pack = &inner.packs[idx].pack;
-        let res = pack.search(&query)?;
+        let is_companion = regional::related_language(pack).is_some();
+        let pack_query = SearchQuery {
+            language: if is_companion { None } else { query.language },
+            ..query
+        };
+        if is_companion {
+            companion_languages.extend(pack.meta().languages.iter().cloned());
+        }
+        let res = pack.search(&pack_query)?;
         if res.truncated {
             truncated = true;
         }
@@ -213,6 +223,11 @@ pub(crate) fn search(inner: &CoreInner, req: &SearchRequest) -> Result<SearchRes
     hits.sort_by(|a, b| {
         b.score
             .cmp(&a.score)
+            .then_with(|| {
+                companion_languages
+                    .contains(&a.language)
+                    .cmp(&companion_languages.contains(&b.language))
+            })
             .then_with(|| a.lemma.chars().count().cmp(&b.lemma.chars().count()))
             .then_with(|| a.entry_id.cmp(&b.entry_id))
     });
@@ -235,12 +250,21 @@ pub(crate) fn entry(inner: &CoreInner, req: &EntryRequest) -> Result<EntryRespon
         return Ok(EntryResponse::Found(Box::new(detail)));
     }
 
+    // Words of a pack that belongs beside another language answer only when that language has no
+    // such headword, so a loaded companion pack never makes a known headword ambiguous.
     let mut matches: Vec<(&Pack, EntryRef)> = Vec::new();
+    let mut companion_matches: Vec<(&Pack, EntryRef)> = Vec::new();
     for idx in pack_indices {
         let pack = &inner.packs[idx].pack;
-        for entry_ref in pack.by_lemma(trimmed) {
-            matches.push((pack, entry_ref));
+        let found = pack.by_lemma(trimmed).into_iter().map(|r| (pack, r));
+        if regional::related_language(pack).is_some() {
+            companion_matches.extend(found);
+        } else {
+            matches.extend(found);
         }
+    }
+    if matches.is_empty() {
+        matches = companion_matches;
     }
     matches.sort_by(|a, b| {
         a.1.lemma
@@ -347,7 +371,12 @@ pub(crate) fn paradigm(inner: &CoreInner, id: &str) -> Result<ParadigmResponse, 
     let entry_label = label_for_entry_view(inner, pack, &view);
     let no_table_reason =
         entry_meta_for_id(pack, &entry_id).and_then(|m| m.no_table_reason.clone());
-    let form_label = label_checked(inner);
+    let text_evidence = regional::text_evidence(pack, &view)?;
+    let form_label = if text_evidence.is_some() {
+        entry_label.clone()
+    } else {
+        label_checked(inner)
+    };
     let mut grouped: BTreeMap<String, Vec<ParadigmForm>> = BTreeMap::new();
     let mut first_seen_order = Vec::new();
     let has_stored_forms = match pack.forms(view.id()) {
@@ -409,6 +438,7 @@ pub(crate) fn paradigm(inner: &CoreInner, id: &str) -> Result<ParadigmResponse, 
         class,
         no_table_reason,
         rows,
+        text_evidence,
         label: entry_label,
     })
 }
@@ -569,6 +599,31 @@ pub(crate) fn analyse(
         }
     }
 
+    for idx in regional::companion_indices(inner, lang) {
+        let companion = &inner.packs[idx].pack;
+        for hit in companion.by_form(clean_form) {
+            if let LexHitKind::Form { slot, .. } = hit.kind
+                && let Some(view) = companion.entry(&hit.entry.id)
+                && seen.insert((
+                    Some(hit.entry.id.clone()),
+                    hit.entry.lemma.clone(),
+                    slot.clone(),
+                ))
+            {
+                analyses.push(AnalysisHit {
+                    label: label_for_entry_view(inner, companion, &view),
+                    entry_id: Some(hit.entry.id),
+                    lemma: hit.entry.lemma,
+                    class: view.class(),
+                    slot,
+                    source: AnalysisSource::Pack,
+                    score: 990_000,
+                    undone_rules: Vec::new(),
+                });
+            }
+        }
+    }
+
     analyses.sort_by(|a, b| {
         a.source
             .cmp(&b.source)
@@ -599,8 +654,29 @@ pub(crate) fn write(inner: &CoreInner, req: &WriteRequest) -> Result<WriteRespon
         let (pack, view) = lookup_by_id(inner, &all_indices, trimmed)?;
         let lemma = view.lemma().to_owned();
         check_write_text_limits(&lemma)?;
-        let lang = view.lang().map(str::to_owned);
-        let write_text = if let Some(slot_req) = req.slot.as_deref() {
+        // Words of a companion pack follow the rune rules of the language they belong beside.
+        let lang = regional::related_language(pack)
+            .or_else(|| view.lang())
+            .map(str::to_owned);
+        let write_text = if let Some(section) = pack.text_forms() {
+            if req.slot.is_some() {
+                return Err(WurdaError::invalid_input(
+                    Some("slot"),
+                    format!(
+                        "{} words are written in runes only as headwords",
+                        section.language_name
+                    ),
+                ));
+            }
+            pack.text_forms_for(view.id())
+                .and_then(|r| r.runic_text.clone())
+                .ok_or_else(|| {
+                    WurdaError::invalid_input(
+                        Some("text_or_id"),
+                        format!("no sourced rule writes all sounds of '{lemma}' in runes"),
+                    )
+                })?
+        } else if let Some(slot_req) = req.slot.as_deref() {
             let slot_trimmed = require_non_empty("slot", slot_req)?;
             let par = paradigm(inner, view.id())?;
             let row = par
@@ -857,7 +933,11 @@ pub(crate) fn target_pack_indices(
             .lang_to_pack
             .get(lang)
             .copied()
-            .map(|idx| vec![idx])
+            .map(|idx| {
+                let mut indices = vec![idx];
+                indices.extend(regional::companion_indices(inner, lang));
+                indices
+            })
             .ok_or_else(|| WurdaError::unknown_language(lang)),
         None => Ok((0..inner.packs.len()).collect()),
     }
@@ -885,22 +965,14 @@ fn lookup_by_id<'a>(
     }
 }
 
-fn build_entry_detail(
+/// Senses of an entry with their glosses, sources and reviews.
+pub(crate) fn entry_senses(
     inner: &CoreInner,
     pack: &Pack,
     view: &EntryView,
-    with_runes: bool,
-) -> Result<EntryDetail, WurdaError> {
+) -> Result<Vec<EntrySense>, WurdaError> {
     let record = view.record();
-    let id = view.id().to_owned();
-    let lemma = view.lemma().to_owned();
-    let language = view.lang().unwrap_or_default().to_owned();
-    let class = view.class();
-    let affix = record.affix.map(|a| format!("{a:?}").to_lowercase());
-    let gender = record.gender.as_ref().map(|g| g.value.into());
-
-    let meta = entry_meta_for_id(pack, &id);
-    let no_table_reason = meta.and_then(|m| m.no_table_reason.clone());
+    let meta = entry_meta_for_id(pack, view.id());
     let mut senses = Vec::with_capacity(record.senses.len());
     for (s_idx, s) in record.senses.iter().enumerate() {
         let mut glosses = Vec::with_capacity(s.glosses.len());
@@ -928,6 +1000,26 @@ fn build_entry_detail(
             label: sense_label,
         });
     }
+    Ok(senses)
+}
+
+fn build_entry_detail(
+    inner: &CoreInner,
+    pack: &Pack,
+    view: &EntryView,
+    with_runes: bool,
+) -> Result<EntryDetail, WurdaError> {
+    let record = view.record();
+    let id = view.id().to_owned();
+    let lemma = view.lemma().to_owned();
+    let language = view.lang().unwrap_or_default().to_owned();
+    let class = view.class();
+    let affix = record.affix.map(|a| format!("{a:?}").to_lowercase());
+    let gender = record.gender.as_ref().map(|g| g.value.into());
+
+    let meta = entry_meta_for_id(pack, &id);
+    let no_table_reason = meta.and_then(|m| m.no_table_reason.clone());
+    let senses = entry_senses(inner, pack, view)?;
 
     let etymology = match pack.etymology(view.id()) {
         Some(ev) => EntryEtymologySummary {
@@ -947,11 +1039,17 @@ fn build_entry_detail(
     };
 
     let cross_links = build_cross_links(inner, pack, &id, &etymology.links);
+    let text_evidence = regional::text_evidence(pack, view)?;
     let label = label_for_entry_view_with_meta(inner, pack, view, meta);
     let entry_attestations = attestations_for_entry_id(inner, &id);
 
+    let regional =
+        regional::regional_evidence(inner, &language, &id, &entry_attestations, with_runes)?;
+
     let runes = if with_runes {
-        if let Some(pairing_id) = default_pairing_for_language(&inner.alphabet, &language) {
+        if let Some(section) = pack.text_forms() {
+            regional::lemma_runes(inner, section, pack.text_forms_for(&id), &id)?
+        } else if let Some(pairing_id) = default_pairing_for_language(&inner.alphabet, &language) {
             let write_text = if language == "non" {
                 old_norse_runic_lemma_text(inner, pack, view).unwrap_or_else(|| lemma.clone())
             } else {
@@ -987,6 +1085,8 @@ fn build_entry_detail(
         senses,
         etymology,
         cross_links,
+        regional,
+        text_evidence,
         runes,
         sources,
         review,
@@ -1257,6 +1357,9 @@ fn dictionary_sources_for_view(pack: &Pack, view: &EntryView) -> Vec<String> {
         let label = match src {
             LexSource::Wiktionary { .. } => "English Wiktionary".to_owned(),
             LexSource::Work { work, .. } if work == "zoega-1910" => "Zoega (1910)".to_owned(),
+            LexSource::Work { work, .. } if work == "pipping-1905" => {
+                "Pipping (1905-1907)".to_owned()
+            }
             LexSource::Work { work, .. } => work,
             LexSource::Inscription { inscription } => inscription,
         };
@@ -1341,7 +1444,10 @@ fn build_cross_links(
     }
 
     for loaded in &inner.packs {
-        if std::ptr::eq(&loaded.pack, current_pack) {
+        // Words of a companion pack are listed with their places in `EntryDetail::regional`.
+        if std::ptr::eq(&loaded.pack, current_pack)
+            || regional::related_language(&loaded.pack).is_some()
+        {
             continue;
         }
         for referrer in loaded.pack.cross_links_to(entry_id) {
@@ -2041,6 +2147,8 @@ pub(crate) fn entry_full(
                     senses: d.senses,
                     etymology: d.etymology,
                     cross_links: d.cross_links,
+                    regional: d.regional,
+                    text_evidence: d.text_evidence,
                     runes: d.runes,
                     sources: d.sources,
                     review: d.review,
@@ -2530,6 +2638,21 @@ fn summary_from_ref(inner: &CoreInner, pack: &Pack, r: EntryRef) -> EntrySummary
     }
 }
 
+/// Summary of an entry that is already open.
+pub(crate) fn summary_for_view(inner: &CoreInner, pack: &Pack, view: &EntryView) -> EntrySummary {
+    let (gender, class) = view_meta(view);
+    EntrySummary {
+        id: view.id().to_owned(),
+        language: view.lang().unwrap_or_default().to_owned(),
+        lemma: view.lemma().to_owned(),
+        pos: view.record().pos.into(),
+        gender,
+        class,
+        gloss_preview: first_gloss_preview(pack, view),
+        label: label_for_entry_view(inner, pack, view),
+    }
+}
+
 pub(crate) fn view_meta(view: &EntryView) -> (Option<Gender>, Option<String>) {
     let gender = view.record().gender.as_ref().map(|g| Gender::from(g.value));
     let class = view.class();
@@ -2576,7 +2699,11 @@ fn map_match_kind(kind: LexMatchKind) -> SearchMatchKind {
     }
 }
 
-fn map_rendering(rendered: Rendering, entry_id: Option<String>, label: Label) -> WriteResponse {
+pub(crate) fn map_rendering(
+    rendered: Rendering,
+    entry_id: Option<String>,
+    label: Label,
+) -> WriteResponse {
     WriteResponse {
         text: rendered.text,
         transliteration: rendered.transliteration,

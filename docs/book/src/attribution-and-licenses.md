@@ -24,6 +24,14 @@ Old Norse (`non`) lexicon packs combine:
 - **Geir T. Zoega**, *A Concise Dictionary of Old Icelandic* (Oxford: Clarendon Press, 1910), public domain text via `old-icelandic-zoega` 1.2.5 (`https://github.com/stscoundrel/old-icelandic-zoega`, code under MIT).
 - No Rundata content is included in the Old Norse lexicon pack.
 
+## Old Gutnish Word List
+
+The Old Gutnish (`gmq-ogt`) lexicon pack is built from a word list in `wurda-lexicon-data` and combines:
+
+- **Hugo Pipping**, *Guta lag och Guta saga jämte ordbok* (Copenhagen, 1905-1907), public domain text ([scan](https://archive.org/details/gutalagochgutas00pippgoog)): headwords, forms, places, and Swedish meanings.
+- English meanings translated from Pipping's Swedish by Wurda contributors, licensed under **CC BY-SA 4.0**.
+- **Adolf Noreen**, *Altschwedische Grammatik* (Halle, 1904), public domain text ([scan](https://archive.org/details/altschwedischegr00noreuoft)), cited for the sound rules that link the words to Old Norse.
+
 ## Morphological Reference Material (`MIT`)
 
 Morphological tables and curated lexicon entries incorporate forms and paradigm logic from **ProtoGermanicDictionary** by Andrey Skurlatov ([commit `6879580`](https://github.com/andskur/ProtoGermanicDictionary/tree/6879580a97fd882f0593ff50e8986458472231ce), `MIT` License, [LICENSE](https://github.com/andskur/ProtoGermanicDictionary/blob/6879580a97fd882f0593ff50e8986458472231ce/LICENSE)):

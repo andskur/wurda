@@ -19,6 +19,7 @@ mod metre_ops;
 mod names_ops;
 mod ops;
 mod prosody_ops;
+mod regional;
 pub mod release;
 #[doc(hidden)]
 pub mod rundata_fmt;
@@ -59,10 +60,11 @@ pub use crate::types::{
     NameRequest, NameResponse, NameRunesInfo, NameSecondElementListItem, NameWarningInfo,
     PackCountsSummary, PackSourceSummary, PackSummary, PairingRefInfo, PairingSummary,
     ParadigmForm, ParadigmResponse, ParadigmRow, Pos, ProfileRefInfo, ProfileSummary,
-    ProfilesResponse, ProsodyHit, ReadCandidate, ReadRequest, ReadResponse, ReadWord, ReviewInfo,
-    ReviewStatus, RhymeKindInfo, RhymeRequest, RhymeResponse, RimeInfo, RuleToggleInfo,
-    ScriptSummary, SearchHit, SearchMatchKind, SearchMode, SearchRequest, SearchResponse,
-    Separator, SourceInfo, StaveInfo, TraceStage, TraceStepInfo, TranslitRequest, TranslitResponse,
+    ProfilesResponse, ProsodyHit, ReadCandidate, ReadRequest, ReadResponse, ReadWord,
+    RegionalEvidence, RegionalWord, ReviewInfo, ReviewStatus, RhymeKindInfo, RhymeRequest,
+    RhymeResponse, RimeInfo, RuleToggleInfo, ScriptSummary, SearchHit, SearchMatchKind, SearchMode,
+    SearchRequest, SearchResponse, Separator, SourceInfo, StaveInfo, TextEvidence, TextForm,
+    TextInfo, TextWordRef, TraceStage, TraceStepInfo, TranslitRequest, TranslitResponse,
     UpdatePlan, VariantRendering, WarningInfo, WarningKind, WriteRequest, WriteResponse,
 };
 
