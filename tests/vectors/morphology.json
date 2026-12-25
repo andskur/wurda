@@ -3,7 +3,7 @@
   "suite": "morphology",
   "wurda": "0.7.0",
   "inputs": {
-    "alphabet_rules": "2026.12.8",
+    "alphabet_rules": "2026.12.9",
     "morphology_tables": "2026.12.7",
     "packs": []
   },

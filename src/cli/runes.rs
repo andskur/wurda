@@ -193,7 +193,11 @@ pub fn run_info(core: &Core, cli: &Cli) -> Result<(), CliError> {
 
 fn resolve_pairing_for_lang(core: &Core, lang: &str) -> Result<String, CliError> {
     let pairings = core.pairings();
-    let preferred = format!("{lang}.elder-futhark");
+    let preferred = if lang == "non" {
+        "non.younger-futhark.long-branch".to_owned()
+    } else {
+        format!("{lang}.elder-futhark")
+    };
     if pairings.iter().any(|p| p.id == preferred) {
         return Ok(preferred);
     }

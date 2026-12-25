@@ -4331,6 +4331,12 @@
         },
         "source": {
           "$ref": "#/$defs/InscriptionSourceInfo"
+        },
+        "period": {
+          "type": [
+            "string",
+            "null"
+          ]
         }
       }
     },
@@ -4414,6 +4420,12 @@
         },
         "token_raw": {
           "type": "string"
+        },
+        "period": {
+          "type": [
+            "string",
+            "null"
+          ]
         }
       }
     },
@@ -4454,6 +4466,20 @@
               "$ref": "#/$defs/ComputedSpelling"
             }
           ]
+        },
+        "viking_age_count": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "medieval_count": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
         }
       }
     },
@@ -4541,6 +4567,20 @@
               "$ref": "#/$defs/ComputedSpelling"
             }
           ]
+        },
+        "viking_age_inscriptions": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "medieval_inscriptions": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
         }
       }
     },

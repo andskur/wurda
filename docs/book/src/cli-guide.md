@@ -376,7 +376,7 @@ Basis: Proto-Germanic in Elder Futhark, a convention based on inscriptions of th
 
 Options: `--separator none|space|dot|double|cross`, `--direction ltr|rtl|boustrophedon`, `--alternatives <N>` (`0..=16`), `--no-trace`. When given an entry ID, the rune rendering is labelled `attested` only when its transliteration matches the normalised carved form of a `direct` link for that entry (listing only the inscriptions with that spelling). Free text is always `reconstructed`.
 
-For Old Norse (`--lang non`), the default pairing is `non.younger-futhark.long-branch` (a display choice because it needs no special font, not a claim about historical frequency). Use `--pairing` to select `non.younger-futhark.short-twig` or `non.younger-futhark.staveless`:
+For Old Norse (`--lang non`), the default pairing is `non.younger-futhark.long-branch` (a display choice because it needs no special font, not a claim about historical frequency). Use `--pairing` to select `non.younger-futhark.short-twig`, `non.younger-futhark.staveless`, or `non.medieval-runes` (c. 1100 to 1500):
 
 ```sh
 wurda --lang non write konungʀ
@@ -476,10 +476,11 @@ wurda scripts
 Example output:
 
 ```txt
-elder-futhark                 Elder Futhark                                 24 letters (U+16A0..U+16DF)   rule pack 2026.12.8; rows: kylver, standard
-younger-futhark.long-branch   Younger Futhark, long-branch                  16 letters (U+16A0..U+16E6)   rule pack 2026.12.8; rows: standard
-younger-futhark.short-twig    Younger Futhark, short-twig                   16 letters (U+16A0..U+16E7)   rule pack 2026.12.8; rows: standard
-younger-futhark.staveless     Younger Futhark, staveless (Hälsinge runes)   16 letters (U+16A0..U+16E6)   rule pack 2026.12.8; rows: standard
+elder-futhark                 Elder Futhark                                 24 letters (U+16A0..U+16DF)   rule pack 2026.12.9; rows: kylver, standard
+medieval-runes                Medieval runes                                29 letters (U+16A0..U+16E6)   rule pack 2026.12.9; rows: standard
+younger-futhark.long-branch   Younger Futhark, long-branch                  16 letters (U+16A0..U+16E6)   rule pack 2026.12.9; rows: standard
+younger-futhark.short-twig    Younger Futhark, short-twig                   16 letters (U+16A0..U+16E7)   rule pack 2026.12.9; rows: standard
+younger-futhark.staveless     Younger Futhark, staveless (Hälsinge runes)   16 letters (U+16A0..U+16E6)   rule pack 2026.12.9; rows: standard
 ```
 
 ### `wurda profiles`
@@ -493,10 +494,11 @@ wurda profiles
 Example output:
 
 ```txt
-Rule pack: 2026.12.8
+Rule pack: 2026.12.9
 
 Pairings
   gem-pro.elder-futhark             phon=gem-pro.wiktionary, orth=elder-futhark.early, translit=elder-futhark.standard                     dir=ltr, sep=none   basis=convention (basis.gem-pro.elder-futhark)
+  non.medieval-runes                phon=non.wiktionary, orth=medieval-runes, translit=medieval-runes.standard                             dir=ltr, sep=none   basis=inscriptions (basis.non.medieval-runes)
   non.younger-futhark.long-branch   phon=non.wiktionary, orth=younger-futhark.long-branch, translit=younger-futhark.long-branch.standard   dir=ltr, sep=none   basis=inscriptions (basis.non.younger-futhark.long-branch)
   non.younger-futhark.short-twig    phon=non.wiktionary, orth=younger-futhark.short-twig, translit=younger-futhark.short-twig.standard     dir=ltr, sep=none   basis=inscriptions (basis.non.younger-futhark.short-twig)
   non.younger-futhark.staveless     phon=non.wiktionary, orth=younger-futhark.staveless, translit=younger-futhark.staveless.standard       dir=ltr, sep=none   basis=inscriptions (basis.non.younger-futhark.staveless)
@@ -507,12 +509,14 @@ Phonology profiles
 
 Orthography profiles
   elder-futhark.early           1.0.0   elder-futhark                 jhsl-2015-0004, rundata
+  medieval-runes                1.0.0   medieval-runes                rundata, unicode-runic
   younger-futhark.long-branch   1.0.0   younger-futhark.long-branch   rundata, unicode-runic, unicode-l2-24-129
   younger-futhark.short-twig    1.0.0   younger-futhark.short-twig    rundata, unicode-runic, unicode-l2-24-129
   younger-futhark.staveless     1.0.0   younger-futhark.staveless     rundata, babelstone-staveless, unicode-l2-24-129
 
 Transliteration profiles
   elder-futhark.standard                 1.0.0   elder-futhark                 -
+  medieval-runes.standard                1.0.0   medieval-runes                -
   younger-futhark.long-branch.standard   1.0.0   younger-futhark.long-branch   -
   younger-futhark.short-twig.standard    1.0.0   younger-futhark.short-twig    -
   younger-futhark.staveless.standard     1.0.0   younger-futhark.staveless     -
@@ -530,7 +534,7 @@ Example output:
 
 ```txt
 wurda 0.7.0 (alphabet 0.1.0, morphology 0.2.0, lexicon 0.3.0)
-Rule/table packs: alphabet rules 2026.12.8, morphology tables 2026.12.7
+Rule/table packs: alphabet rules 2026.12.9, morphology tables 2026.12.7
 Packs
   2026.10.01-1   gem-pro   29 entries, 40 senses, 644 forms   CC BY-SA 4.0
 Licences: CC BY-SA 4.0
@@ -543,7 +547,7 @@ Output of `wurda info` with both signed packs loaded:
 
 ```txt
 wurda 0.7.0 (alphabet 0.1.0, morphology 0.2.0, lexicon 0.3.0)
-Rule/table packs: alphabet rules 2026.12.8, morphology tables 2026.12.7
+Rule/table packs: alphabet rules 2026.12.9, morphology tables 2026.12.7
 Packs
   2026.10.01-2   gem-pro   5764 entries, 7790 senses, 178431 forms   CC BY-SA 4.0
 Inscriptions pack
@@ -753,20 +757,21 @@ On Gotland (Old Gutnish):
   faþir (gmq-ogt/fathir-1)  father (in the edition: fader)  attested
     Guta lag: faþir, faþurs, faþur, feþr, feþir  15:17, 18:5, 25:9, 29:7, 29:22, 30:3 and 19 more
     Guta lag, codex B: fadur  30 note 8, 44 note 4
-  Carved on: 23 inscriptions (G 102, G 109, G 11, G 113, G 14) [Count of linked inscriptions in the loaded corpus.]
+  Carved on: 23 inscriptions (Viking Age: 8, Middle Ages: 15) (G 102, G 109, G 11, G 113, G 14) [Count of linked inscriptions in the loaded corpus.]
   Carved spellings: faþur (17), fadur (2), faður (1), faþir (1), faþr (1), fiþir (1)
 ```
 
-A Gutnish entry shows the same carvings. Medieval runes have signs of their own that Wurda does not draw yet, so a medieval inscription is shown in transliteration with a note. `wurda inscription "G 102"`:
+A Gutnish entry shows the same carvings. Medieval inscriptions are drawn in medieval runes from their transliteration. `wurda inscription "G 102"`:
 
 ```txt
 G 102 (G 102 M)  [L 1766]
-Object: grave slab, ljus rödgrå kalksten
+Object: grave slab, light reddish-grey limestone
 Find place: Lye kyrka, Lye sn, Garda ting, Gotland, Sweden
 Location: I korgolvet.
 Dating: Medieval period, 1400s
 Transliteration: : botolfr : megensa^rfa : li(t) : giara : stain : [hissan : o^k : leggþi : yfir] : petar : fadur : sen^a :
-Note: Carved in medieval runes, which are not drawn yet. The transliteration shows what was read.
+Runes: ᛒᚮᛏᚮᛚᚠᚱ ᛘᛂᚵᛂᚿᛋᛆᚱᚠᛆ ᛚᛁ(ᛏ) ᚵᛁᛆᚱᛆ ᛋᛏᛆᛁᚿ [ᚼᛁᛋᛋᛆᚿ ᚮᚴ ᛚᛂᚵᚵᚦᛁ ᚤᚠᛁᚱ] ᛔᛂᛏᛆᚱ ᚠᛆᛑᚢᚱ ᛋᛂᚿᛆ
+Note: Rendered from the transliteration in medieval runes (standard Danish/Swedish medieval convention); this is not a drawing of the inscription (the source does not name a rune variant). Parentheses () mark uncertain runes and brackets [] mark restored readings.
 Normalisation (National Old Nordic): "BotulfR "Mæginsarfa/"Megensarve let gæra stæin þessan ok lagði yfiR "Petar, faður sinn.
 Normalisation (Old West Norse): "Bótulfr "Meginsarfa/"Megensarve lét gera stein þenna ok lagði yfir "Pétar, fôður sinn.
 Translation (English): Bótulfr Meginsarfr/Megensarve had this stone made and laid over Pétar, his father.
@@ -779,11 +784,21 @@ Linked tokens
   leggþi -> non/leggja-1 (direct, translated_word_list)
   yfir] -> non/yfir-1 (direct, translated_word_list)
   fadur -> non/fadir-1 (direct, translated_word_list)
-  sen^a -> non/sinn-3 (direct, translated_word_list)
+  sen^a -> non/sinn-4 (direct, translated_word_list)
 Based on the Scandinavian Runic-text Database, Uppsala University (ODbL), https://www.uu.se/institution/nordiska-sprak/forskning/projekt/samnordisk-runtextdatabas
 ```
 
-Runes of Gutnish headwords follow the Old Norse rules and are always marked as reconstructed. When a word has a sound without a sourced rule, the CLI says so. `wurda --lang non write gmq-ogt/oyra-1`:
+Runes of Gutnish headwords follow the Old Norse rules. They are attested when an inscription from Gotland carries the word in the same spelling, and reconstructed otherwise. In medieval runes, *s* and *y* have the runes of Gotland's own medieval inscriptions (ᛋ and ᚤ), not the ones that were usual in Norway. `wurda --lang non write gmq-ogt/stain-1 --pairing non.medieval-runes`:
+
+```txt
+ᛋᛏᛆᛁᚿ (gmq-ogt/stain-1)   stain   attested
+
+Trace
+  s t a i n   sounds from stain
+  ᛋ ᛏ ᛆ ᛁ ᚿ   letters
+```
+
+When a word has a sound without a sourced rule, the CLI says so. `wurda --lang non write gmq-ogt/oyra-1`:
 
 ```txt
 error: no sourced rule writes all sounds of 'oyra' in runes
@@ -836,7 +851,7 @@ Carved spellings: stain (372), stin (309), sten (54), stein (45), stan (38), stn
 Based on the Scandinavian Runic-text Database, Uppsala University (ODbL), https://www.uu.se/institution/nordiska-sprak/forskning/projekt/samnordisk-runtextdatabas
 ```
 
-`wurda attests` supports deterministic filtering and pagination for high-frequency Viking Age words (`--country <ISO>`, `--region <NAME>`, `--limit <N>`, `--offset <N>`). Each row separates carved spellings from the computed spelling from our rules. Output of `wurda attests steinn --lang non --country SE --limit 5`:
+`wurda attests` supports deterministic filtering and pagination for high-frequency Old Norse words (`--country <ISO>`, `--region <NAME>`, `--period <viking-age|medieval>`, `--limit <N>`, `--offset <N>`). Each row separates carved spellings from the computed spelling from our rules. Output of `wurda attests steinn --lang non --country SE --limit 5`:
 
 ```txt
 Showing 5 of 795 inscriptions (Count of linked inscriptions in the loaded corpus.); next offset 5

@@ -429,8 +429,12 @@ fn carved_on_lines(carved: &CarvedOnSummary) -> Vec<String> {
     } else {
         "inscriptions"
     };
+    let period_split = match (carved.viking_age_count, carved.medieval_count) {
+        (Some(v), Some(m)) => format!(" (Viking Age: {v}, Middle Ages: {m})"),
+        _ => String::new(),
+    };
     lines.push(format!(
-        "Carved on: {} {noun}{sample_txt} [{}]",
+        "Carved on: {} {noun}{period_split}{sample_txt} [{}]",
         carved.count, carved.count_note
     ));
     if !carved.carved_spellings.is_empty() {
@@ -528,8 +532,12 @@ pub fn print_attests(
             Some(off) if res.has_more == Some(true) => format!("; next offset {off}"),
             _ => String::new(),
         };
+        let period_split = match (res.viking_age_inscriptions, res.medieval_inscriptions) {
+            (Some(v), Some(m)) => format!(" [Viking Age: {v}, Middle Ages: {m}]"),
+            _ => String::new(),
+        };
         write_stdout_line(&format!(
-            "Showing {showing} of {total} inscriptions{note}{more}"
+            "Showing {showing} of {total} inscriptions{period_split}{note}{more}"
         ))?;
     }
     if !res.carved_spellings.is_empty() {
@@ -2053,15 +2061,32 @@ fn format_basis_summary(res: &WriteResponse, core: &Core) -> String {
             "{lang_name} in {script_name}, {kind_phrase} based on inscriptions of the {period}"
         );
     }
-    let first_sentence = res
-        .basis
-        .text
-        .split(". ")
-        .next()
-        .unwrap_or(&res.basis.text)
-        .trim()
-        .trim_end_matches('.');
+    let first_sentence = first_basis_sentence(&res.basis.text);
     format!("{lang_name} in {script_name} ({kind_phrase}): {first_sentence}")
+}
+
+fn first_basis_sentence(text: &str) -> &str {
+    let bytes = text.as_bytes();
+    let mut paren_depth: usize = 0;
+    for (idx, &b) in bytes.iter().enumerate() {
+        match b {
+            b'(' => paren_depth += 1,
+            b')' => paren_depth = paren_depth.saturating_sub(1),
+            b'.' if paren_depth == 0 && bytes.get(idx + 1) == Some(&b' ') => {
+                let prefix = &text[..idx];
+                let last_word = prefix
+                    .rsplit(|c: char| c.is_whitespace() || c == '(')
+                    .next()
+                    .unwrap_or("");
+                if matches!(last_word, "c" | "cf" | "p" | "pp" | "e.g" | "i.e") {
+                    continue;
+                }
+                return prefix.trim().trim_end_matches('.');
+            }
+            _ => {}
+        }
+    }
+    text.trim().trim_end_matches('.')
 }
 
 fn format_read_detail(core: &Core, candidate: &ReadCandidate) -> String {
@@ -4147,6 +4172,7 @@ mod tests {
                 corpus_label: None,
                 region_label: None,
                 source_url: None,
+                period: None,
                 source: None,
             };
 

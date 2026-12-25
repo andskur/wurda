@@ -1329,7 +1329,7 @@ dependencies = [
 [[package]]
 name = "wurda-alphabet"
 version = "0.1.0"
-source = "git+https://github.com/andskur/wurda-alphabet?rev=415e57227bd2fb540781ae3afded828ee03eca69#415e57227bd2fb540781ae3afded828ee03eca69"
+source = "git+https://github.com/andskur/wurda-alphabet?rev=e25427bdb82e5b26a550f90e9f8266e9d142a936#e25427bdb82e5b26a550f90e9f8266e9d142a936"
 dependencies = [
  "jsonschema 0.66.1",
  "postcard",
@@ -1343,7 +1343,7 @@ dependencies = [
 [[package]]
 name = "wurda-lexicon"
 version = "0.3.0"
-source = "git+https://github.com/andskur/wurda-lexicon?rev=d9860069aa5da6bef63da585f1ecf0abfac0fefe#d9860069aa5da6bef63da585f1ecf0abfac0fefe"
+source = "git+https://github.com/andskur/wurda-lexicon?rev=7f678b20377cf322feb25f56f9cb44225d142dce#7f678b20377cf322feb25f56f9cb44225d142dce"
 dependencies = [
  "fst",
  "minisign-verify",

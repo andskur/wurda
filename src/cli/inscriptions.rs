@@ -19,6 +19,9 @@ pub struct AttestsArgs {
     /// Filter matching inscriptions by region, district, municipality, parish, or place substring.
     #[arg(long, value_name = "TEXT")]
     pub region: Option<String>,
+    /// Filter matching inscriptions by period (`viking-age`, `medieval`, or exact corpus ID).
+    #[arg(long, value_name = "PERIOD")]
+    pub period: Option<String>,
     /// Return at most N distinct inscriptions.
     #[arg(long, value_name = "N")]
     pub limit: Option<usize>,
@@ -37,6 +40,7 @@ pub fn run_attests(core: &Core, cli: &Cli, args: &AttestsArgs) -> Result<(), Cli
     let query = wurda::AttestsQuery {
         country: args.country.clone(),
         region: args.region.clone(),
+        period: args.period.clone(),
         limit: args.limit,
         offset: args.offset,
     };

@@ -21,6 +21,6 @@ strip = "symbols"
 [patch.crates-io]
 # Without the compatibility tables, which no engine uses (see its README).
 unicode-normalization = { path = "../../vendor/unicode-normalization" }
-wurda-alphabet = { version = "0.1.0", git = "https://github.com/andskur/wurda-alphabet", rev = "415e57227bd2fb540781ae3afded828ee03eca69" } # OLD-NORSE-STAGE-DEP
+wurda-alphabet = { version = "0.1.0", git = "https://github.com/andskur/wurda-alphabet", rev = "e25427bdb82e5b26a550f90e9f8266e9d142a936" } # OLD-NORSE-STAGE-DEP
 wurda-morphology = { version = "0.2.0", git = "https://github.com/andskur/wurda-morphology", rev = "492c32ec4a2ee0829ecc0a4ae33b08d2437064ed" } # OLD-NORSE-STAGE-DEP
-wurda-lexicon = { version = "0.3.0", git = "https://github.com/andskur/wurda-lexicon", rev = "d9860069aa5da6bef63da585f1ecf0abfac0fefe" } # OLD-NORSE-STAGE-DEP
+wurda-lexicon = { version = "0.3.0", git = "https://github.com/andskur/wurda-lexicon", rev = "7f678b20377cf322feb25f56f9cb44225d142dce" } # OLD-NORSE-STAGE-DEP

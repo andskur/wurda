@@ -1536,6 +1536,9 @@ pub struct Attestation {
     /// Optional upstream record URL.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub source_url: Option<String>,
+    /// Optional coarse period (`proto-norse`, `viking-age`, or `medieval`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub period: Option<String>,
     /// Source and licence attribution of the pack owning this inscription.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub source: Option<InscriptionSourceInfo>,
@@ -1564,6 +1567,12 @@ pub struct AttestsResponse {
     /// Total distinct matching inscriptions (after filtering, before pagination).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub total_inscriptions: Option<u32>,
+    /// Distinct matching Viking Age inscriptions.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub viking_age_inscriptions: Option<u32>,
+    /// Distinct matching medieval inscriptions (including Gotland medieval when loaded).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub medieval_inscriptions: Option<u32>,
     /// Whether more inscriptions remain after this page.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub has_more: Option<bool>,
@@ -1590,6 +1599,9 @@ pub struct AttestsQuery {
     /// Optional case-insensitive substring filter on district, municipality, parish, place, or region label.
     #[serde(default)]
     pub region: Option<String>,
+    /// Optional period filter (`viking-age`, `medieval`, or exact corpus ID).
+    #[serde(default)]
+    pub period: Option<String>,
     /// Maximum number of distinct inscriptions to return.
     #[serde(default)]
     pub limit: Option<usize>,
@@ -1637,6 +1649,9 @@ pub struct CarvedOnSample {
     pub dating: String,
     /// Carved token text.
     pub token_raw: String,
+    /// Coarse historical period (`proto-norse`, `viking-age`, or `medieval`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub period: Option<String>,
 }
 
 /// Summary of carved inscriptions shown on dictionary-attested entries, separate from the dictionary label.
@@ -1644,6 +1659,12 @@ pub struct CarvedOnSample {
 pub struct CarvedOnSummary {
     /// Count of distinct linked inscriptions.
     pub count: u32,
+    /// Distinct linked Viking Age inscriptions.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub viking_age_count: Option<u32>,
+    /// Distinct linked medieval inscriptions (including Gotland medieval when loaded).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub medieval_count: Option<u32>,
     /// Plain-English note stating that the count reflects our links.
     pub count_note: String,
     /// First few linked inscriptions in deterministic order.
@@ -1873,6 +1894,12 @@ pub struct AttestsDetailResponse {
     /// Total distinct matching inscriptions (after filtering, before pagination).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub total_inscriptions: Option<u32>,
+    /// Distinct matching Viking Age inscriptions.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub viking_age_inscriptions: Option<u32>,
+    /// Distinct matching medieval inscriptions (including Gotland medieval when loaded).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub medieval_inscriptions: Option<u32>,
     /// Whether more inscriptions remain after this page.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub has_more: Option<bool>,

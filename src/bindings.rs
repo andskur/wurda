@@ -269,6 +269,9 @@ pub struct AttestsObj {
     /// Optional case-insensitive substring filter on find-place or region.
     #[serde(default)]
     pub region: Option<String>,
+    /// Optional historical period filter (`viking-age`, `medieval`, or exact corpus ID).
+    #[serde(default)]
+    pub period: Option<String>,
     /// Optional maximum number of distinct inscriptions to return.
     #[serde(default)]
     pub limit: Option<usize>,
@@ -533,6 +536,7 @@ pub fn attests(core: &Core, request_json: &str) -> String {
             &crate::types::AttestsQuery {
                 country: obj.country,
                 region: obj.region,
+                period: obj.period,
                 limit: obj.limit,
                 offset: obj.offset,
             },

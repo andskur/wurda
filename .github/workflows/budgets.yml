@@ -115,16 +115,27 @@ jobs:
           cargo deny --manifest-path wasm/Cargo.toml --config deny.toml --all-features --locked check advisories licenses bans sources
           node wasm/scripts/generate-types.mjs --check
 
+      - name: Install binaryen (wasm-opt)
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends binaryen
+
       - name: Build wurda-wasm targets and gate size
         run: |
           cargo build --manifest-path wasm/Cargo.toml --target-dir target --locked --release --target wasm32-unknown-unknown
           wasm-bindgen --target web --out-dir target/wasm-pkg/web target/wasm32-unknown-unknown/release/wurda_wasm.wasm
           wasm-bindgen --target nodejs --out-dir target/wasm-pkg/nodejs target/wasm32-unknown-unknown/release/wurda_wasm.wasm
+          wasm_opt_flags="-O1 --enable-bulk-memory --enable-nontrapping-float-to-int --enable-sign-ext --enable-mutable-globals --enable-reference-types --enable-multivalue"
+          raw_before=$(wc -c < target/wasm-pkg/web/wurda_wasm_bg.wasm)
+          gz_before=$(gzip -9 -c target/wasm-pkg/web/wurda_wasm_bg.wasm | wc -c)
+          wasm-opt $wasm_opt_flags target/wasm-pkg/web/wurda_wasm_bg.wasm -o target/wasm-pkg/web/wurda_wasm_bg.opt.wasm
+          mv target/wasm-pkg/web/wurda_wasm_bg.opt.wasm target/wasm-pkg/web/wurda_wasm_bg.wasm
+          wasm-opt $wasm_opt_flags target/wasm-pkg/nodejs/wurda_wasm_bg.wasm -o target/wasm-pkg/nodejs/wurda_wasm_bg.opt.wasm
+          mv target/wasm-pkg/nodejs/wurda_wasm_bg.opt.wasm target/wasm-pkg/nodejs/wurda_wasm_bg.wasm
           cp wasm/types.d.ts target/wasm-pkg/web/types.d.ts
           cp wasm/types.d.ts target/wasm-pkg/nodejs/types.d.ts
           raw_bytes=$(wc -c < target/wasm-pkg/web/wurda_wasm_bg.wasm)
           gz_bytes=$(gzip -9 -c target/wasm-pkg/web/wurda_wasm_bg.wasm | wc -c)
-          echo "wurda_wasm_bg.wasm: raw=${raw_bytes} B, gzip -9=${gz_bytes} B (budget < 660000 B)"
+          echo "wurda_wasm_bg.wasm before wasm-opt: raw=${raw_before} B, gzip -9=${gz_before} B"
+          echo "wurda_wasm_bg.wasm after wasm-opt -O1: raw=${raw_bytes} B, gzip -9=${gz_bytes} B (budget < 660000 B)"
           test "$gz_bytes" -lt 660000
 
       - name: Run Node.js smoke test and CLI parity checks

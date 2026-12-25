@@ -4,11 +4,114 @@ use crate::types::InscriptionFindPlace;
 
 pub fn country_name(code: &str) -> &str {
     match code {
-        "DK" => "Denmark",
-        "SE" => "Sweden",
-        "NO" => "Norway",
+        "BY" => "Belarus",
         "DE" => "Germany",
+        "DK" => "Denmark",
+        "EE" => "Estonia",
+        "FI" => "Finland",
+        "FO" => "Faroe Islands",
+        "GB" => "United Kingdom",
+        "GL" => "Greenland",
+        "IE" => "Ireland",
+        "IM" => "Isle of Man",
+        "IS" => "Iceland",
+        "LV" => "Latvia",
+        "NL" => "Netherlands",
+        "NO" => "Norway",
+        "PL" => "Poland",
+        "RU" => "Russia",
+        "SE" => "Sweden",
+        "TR" => "Turkey",
+        "UA" => "Ukraine",
         other => other,
+    }
+}
+
+/// Regional Rundata transliteration convention for medieval inscriptions.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MedievalConvention {
+    /// Norway, Greenland, Iceland, and Orkney outside Maeshowe (`s=ᛌ`, `c=ᛋ`, `y=ᛦ`, `Y=ᚤ`, `o=ᚮ`, `ø=ᚯ`).
+    Norwegian,
+    /// Maeshowe (Orkney `Or Barnes*`): Norwegian convention with `ø` and `o`/`ô` swapped.
+    Maeshowe,
+    /// Denmark, Sweden, Gotland, and other regions (`s=ᛋ`, `c=ᛌ`, `y=ᚤ`, `R`/`ʀ=ᛦ`).
+    Standard,
+}
+
+impl MedievalConvention {
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Norwegian => "Norwegian medieval convention",
+            Self::Maeshowe => "Maeshowe (Orkney) medieval convention",
+            Self::Standard => "standard Danish/Swedish medieval convention",
+        }
+    }
+}
+
+/// Selects the Rundata medieval transliteration convention from the inscription signum.
+/// Source: Rundata 3.1 `bskr_rdm.pdf` pp. 4-5.
+pub fn medieval_convention_from_signum(signum: &str) -> MedievalConvention {
+    let s = signum.trim();
+    if s.starts_with("Or Barnes") {
+        MedievalConvention::Maeshowe
+    } else if s.starts_with("N ")
+        || s.starts_with("GR ")
+        || s.starts_with("IS ")
+        || s.starts_with("Or ")
+    {
+        MedievalConvention::Norwegian
+    } else {
+        MedievalConvention::Standard
+    }
+}
+
+/// Maps regional Rundata medieval transliteration letters into `medieval-runes.standard`
+/// (Norwegian base) before calling `from_transliteration_lenient`.
+pub fn normalise_medieval_translit_for_alphabet(signum: &str, segment: &str) -> String {
+    match medieval_convention_from_signum(signum) {
+        MedievalConvention::Norwegian => segment.to_owned(),
+        MedievalConvention::Maeshowe => segment
+            .chars()
+            .map(|ch| match ch {
+                'ø' => 'o',
+                'o' | 'ô' => 'ø',
+                other => other,
+            })
+            .collect(),
+        MedievalConvention::Standard => segment
+            .chars()
+            .map(|ch| match ch {
+                's' => 'c',
+                'c' => 's',
+                'y' => 'Y',
+                'R' | 'ʀ' => 'y',
+                other => other,
+            })
+            .collect(),
+    }
+}
+
+/// Coarse historical period identifier derived from an inscription corpus ID.
+pub fn corpus_period(corpus: &str) -> Option<&'static str> {
+    match corpus {
+        "viking-age" => Some("viking-age"),
+        "medieval" | "gotland-medieval" => Some("medieval"),
+        "scandinavia" | "continental" => Some("proto-norse"),
+        _ => None,
+    }
+}
+
+/// Returns whether an inscription corpus matches a `--period` filter value.
+pub fn period_filter_matches(corpus: &str, filter: &str) -> bool {
+    let norm = filter.trim().to_ascii_lowercase().replace('_', "-");
+    match norm.as_str() {
+        "" => true,
+        "viking" | "viking-age" | "viking age" => corpus == "viking-age",
+        "medieval" | "middle-ages" | "middle ages" | "middle-age" => {
+            corpus == "medieval" || corpus == "gotland-medieval"
+        }
+        "proto-norse" | "proto norse" => corpus == "scandinavia" || corpus == "continental",
+        other => corpus.to_ascii_lowercase() == other,
     }
 }
 
@@ -19,6 +122,7 @@ pub fn swedish_province_from_signum(signum: &str) -> Option<&'static str> {
         "D" => Some("Dalarna"),
         "Ds" => Some("Dalsland"),
         "G" => Some("Gotland"),
+        "Gs" => Some("Gästrikland"),
         "Hr" => Some("Härjedalen"),
         "Hs" => Some("Hälsingland"),
         "J" => Some("Jämtland"),
@@ -30,6 +134,7 @@ pub fn swedish_province_from_signum(signum: &str) -> Option<&'static str> {
         "U" => Some("Uppland"),
         "Vg" => Some("Västergötland"),
         "Vr" => Some("Värmland"),
+        "Vs" => Some("Västmanland"),
         "Ån" => Some("Ångermanland"),
         "Ög" => Some("Östergötland"),
         "Öl" => Some("Öland"),
@@ -291,4 +396,258 @@ fn format_dating_remainder(rest: &str) -> String {
         i += 1;
     }
     out
+}
+
+/// Canonical Swedish provinces mapped from Rundata signum prefixes (20 provinces).
+pub const SWEDISH_PROVINCES: [(&str, &str); 20] = [
+    ("Bo", "Bohuslän"),
+    ("D", "Dalarna"),
+    ("Ds", "Dalsland"),
+    ("G", "Gotland"),
+    ("Gs", "Gästrikland"),
+    ("Hr", "Härjedalen"),
+    ("Hs", "Hälsingland"),
+    ("J", "Jämtland"),
+    ("Lp", "Lappland"),
+    ("M", "Medelpad"),
+    ("Nä", "Närke"),
+    ("Sm", "Småland"),
+    ("Sö", "Södermanland"),
+    ("U", "Uppland"),
+    ("Vg", "Västergötland"),
+    ("Vr", "Värmland"),
+    ("Vs", "Västmanland"),
+    ("Ån", "Ångermanland"),
+    ("Ög", "Östergötland"),
+    ("Öl", "Öland"),
+];
+
+fn fold_diacritics_ascii(input: &str) -> String {
+    let mut out = String::with_capacity(input.len());
+    for ch in input.chars().flat_map(char::to_lowercase) {
+        match ch {
+            'å' | 'ä' | 'á' | 'à' | 'â' | 'ã' => out.push('a'),
+            'ö' | 'ø' | 'ó' | 'ò' | 'ô' | 'õ' => out.push('o'),
+            'é' | 'è' | 'ê' | 'ë' => out.push('e'),
+            'ü' | 'ú' | 'ù' | 'û' => out.push('u'),
+            'í' | 'ì' | 'î' | 'ï' => out.push('i'),
+            'æ' => out.push_str("ae"),
+            other => out.push(other),
+        }
+    }
+    out
+}
+
+/// Returns true when an inscription matches a user-supplied region filter.
+///
+/// Supports Swedish province names, signum abbreviations (all 20 provinces),
+/// ASCII-folded spellings, and the Jutland/Jylland alias in addition to
+/// substring matching against find-place fields and `region_label`.
+pub fn matches_region_filter(
+    signum: &str,
+    district: Option<&str>,
+    municipality: Option<&str>,
+    parish: Option<&str>,
+    place: Option<&str>,
+    region_label: Option<&str>,
+    raw_query: &str,
+) -> bool {
+    let trimmed = raw_query.trim();
+    if trimmed.is_empty() {
+        return true;
+    }
+    let query_low = trimmed.to_lowercase();
+    let query_folded = fold_diacritics_ascii(trimmed);
+
+    // Jutland / Jylland alias.
+    let queries: Vec<String> = if query_folded == "jutland" || query_folded == "jylland" {
+        vec!["jutland".to_owned(), "jylland".to_owned()]
+    } else {
+        vec![query_folded.clone()]
+    };
+
+    // Match Swedish province by abbreviation or full name (exact/folded).
+    let prov = swedish_province_from_signum(signum);
+    if let Some(prov_name) = prov {
+        let prov_folded = fold_diacritics_ascii(prov_name);
+        if queries.iter().any(|q| prov_folded.contains(q)) {
+            return true;
+        }
+        if let Some((prefix, _)) = SWEDISH_PROVINCES
+            .iter()
+            .find(|(_, name)| *name == prov_name)
+            && (prefix.to_lowercase() == query_low || fold_diacritics_ascii(prefix) == query_folded)
+        {
+            return true;
+        }
+    }
+
+    [district, municipality, parish, place, region_label]
+        .into_iter()
+        .flatten()
+        .any(|val| {
+            let val_low = val.to_lowercase();
+            let val_folded = fold_diacritics_ascii(val);
+            val_low.contains(&query_low) || queries.iter().any(|q| val_folded.contains(q))
+        })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn swedish_provinces_include_all_twenty() {
+        assert_eq!(SWEDISH_PROVINCES.len(), 20);
+        assert_eq!(swedish_province_from_signum("Gs 11"), Some("Gästrikland"));
+        assert_eq!(swedish_province_from_signum("Vs 15"), Some("Västmanland"));
+        for (prefix, name) in SWEDISH_PROVINCES {
+            assert_eq!(
+                swedish_province_from_signum(&format!("{prefix} 1")),
+                Some(name)
+            );
+        }
+    }
+
+    #[test]
+    fn matches_region_filter_handles_provinces_folding_and_jutland() {
+        assert!(matches_region_filter(
+            "U 100", None, None, None, None, None, "Uppland"
+        ));
+        assert!(matches_region_filter(
+            "U 100", None, None, None, None, None, "u"
+        ));
+        assert!(!matches_region_filter(
+            "U 100", None, None, None, None, None, "Småland"
+        ));
+
+        assert!(matches_region_filter(
+            "Gs 11",
+            None,
+            None,
+            None,
+            None,
+            None,
+            "Gästrikland"
+        ));
+        assert!(matches_region_filter(
+            "Gs 11",
+            None,
+            None,
+            None,
+            None,
+            None,
+            "Gastrikland"
+        ));
+        assert!(matches_region_filter(
+            "Gs 11", None, None, None, None, None, "Gs"
+        ));
+
+        assert!(matches_region_filter(
+            "Vs 15",
+            None,
+            None,
+            None,
+            None,
+            None,
+            "Västmanland"
+        ));
+        assert!(matches_region_filter(
+            "Vs 15",
+            None,
+            None,
+            None,
+            None,
+            None,
+            "Vastmanland"
+        ));
+
+        assert!(matches_region_filter(
+            "DR 42",
+            Some("Midtjylland"),
+            None,
+            None,
+            None,
+            None,
+            "Jutland"
+        ));
+        assert!(matches_region_filter(
+            "DR 42",
+            Some("Midtjylland"),
+            None,
+            None,
+            None,
+            None,
+            "Jylland"
+        ));
+
+        assert!(matches_region_filter(
+            "DR 100",
+            Some("North Jutland"),
+            None,
+            None,
+            None,
+            None,
+            "Jylland"
+        ));
+        assert!(matches_region_filter(
+            "DR 100",
+            Some("North Jutland"),
+            None,
+            None,
+            None,
+            None,
+            "jutland"
+        ));
+    }
+
+    #[test]
+    fn medieval_conventions_and_period_filters() {
+        assert_eq!(
+            medieval_convention_from_signum("N 149"),
+            MedievalConvention::Norwegian
+        );
+        assert_eq!(
+            medieval_convention_from_signum("GR 8"),
+            MedievalConvention::Norwegian
+        );
+        assert_eq!(
+            medieval_convention_from_signum("IS IR;147"),
+            MedievalConvention::Norwegian
+        );
+        assert_eq!(
+            medieval_convention_from_signum("Or Barnes20"),
+            MedievalConvention::Maeshowe
+        );
+        assert_eq!(
+            medieval_convention_from_signum("DR 147"),
+            MedievalConvention::Standard
+        );
+        assert_eq!(
+            medieval_convention_from_signum("Vg 94"),
+            MedievalConvention::Standard
+        );
+
+        assert_eq!(
+            normalise_medieval_translit_for_alphabet("N 149", "scyY"),
+            "scyY"
+        );
+        assert_eq!(
+            normalise_medieval_translit_for_alphabet("DR 147", "scyR"),
+            "csYy"
+        );
+        assert_eq!(
+            normalise_medieval_translit_for_alphabet("Or Barnes20", "oôø"),
+            "øøo"
+        );
+
+        assert_eq!(corpus_period("viking-age"), Some("viking-age"));
+        assert_eq!(corpus_period("medieval"), Some("medieval"));
+        assert_eq!(corpus_period("gotland-medieval"), Some("medieval"));
+        assert!(period_filter_matches("viking-age", "viking"));
+        assert!(period_filter_matches("medieval", "middle-ages"));
+        assert!(period_filter_matches("gotland-medieval", "medieval"));
+        assert!(!period_filter_matches("viking-age", "medieval"));
+        assert!(!period_filter_matches("medieval", "viking-age"));
+    }
 }

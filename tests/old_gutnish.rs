@@ -299,10 +299,17 @@ fn inscriptions_pack() -> Vec<u8> {
 }
 
 fn encode_inscriptions(inscriptions: Vec<PackedInscription>) -> Vec<u8> {
+    encode_corpus("viking-age", inscriptions)
+}
+
+fn encode_corpus(corpus: &str, mut inscriptions: Vec<PackedInscription>) -> Vec<u8> {
+    for inscription in &mut inscriptions {
+        inscription.corpus = corpus.to_owned();
+    }
     let count = u32::try_from(inscriptions.len()).expect("few inscriptions");
     InscriptionsPack::encode_zstd(&InscriptionsPackPayload {
         meta: InscriptionsPackMeta {
-            corpus_id: "viking-age".to_owned(),
+            corpus_id: corpus.to_owned(),
             corpus_label: "Fixture".to_owned(),
             data_version: "2026.12.25-1".to_owned(),
             builder_version: "0.7.0".to_owned(),
@@ -494,7 +501,7 @@ fn runes_follow_the_old_norse_rules_or_are_refused() {
         .write(&request("gmq-ogt/lamb-1", None))
         .expect("write lamb");
     assert_eq!(lamb.pairing.id, "non.younger-futhark.long-branch");
-    assert_eq!(lamb.variants.len(), 3);
+    assert_eq!(lamb.variants.len(), 4);
     for bad in [
         request("gmq-ogt/oyra-1", None),
         request("gmq-ogt/lamb-1", Some("Case=Acc|Number=Plur")),
@@ -605,44 +612,97 @@ fn carved_words_from_gotland_stand_with_the_gutnish_word() {
     assert!(found(&core, "kexi").carved_on.is_none());
 }
 
-#[test]
-fn medieval_runes_are_not_drawn_and_a_note_says_why() {
-    let core = Core::open(
-        CoreConfig::new(vec![Arc::from(old_norse_pack())])
-            .with_inscriptions_packs(vec![Arc::from(inscriptions_pack())]),
+/// Opens the Old Norse and Gutnish packs with one inscription of `corpus`.
+fn open_with_carving(tag: &str, corpus: &str, carving: PackedInscription) -> Core {
+    let tmp = TempDir::new(tag);
+    let (non, ogt) = write_packs(tmp.path());
+    Core::open(
+        CoreConfig::new(vec![Arc::from(non), Arc::from(ogt)])
+            .with_inscriptions_packs(vec![Arc::from(encode_corpus(corpus, vec![carving]))]),
     )
-    .expect("open with inscriptions");
-    let medieval = core.inscription("G 1").expect("G 1");
-    assert_eq!(medieval.runes, None);
-    let note = medieval.runes_note.expect("a note");
-    assert!(note.starts_with("Carved in medieval runes"), "{note}");
-    let viking = core.inscription("G 2").expect("G 2");
-    assert!(viking.runes.is_some());
-    assert_ne!(viking.runes_note.as_deref(), Some(note.as_str()));
+    .expect("open with inscriptions")
+}
+
+#[test]
+fn medieval_inscriptions_are_drawn_in_the_runes_of_the_region() {
+    let core = open_with_carving(
+        "ogt-medieval",
+        "gotland-medieval",
+        inscription("G 1", "medieval", "systir"),
+    );
+    let drawn = core.inscription("G 1").expect("G 1");
+    assert_eq!(drawn.runes.as_deref(), Some("ᛋᚤᛋᛏᛁᚱ"));
+    let note = drawn.runes_note.expect("a note");
+    assert!(note.contains("in medieval runes"), "{note}");
+
+    let core = open_with_carving(
+        "ogt-unread",
+        "gotland-medieval",
+        inscription("G 1", "medieval", "---"),
+    );
+    let unread = core.inscription("G 1").expect("G 1");
+    assert_eq!((unread.runes, unread.runes_note), (None, None));
 }
 
 #[test]
 fn medieval_runes_do_not_attest_a_viking_age_spelling() {
-    let runes_label = |period: &str, word: &str| {
-        let mut payload_word = inscription("G 1", period, word);
-        payload_word.tokens[0].normalised = Some(word.to_owned());
-        let bytes = encode_inscriptions(vec![payload_word]);
-        let core = Core::open(
-            CoreConfig::new(vec![Arc::from(old_norse_pack())])
-                .with_inscriptions_packs(vec![Arc::from(bytes)]),
-        )
-        .expect("open with inscriptions");
+    let runes_label = |corpus: &str, word: &str| {
+        let mut carving = inscription("G 1", "viking", word);
+        carving.tokens[0].normalised = Some(word.to_owned());
+        let core = open_with_carving("ogt-attest", corpus, carving);
         found(&core, "eyra").runes.expect("runes").label.kind
     };
-    assert_eq!(runes_label("viking", "aura"), LabelKind::Attested);
-    assert_eq!(runes_label("medieval", "aura"), LabelKind::Reconstructed);
+    assert_eq!(runes_label("viking-age", "aura"), LabelKind::Attested);
+    for corpus in ["gotland-medieval", "medieval"] {
+        assert_eq!(runes_label(corpus, "aura"), LabelKind::Reconstructed);
+    }
     assert_eq!(
-        runes_label("medieval_uncertain", "aura"),
-        LabelKind::Reconstructed
-    );
-    assert_eq!(
-        runes_label("viking", "auRa"),
+        runes_label("viking-age", "auRa"),
         LabelKind::Reconstructed,
         "R is another rune than r"
     );
+}
+
+#[test]
+fn a_gutnish_word_has_the_medieval_runes_of_gotland_and_its_stones_attest_it() {
+    let write = |corpus: &str, signum: &str, pairing: &str| {
+        let mut carving = inscription(signum, "viking", "lamb");
+        carving.tokens[0].normalised = Some("lamb".to_owned());
+        carving.tokens[0].links[0].entry = "non/lamb-1".to_owned();
+        open_with_carving("ogt-local", corpus, carving)
+            .write(&WriteRequest {
+                text_or_id: "gmq-ogt/lamb-1".to_owned(),
+                slot: None,
+                pairing: Some(pairing.to_owned()),
+                separator: None,
+                direction: None,
+                max_alternatives: 4,
+                trace: true,
+            })
+            .expect("write lamb")
+    };
+    let (older, medieval) = ("non.younger-futhark.long-branch", "non.medieval-runes");
+    let kind = |corpus, signum, pairing| write(corpus, signum, pairing).label.kind;
+    assert_eq!(
+        kind("viking-age", "G 2", older),
+        LabelKind::Attested,
+        "a stone from Gotland"
+    );
+    assert_eq!(
+        kind("viking-age", "U 3", older),
+        LabelKind::Reconstructed,
+        "a stone from elsewhere"
+    );
+    assert_eq!(
+        kind("viking-age", "G 2", medieval),
+        LabelKind::Reconstructed
+    );
+    assert_eq!(
+        kind("gotland-medieval", "G 1", medieval),
+        LabelKind::Attested
+    );
+
+    let written = write("gotland-medieval", "G 1", medieval);
+    assert_eq!(written.text, "ᛚᛆᛘᛒ");
+    assert!(written.basis.text.contains("Old Gutnish"));
 }

@@ -5,15 +5,16 @@
 
 use std::collections::BTreeSet;
 
-use wurda_alphabet::WriteRequest as AlphaWriteRequest;
-use wurda_lexicon::{EntryView, Pack, TextFormsRecord, TextFormsSection};
+use wurda_alphabet::{Rendering, WriteRequest as AlphaWriteRequest};
+use wurda_lexicon::{EntryView, Pack, TextFormsSection};
 
 use crate::core::{CoreInner, default_pairing_for_language};
 use crate::errors::WurdaError;
 use crate::ops::{
     attestations_context_for_entry_id, attestations_for_entry_id, build_carved_on_summary,
-    entry_senses, label_for_spelling, map_rendering, summary_for_view,
+    entry_senses, label_for_local_spelling, map_rendering, summary_for_view,
 };
+use crate::rundata_fmt::{MedievalConvention, medieval_convention_from_signum};
 use crate::types::{
     Attestation, AttestationContext, CarvedOnSummary, EntrySense, EtymologyLinkInfo,
     RegionalEvidence, RegionalWord, TextEvidence, TextForm, TextInfo, TextWordRef, WriteResponse,
@@ -112,10 +113,11 @@ fn edition_name(pack: &Pack, work: &str) -> String {
 /// Runes of a headword from a pack with text forms, or `None` when a sound has no sourced rule.
 pub(crate) fn lemma_runes(
     inner: &CoreInner,
+    pack: &Pack,
     section: &TextFormsSection,
-    record: Option<&TextFormsRecord>,
-    entry_id: &str,
+    view: &EntryView,
 ) -> Result<Option<WriteResponse>, WurdaError> {
+    let record = pack.text_forms_for(view.id());
     let (Some(text), Some(pairing)) = (
         record.and_then(|r| r.runic_text.as_deref()),
         default_pairing_for_language(&inner.alphabet, &section.related_language),
@@ -125,12 +127,61 @@ pub(crate) fn lemma_runes(
     let rendered = inner
         .alphabet
         .write(&AlphaWriteRequest::new(text, pairing))?;
-    let label = label_for_spelling(inner, entry_id, &rendered.transliteration);
+    let label = label_for_local_spelling(
+        inner,
+        section,
+        &related_ids_of(pack, section, view)?,
+        false,
+        &rendered.transliteration,
+    );
     Ok(Some(map_rendering(
         rendered,
-        Some(entry_id.to_owned()),
+        Some(view.id().to_owned()),
         label,
     )))
+}
+
+/// Runes for s and y that the general medieval rules take from Norway, with the runes (and their
+/// letter IDs) that Gotland, Sweden and Denmark have instead.
+const EASTERN_LETTERS: [(char, char, &str); 2] = [('ᛌ', 'ᛋ', "med.s-long"), ('ᛦ', 'ᚤ', "med.y")];
+/// Rules that choose between those runes.
+const EASTERN_LETTER_RULES: [&str; 4] = ["med.s-short", "med.s-long", "med.y-yr", "med.y-dotted"];
+
+/// Turns a rendering in medieval runes, whose defaults follow Norway, into the letters that the
+/// inscriptions of the pack's own place have for s and y.
+pub(crate) fn use_local_medieval_letters(section: &TextFormsSection, rendered: &mut Rendering) {
+    let local = section
+        .inscription_prefixes
+        .iter()
+        .any(|p| medieval_convention_from_signum(p) == MedievalConvention::Standard);
+    if !local {
+        return;
+    }
+    let eastern = |c: char| EASTERN_LETTERS.iter().find(|(from, ..)| *from == c);
+    let respell = |text: &str| -> String {
+        text.chars()
+            .map(|c| eastern(c).map_or(c, |(_, to, _)| *to))
+            .collect()
+    };
+    rendered.text = respell(&rendered.text);
+    for glyph in &mut rendered.glyphs {
+        if let Some((_, to, letter)) = glyph.char.and_then(eastern) {
+            glyph.char = Some(*to);
+            glyph.letter = (*letter).to_owned();
+        }
+    }
+    let is_letter_rule = |rule: &str| EASTERN_LETTER_RULES.contains(&rule);
+    rendered
+        .alternatives
+        .retain(|a| !a.toggled.iter().any(|t| is_letter_rule(&t.rule)));
+    for alternative in &mut rendered.alternatives {
+        alternative.text = respell(&alternative.text);
+    }
+    rendered.trace.retain(|t| !is_letter_rule(&t.rule));
+    rendered.basis.text = format!(
+        "This rendering writes the {} headword in medieval (dotted) runes (c. 1100 to 1500). For s and y it has the runes of the medieval inscriptions of the same place in Rundata: long-branch s (ᛋ) and dotted u (ᚤ). The other letters follow the rules for normalised Old Norse. Spelling varied between carvers.",
+        section.language_name
+    );
 }
 
 /// The attestations on inscriptions from the place whose texts `section` holds.
@@ -142,7 +193,7 @@ fn from_same_place(section: &TextFormsSection, attestations: &[Attestation]) -> 
         .collect()
 }
 
-fn is_same_place(section: &TextFormsSection, signum: &str) -> bool {
+pub(crate) fn is_same_place(section: &TextFormsSection, signum: &str) -> bool {
     section
         .inscription_prefixes
         .iter()
@@ -159,6 +210,26 @@ fn related_ids<'a>(
         .filter(|l| l.lang == section.related_language)
         .filter_map(|l| l.target_id.as_deref())
         .collect()
+}
+
+/// Entries of the related language that `view`, a word of a text-form pack, is linked to.
+pub(crate) fn related_ids_of(
+    pack: &Pack,
+    section: &TextFormsSection,
+    view: &EntryView,
+) -> Result<BTreeSet<String>, WurdaError> {
+    let Some(etymology) = pack.etymology(view.id()) else {
+        return Ok(BTreeSet::new());
+    };
+    let links: Vec<EtymologyLinkInfo> = etymology
+        .resolved_links()?
+        .into_iter()
+        .map(Into::into)
+        .collect();
+    Ok(related_ids(section, &links)
+        .into_iter()
+        .map(str::to_owned)
+        .collect())
 }
 
 /// The inscriptions behind [`carved_in_same_place`], with their context.
@@ -251,7 +322,7 @@ pub(crate) fn regional_evidence(
                 .map(|sid| pack.string_result(sid))
                 .transpose()?;
             let runes = if with_runes {
-                lemma_runes(inner, section, pack.text_forms_for(view.id()), view.id())?
+                lemma_runes(inner, pack, section, &view)?
             } else {
                 None
             };
