@@ -227,6 +227,11 @@ export interface EntryEtymology {
   descendants: DescendantNode[];
 }
 
+export interface RunicSpellingInfo {
+  runes: string;
+  source: SourceInfo;
+}
+
 export interface EntryDetail {
   id: string;
   language: string;
@@ -244,6 +249,7 @@ export interface EntryDetail {
   attestations?: Attestation[];
   no_table_reason?: string | null;
   cross_links?: CrossLinkInfo[];
+  runic_spellings?: RunicSpellingInfo[];
 }
 
 export type EntryResult = {

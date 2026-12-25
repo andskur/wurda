@@ -42,9 +42,9 @@ use crate::types::{
     InscriptionReadingInfo, InscriptionSectionInfo, InscriptionSummary, InscriptionTokenInfo,
     InscriptionTokenLinkInfo, InscriptionTokenWithSpan, InscriptionsListResponse, ParadigmForm,
     ParadigmResponse, ParadigmRow, Pos, ReadCandidate, ReadRequest, ReadResponse, ReadWord,
-    RuleToggleInfo, SearchHit, SearchMatchKind, SearchMode, SearchRequest, SearchResponse,
-    TraceStepInfo, TranslitRequest, TranslitResponse, VariantRendering, WarningInfo, WriteRequest,
-    WriteResponse,
+    RuleToggleInfo, RunicSpellingInfo, SearchHit, SearchMatchKind, SearchMode, SearchRequest,
+    SearchResponse, TraceStepInfo, TranslitRequest, TranslitResponse, VariantRendering,
+    WarningInfo, WriteRequest, WriteResponse,
 };
 
 pub(crate) fn search(inner: &CoreInner, req: &SearchRequest) -> Result<SearchResponse, WurdaError> {
@@ -969,6 +969,14 @@ fn build_entry_detail(
         None
     };
 
+    let mut runic_spellings = Vec::new();
+    for sp in pack.runic_spellings_for_id(&id) {
+        runic_spellings.push(RunicSpellingInfo {
+            runes: sp.runes.clone(),
+            source: pack.resolve_source_id(sp.source)?.into(),
+        });
+    }
+
     let mut sources = Vec::with_capacity(record.sources.len());
     for &src in &record.sources {
         sources.push(pack.resolve_source_id(src)?.into());
@@ -988,6 +996,7 @@ fn build_entry_detail(
         etymology,
         cross_links,
         runes,
+        runic_spellings,
         sources,
         review,
         label,
@@ -2042,6 +2051,7 @@ pub(crate) fn entry_full(
                     etymology: d.etymology,
                     cross_links: d.cross_links,
                     runes: d.runes,
+                    runic_spellings: d.runic_spellings,
                     sources: d.sources,
                     review: d.review,
                     label: d.label,
