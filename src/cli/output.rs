@@ -823,7 +823,15 @@ fn print_single_inscription(
     if let Some(loc) = &d.object.current_location {
         write_stdout_line(&format!("Location: {loc}"))?;
     }
-    write_stdout_line(&format!("Dating: {}", format_dating_en(&d.dating.text)))?;
+    let dating_words = format_dating_en(&d.dating.text);
+    let dating_line = match (d.dating.year_from, d.dating.year_to) {
+        (Some(yf), Some(yt)) if yf == yt => format!("{yf} ({dating_words})"),
+        (Some(yf), Some(yt)) => format!("{yf}\u{2013}{yt} ({dating_words})"),
+        (Some(yf), None) => format!("from {yf} ({dating_words})"),
+        (None, Some(yt)) => format!("to {yt} ({dating_words})"),
+        (None, None) => dating_words,
+    };
+    write_stdout_line(&format!("Dating: {dating_line}"))?;
     if !d.rune_variant.is_empty() {
         write_stdout_line(&format!("Rune variant: {}", d.rune_variant.join(", ")))?;
     }
@@ -875,7 +883,13 @@ fn print_single_inscription(
         let label = match r.kind.as_str() {
             "fornspr" => "Normalisation (National Old Nordic)",
             "fvn" => "Normalisation (Old West Norse)",
-            "english" | "translation_en" => "Translation (English)",
+            "english" | "translation_en" => {
+                if r.text.trim_start().starts_with("[Norska]") {
+                    "Translation (Norwegian only; no English translation in source)"
+                } else {
+                    "Translation (English)"
+                }
+            }
             "translation_de" => "Translation (German)",
             "note_en" => "Note (English)",
             "note_de" => "Note (German)",
@@ -2019,9 +2033,24 @@ fn format_toggle(t: &RuleToggleInfo) -> String {
         ("yf.ok-uk", true) => Some("with ok written uk"),
         ("yf.ok-ok", true) => Some("with ok written ok"),
         ("yf.r-yr", true) => Some("with the yr rune (R) for word-final r"),
+        ("med.nasal-velar-stop-omitted", true) => Some("with n omitted before k or g"),
+        ("med.nasal-nonvelar-stop-omitted", true) => {
+            Some("with m or n omitted before p, b, t, or d")
+        }
+        ("med.s-long", true) => Some("with long-branch s (ᛋ)"),
+        ("med.y-dotted", true) => Some("with dotted u (ᚤ) for y"),
+        ("med.v-dotted", true) => Some("with dotted f (ᚡ) for v"),
+        ("med.eth-dotted", true) => Some("with dotted þ (ᚧ) for ð"),
+        ("med.e-ae", true) => Some("with the æ rune (ᛅ) for e"),
+        ("med.g-k", true) => Some("with undotted k (ᚴ) for g"),
+        ("med.d-t", true) => Some("with undotted t (ᛏ) for d"),
+        ("med.p-b", true) => Some("with undotted b (ᛒ) for p"),
         _ => None,
     };
     if let Some(desc) = custom {
+        if t.rule.starts_with("med.") {
+            return desc.to_owned();
+        }
         return format!("{desc} ({})", t.rule);
     }
     let base = t
@@ -2031,6 +2060,9 @@ fn format_toggle(t: &RuleToggleInfo) -> String {
         .unwrap_or(&t.rule)
         .replace('-', " ");
     let prefix = if t.active { "with" } else { "without" };
+    if t.rule.starts_with("med.") {
+        return format!("{prefix} {base}");
+    }
     format!("{prefix} {base} ({})", t.rule)
 }
 

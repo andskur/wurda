@@ -2314,7 +2314,14 @@ fn stage6_medieval_runes_regional_rendering_braces_and_period_filter() {
     assert_eq!(dr147.runes.as_deref(), Some("ᛋᛌᚤᛦ"));
 
     let or20 = core.inscription("or-barnes20").expect("or-barnes20");
-    assert_eq!(or20.runes.as_deref(), Some("ᚯᚮ"));
+    assert_eq!(or20.runes.as_deref(), Some("ᚮᚯ"));
+    assert!(
+        or20.runes_note
+            .as_deref()
+            .is_some_and(|n| n.contains("three strokes")),
+        "expected Maeshowe three-stroke note on or-barnes20: {:?}",
+        or20.runes_note
+    );
 
     // 4. Dual period counts + --period filter + carved_spellings following period filter.
     let entry = core

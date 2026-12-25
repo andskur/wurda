@@ -2754,15 +2754,30 @@ fn inscription_runes_note(ins: &PackedInscription, rendered_runes: Option<&str>)
             );
         }
     } else if is_medieval_corpus(&ins.corpus) {
-        let conv = crate::rundata_fmt::medieval_convention_from_signum(&ins.signum).label();
+        let conv = crate::rundata_fmt::medieval_convention_from_signum(&ins.signum);
         let variant_clause = if ins.rune_variant.is_empty() {
             " (the source does not name a rune variant)"
         } else {
             ""
         };
         parts.push(format!(
-            "Rendered from the transliteration in medieval runes ({conv}); this is not a drawing of the inscription{variant_clause}."
+            "Rendered from the transliteration in medieval runes ({}); this is not a drawing of the inscription{variant_clause}.",
+            conv.label()
         ));
+        if conv == crate::rundata_fmt::MedievalConvention::Maeshowe
+            && ins.transliteration.contains('ø')
+        {
+            parts.push(
+                "In Maeshowe inscriptions, the carved sign for ø is a special form of ᚯ with three strokes; Unicode has no separate character for it."
+                    .to_owned(),
+            );
+        }
+        if crate::rundata_fmt::medieval_convention_unsettled(&ins.signum) {
+            parts.push(
+                "The source does not state whether Norwegian or Danish/Swedish rune shapes were used for s and y in this region; Norwegian values are shown."
+                    .to_owned(),
+            );
+        }
     } else {
         return None;
     }

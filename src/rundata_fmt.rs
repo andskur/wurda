@@ -10,11 +10,13 @@ pub fn country_name(code: &str) -> &str {
         "EE" => "Estonia",
         "FI" => "Finland",
         "FO" => "Faroe Islands",
+        "FR" => "France",
         "GB" => "United Kingdom",
         "GL" => "Greenland",
         "IE" => "Ireland",
         "IM" => "Isle of Man",
         "IS" => "Iceland",
+        "IT" => "Italy",
         "LV" => "Latvia",
         "NL" => "Netherlands",
         "NO" => "Norway",
@@ -31,8 +33,10 @@ pub fn country_name(code: &str) -> &str {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MedievalConvention {
     /// Norway, Greenland, Iceland, and Orkney outside Maeshowe (`s=ᛌ`, `c=ᛋ`, `y=ᛦ`, `Y=ᚤ`, `o=ᚮ`, `ø=ᚯ`).
+    /// Also used for `FR`, `Sh`, `IM`, `IR`, `Sc`, and `E`, where Rundata does not state a convention.
     Norwegian,
-    /// Maeshowe (Orkney `Or Barnes*`): Norwegian convention with `ø` and `o`/`ô` swapped.
+    /// Maeshowe (Orkney `Or Barnes*`): `o=ᚮ` as elsewhere, `ô=ᚯ`, and `ø` is a three-stroke form of `ᚯ`
+    /// (`bskr_rdm.pdf` pp. 3 and 5, read as images; drawn as `ᚯ` with a note under the runes).
     Maeshowe,
     /// Denmark, Sweden, Gotland, and other regions (`s=ᛋ`, `c=ᛌ`, `y=ᚤ`, `R`/`ʀ=ᛦ`).
     Standard,
@@ -48,8 +52,16 @@ impl MedievalConvention {
     }
 }
 
+/// Returns `true` when Rundata does not explicitly specify whether Norwegian or
+/// Danish/Swedish medieval rune shapes (`s`/`y`) were used for the signum prefix.
+pub fn medieval_convention_unsettled(signum: &str) -> bool {
+    let prefix = signum.split_whitespace().next().unwrap_or("");
+    matches!(prefix, "FR" | "Sh" | "IM" | "IR" | "Sc" | "E")
+}
+
 /// Selects the Rundata medieval transliteration convention from the inscription signum.
-/// Source: Rundata 3.1 `bskr_rdm.pdf` pp. 4-5.
+/// Source: Rundata 3.1 `bskr_rdm.pdf` pp. 3-5.
+/// Matches `scripts/eval_medieval_runes.py` in `wurda-inscriptions`.
 pub fn medieval_convention_from_signum(signum: &str) -> MedievalConvention {
     let s = signum.trim();
     if s.starts_with("Or Barnes") {
@@ -58,6 +70,7 @@ pub fn medieval_convention_from_signum(signum: &str) -> MedievalConvention {
         || s.starts_with("GR ")
         || s.starts_with("IS ")
         || s.starts_with("Or ")
+        || medieval_convention_unsettled(s)
     {
         MedievalConvention::Norwegian
     } else {
@@ -73,8 +86,7 @@ pub fn normalise_medieval_translit_for_alphabet(signum: &str, segment: &str) -> 
         MedievalConvention::Maeshowe => segment
             .chars()
             .map(|ch| match ch {
-                'ø' => 'o',
-                'o' | 'ô' => 'ø',
+                'ô' => 'ø',
                 other => other,
             })
             .collect(),
@@ -638,8 +650,19 @@ mod tests {
         );
         assert_eq!(
             normalise_medieval_translit_for_alphabet("Or Barnes20", "oôø"),
-            "øøo"
+            "oøø"
         );
+        assert_eq!(
+            medieval_convention_from_signum("FR 2"),
+            MedievalConvention::Norwegian
+        );
+        assert!(medieval_convention_unsettled("FR 2"));
+        assert!(medieval_convention_unsettled("IM MM144"));
+        assert!(medieval_convention_unsettled("E 1"));
+        assert!(!medieval_convention_unsettled("N 149"));
+        assert!(!medieval_convention_unsettled("GR 1"));
+        assert_eq!(country_name("FR"), "France");
+        assert_eq!(country_name("IT"), "Italy");
 
         assert_eq!(corpus_period("viking-age"), Some("viking-age"));
         assert_eq!(corpus_period("medieval"), Some("medieval"));
