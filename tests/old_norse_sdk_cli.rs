@@ -597,13 +597,21 @@ fn old_norse_sdk_and_cli_contract_on_fixture_packs() {
         }
         if label == "write konungr" {
             let variants = j["result"]["variants"].as_array().expect("variants");
-            assert_eq!(variants.len(), 3);
+            assert_eq!(variants.len(), 4);
             for v in variants {
+                let pairing = v["pairing_id"].as_str().unwrap();
                 let text = v["text"].as_str().unwrap();
-                assert!(
-                    text.ends_with('ᛦ') || text.ends_with('ᛧ'),
-                    "expected yr rune ending, got {text}"
-                );
+                if pairing == "non.medieval-runes" {
+                    assert!(
+                        text.ends_with('ᚱ'),
+                        "expected medieval r ending, got {text}"
+                    );
+                } else {
+                    assert!(
+                        text.ends_with('ᛦ') || text.ends_with('ᛧ'),
+                        "expected yr rune ending for {pairing}, got {text}"
+                    );
+                }
             }
         }
         if label == "search lurkar" {
@@ -2090,4 +2098,261 @@ fn stage5_leftovers_region_carved_spellings_and_uncertain_runes() {
         "expected uncertainty note even when rune_variant is set: {:?}",
         detail.runes_note
     );
+}
+
+#[test]
+fn stage6_medieval_runes_regional_rendering_braces_and_period_filter() {
+    use wurda::inscriptions::{
+        InscriptionsCounts, InscriptionsPack, InscriptionsPackMeta, InscriptionsPackPayload,
+        PackedLine, PackedSection, PackedToken,
+    };
+    use wurda::{AttestsQuery, CoreConfig, WriteRequest};
+
+    let (pgmc, non) = build_fixture_pair();
+    let mk_sec = |text: &str, period: &str| {
+        vec![PackedSection {
+            label: "§A".to_owned(),
+            variant_group: None,
+            period: period.to_owned(),
+            lines: vec![PackedLine {
+                index: 0,
+                text: text.to_owned(),
+                cleaned: None,
+                runes: None,
+                runes_basis: None,
+                runes_reason: None,
+                damage: vec![],
+            }],
+        }]
+    };
+    let mk_tok = |index: u32, raw: &str, links| PackedToken {
+        index,
+        section: "§A".to_owned(),
+        raw: raw.to_owned(),
+        span_start: 0,
+        span_end: raw.len() as u32,
+        normalised: Some(raw.to_lowercase()),
+        rune_key: None,
+        fvn: None,
+        is_name: false,
+        links,
+    };
+
+    let u_100 = mk_viking_inscription(VikingInscSpec {
+        id: "u-100",
+        signum: "U 100",
+        country: "SE",
+        district: "Uppland",
+        rune_variant: vec![],
+        rune_types_raw: None,
+        text: "stain",
+        sections: mk_sec("stain", "viking"),
+        tokens: vec![mk_tok(
+            0,
+            "stain",
+            vec![mk_viking_link("non/ulfr-1", "direct", "ulfr", "U 100")],
+        )],
+    });
+
+    let mut n_149 = mk_viking_inscription(VikingInscSpec {
+        id: "n-149",
+        signum: "N 149",
+        country: "NO",
+        district: "",
+        rune_variant: vec![],
+        rune_types_raw: None,
+        text: "scyY (h)[us] {Haraldus me fecit magister.}",
+        sections: mk_sec("scyY (h)[us] {Haraldus me fecit magister.}", "medieval"),
+        tokens: vec![
+            mk_tok(
+                0,
+                "scyY",
+                vec![mk_viking_link("non/ulfr-1", "direct", "scyy", "N 149")],
+            ),
+            mk_tok(1, "(h)[us]", vec![]),
+            mk_tok(2, "{Haraldus", vec![]),
+            mk_tok(3, "me", vec![]),
+            mk_tok(4, "fecit", vec![]),
+            mk_tok(5, "magister.}", vec![]),
+        ],
+    });
+    n_149.corpus = "medieval".to_owned();
+    n_149.corpus_label = "Scandinavia and North Atlantic (Middle Ages)".to_owned();
+
+    let mut dr_147 = mk_viking_inscription(VikingInscSpec {
+        id: "dr-147",
+        signum: "DR 147",
+        country: "DK",
+        district: "",
+        rune_variant: vec![],
+        rune_types_raw: None,
+        text: "scyR",
+        sections: mk_sec("scyR", "medieval"),
+        tokens: vec![mk_tok(0, "scyR", vec![])],
+    });
+    dr_147.corpus = "medieval".to_owned();
+    dr_147.corpus_label = "Scandinavia and North Atlantic (Middle Ages)".to_owned();
+
+    let mut or_20 = mk_viking_inscription(VikingInscSpec {
+        id: "or-barnes20",
+        signum: "Or Barnes20",
+        country: "GB",
+        district: "Orkney",
+        rune_variant: vec![],
+        rune_types_raw: None,
+        text: "oø",
+        sections: mk_sec("oø", "medieval"),
+        tokens: vec![mk_tok(0, "oø", vec![])],
+    });
+    or_20.corpus = "medieval".to_owned();
+    or_20.corpus_label = "Scandinavia and North Atlantic (Middle Ages)".to_owned();
+
+    let vik_bytes = InscriptionsPack::encode_zstd(&InscriptionsPackPayload {
+        meta: InscriptionsPackMeta {
+            corpus_id: "viking-age".to_owned(),
+            corpus_label: "Scandinavia (Viking Age)".to_owned(),
+            data_version: "2026.12.25-2".to_owned(),
+            builder_version: "0.7.0".to_owned(),
+            alphabet_rule_pack: "2026.12.9".to_owned(),
+            lexicon_version: "2026.12.25-2".to_owned(),
+            source: mk_viking_source_meta(),
+            counts: InscriptionsCounts {
+                inscriptions: 1,
+                tokens: 1,
+                accepted_direct: 1,
+                accepted_compound: 0,
+                attested_entries: 1,
+            },
+        },
+        inscriptions: vec![u_100],
+    })
+    .expect("encode viking pack");
+
+    let med_bytes = InscriptionsPack::encode_zstd(&InscriptionsPackPayload {
+        meta: InscriptionsPackMeta {
+            corpus_id: "medieval".to_owned(),
+            corpus_label: "Scandinavia and North Atlantic (Middle Ages)".to_owned(),
+            data_version: "2026.12.25-1".to_owned(),
+            builder_version: "0.7.0".to_owned(),
+            alphabet_rule_pack: "2026.12.9".to_owned(),
+            lexicon_version: "2026.12.25-2".to_owned(),
+            source: mk_viking_source_meta(),
+            counts: InscriptionsCounts {
+                inscriptions: 3,
+                tokens: 8,
+                accepted_direct: 1,
+                accepted_compound: 0,
+                attested_entries: 1,
+            },
+        },
+        inscriptions: vec![n_149, dr_147, or_20],
+    })
+    .expect("encode medieval pack");
+
+    let core = Core::open(
+        CoreConfig::new(vec![Arc::from(pgmc.as_slice()), Arc::from(non.as_slice())])
+            .with_inscriptions_packs(vec![
+                Arc::from(vik_bytes.as_slice()),
+                Arc::from(med_bytes.as_slice()),
+            ]),
+    )
+    .expect("open core with viking-age and medieval packs");
+
+    // 1. Default pairing for Old Norse stays long-branch Younger Futhark.
+    let def_w = core
+        .write(&WriteRequest {
+            text_or_id: "non/ulfr-1".to_owned(),
+            slot: None,
+            pairing: None,
+            separator: None,
+            direction: None,
+            max_alternatives: 0,
+            trace: false,
+        })
+        .expect("default non write");
+    assert_eq!(def_w.pairing.id, "non.younger-futhark.long-branch");
+    assert_eq!(def_w.variants.len(), 4);
+    assert_eq!(def_w.variants[3].pairing_id, "non.medieval-runes");
+
+    // 2. Medieval write + read round-trip for representative words.
+    for word in ["ulfr", "konungr", "dagr", "drepa", "yfir", "œx", "systir"] {
+        let w = core
+            .write(&WriteRequest {
+                text_or_id: word.to_owned(),
+                slot: None,
+                pairing: Some("non.medieval-runes".to_owned()),
+                separator: None,
+                direction: None,
+                max_alternatives: 0,
+                trace: false,
+            })
+            .expect("medieval write");
+        assert!(!w.text.is_empty());
+        let r = core
+            .read(&wurda::ReadRequest {
+                runes: w.text.clone(),
+                pairing: Some("non.medieval-runes".to_owned()),
+                max_candidates: 5,
+            })
+            .expect("medieval read");
+        assert!(!r.transliteration.is_empty(), "empty readback for {word}");
+    }
+
+    // 3. Regional rendering: Norwegian, Danish, Maeshowe, and zero runes for { ... } Latin capitals.
+    let n149 = core.inscription("n-149").expect("n-149");
+    let n_runes = n149.runes.expect("n-149 runes");
+    assert_eq!(n_runes, "ᛌᛋᛦᚤ (ᚼ)[ᚢᛌ]", "unexpected N 149 runes: {n_runes}");
+    assert!(
+        n149.runes_note
+            .as_deref()
+            .is_some_and(|n| n.contains("Norwegian medieval convention") && n.contains("()")),
+        "unexpected N 149 note: {:?}",
+        n149.runes_note
+    );
+
+    let dr147 = core.inscription("dr-147").expect("dr-147");
+    assert_eq!(dr147.runes.as_deref(), Some("ᛋᛌᚤᛦ"));
+
+    let or20 = core.inscription("or-barnes20").expect("or-barnes20");
+    assert_eq!(or20.runes.as_deref(), Some("ᚯᚮ"));
+
+    // 4. Dual period counts + --period filter + carved_spellings following period filter.
+    let entry = core
+        .entry_full(&EntryRequest {
+            id_or_lemma: "non/ulfr-1".to_owned(),
+            language: Some("non".to_owned()),
+            with_runes: false,
+        })
+        .expect("entry_full");
+    let co = match entry {
+        wurda::EntryResponseWithContext::Found(d) => d.carved_on.expect("carved_on"),
+        _ => panic!("expected found"),
+    };
+    assert_eq!(co.count, 2);
+    assert_eq!(co.viking_age_count, Some(1));
+    assert_eq!(co.medieval_count, Some(1));
+
+    let all_att = core
+        .attests_full_query("non/ulfr-1", Some("non"), &AttestsQuery::default())
+        .expect("all attests");
+    assert_eq!(all_att.total_inscriptions, Some(2));
+    assert_eq!(all_att.viking_age_inscriptions, Some(1));
+    assert_eq!(all_att.medieval_inscriptions, Some(1));
+
+    let med_only = core
+        .attests_full_query(
+            "non/ulfr-1",
+            Some("non"),
+            &AttestsQuery {
+                period: Some("medieval".to_owned()),
+                ..Default::default()
+            },
+        )
+        .expect("medieval only");
+    assert_eq!(med_only.total_inscriptions, Some(1));
+    assert_eq!(med_only.viking_age_inscriptions, Some(1));
+    assert_eq!(med_only.medieval_inscriptions, Some(1));
+    assert_eq!(med_only.attestations[0].attestation.inscription_id, "n-149");
+    assert_eq!(med_only.carved_spellings.len(), 1);
+    assert_eq!(med_only.carved_spellings[0].spelling, "scyy");
 }

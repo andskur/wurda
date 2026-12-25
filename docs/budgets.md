@@ -6,7 +6,7 @@ This document records the target budgets from [docs/architecture.md](architectur
 
 | Area | Spec / Architecture Target (*proposed*) | CI Enforced Gate (`budgets.yml`) | Current Measured Status |
 | --- | --- | --- | --- |
-| Linked `wasm32-unknown-unknown` size (engines + `Core`, no `.wpk` data) | Maintainer decision (2026-12-24): `wurda-wasm-probe < 600,000 B` gzipped (`500,000 B + 100,000 B`); `wurda_wasm_bg.wasm < 700,000 B` gzipped (optimize before `660,000 B`) | `gzip -9 < 550,000 B` on `wurda-wasm-probe`; `gzip -9 < 660,000 B` on `wurda_wasm_bg.wasm` | **PASS:** probe `1,522,330 B` raw / `546,960 B` gzip `-9` Linux CI (`1,401,021 B` raw / `532,852 B` with `wasm-opt -O1` local); bindings `2,055,457 B` raw / `650,875 B` gzip `-9` Linux CI after `wasm-opt -O1` (down from `2,169,024 B` raw / `659,839 B` gzip before `wasm-opt`) |
+| Linked `wasm32-unknown-unknown` size (engines + `Core`, no `.wpk` data) | Maintainer decision (2026-12-24): `wurda-wasm-probe < 600,000 B` gzipped (`500,000 B + 100,000 B`); `wurda_wasm_bg.wasm < 700,000 B` gzipped (optimize before `660,000 B`) | `gzip -9 < 565,000 B` on `wurda-wasm-probe`; `gzip -9 < 660,000 B` on `wurda_wasm_bg.wasm` | **PASS:** probe `1,537,404 B` raw / `551,277 B` gzip `-9` Linux CI (within `600,000 B` ceiling); bindings `2,076,897 B` raw / `658,404 B` gzip `-9` Linux CI after `wasm-opt -O1` (down from `2,190,829 B` raw / `666,966 B` gzip before `wasm-opt`) |
 | Fixture lexicon `.wpk` size (29 entries, 644 forms) | Builder regression guard | `<= 8,388,608 B` (`8 MiB`) | **PASS:** `34,178 B` (`33.4 KiB`) in format 2.0 |
 | Full `2026-10-01` Proto-Germanic `.wpk` size (5,760 entries) | `< 5 MB` (`5,000,000 B`) with all forms | Fails if `WURDA_FULL_PGMC_PACK > 5,000,000 B` when supplied locally | **PASS (format 2.0):** `4,703,602 B` (`4.70 MB` decimal / `4.49 MiB`) |
 | `Pack::open` (lexicon pack open) | `< 20 ms` (`20,000 us`) | Fixture: `mean <= 5,000 us`, `p95 <= 10,000 us` | **PASS:** `368.71 us` mean on fixture; `1.665 ms` median on full format 2.0 pack |
@@ -30,6 +30,9 @@ cargo build --manifest-path benches/wasm-probe/Cargo.toml --target-dir target --
 
 Measured numbers (Rust `1.100.1`):
 
+- Medieval runes (`wurda-alphabet` rule pack `2026.12.9`), regional rendering conventions, and period filtering:
+  - `wurda-wasm-probe.wasm` (no `wasm-opt`): `1,537,404 B` raw / `551,277 B` `gzip -9` Linux CI (`+4,317 B` gzip over `546,960 B` from medieval rune tables/rules, regional transliteration conventions, and period filtering). Gate stepped from `550,000 B` to `565,000 B`, under the `600,000 B` ceiling documented in [docs/decisions.md](decisions.md).
+  - `wurda_wasm_bg.wasm` (with `wasm-opt -O1`): `2,076,897 B` raw / `658,404 B` `gzip -9` Linux CI (down from `2,190,829 B` raw / `666,966 B` `gzip -9` before `wasm-opt`), still under the `660,000 B` gate and `700,000 B` ceiling.
 - Pre-medieval-runes headroom pass (`wasm-opt` + XCFramework staticlib LTO):
   - Section breakdown of `wurda_wasm_bg.wasm` before `wasm-opt`: `code` section `1,738,462 B` raw (`492,340 B` `gzip -9`), `data` section `407,712 B` raw (`159,563 B` `gzip -9`). `jsonschema` is a build dependency only and is not linked into wasm.
   - `wasm-opt -Oz` shrinks raw bytes (`2,158,173 B` to `1,914,987 B`) but **regresses `gzip -9` by `+73 KB`** (`658,073 B` to `731,285 B`) because aggressive outlining and instruction reshuffling hurts deflate compression.

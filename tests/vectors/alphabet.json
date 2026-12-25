@@ -3,7 +3,7 @@
   "suite": "alphabet",
   "wurda": "0.7.0",
   "inputs": {
-    "alphabet_rules": "2026.12.8",
+    "alphabet_rules": "2026.12.9",
     "morphology_tables": "2026.12.7",
     "packs": []
   },
@@ -108,7 +108,7 @@
               "version": "1.0.0"
             }
           },
-          "rule_pack_version": "2026.12.8",
+          "rule_pack_version": "2026.12.9",
           "text": "ᚺᚢᛞᚨᛉ",
           "trace": [
             {
@@ -292,7 +292,7 @@
               "version": "1.0.0"
             }
           },
-          "rule_pack_version": "2026.12.8",
+          "rule_pack_version": "2026.12.9",
           "text": "ᚺᛁᛚᛞᛁᛉ",
           "trace": [],
           "transliteration": "hildiz",
@@ -331,7 +331,7 @@
               "version": "1.0.0"
             }
           },
-          "rule_pack_version": "2026.12.8",
+          "rule_pack_version": "2026.12.9",
           "transliteration": "hildiz",
           "warnings": [],
           "words": [
@@ -516,7 +516,7 @@
         "result": {
           "output": "hildiz",
           "reverse": false,
-          "rule_pack_version": "2026.12.8",
+          "rule_pack_version": "2026.12.9",
           "script": "elder-futhark"
         }
       }
@@ -534,7 +534,7 @@
         "result": {
           "output": "ᚺᛁᛚᛞᛁᛉ",
           "reverse": true,
-          "rule_pack_version": "2026.12.8",
+          "rule_pack_version": "2026.12.9",
           "script": "elder-futhark"
         }
       }
@@ -672,7 +672,7 @@
               "version": "1.0.0"
             }
           },
-          "rule_pack_version": "2026.12.8",
+          "rule_pack_version": "2026.12.9",
           "text": "ᚴᚢᚾᚢᚴᛦ",
           "trace": [
             {
@@ -902,7 +902,7 @@
               "version": "1.0.0"
             }
           },
-          "rule_pack_version": "2026.12.8",
+          "rule_pack_version": "2026.12.9",
           "text": "ᚴᚢᚿᚢᚴᛧ",
           "trace": [],
           "transliteration": "kunukR",
@@ -1043,7 +1043,7 @@
               "version": "1.0.0"
             }
           },
-          "rule_pack_version": "2026.12.8",
+          "rule_pack_version": "2026.12.9",
           "text": "ᚴᚢᚿᚢᚴᛦ",
           "trace": [],
           "transliteration": "kunukR",
@@ -1089,7 +1089,7 @@
               "version": "1.0.0"
             }
           },
-          "rule_pack_version": "2026.12.8",
+          "rule_pack_version": "2026.12.9",
           "transliteration": "haraltr",
           "warnings": [
             {
@@ -1275,7 +1275,7 @@
         "result": {
           "output": "kunukR",
           "reverse": false,
-          "rule_pack_version": "2026.12.8",
+          "rule_pack_version": "2026.12.9",
           "script": "younger-futhark.short-twig"
         }
       }
