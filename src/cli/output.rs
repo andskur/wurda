@@ -186,6 +186,17 @@ fn print_entry_detail(
             label_word(&runes.label)
         ))?;
     }
+    if !d.runic_spellings.is_empty() {
+        let items: Vec<String> = d
+            .runic_spellings
+            .iter()
+            .map(|sp| format!("{} ({})", sp.runes, format_source(&sp.source)))
+            .collect();
+        write_stdout_line(&format!(
+            "Runic spellings in Wiktionary: {}",
+            items.join(", ")
+        ))?;
+    }
     for (idx, sense) in d.senses.iter().enumerate() {
         let glosses = format_sense_glosses(sense);
         if !glosses.is_empty() {

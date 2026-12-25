@@ -73,6 +73,7 @@ Optional inscriptions packs (`WURDAIP\0`) built from `wurda-inscriptions` are ba
 - Required attribution line emitted by every human CLI output displaying inscription data:
   `Based on the Scandinavian Runic-text Database, Uppsala University (ODbL), https://www.uu.se/institution/nordiska-sprak/forskning/projekt/samnordisk-runtextdatabas`.
 - The corpus data remains separate from the `MPL-2.0` Rust code and the `CC BY-SA 4.0` Wiktionary lexicon packs.
+- Viking Age inscriptions packs follow the same separation and attribution rules under **ODbL 1.0** and **DbCL 1.0**. No corpus data is placed inside the Old Norse lexicon pack; links between dictionary headwords and stones are resolved only when both packs are open together. Always refer to the derived output as based on the Scandinavian Runic-text Database, never as Rundata itself.
 
 ## Runic Rule and Corpus Editions (`wurda-alphabet`)
 

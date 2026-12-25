@@ -2047,7 +2047,7 @@ dependencies = [
 [[package]]
 name = "wurda-lexicon"
 version = "0.3.0"
-source = "git+https://github.com/andskur/wurda-lexicon?rev=7dd1d7121c170907308cce50ee8f8d4979debfde#7dd1d7121c170907308cce50ee8f8d4979debfde"
+source = "git+https://github.com/andskur/wurda-lexicon?rev=d9860069aa5da6bef63da585f1ecf0abfac0fefe#d9860069aa5da6bef63da585f1ecf0abfac0fefe"
 dependencies = [
  "fst",
  "minisign-verify",
@@ -2063,7 +2063,7 @@ dependencies = [
 [[package]]
 name = "wurda-lexicon-builder"
 version = "0.3.0"
-source = "git+https://github.com/andskur/wurda-lexicon?rev=7dd1d7121c170907308cce50ee8f8d4979debfde#7dd1d7121c170907308cce50ee8f8d4979debfde"
+source = "git+https://github.com/andskur/wurda-lexicon?rev=d9860069aa5da6bef63da585f1ecf0abfac0fefe#d9860069aa5da6bef63da585f1ecf0abfac0fefe"
 dependencies = [
  "base64",
  "blake2",

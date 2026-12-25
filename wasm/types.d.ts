@@ -276,6 +276,11 @@ export interface RegionalEvidence {
   carved_on?: null | CarvedOnSummary;
 }
 
+export interface RunicSpellingInfo {
+  runes: string;
+  source: SourceInfo;
+}
+
 export interface EntryDetail {
   id: string;
   language: string;
@@ -296,6 +301,7 @@ export interface EntryDetail {
   cross_links?: CrossLinkInfo[];
   regional?: RegionalEvidence[];
   text_evidence?: TextEvidence;
+  runic_spellings?: RunicSpellingInfo[];
 }
 
 export type EntryResult = {
