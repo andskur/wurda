@@ -471,7 +471,7 @@ fn golden_real_rundata_cli_and_sdk() {
         "{i_out}"
     );
     assert!(
-        i_out.contains("Dating: Proto-Norse period, ca 160 (Imer 2007)"),
+        i_out.contains("Dating: 160 (Proto-Norse period, ca 160 (Imer 2007))"),
         "{i_out}"
     );
     assert!(i_out.contains("ᚺᚨᚱᛃᚨ"), "{i_out}");
