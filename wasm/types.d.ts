@@ -764,8 +764,8 @@ export interface Attestation {
   corpus_label?: string | null;
   region_label?: string | null;
   source_url?: string | null;
-  period?: string | null;
   source?: InscriptionSourceInfo;
+  period?: string | null;
 }
 
 export interface CarvedSpellingCount {
@@ -793,12 +793,12 @@ export interface CarvedOnSample {
 
 export interface CarvedOnSummary {
   count: number;
-  viking_age_count?: number | null;
-  medieval_count?: number | null;
   count_note: string;
   sample: CarvedOnSample[];
   carved_spellings?: CarvedSpellingCount[];
   computed_spelling?: null | ComputedSpelling;
+  viking_age_count?: number | null;
+  medieval_count?: number | null;
 }
 
 export interface AttestsResult {
@@ -811,13 +811,13 @@ export interface AttestsResult {
   source: InscriptionSourceInfo;
   sources?: InscriptionSourceInfo[];
   total_inscriptions?: number | null;
-  viking_age_inscriptions?: number | null;
-  medieval_inscriptions?: number | null;
   has_more?: boolean | null;
   next_offset?: number | null;
   count_note?: string | null;
   carved_spellings?: CarvedSpellingCount[];
   computed_spelling?: null | ComputedSpelling;
+  viking_age_inscriptions?: number | null;
+  medieval_inscriptions?: number | null;
 }
 
 export interface InscriptionFindPlace {
