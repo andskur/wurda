@@ -23,4 +23,4 @@ strip = "symbols"
 unicode-normalization = { path = "../../vendor/unicode-normalization" }
 wurda-alphabet = { version = "0.2.0", git = "https://github.com/andskur/wurda-alphabet", rev = "1c2b5b11547f69220c354a7f3719cd583832b61f" } # OLD-NORSE-STAGE-DEP
 wurda-morphology = { version = "0.3.0", git = "https://github.com/andskur/wurda-morphology", rev = "12d99181c9574ae8cc0e94cfa52629d062d31e62" } # OLD-NORSE-STAGE-DEP
-wurda-lexicon = { version = "0.4.0", git = "https://github.com/andskur/wurda-lexicon", rev = "331e6a64b2421a36092c93bb0e35b57a6e33339f" } # OLD-NORSE-STAGE-DEP
+wurda-lexicon = { version = "0.4.0", git = "https://github.com/andskur/wurda-lexicon", rev = "2014afad9bf00558867932912392e319d66f259b" } # OLD-NORSE-STAGE-DEP
