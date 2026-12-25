@@ -291,6 +291,15 @@ fn inscription(signum: &str, period: &str, word: &str) -> PackedInscription {
 
 /// Two stones from Gotland, one of them medieval, and one from the mainland.
 fn inscriptions_pack() -> Vec<u8> {
+    encode_inscriptions(vec![
+        inscription("G 1", "medieval", "oyra"),
+        inscription("G 2", "viking", "aura"),
+        inscription("U 3", "viking", "aura"),
+    ])
+}
+
+fn encode_inscriptions(inscriptions: Vec<PackedInscription>) -> Vec<u8> {
+    let count = u32::try_from(inscriptions.len()).expect("few inscriptions");
     InscriptionsPack::encode_zstd(&InscriptionsPackPayload {
         meta: InscriptionsPackMeta {
             corpus_id: "viking-age".to_owned(),
@@ -310,18 +319,14 @@ fn inscriptions_pack() -> Vec<u8> {
                 attribution: "Fixture credit line".to_owned(),
             },
             counts: InscriptionsCounts {
-                inscriptions: 3,
-                tokens: 3,
-                accepted_direct: 3,
+                inscriptions: count,
+                tokens: count,
+                accepted_direct: count,
                 accepted_compound: 0,
                 attested_entries: 1,
             },
         },
-        inscriptions: vec![
-            inscription("G 1", "medieval", "oyra"),
-            inscription("G 2", "viking", "aura"),
-            inscription("U 3", "viking", "aura"),
-        ],
+        inscriptions,
     })
     .expect("encode inscriptions")
 }
@@ -614,4 +619,30 @@ fn medieval_runes_are_not_drawn_and_a_note_says_why() {
     let viking = core.inscription("G 2").expect("G 2");
     assert!(viking.runes.is_some());
     assert_ne!(viking.runes_note.as_deref(), Some(note.as_str()));
+}
+
+#[test]
+fn medieval_runes_do_not_attest_a_viking_age_spelling() {
+    let runes_label = |period: &str, word: &str| {
+        let mut payload_word = inscription("G 1", period, word);
+        payload_word.tokens[0].normalised = Some(word.to_owned());
+        let bytes = encode_inscriptions(vec![payload_word]);
+        let core = Core::open(
+            CoreConfig::new(vec![Arc::from(old_norse_pack())])
+                .with_inscriptions_packs(vec![Arc::from(bytes)]),
+        )
+        .expect("open with inscriptions");
+        found(&core, "eyra").runes.expect("runes").label.kind
+    };
+    assert_eq!(runes_label("viking", "aura"), LabelKind::Attested);
+    assert_eq!(runes_label("medieval", "aura"), LabelKind::Reconstructed);
+    assert_eq!(
+        runes_label("medieval_uncertain", "aura"),
+        LabelKind::Reconstructed
+    );
+    assert_eq!(
+        runes_label("viking", "auRa"),
+        LabelKind::Reconstructed,
+        "R is another rune than r"
+    );
 }

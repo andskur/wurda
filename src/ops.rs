@@ -2006,6 +2006,19 @@ fn old_norse_runic_lemma_text(inner: &CoreInner, pack: &Pack, view: &EntryView) 
     old_norse_runic_text_from_rune_keys(lemma, &entry_rune_keys)
 }
 
+/// Lowercases a transliteration, except `R`, which stands for another rune than `r`.
+fn fold_transliteration(text: &str) -> String {
+    text.chars()
+        .flat_map(|c| {
+            if c == 'R' {
+                vec![c]
+            } else {
+                c.to_lowercase().collect()
+            }
+        })
+        .collect()
+}
+
 pub(crate) fn label_for_spelling(
     inner: &CoreInner,
     entry_id: &str,
@@ -2015,17 +2028,18 @@ pub(crate) fn label_for_spelling(
         return Label::reconstructed();
     };
     let ver = Some(ver.to_owned());
-    let target = transliteration.to_lowercase();
+    let target = fold_transliteration(transliteration);
     let mut seen = BTreeSet::new();
     let mut refs = Vec::new();
     for (_ip, ins, tok, link) in inner.links_for_entry_all(entry_id) {
-        if link.kind != "direct" {
+        // Medieval runes have signs of their own, so they do not attest the older runes.
+        if link.kind != "direct" || is_medieval_section(ins, &tok.section) {
             continue;
         }
         let matches = tok
             .normalised
             .as_deref()
-            .is_some_and(|n| n.to_lowercase() == target);
+            .is_some_and(|n| fold_transliteration(n) == target);
         if matches && seen.insert(ins.id.as_str()) {
             refs.push(InscriptionRef {
                 id: ins.id.clone(),
@@ -2554,10 +2568,22 @@ fn viking_age_script_id(ins: &PackedInscription) -> &'static str {
     }
 }
 
+/// Whether a period is the Middle Ages, also when the dating is uncertain.
+fn is_medieval_period(period: &str) -> bool {
+    period.starts_with(MEDIEVAL_PERIOD)
+}
+
+/// Whether one side of an inscription was carved in medieval runes.
+fn is_medieval_section(ins: &PackedInscription, section: &str) -> bool {
+    ins.sections
+        .iter()
+        .any(|s| s.label == section && is_medieval_period(&s.period))
+}
+
 /// Whether every side was carved in medieval runes, which have signs of their own for sounds
 /// that share a rune in the Viking Age.
 fn is_medieval(ins: &PackedInscription) -> bool {
-    !ins.sections.is_empty() && ins.sections.iter().all(|s| s.period == MEDIEVAL_PERIOD)
+    !ins.sections.is_empty() && ins.sections.iter().all(|s| is_medieval_period(&s.period))
 }
 
 fn runes_note(ins: &PackedInscription) -> Option<String> {
