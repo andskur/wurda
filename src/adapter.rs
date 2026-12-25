@@ -8,6 +8,7 @@ use wurda_morphology::{AnalyseRequest as MorphAnalyseRequest, MAX_ANALYSES, Morp
 
 use crate::inscriptions::InscriptionsPack;
 use crate::languages::language_settings;
+use crate::ops::compound_form_matches;
 use crate::ops::order_paradigm_slots;
 
 const WEIGHT_INSCRIPTION: u32 = 400;
@@ -146,6 +147,18 @@ impl Lexicon for PackLexiconAdapter<'_> {
                                 slots: Vec::new(),
                             });
                     }
+                }
+                for (view, slot) in compound_form_matches(pack, cand) {
+                    grouped
+                        .entry((view.id().to_owned(), cand.to_owned()))
+                        .or_insert_with(|| MergedCandidate {
+                            pack,
+                            pos: view.record().pos,
+                            has_lemma: false,
+                            slots: Vec::new(),
+                        })
+                        .slots
+                        .push(slot);
                 }
             }
         }

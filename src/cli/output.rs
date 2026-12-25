@@ -188,6 +188,9 @@ fn print_entry_detail(
     if let Some(reason) = &d.no_table_reason {
         write_stdout_line(&format!("Inflection: {reason}"))?;
     }
+    if !d.other_spellings.is_empty() {
+        write_stdout_line(&format!("Also spelled: {}", d.other_spellings.join(", ")))?;
+    }
     if let Some(text) = &d.etymology.text {
         write_stdout_line(&format!("Etymology: {text}"))?;
     }
@@ -1971,6 +1974,9 @@ const VERB_PERSON_ROWS: &[(&str, &str, &str)] = &[
     ("1st pl", "1", "Plur"),
     ("2nd pl", "2", "Plur"),
     ("3rd pl", "3", "Plur"),
+    // Old English has one form for all persons in these cells.
+    ("singular", "", "Sing"),
+    ("plural", "", "Plur"),
 ];
 
 const ADJ_CASE_ROWS: &[(&str, &str, &str)] = &[
@@ -2015,16 +2021,16 @@ fn extract_verb_layout(p: &ParadigmResponse, styler: &Styler) -> Option<(Vec<Str
     let mut used = vec![false; p.rows.len()];
     let mut matched_any = false;
 
-    let mut non_finite: [Vec<&str>; 4] = Default::default();
+    let mut non_finite: [Vec<&str>; 5] = Default::default();
     // Block 0: Present active (Ind, Sub, Imp)
     // Block 1: Past active (Ind, Sub)
     // Block 2: Present passive / mediopassive (Ind, Sub, Imp)
     // Block 3: Past mediopassive (Ind, Sub)
-    let mut pres_act: [[Vec<&str>; 3]; 8] = Default::default();
-    let mut past_act: [[Vec<&str>; 2]; 8] = Default::default();
-    let mut pres_pass: [[Vec<&str>; 2]; 8] = Default::default();
-    let mut pres_mid: [[Vec<&str>; 3]; 8] = Default::default();
-    let mut past_mid: [[Vec<&str>; 2]; 8] = Default::default();
+    let mut pres_act: [[Vec<&str>; 3]; VERB_PERSON_ROWS.len()] = Default::default();
+    let mut past_act: [[Vec<&str>; 2]; VERB_PERSON_ROWS.len()] = Default::default();
+    let mut pres_pass: [[Vec<&str>; 2]; VERB_PERSON_ROWS.len()] = Default::default();
+    let mut pres_mid: [[Vec<&str>; 3]; VERB_PERSON_ROWS.len()] = Default::default();
+    let mut past_mid: [[Vec<&str>; 2]; VERB_PERSON_ROWS.len()] = Default::default();
 
     for (idx, row) in p.rows.iter().enumerate() {
         let Some(pairs) = parse_ud_pairs(&row.slot) else {
@@ -2033,6 +2039,15 @@ fn extract_verb_layout(p: &ParadigmResponse, styler: &Styler) -> Option<(Vec<Str
         let forms = row.forms.iter().map(|f| f.form.as_str());
         if pairs.len() == 1 && ud_get(&pairs, "VerbForm") == Some("Inf") {
             non_finite[0].extend(forms);
+            used[idx] = true;
+            matched_any = true;
+            continue;
+        }
+        if pairs.len() == 2
+            && ud_get(&pairs, "VerbForm") == Some("Inf")
+            && ud_get(&pairs, "Case") == Some("Dat")
+        {
+            non_finite[4].extend(forms);
             used[idx] = true;
             matched_any = true;
             continue;
@@ -2063,12 +2078,13 @@ fn extract_verb_layout(p: &ParadigmResponse, styler: &Styler) -> Option<(Vec<Str
                 _ => {}
             }
         }
-        if pairs.len() == 6 && ud_get(&pairs, "VerbForm") == Some("Fin") {
-            let (Some(tense), Some(voice), Some(mood), Some(person), Some(num)) = (
+        let person = ud_get(&pairs, "Person").unwrap_or_default();
+        let expected = if person.is_empty() { 5 } else { 6 };
+        if pairs.len() == expected && ud_get(&pairs, "VerbForm") == Some("Fin") {
+            let (Some(tense), Some(voice), Some(mood), Some(num)) = (
                 ud_get(&pairs, "Tense"),
                 ud_get(&pairs, "Voice"),
                 ud_get(&pairs, "Mood"),
-                ud_get(&pairs, "Person"),
                 ud_get(&pairs, "Number"),
             ) else {
                 continue;
@@ -2109,6 +2125,7 @@ fn extract_verb_layout(p: &ParadigmResponse, styler: &Styler) -> Option<(Vec<Str
         "Present participle",
         "Past participle",
         "Infinitive (-sk)",
+        "Inflected infinitive",
     ];
     let nf_parts: Vec<String> = nf_labels
         .iter()
@@ -2698,6 +2715,20 @@ fn human_pos_gender_class(pos: Pos, gender: Option<Gender>, class: Option<&str>)
     parts.join(", ")
 }
 
+/// Names a stem type. The part after a hyphen tells how a table differs from the plain type.
+fn human_stem(stem: &str) -> String {
+    match stem {
+        "irreg" => "irregular".to_owned(),
+        "cons" => "consonant stem".to_owned(),
+        "a-u" => "a-stem, -u in the plural".to_owned(),
+        "o-u" => "o-stem in -u".to_owned(),
+        "o-nes" => "o-stem in -nes".to_owned(),
+        "i-long" | "u-long" => format!("{}-stem, long syllable", &stem[..1]),
+        "ig" => "a-stem in -iġ".to_owned(),
+        _ => format!("{stem}-stem"),
+    }
+}
+
 fn human_class(cls: &str) -> Option<String> {
     if let Some(rest) = cls.strip_prefix("noun.") {
         if let Some(sub) = rest.strip_prefix("root.") {
@@ -2711,10 +2742,10 @@ fn human_class(cls: &str) -> Option<String> {
             .or_else(|| rest.strip_suffix(".f"))
             .or_else(|| rest.strip_suffix(".n"))
             .unwrap_or(rest);
-        return Some(format!("{stem}-stem"));
+        return Some(human_stem(stem));
     }
     if let Some(rest) = cls.strip_prefix("adj.") {
-        return Some(format!("{rest}-stem"));
+        return Some(human_stem(rest));
     }
     if let Some(rest) = cls.strip_prefix("verb.") {
         if let Some(num) = rest.strip_prefix("st.") {

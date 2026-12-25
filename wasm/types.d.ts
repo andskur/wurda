@@ -244,6 +244,7 @@ export interface EntryDetail {
   attestations?: Attestation[];
   no_table_reason?: string | null;
   cross_links?: CrossLinkInfo[];
+  other_spellings?: string[];
 }
 
 export type EntryResult = {

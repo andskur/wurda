@@ -25,7 +25,7 @@ use crate::core::{
 use crate::errors::{ErrorCode, ErrorDetails, ErrorSpan, WurdaError};
 use crate::inscriptions::{PackedInscription, PackedLinkSource, PackedToken, PackedTokenLink};
 use crate::labels::{InscriptionRef, Label, LabelKind};
-use crate::languages::language_settings;
+use crate::languages::{language_settings, with_pack_letters};
 use crate::limits::{
     DEFAULT_LANGUAGE, DEFAULT_PAIRING, DEFAULT_SCRIPT, DEFAULT_SEARCH_LIMIT, MAX_ALTERNATIVES,
     MAX_ANALYSE_CHARS, MAX_ID_OR_LEMMA_CHARS, MAX_SEARCH_LIMIT, MAX_SEARCH_QUERY_CHARS,
@@ -152,12 +152,24 @@ pub(crate) fn search(inner: &CoreInner, req: &SearchRequest) -> Result<SearchRes
     let mut truncated = false;
     for idx in pack_indices {
         let pack = &inner.packs[idx].pack;
-        let res = pack.search(&query)?;
-        if res.truncated {
-            truncated = true;
+        let respelled = with_pack_letters(pack_language(pack), trimmed);
+        let mut found = Vec::new();
+        if let Some(text) = &respelled {
+            let res = pack.search(&SearchQuery {
+                text: text.as_str(),
+                ..query.clone()
+            })?;
+            truncated |= res.truncated;
+            found.extend(res.hits);
         }
-        for hit in res.hits {
+        let res = pack.search(&query)?;
+        truncated |= res.truncated;
+        found.extend(res.hits);
+        for hit in found {
             if req.attested_only && !inner.is_entry_attested_any(&hit.entry.id) {
+                continue;
+            }
+            if respelled.is_some() && seen_ids.contains(&hit.entry.id) {
                 continue;
             }
             let view = pack.entry(&hit.entry.id);
@@ -182,7 +194,8 @@ pub(crate) fn search(inner: &CoreInner, req: &SearchRequest) -> Result<SearchRes
         }
 
         if !req.attested_only && req.mode == SearchMode::Auto {
-            for (view, slot) in ondemand_form_matches(inner, pack, trimmed) {
+            let query_text = respelled.as_deref().unwrap_or(trimmed);
+            for (view, slot) in ondemand_form_matches(inner, pack, query_text) {
                 if !seen_ids.insert(view.id().to_owned()) {
                     continue;
                 }
@@ -239,9 +252,13 @@ pub(crate) fn entry(inner: &CoreInner, req: &EntryRequest) -> Result<EntryRespon
     let mut matches: Vec<(&Pack, EntryRef)> = Vec::new();
     for idx in pack_indices {
         let pack = &inner.packs[idx].pack;
-        for entry_ref in pack.by_lemma(trimmed) {
-            matches.push((pack, entry_ref));
+        let mut refs = pack.by_lemma(trimmed);
+        if refs.is_empty()
+            && let Some(text) = with_pack_letters(pack_language(pack), trimmed)
+        {
+            refs = pack.by_lemma(&text);
         }
+        matches.extend(refs.into_iter().map(|r| (pack, r)));
     }
     matches.sort_by(|a, b| {
         a.1.lemma
@@ -435,8 +452,15 @@ pub(crate) fn analyse(
     let mut analyses = Vec::new();
     let mut seen = BTreeSet::new();
 
+    let respelled = with_pack_letters(lang, clean_form);
+    let pack_form = respelled.as_deref().unwrap_or(clean_form);
     if let Some(p) = pack {
-        for hit in p.by_form(clean_form) {
+        let typed = respelled.as_ref().map(|_| p.by_form(clean_form));
+        for hit in p
+            .by_form(pack_form)
+            .into_iter()
+            .chain(typed.into_iter().flatten())
+        {
             if let LexHitKind::Form { slot, .. } = hit.kind {
                 let view = p.entry(&hit.entry.id);
                 let class = view.as_ref().and_then(|e| e.class());
@@ -462,7 +486,7 @@ pub(crate) fn analyse(
                 }
             }
         }
-        for (view, slot) in ondemand_form_matches(inner, p, clean_form) {
+        for (view, slot) in ondemand_form_matches(inner, p, pack_form) {
             let class = view.class();
             let id = view.id().to_owned();
             let lemma = view.lemma().to_owned();
@@ -484,7 +508,7 @@ pub(crate) fn analyse(
     if analyses.is_empty() && has_tables {
         let morph_hits = inner.morphology.analyse(&MorphAnalyseRequest {
             language: lang,
-            form: clean_form,
+            form: pack_form,
             max: MAX_ANALYSES,
         })?;
         for hit in morph_hits {
@@ -887,6 +911,9 @@ fn build_entry_detail(
     };
 
     let cross_links = build_cross_links(inner, pack, &id, &etymology.links);
+    let other_spellings = entry_index(pack, &id)
+        .map(|idx| pack.other_spellings(idx).to_vec())
+        .unwrap_or_default();
     let label = label_for_entry_view_with_meta(inner, pack, view, meta);
     let entry_attestations = attestations_for_entry_id(inner, &id);
 
@@ -919,6 +946,7 @@ fn build_entry_detail(
         id,
         language,
         lemma,
+        other_spellings,
         pos: record.pos.into(),
         affix,
         gender,
@@ -1174,6 +1202,11 @@ pub(crate) fn entry_meta_for_id<'a>(pack: &'a Pack, id: &str) -> Option<&'a Entr
     {
         return None;
     }
+    pack.entry_meta(entry_index(pack, id)?)
+}
+
+/// Returns the number of an entry in its pack.
+fn entry_index(pack: &Pack, id: &str) -> Option<u32> {
     let mut lo = 0u32;
     let mut hi = pack.entry_count();
     while lo < hi {
@@ -1182,7 +1215,7 @@ pub(crate) fn entry_meta_for_id<'a>(pack: &'a Pack, id: &str) -> Option<&'a Entr
         match view.id().cmp(id) {
             std::cmp::Ordering::Less => lo = mid + 1,
             std::cmp::Ordering::Greater => hi = mid,
-            std::cmp::Ordering::Equal => return pack.entry_meta(mid),
+            std::cmp::Ordering::Equal => return Some(mid),
         }
     }
     None
@@ -1197,6 +1230,9 @@ fn dictionary_sources_for_view(pack: &Pack, view: &EntryView) -> Vec<String> {
         let label = match src {
             LexSource::Wiktionary { .. } => "English Wiktionary".to_owned(),
             LexSource::Work { work, .. } if work == "zoega-1910" => "Zoega (1910)".to_owned(),
+            LexSource::Work { work, .. } if work == "clark-hall-1916" => {
+                "Clark Hall (1916)".to_owned()
+            }
             LexSource::Work { work, .. } => work,
             LexSource::Inscription { inscription } => inscription,
         };
@@ -1205,6 +1241,10 @@ fn dictionary_sources_for_view(pack: &Pack, view: &EntryView) -> Vec<String> {
         }
     }
     out
+}
+
+fn pack_language(pack: &Pack) -> &str {
+    pack.meta().languages.first().map_or("", String::as_str)
 }
 
 pub(crate) fn label_for_entry_view(inner: &CoreInner, pack: &Pack, view: &EntryView) -> Label {
@@ -1613,8 +1653,41 @@ pub(crate) fn ondemand_form_matches(
             if let Some(p) = generate_morph_paradigm(inner, pack, &view) {
                 for row in p.rows {
                     if row.forms.iter().any(|f| fold_term(&f.text) == folded_query) {
-                        out.push((view, row.slot.to_string()));
-                        break;
+                        out.push((view.clone(), row.slot.to_string()));
+                    }
+                }
+            }
+        }
+    }
+    out.extend(compound_form_matches(pack, clean));
+    out
+}
+
+/// Finds compounds that share the stored table of their last part. The query is split at every
+/// letter: the end has to be a stored form, and its word with the beginning has to be an entry.
+pub(crate) fn compound_form_matches(pack: &Pack, query: &str) -> Vec<(EntryView, String)> {
+    let folded_query = fold_term(query);
+    let mut tried = BTreeSet::new();
+    let mut out: Vec<(EntryView, String)> = Vec::new();
+    for (at, _) in query.char_indices().skip(1) {
+        let (start, end) = query.split_at(at);
+        for hit in pack.by_form(end) {
+            let lemma = format!("{start}{}", hit.entry.lemma);
+            if !tried.insert(fold_term(&lemma)) {
+                continue;
+            }
+            for entry_ref in pack.by_lemma(&lemma) {
+                let Some(view) = pack.entry(&entry_ref.id) else {
+                    continue;
+                };
+                let Ok(Some(rows)) = pack.resolve_compound_forms(&view) else {
+                    continue;
+                };
+                for row in rows {
+                    let is_new =
+                        |(v, slot): &(EntryView, String)| v.id() != view.id() || *slot != row.slot;
+                    if fold_term(&row.form) == folded_query && out.iter().all(is_new) {
+                        out.push((view.clone(), row.slot));
                     }
                 }
             }
@@ -1824,6 +1897,7 @@ pub(crate) fn entry_full(
                     senses: d.senses,
                     etymology: d.etymology,
                     cross_links: d.cross_links,
+                    other_spellings: d.other_spellings,
                     runes: d.runes,
                     sources: d.sources,
                     review: d.review,

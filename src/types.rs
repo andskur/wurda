@@ -649,6 +649,9 @@ pub struct EntryDetail {
     pub language: String,
     /// Headword lemma without leading asterisk.
     pub lemma: String,
+    /// Other spellings that find the entry in a search, in letters or in runes.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub other_spellings: Vec<String>,
     /// Part of speech.
     pub pos: Pos,
     /// Optional affix classification.
@@ -1649,6 +1652,9 @@ pub struct EntryDetailWithContext {
     pub language: String,
     /// Headword lemma without leading asterisk.
     pub lemma: String,
+    /// Other spellings that find the entry in a search, in letters or in runes.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub other_spellings: Vec<String>,
     /// Part of speech.
     pub pos: Pos,
     /// Optional affix classification.

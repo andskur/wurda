@@ -1818,6 +1818,12 @@
             "null"
           ]
         },
+        "other_spellings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
         "cross_links": {
           "type": "array",
           "items": {
