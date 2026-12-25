@@ -4,11 +4,114 @@ use crate::types::InscriptionFindPlace;
 
 pub fn country_name(code: &str) -> &str {
     match code {
-        "DK" => "Denmark",
-        "SE" => "Sweden",
-        "NO" => "Norway",
+        "BY" => "Belarus",
         "DE" => "Germany",
+        "DK" => "Denmark",
+        "EE" => "Estonia",
+        "FI" => "Finland",
+        "FO" => "Faroe Islands",
+        "GB" => "United Kingdom",
+        "GL" => "Greenland",
+        "IE" => "Ireland",
+        "IM" => "Isle of Man",
+        "IS" => "Iceland",
+        "LV" => "Latvia",
+        "NL" => "Netherlands",
+        "NO" => "Norway",
+        "PL" => "Poland",
+        "RU" => "Russia",
+        "SE" => "Sweden",
+        "TR" => "Turkey",
+        "UA" => "Ukraine",
         other => other,
+    }
+}
+
+/// Regional Rundata transliteration convention for medieval inscriptions.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MedievalConvention {
+    /// Norway, Greenland, Iceland, and Orkney outside Maeshowe (`s=ᛌ`, `c=ᛋ`, `y=ᛦ`, `Y=ᚤ`, `o=ᚮ`, `ø=ᚯ`).
+    Norwegian,
+    /// Maeshowe (Orkney `Or Barnes*`): Norwegian convention with `ø` and `o`/`ô` swapped.
+    Maeshowe,
+    /// Denmark, Sweden, Gotland, and other regions (`s=ᛋ`, `c=ᛌ`, `y=ᚤ`, `R`/`ʀ=ᛦ`).
+    Standard,
+}
+
+impl MedievalConvention {
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Norwegian => "Norwegian medieval convention",
+            Self::Maeshowe => "Maeshowe (Orkney) medieval convention",
+            Self::Standard => "standard Danish/Swedish medieval convention",
+        }
+    }
+}
+
+/// Selects the Rundata medieval transliteration convention from the inscription signum.
+/// Source: Rundata 3.1 `bskr_rdm.pdf` pp. 4-5.
+pub fn medieval_convention_from_signum(signum: &str) -> MedievalConvention {
+    let s = signum.trim();
+    if s.starts_with("Or Barnes") {
+        MedievalConvention::Maeshowe
+    } else if s.starts_with("N ")
+        || s.starts_with("GR ")
+        || s.starts_with("IS ")
+        || s.starts_with("Or ")
+    {
+        MedievalConvention::Norwegian
+    } else {
+        MedievalConvention::Standard
+    }
+}
+
+/// Maps regional Rundata medieval transliteration letters into `medieval-runes.standard`
+/// (Norwegian base) before calling `from_transliteration_lenient`.
+pub fn normalise_medieval_translit_for_alphabet(signum: &str, segment: &str) -> String {
+    match medieval_convention_from_signum(signum) {
+        MedievalConvention::Norwegian => segment.to_owned(),
+        MedievalConvention::Maeshowe => segment
+            .chars()
+            .map(|ch| match ch {
+                'ø' => 'o',
+                'o' | 'ô' => 'ø',
+                other => other,
+            })
+            .collect(),
+        MedievalConvention::Standard => segment
+            .chars()
+            .map(|ch| match ch {
+                's' => 'c',
+                'c' => 's',
+                'y' => 'Y',
+                'R' | 'ʀ' => 'y',
+                other => other,
+            })
+            .collect(),
+    }
+}
+
+/// Coarse historical period identifier derived from an inscription corpus ID.
+pub fn corpus_period(corpus: &str) -> Option<&'static str> {
+    match corpus {
+        "viking-age" => Some("viking-age"),
+        "medieval" | "gotland-medieval" => Some("medieval"),
+        "scandinavia" | "continental" => Some("proto-norse"),
+        _ => None,
+    }
+}
+
+/// Returns whether an inscription corpus matches a `--period` filter value.
+pub fn period_filter_matches(corpus: &str, filter: &str) -> bool {
+    let norm = filter.trim().to_ascii_lowercase().replace('_', "-");
+    match norm.as_str() {
+        "" => true,
+        "viking" | "viking-age" | "viking age" => corpus == "viking-age",
+        "medieval" | "middle-ages" | "middle ages" | "middle-age" => {
+            corpus == "medieval" || corpus == "gotland-medieval"
+        }
+        "proto-norse" | "proto norse" => corpus == "scandinavia" || corpus == "continental",
+        other => corpus.to_ascii_lowercase() == other,
     }
 }
 
@@ -420,5 +523,55 @@ mod tests {
             None,
             "jutland"
         ));
+    }
+
+    #[test]
+    fn medieval_conventions_and_period_filters() {
+        assert_eq!(
+            medieval_convention_from_signum("N 149"),
+            MedievalConvention::Norwegian
+        );
+        assert_eq!(
+            medieval_convention_from_signum("GR 8"),
+            MedievalConvention::Norwegian
+        );
+        assert_eq!(
+            medieval_convention_from_signum("IS IR;147"),
+            MedievalConvention::Norwegian
+        );
+        assert_eq!(
+            medieval_convention_from_signum("Or Barnes20"),
+            MedievalConvention::Maeshowe
+        );
+        assert_eq!(
+            medieval_convention_from_signum("DR 147"),
+            MedievalConvention::Standard
+        );
+        assert_eq!(
+            medieval_convention_from_signum("Vg 94"),
+            MedievalConvention::Standard
+        );
+
+        assert_eq!(
+            normalise_medieval_translit_for_alphabet("N 149", "scyY"),
+            "scyY"
+        );
+        assert_eq!(
+            normalise_medieval_translit_for_alphabet("DR 147", "scyR"),
+            "csYy"
+        );
+        assert_eq!(
+            normalise_medieval_translit_for_alphabet("Or Barnes20", "oôø"),
+            "øøo"
+        );
+
+        assert_eq!(corpus_period("viking-age"), Some("viking-age"));
+        assert_eq!(corpus_period("medieval"), Some("medieval"));
+        assert_eq!(corpus_period("gotland-medieval"), Some("medieval"));
+        assert!(period_filter_matches("viking-age", "viking"));
+        assert!(period_filter_matches("medieval", "middle-ages"));
+        assert!(period_filter_matches("gotland-medieval", "medieval"));
+        assert!(!period_filter_matches("viking-age", "medieval"));
+        assert!(!period_filter_matches("medieval", "viking-age"));
     }
 }

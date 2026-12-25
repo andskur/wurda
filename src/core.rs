@@ -660,6 +660,20 @@ pub(crate) fn default_pairing_for_language<'a>(
     alphabet: &'a Alphabet,
     language: &str,
 ) -> Option<&'a str> {
+    let preferred = match language {
+        "non" => Some("non.younger-futhark.long-branch"),
+        "gem-pro" => Some(DEFAULT_PAIRING),
+        _ => None,
+    };
+    if let Some(pref) = preferred
+        && let Some(found) = alphabet
+            .pairings()
+            .iter()
+            .find(|p| p.id == pref)
+            .map(|p| p.id.as_str())
+    {
+        return Some(found);
+    }
     let phon_ids: BTreeSet<&str> = alphabet
         .phonology_profiles()
         .iter()
