@@ -721,3 +721,63 @@ Variants
 kunukR
   konungr   non/konungr-1   nominative singular   rune key
 ```
+
+### Viking Age inscriptions (`--lang non` with a Viking Age inscriptions pack)
+
+When a Viking Age inscriptions pack (`WURDAIP\0` format 2.1, zstd-compressed) is loaded alongside the Old Norse lexicon pack, `entry`, `attests`, and `inscription` show Viking Age stone links separately from the dictionary-attested label.
+
+Examples below are real output from the release `old-norse` build with all four packs open (`gem-pro 2026.10.01-3`, Proto-Norse `2026.12.20-1`, Old Norse preview `2026.12.24-1`, and Viking Age preview `2026.12.25-1`).
+
+Output of `wurda entry steinn --lang non`:
+
+```txt
+steinn (non/steinn-1)  noun, masculine, a-nn-stem  attested (English Wiktionary, Zoega (1910))
+Runes: ᛋᛏᛅᛁᚾ (stain)  attested
+1. a stone, boulder, rock
+2. a precious stone
+3. a calculus, gravel
+4. mineral blee, colour, paint
+5. a stone building, cloister, cell (especially of an anchoret)
+6. stone, boulder, rock (s. einn mikill)
+7. precious stone (bitullinn var settr steinum)
+8. calculus or stone in the bladder
+9. paint (skip teint bæði hvítum steini ok rauðum)
+10. stone building, cloister, cell; setjast (or ganga) í stein, to become a hermit.
+Etymology: From Proto-Norse ᛊᛏᚨᛁᚾᚨᛉ (stainaʀ), from Proto-Germanic *stainaz (“stone”). Cognate with Old English stān, Old Frisian stēn, Old Saxon stēn, Old High German stein, Gothic 𐍃𐍄𐌰𐌹𐌽𐍃 (stains).
+Ultimately from Pre-Germanic *stoyh₂nos, o-grade of Proto-Indo-European *steyh₂- (“to stiffen”).
+Links: gmq-pro: ᛊᛏᚨᛁᚾᚨᛉ, gem-pro: *stainaz (gem-pro/stainaz-1), ang: stān, ofs: stēn, osx: stēn, goh: stein, got: 𐍃𐍄𐌰𐌹𐌽𐍃, ine-pro: *steyh₂-
+Descendants: is: steinn, fo: steinur, nrn: stenn, nrn: sten, nn: stein, gmq-jmk: stein, ovd: stien, gmq-osw: stēn, gmq-oda: stēn, gmq-ogt: stain, enm: steinen, enm: steynen
+Sources: Wiktionary: steinn (https://en.wiktionary.org/wiki/steinn, dump 2026-10-01); zoega-1910, 1910 (imported)
+Carved on: 852 inscriptions (Bo Peterson1992, DR 1, DR 109, DR 110, DR 121) [Count of linked inscriptions in the loaded corpus.]
+Carved spellings: stain (372), stin (309), sten (54), stein (45), stan (38), stn (12); computed: steinn ᛋᛏᛅᛁᚾ
+Based on the Scandinavian Runic-text Database, Uppsala University (ODbL), https://www.uu.se/institution/nordiska-sprak/forskning/projekt/samnordisk-runtextdatabas
+```
+
+`wurda attests` supports deterministic filtering and pagination for high-frequency Viking Age words (`--country <ISO>`, `--region <NAME>`, `--limit <N>`, `--offset <N>`). Each row separates carved spellings from the computed spelling from our rules. Output of `wurda attests steinn --lang non --country SE --limit 5`:
+
+```txt
+Showing 5 of 795 inscriptions (Count of linked inscriptions in the loaded corpus.); next offset 5
+Carved spellings: stain (372), stin (309), sten (54), stein (45), stan (38), stn (12), sain (7), istain (4), sin (4), sti (4)
+Computed spelling (non.younger-futhark.long-branch): steinn ᛋᛏᛅᛁᚾ
+```
+
+`wurda inscription` prints `Rune variant` only when the source explicitly names one (such as `Hs 14`, staveless). When the source does not name a variant (such as `DR 42`), runes are rendered from the transliteration in long-branch Younger Futhark and carry an explicit note stating that it is not a drawing of the stone:
+
+```txt
+DR 42 (DR 42)  [L 1538, DK SJy 11]
+Object: runestone, granite
+Find place: Jelling 2, Jelling sn, Tørrild hd, Nørrejylland, Denmark
+Dating: Viking Age, Jelling
+Transliteration: §A : haraltr : kunukR : baþ : kaurua ¶ kubl : þausi : aft : kurm faþur sin ¶ auk aft : þourui : muþur : sina : sa ¶ haraltr (:) ias : soR · uan · tanmaurk §B ala · auk · nuruiak §C (·) auk t(a)ni (k)(a)(r)(þ)(i) kristno
+Runes: ᚼᛅᚱᛅᛚᛏᚱ ᚴᚢᚾᚢᚴᛦ ᛒᛅᚦ ᚴᛅᚢᚱᚢᛅ ᚴᚢᛒᛚ ᚦᛅᚢᛋᛁ ᛅᚠᛏ ᚴᚢᚱᛘ ᚠᛅᚦᚢᚱ ᛋᛁᚾ ᛅᚢᚴ ᛅᚠᛏ ᚦᚬᚢᚱᚢᛁ ᛘᚢᚦᚢᚱ ᛋᛁᚾᛅ ᛋᛅ ᚼᛅᚱᛅᛚᛏᚱ ᛁᛅᛋ ᛋᚬᛦ ᚢᛅᚾ ᛏᛅᚾᛘᛅᚢᚱᚴ ᛅᛚᛅ ᛅᚢᚴ ᚾᚢᚱᚢᛁᛅᚴ ᛅᚢᚴ ᛏᛅᚾᛁ ᚴᛅᚱᚦᛁ ᚴᚱᛁᛋᛏᚾᚬ
+Note: Rendered from the transliteration in long-branch Younger Futhark; this is not a drawing of the stone (the source does not name a rune variant).
+```
+
+```txt
+Hs 14 (Hs 14 $)  [L 1065]
+Object: runestone
+Find place: Malsta, Backa by, Rogsta sn, Norra Hälsinglands domsagas tingslag, Sweden
+Location: Hälsinglands museum, Hudiksvall
+Dating: Viking Age
+Rune variant: staveless
+```
