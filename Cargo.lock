@@ -15,7 +15,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ee2b2e91eb5db869ce567ad25f44ac14e1e3d1017d9866214b4314c108909860"
 dependencies = [
  "cfg-if",
- "getrandom 0.3.4",
  "getrandom 0.4.4",
  "once_cell",
  "serde",
@@ -2048,7 +2047,7 @@ dependencies = [
 [[package]]
 name = "wurda-lexicon"
 version = "0.3.0"
-source = "git+https://github.com/andskur/wurda-lexicon?rev=a5958fc8a6318ad90c7931d756bc983a085e13dd#a5958fc8a6318ad90c7931d756bc983a085e13dd"
+source = "git+https://github.com/andskur/wurda-lexicon?rev=7dd1d7121c170907308cce50ee8f8d4979debfde#7dd1d7121c170907308cce50ee8f8d4979debfde"
 dependencies = [
  "fst",
  "minisign-verify",
@@ -2064,7 +2063,7 @@ dependencies = [
 [[package]]
 name = "wurda-lexicon-builder"
 version = "0.3.0"
-source = "git+https://github.com/andskur/wurda-lexicon?rev=a5958fc8a6318ad90c7931d756bc983a085e13dd#a5958fc8a6318ad90c7931d756bc983a085e13dd"
+source = "git+https://github.com/andskur/wurda-lexicon?rev=7dd1d7121c170907308cce50ee8f8d4979debfde#7dd1d7121c170907308cce50ee8f8d4979debfde"
 dependencies = [
  "base64",
  "blake2",

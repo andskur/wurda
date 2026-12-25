@@ -10,10 +10,13 @@ use wurda_lexicon::{EntryView, Pack, TextFormsRecord, TextFormsSection};
 
 use crate::core::{CoreInner, default_pairing_for_language};
 use crate::errors::WurdaError;
-use crate::ops::{entry_senses, label_for_spelling, map_rendering, summary_for_view};
+use crate::ops::{
+    attestations_context_for_entry_id, attestations_for_entry_id, build_carved_on_summary,
+    entry_senses, label_for_spelling, map_rendering, summary_for_view,
+};
 use crate::types::{
-    Attestation, EntrySense, RegionalEvidence, RegionalWord, TextEvidence, TextForm, TextInfo,
-    TextWordRef, WriteResponse,
+    Attestation, AttestationContext, CarvedOnSummary, EntrySense, EtymologyLinkInfo,
+    RegionalEvidence, RegionalWord, TextEvidence, TextForm, TextInfo, TextWordRef, WriteResponse,
 };
 
 /// Slot stored for words without inflection features.
@@ -130,12 +133,100 @@ pub(crate) fn lemma_runes(
     )))
 }
 
+/// The attestations on inscriptions from the place whose texts `section` holds.
+fn from_same_place(section: &TextFormsSection, attestations: &[Attestation]) -> Vec<Attestation> {
+    attestations
+        .iter()
+        .filter(|a| is_same_place(section, &a.signum))
+        .cloned()
+        .collect()
+}
+
+fn is_same_place(section: &TextFormsSection, signum: &str) -> bool {
+    section
+        .inscription_prefixes
+        .iter()
+        .any(|p| signum.starts_with(p.as_str()))
+}
+
+/// Entries of the related language that a word of a text-form pack is linked to.
+fn related_ids<'a>(
+    section: &TextFormsSection,
+    links: &'a [EtymologyLinkInfo],
+) -> BTreeSet<&'a str> {
+    links
+        .iter()
+        .filter(|l| l.lang == section.related_language)
+        .filter_map(|l| l.target_id.as_deref())
+        .collect()
+}
+
+/// The inscriptions behind [`carved_in_same_place`], with their context.
+pub(crate) fn contexts_in_same_place(
+    inner: &CoreInner,
+    language: &str,
+    links: &[EtymologyLinkInfo],
+) -> Vec<AttestationContext> {
+    let section = inner
+        .lang_to_pack
+        .get(language)
+        .and_then(|&idx| inner.packs[idx].pack.text_forms());
+    section
+        .into_iter()
+        .flat_map(|s| {
+            related_ids(s, links)
+                .into_iter()
+                .flat_map(|id| attestations_context_for_entry_id(inner, id))
+                .filter(|c| is_same_place(s, &c.attestation.signum))
+        })
+        .collect()
+}
+
+/// Inscriptions of the same place that carry a word of a text-form pack.
+///
+/// Inscriptions are linked to the entries of the related language, so the word is found through
+/// its own links to that language.
+pub(crate) fn carved_in_same_place(
+    inner: &CoreInner,
+    pack: &Pack,
+    view: &EntryView,
+    links: &[EtymologyLinkInfo],
+) -> Option<CarvedOnSummary> {
+    let section = pack.text_forms()?;
+    let found: Vec<Attestation> = related_ids(section, links)
+        .into_iter()
+        .flat_map(|id| from_same_place(section, &attestations_for_entry_id(inner, id)))
+        .collect();
+    summary(
+        inner,
+        view.id(),
+        view.lemma(),
+        &section.related_language,
+        &found,
+    )
+}
+
+/// Summary without a computed spelling: that one belongs to the entry's own runes.
+fn summary(
+    inner: &CoreInner,
+    entry_id: &str,
+    lemma: &str,
+    language: &str,
+    found: &[Attestation],
+) -> Option<CarvedOnSummary> {
+    (!found.is_empty()).then(|| CarvedOnSummary {
+        computed_spelling: None,
+        ..build_carved_on_summary(inner, entry_id, lemma, language, found)
+    })
+}
+
 /// Words linked to `entry_id` in packs that belong beside `language`, and the inscriptions of the
 /// same place among `attestations`. Only places with at least one of them are returned.
 pub(crate) fn regional_evidence(
     inner: &CoreInner,
     language: &str,
     entry_id: &str,
+    lemma: &str,
     attestations: &[Attestation],
     with_runes: bool,
 ) -> Result<Vec<RegionalEvidence>, WurdaError> {
@@ -172,17 +263,9 @@ pub(crate) fn regional_evidence(
                 evidence,
             });
         }
-        let inscriptions: Vec<Attestation> = attestations
-            .iter()
-            .filter(|a| {
-                section
-                    .inscription_prefixes
-                    .iter()
-                    .any(|p| a.signum.starts_with(p.as_str()))
-            })
-            .cloned()
-            .collect();
-        if words.is_empty() && inscriptions.is_empty() {
+        let found = from_same_place(section, attestations);
+        let carved_on = summary(inner, entry_id, lemma, language, &found);
+        if words.is_empty() && carved_on.is_none() {
             continue;
         }
         out.push(RegionalEvidence {
@@ -190,7 +273,7 @@ pub(crate) fn regional_evidence(
             language_name: section.language_name.clone(),
             place_label: section.place_label.clone(),
             words,
-            inscriptions,
+            carved_on,
         });
     }
     Ok(out)

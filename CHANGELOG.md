@@ -9,6 +9,8 @@ The format follows Keep a Changelog (`https://keepachangelog.com/en/1.1.0/`), an
 ### Added
 
 - Open the optional Old Gutnish pack (`gmq-ogt`) beside Old Norse: `entry` lists the linked words from Gotland with their places in *Guta lag* and *Guta saga* (`regional`), Gutnish words have their own entries (`text_evidence`), and `search` and `analyse` with `--lang non` find Gutnish forms and meanings after the Old Norse ones.
+- Show how a word was carved on Gotland: `regional[].carved_on` on the Old Norse entry and `carved_on` on the Gutnish one, from any open inscriptions pack.
+- Build and open medieval inscriptions (`period: medieval`). Their runes are not drawn yet; `runes_note` says so.
 - Glosses in the language of the edition are printed after the English meaning (`in the edition: ...`).
 
 ### Changed

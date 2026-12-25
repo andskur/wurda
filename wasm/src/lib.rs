@@ -217,16 +217,13 @@ impl Wurda {
         call_js(&self.core, "alliterate", req, bindings::alliterate)
     }
 
-    /// Returns accepted attesting inscriptions for an entry ID or headword lemma.
+    /// Returns accepted attesting inscriptions for an entry ID or headword lemma, with optional filters and pagination.
     #[wasm_bindgen(unchecked_return_type = "Envelope<AttestsResult, \"attests\">")]
     pub fn attestations(
         &self,
-        #[wasm_bindgen(unchecked_param_type = "string")] id_or_lemma: &str,
+        #[wasm_bindgen(unchecked_param_type = "AttestsRequest | string")] req: JsValue,
     ) -> Result<JsValue, JsValue> {
-        match self.core.attests_full(id_or_lemma, None) {
-            Ok(res) => JSON::parse(&envelope_ok("attests", &res)),
-            Err(err) => JSON::parse(&envelope_err("attests", &err)),
-        }
+        call_js(&self.core, "attests", req, bindings::attests)
     }
 
     /// Returns full details for an inscription by stable ID, signum, Rundata signum, or alternate signum.

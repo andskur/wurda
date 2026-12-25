@@ -8,9 +8,14 @@ use std::path::Path;
 use std::sync::Arc;
 
 use serde_json::Value;
+use wurda::inscriptions::{
+    InscriptionsCounts, InscriptionsPack, InscriptionsPackMeta, InscriptionsPackPayload,
+    InscriptionsSourceMeta, PackedDating, PackedFindPlace, PackedInscription, PackedLine,
+    PackedLinkSource, PackedObject, PackedSection, PackedToken, PackedTokenLink,
+};
 use wurda::{
-    AnalyseRequest, Core, EntryDetail, EntryRequest, EntryResponse, ErrorCode, LabelKind,
-    SearchMode, SearchRequest, WriteRequest,
+    AnalyseRequest, Core, CoreConfig, EntryDetail, EntryRequest, EntryResponse, ErrorCode,
+    LabelKind, SearchMode, SearchRequest, WriteRequest,
 };
 use wurda_lexicon::{
     EntryMetaRecord, EntryMetaSection, FormOrigin, Gender, Pos, ReviewStatus, sha256_hex,
@@ -196,6 +201,129 @@ fn open_both(name: &str) -> (Core, Core, TempDir) {
         .expect("open both packs");
     let alone = Core::open_builtin(vec![Arc::from(non)], true).expect("open Old Norse alone");
     (both, alone, tmp)
+}
+
+/// An inscription of one word, linked to `non/eyra-1`.
+fn inscription(signum: &str, period: &str, word: &str) -> PackedInscription {
+    let end = u32::try_from(word.len()).expect("short word");
+    PackedInscription {
+        id: signum.to_lowercase().replace(' ', "-"),
+        corpus: "viking-age".to_owned(),
+        corpus_label: "Fixture".to_owned(),
+        region_label: None,
+        signum: signum.to_owned(),
+        rundata_signum: signum.to_owned(),
+        source_id: Some(signum.to_owned()),
+        source_url: None,
+        title_en: None,
+        title_de: None,
+        certainty_note: None,
+        rune_variant: vec![],
+        rune_types_raw: None,
+        other_signa: vec![],
+        object: PackedObject {
+            object_type: Some("runsten".to_owned()),
+            object_type_en: Some("runestone".to_owned()),
+            material_type: None,
+            material_type_en: None,
+            material: None,
+            material_en: None,
+            find_place: PackedFindPlace {
+                place: None,
+                parish: None,
+                district: None,
+                municipality: None,
+                country: Some("SE".to_owned()),
+                coordinates: None,
+                unknown_provenance: false,
+            },
+            current_location: None,
+            lost: false,
+        },
+        dating: PackedDating {
+            text: period.to_owned(),
+            period: period.to_owned(),
+            year_from: None,
+            year_to: None,
+        },
+        transliteration: word.to_owned(),
+        sections: vec![PackedSection {
+            label: String::new(),
+            variant_group: None,
+            period: period.to_owned(),
+            lines: vec![PackedLine {
+                index: 0,
+                text: word.to_owned(),
+                cleaned: None,
+                runes: None,
+                runes_basis: None,
+                runes_reason: None,
+                damage: vec![],
+            }],
+        }],
+        readings: vec![],
+        tokens: vec![PackedToken {
+            index: 0,
+            section: String::new(),
+            raw: word.to_owned(),
+            span_start: 0,
+            span_end: end,
+            normalised: Some(word.to_owned()),
+            rune_key: None,
+            fvn: Some("eyra".to_owned()),
+            is_name: false,
+            links: vec![PackedTokenLink {
+                entry: "non/eyra-1".to_owned(),
+                kind: "direct".to_owned(),
+                basis: "translated_word_list".to_owned(),
+                matched_form: "eyra".to_owned(),
+                by: None,
+                date: None,
+                sources: vec![PackedLinkSource::Rundata {
+                    database: "Rundata 3.1".to_owned(),
+                    file: "FVN".to_owned(),
+                    signum: signum.to_owned(),
+                }],
+            }],
+        }],
+    }
+}
+
+/// Two stones from Gotland, one of them medieval, and one from the mainland.
+fn inscriptions_pack() -> Vec<u8> {
+    InscriptionsPack::encode_zstd(&InscriptionsPackPayload {
+        meta: InscriptionsPackMeta {
+            corpus_id: "viking-age".to_owned(),
+            corpus_label: "Fixture".to_owned(),
+            data_version: "2026.12.25-1".to_owned(),
+            builder_version: "0.7.0".to_owned(),
+            alphabet_rule_pack: "1.0.0".to_owned(),
+            lexicon_version: "2026.12.25-1".to_owned(),
+            source: InscriptionsSourceMeta {
+                database: "Fixture".to_owned(),
+                version: "Rundata 3.1".to_owned(),
+                archive: "srd2014.zip".to_owned(),
+                sha256: "0".repeat(64),
+                downloaded: "2026-12-25".to_owned(),
+                url: "https://example.org".to_owned(),
+                licence: "ODbL-1.0 AND DbCL-1.0".to_owned(),
+                attribution: "Fixture credit line".to_owned(),
+            },
+            counts: InscriptionsCounts {
+                inscriptions: 3,
+                tokens: 3,
+                accepted_direct: 3,
+                accepted_compound: 0,
+                attested_entries: 1,
+            },
+        },
+        inscriptions: vec![
+            inscription("G 1", "medieval", "oyra"),
+            inscription("G 2", "viking", "aura"),
+            inscription("U 3", "viking", "aura"),
+        ],
+    })
+    .expect("encode inscriptions")
 }
 
 fn found(core: &Core, id_or_lemma: &str) -> EntryDetail {
@@ -433,4 +561,57 @@ fn the_cli_shows_the_gotland_line_and_valid_json() {
             .collect();
         assert!(errors.is_empty(), "{extra:?}: {}", errors.join("; "));
     }
+}
+
+#[test]
+fn carved_words_from_gotland_stand_with_the_gutnish_word() {
+    let tmp = TempDir::new("ogt-carved");
+    let (non, ogt) = write_packs(tmp.path());
+    let core = Core::open(
+        CoreConfig::new(vec![Arc::from(non), Arc::from(ogt)])
+            .with_inscriptions_packs(vec![Arc::from(inscriptions_pack())]),
+    )
+    .expect("open with inscriptions");
+    let signa = |carved: &wurda::CarvedOnSummary| {
+        assert_eq!(carved.count, 2, "only Gotland counts");
+        assert_eq!(carved.computed_spelling, None);
+        carved
+            .carved_spellings
+            .iter()
+            .map(|s| (s.spelling.clone(), s.count))
+            .collect::<Vec<_>>()
+    };
+    let expected = vec![("aura".to_owned(), 1), ("oyra".to_owned(), 1)];
+
+    let eyra = found(&core, "eyra");
+    assert_eq!(
+        eyra.carved_on.as_ref().expect("carved").count,
+        3,
+        "the Old Norse word keeps every inscription"
+    );
+    let gotland = eyra.regional[0]
+        .carved_on
+        .as_ref()
+        .expect("Gotland carvings");
+    assert_eq!(signa(gotland), expected);
+
+    let oyra = found(&core, "gmq-ogt/oyra-1");
+    assert_eq!(signa(oyra.carved_on.as_ref().expect("carved")), expected);
+    assert!(found(&core, "kexi").carved_on.is_none());
+}
+
+#[test]
+fn medieval_runes_are_not_drawn_and_a_note_says_why() {
+    let core = Core::open(
+        CoreConfig::new(vec![Arc::from(old_norse_pack())])
+            .with_inscriptions_packs(vec![Arc::from(inscriptions_pack())]),
+    )
+    .expect("open with inscriptions");
+    let medieval = core.inscription("G 1").expect("G 1");
+    assert_eq!(medieval.runes, None);
+    let note = medieval.runes_note.expect("a note");
+    assert!(note.starts_with("Carved in medieval runes"), "{note}");
+    let viking = core.inscription("G 2").expect("G 2");
+    assert!(viking.runes.is_some());
+    assert_ne!(viking.runes_note.as_deref(), Some(note.as_str()));
 }

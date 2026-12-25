@@ -34,8 +34,9 @@ use crate::limits::{
 use crate::regional;
 use crate::types::{
     AlternativeInfo, AnalyseRequest, AnalyseResponse, AnalysisHit, AnalysisSource, Attestation,
-    AttestationContext, AttestationKind, AttestationSource, AttestsDetailResponse, AttestsResponse,
-    CandidateSourceKind, Coordinates, CrossLinkDirection, CrossLinkInfo, DamageSpan, EntryDetail,
+    AttestationContext, AttestationKind, AttestationSource, AttestsDetailResponse, AttestsQuery,
+    AttestsResponse, CandidateSourceKind, CarvedOnSample, CarvedOnSummary, CarvedSpellingCount,
+    ComputedSpelling, Coordinates, CrossLinkDirection, CrossLinkInfo, DamageSpan, EntryDetail,
     EntryDetailWithContext, EntryEtymologySummary, EntryGloss, EntryRequest, EntryResponse,
     EntryResponseWithContext, EntrySense, EntrySummary, EtymologyLinkInfo, EtymologyResponse,
     EtymologyStepInfo, FormOrigin, Gender, GlyphInfo, InscriptionDatingInfo, InscriptionDetail,
@@ -1046,10 +1047,26 @@ fn build_entry_detail(
     let cross_links = build_cross_links(inner, pack, &id, &etymology.links);
     let text_evidence = regional::text_evidence(pack, view)?;
     let label = label_for_entry_view_with_meta(inner, pack, view, meta);
-    let entry_attestations = attestations_for_entry_id(inner, &id);
-
+    let raw_attestations = attestations_for_entry_id(inner, &id);
+    let is_dict_attested = meta.is_some_and(|m| m.dictionary_attested);
+    let carved_on = if is_dict_attested && !raw_attestations.is_empty() {
+        Some(build_carved_on_summary(
+            inner,
+            &id,
+            &lemma,
+            &language,
+            &raw_attestations,
+        ))
+    } else {
+        regional::carved_in_same_place(inner, pack, view, &etymology.links)
+    };
     let regional =
-        regional::regional_evidence(inner, &language, &id, &entry_attestations, with_runes)?;
+        regional::regional_evidence(inner, &language, &id, &lemma, &raw_attestations, with_runes)?;
+    let entry_attestations = if is_dict_attested {
+        dedupe_and_sort_attestations(raw_attestations)
+    } else {
+        raw_attestations
+    };
 
     let runes = if with_runes {
         if let Some(section) = pack.text_forms() {
@@ -1097,6 +1114,7 @@ fn build_entry_detail(
         review,
         label,
         attestations: entry_attestations,
+        carved_on,
     })
 }
 
@@ -1169,7 +1187,7 @@ pub(crate) fn attests(
         .first()
         .cloned()
         .unwrap_or_else(|| map_inscription_source(&first_ip.meta().source));
-    Ok(AttestsResponse {
+    let base_res = AttestsResponse {
         entry_id: detail.id,
         lemma: detail.lemma,
         pos: detail.pos,
@@ -1178,7 +1196,14 @@ pub(crate) fn attests(
         attestations,
         source: primary_source,
         sources,
-    })
+        total_inscriptions: None,
+        has_more: None,
+        next_offset: None,
+        count_note: None,
+        carved_spellings: Vec::new(),
+        computed_spelling: None,
+    };
+    Ok(base_res)
 }
 
 pub(crate) fn attestations(inner: &CoreInner, id: &str) -> Result<Vec<Attestation>, WurdaError> {
@@ -1241,6 +1266,7 @@ fn build_inscription_detail(
         })
         .collect();
     let runes = render_inscription_display_runes(inner, ins);
+    let runes_note = runes_note(ins);
 
     let sections = if ins.corpus == crate::inscriptions::DEFAULT_V1_CORPUS_ID {
         Vec::new()
@@ -1289,6 +1315,9 @@ fn build_inscription_detail(
         certainty_note: ins.certainty_note.clone(),
         sections,
         additional_matches: Vec::new(),
+        rune_variant: ins.rune_variant.clone(),
+        rune_types_raw: ins.rune_types_raw.clone(),
+        runes_note,
     }
 }
 
@@ -1387,9 +1416,6 @@ fn label_for_entry_view_with_meta(
     meta: Option<&EntryMetaRecord>,
 ) -> Label {
     let insc_label = label_for_entry(inner, view.id());
-    if insc_label.kind == LabelKind::Attested {
-        return insc_label;
-    }
     if let Some(m) = meta
         && m.dictionary_attested
     {
@@ -2138,7 +2164,17 @@ pub(crate) fn entry_full(
         EntryResponse::Ambiguous(choices) => Ok(EntryResponseWithContext::Ambiguous(choices)),
         EntryResponse::Found(d) => {
             let d = *d;
-            let attestations = attestations_context_for_entry_id(inner, &d.id);
+            let mut raw_ctx = attestations_context_for_entry_id(inner, &d.id);
+            raw_ctx.extend(regional::contexts_in_same_place(
+                inner,
+                &d.language,
+                &d.etymology.links,
+            ));
+            let attestations = if d.carved_on.is_some() {
+                dedupe_and_sort_attestation_contexts(raw_ctx)
+            } else {
+                raw_ctx
+            };
             Ok(EntryResponseWithContext::Found(Box::new(
                 EntryDetailWithContext {
                     id: d.id,
@@ -2159,6 +2195,7 @@ pub(crate) fn entry_full(
                     review: d.review,
                     label: d.label,
                     attestations,
+                    carved_on: d.carved_on,
                 },
             )))
         }
@@ -2170,17 +2207,127 @@ pub(crate) fn attests_full(
     id_or_lemma: &str,
     language: Option<&str>,
 ) -> Result<AttestsDetailResponse, WurdaError> {
+    attests_full_query(inner, id_or_lemma, language, &AttestsQuery::default())
+}
+
+pub(crate) fn attests_full_query(
+    inner: &CoreInner,
+    id_or_lemma: &str,
+    language: Option<&str>,
+    query: &AttestsQuery,
+) -> Result<AttestsDetailResponse, WurdaError> {
     let base = attests(inner, id_or_lemma, language)?;
-    let attestations = attestations_context_for_entry_id(inner, &base.entry_id);
+    let all_ctx = attestations_context_for_entry_id(inner, &base.entry_id);
+    let has_viking = all_ctx
+        .iter()
+        .any(|c| c.attestation.corpus.as_deref() == Some(VIKING_AGE_CORPUS_ID));
+    let is_non = base.entry_id.starts_with("non/");
+    let has_query = query.country.is_some()
+        || query.region.is_some()
+        || query.limit.is_some()
+        || query.offset.is_some();
+
+    if !is_non && !has_viking && !has_query {
+        return Ok(AttestsDetailResponse {
+            entry_id: base.entry_id,
+            lemma: base.lemma,
+            pos: base.pos,
+            gloss_preview: base.gloss_preview,
+            label: base.label,
+            attestations: all_ctx,
+            source: base.source,
+            sources: base.sources,
+            total_inscriptions: None,
+            has_more: None,
+            next_offset: None,
+            count_note: None,
+            carved_spellings: Vec::new(),
+            computed_spelling: None,
+        });
+    }
+
+    let raw_atts: Vec<Attestation> = all_ctx.iter().map(|c| c.attestation.clone()).collect();
+    let carved_spellings = tally_carved_spellings(&raw_atts, 20);
+    let lang_code = base.entry_id.split('/').next().unwrap_or("non");
+    let computed_spelling = compute_default_spelling(inner, &base.entry_id, &base.lemma, lang_code);
+
+    let country_filter = query
+        .country
+        .as_deref()
+        .map(|s| s.trim().to_ascii_lowercase())
+        .filter(|s| !s.is_empty());
+    let region_filter = query
+        .region
+        .as_deref()
+        .map(|s| s.trim().to_lowercase())
+        .filter(|s| !s.is_empty());
+
+    let mut deduped = dedupe_and_sort_attestation_contexts(all_ctx);
+    if country_filter.is_some() || region_filter.is_some() {
+        deduped.retain(|ctx| {
+            let Some((_ip, ins)) = inner
+                .find_inscriptions_all(&ctx.attestation.inscription_id)
+                .into_iter()
+                .next()
+            else {
+                return false;
+            };
+            if let Some(ref c) = country_filter {
+                let matches_c = ins
+                    .object
+                    .find_place
+                    .country
+                    .as_deref()
+                    .is_some_and(|ic| ic.to_ascii_lowercase() == *c);
+                if !matches_c {
+                    return false;
+                }
+            }
+            if let Some(ref r) = region_filter {
+                let fp = &ins.object.find_place;
+                let matches_r = [
+                    fp.district.as_deref(),
+                    fp.municipality.as_deref(),
+                    fp.parish.as_deref(),
+                    fp.place.as_deref(),
+                    ins.region_label.as_deref(),
+                ]
+                .into_iter()
+                .flatten()
+                .any(|val| val.to_lowercase().contains(r));
+                if !matches_r {
+                    return false;
+                }
+            }
+            true
+        });
+    }
+
+    let total = deduped.len();
+    let offset = query.offset.unwrap_or(0).min(total);
+    let page: Vec<AttestationContext> = match query.limit {
+        Some(lim) => deduped.into_iter().skip(offset).take(lim).collect(),
+        None => deduped.into_iter().skip(offset).collect(),
+    };
+    let end = offset + page.len();
+    let has_more = end < total;
+    let next_offset = has_more.then_some(end);
+
     Ok(AttestsDetailResponse {
         entry_id: base.entry_id,
         lemma: base.lemma,
         pos: base.pos,
         gloss_preview: base.gloss_preview,
         label: base.label,
-        attestations,
+        attestations: page,
         source: base.source,
         sources: base.sources,
+        total_inscriptions: Some(total as u32),
+        has_more: Some(has_more),
+        next_offset,
+        count_note: Some("Count of linked inscriptions in the loaded corpus.".to_owned()),
+        carved_spellings,
+        computed_spelling,
     })
 }
 
@@ -2237,6 +2384,7 @@ fn build_inscription_full(
     } else {
         map_inscription_sections(ins)
     };
+    let runes_note = runes_note(ins);
     let corpus = Some(ins.corpus.clone());
     let corpus_label = Some(ins.corpus_label.clone());
 
@@ -2277,6 +2425,9 @@ fn build_inscription_full(
         certainty_note: ins.certainty_note.clone(),
         sections,
         additional_matches: Vec::new(),
+        rune_variant: ins.rune_variant.clone(),
+        rune_types_raw: ins.rune_types_raw.clone(),
+        runes_note,
     }
 }
 
@@ -2340,6 +2491,7 @@ pub(crate) fn inscriptions(inner: &CoreInner) -> Result<InscriptionsListResponse
                 transliteration: ins.transliteration.clone(),
                 runes,
                 attests_count: linked_entries.len() as u32,
+                rune_variant: ins.rune_variant.clone(),
                 corpus: Some(ins.corpus.clone()),
                 corpus_label: Some(ins.corpus_label.clone()),
                 region_label: ins.region_label.clone(),
@@ -2389,10 +2541,66 @@ fn map_inscription_sections(ins: &PackedInscription) -> Vec<InscriptionSectionIn
         .collect()
 }
 
+const VIKING_AGE_CORPUS_ID: &str = "viking-age";
+const MEDIEVAL_PERIOD: &str = "medieval";
+
+fn viking_age_script_id(ins: &PackedInscription) -> &'static str {
+    if ins.rune_variant.iter().any(|v| v == "staveless") {
+        "younger-futhark.staveless"
+    } else if ins.rune_variant.iter().any(|v| v == "short-twig") {
+        "younger-futhark.short-twig"
+    } else {
+        "younger-futhark.long-branch"
+    }
+}
+
+/// Whether every side was carved in medieval runes, which have signs of their own for sounds
+/// that share a rune in the Viking Age.
+fn is_medieval(ins: &PackedInscription) -> bool {
+    !ins.sections.is_empty() && ins.sections.iter().all(|s| s.period == MEDIEVAL_PERIOD)
+}
+
+fn runes_note(ins: &PackedInscription) -> Option<String> {
+    if is_medieval(ins) {
+        return Some(
+            "Carved in medieval runes, which are not drawn yet. The transliteration shows what was read."
+                .to_owned(),
+        );
+    }
+    (ins.corpus == VIKING_AGE_CORPUS_ID && ins.rune_variant.is_empty()).then(|| {
+        "Rendered from the transliteration in long-branch Younger Futhark; this is not a drawing of the stone (the source does not name a rune variant)."
+            .to_owned()
+    })
+}
+
+fn render_viking_age_runes(inner: &CoreInner, ins: &PackedInscription) -> Option<String> {
+    let script_id = viking_age_script_id(ins);
+    let mut parts = Vec::new();
+    for tok in &ins.tokens {
+        let raw = tok.normalised.as_deref().unwrap_or(&tok.raw);
+        let clean = raw.replace(['(', ')', '[', ']', '?'], "").trim().to_owned();
+        if clean.is_empty() || clean.contains("...") || clean.contains("--") || clean.contains('<')
+        {
+            continue;
+        }
+        if let Ok(runes) = inner
+            .alphabet
+            .from_transliteration_lenient(script_id, &clean)
+            && !runes.is_empty()
+        {
+            parts.push(runes);
+        }
+    }
+    (!parts.is_empty()).then(|| parts.join(" "))
+}
+
 fn render_inscription_display_runes(inner: &CoreInner, ins: &PackedInscription) -> Option<String> {
     if ins.corpus == crate::inscriptions::DEFAULT_V1_CORPUS_ID {
         let (runes, _) = render_inscription_runes_and_spans(inner, ins);
         return runes;
+    }
+    if ins.corpus == VIKING_AGE_CORPUS_ID {
+        return render_viking_age_runes(inner, ins);
     }
     let parts: Vec<&str> = ins
         .sections
@@ -2402,6 +2610,130 @@ fn render_inscription_display_runes(inner: &CoreInner, ins: &PackedInscription) 
         .filter(|r| !r.is_empty())
         .collect();
     (!parts.is_empty()).then(|| parts.join(" / "))
+}
+
+fn attestation_sort_key(a: &Attestation) -> (u8, &str) {
+    let rank = if a.kind == AttestationKind::Direct {
+        0
+    } else {
+        1
+    };
+    (rank, a.inscription_id.as_str())
+}
+
+fn dedupe_and_sort_attestations(mut items: Vec<Attestation>) -> Vec<Attestation> {
+    items.sort_by(|a, b| attestation_sort_key(a).cmp(&attestation_sort_key(b)));
+    let mut seen = BTreeSet::new();
+    items.retain(|a| seen.insert(a.inscription_id.clone()));
+    items
+}
+
+fn dedupe_and_sort_attestation_contexts(
+    mut items: Vec<AttestationContext>,
+) -> Vec<AttestationContext> {
+    items.sort_by(|a, b| {
+        attestation_sort_key(&a.attestation).cmp(&attestation_sort_key(&b.attestation))
+    });
+    let mut seen = BTreeSet::new();
+    items.retain(|a| seen.insert(a.attestation.inscription_id.clone()));
+    items
+}
+
+fn tally_carved_spellings(items: &[Attestation], limit: usize) -> Vec<CarvedSpellingCount> {
+    let mut counts: BTreeMap<String, u32> = BTreeMap::new();
+    for a in items {
+        let key = a
+            .token_normalised
+            .as_deref()
+            .filter(|s| !s.is_empty())
+            .unwrap_or(&a.token_raw)
+            .to_lowercase();
+        if !key.is_empty() {
+            *counts.entry(key).or_insert(0) += 1;
+        }
+    }
+    let mut pairs: Vec<(String, u32)> = counts.into_iter().collect();
+    pairs.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+    pairs.truncate(limit);
+    pairs
+        .into_iter()
+        .map(|(spelling, count)| CarvedSpellingCount {
+            spelling,
+            count,
+            origin: "carved".to_owned(),
+        })
+        .collect()
+}
+
+fn compute_default_spelling(
+    inner: &CoreInner,
+    entry_id: &str,
+    lemma: &str,
+    language: &str,
+) -> Option<ComputedSpelling> {
+    let pairing_id = default_pairing_for_language(&inner.alphabet, language)?;
+    let write_text = if language == "non" {
+        inner
+            .packs
+            .iter()
+            .find_map(|lp| {
+                lp.pack
+                    .entry(entry_id)
+                    .and_then(|v| old_norse_runic_lemma_text(inner, &lp.pack, &v))
+            })
+            .unwrap_or_else(|| lemma.to_owned())
+    } else {
+        lemma.to_owned()
+    };
+    let rendered = inner
+        .alphabet
+        .write(&AlphaWriteRequest::new(&write_text, pairing_id))
+        .ok()?;
+    Some(ComputedSpelling {
+        text: write_text,
+        runes: rendered.text,
+        pairing: pairing_id.to_owned(),
+        origin: "computed".to_owned(),
+    })
+}
+
+pub(crate) fn build_carved_on_summary(
+    inner: &CoreInner,
+    entry_id: &str,
+    lemma: &str,
+    language: &str,
+    raw_attestations: &[Attestation],
+) -> CarvedOnSummary {
+    let carved_spellings = tally_carved_spellings(raw_attestations, 10);
+    let computed_spelling = compute_default_spelling(inner, entry_id, lemma, language);
+    let deduped = dedupe_and_sort_attestations(raw_attestations.to_vec());
+    let count = deduped.len() as u32;
+    let sample = deduped
+        .into_iter()
+        .take(5)
+        .map(|a| {
+            let country = inner
+                .find_inscriptions_all(&a.inscription_id)
+                .into_iter()
+                .next()
+                .and_then(|(_, ins)| ins.object.find_place.country.clone());
+            CarvedOnSample {
+                inscription_id: a.inscription_id,
+                signum: a.signum,
+                find_place: a.find_place,
+                country,
+                dating: a.dating,
+                token_raw: a.token_raw,
+            }
+        })
+        .collect();
+    CarvedOnSummary {
+        count,
+        count_note: "Count of linked inscriptions in the loaded corpus.".to_owned(),
+        sample,
+        carved_spellings,
+        computed_spelling,
+    }
 }
 
 type RenderedTokenRunes = (Option<String>, Option<ErrorSpan>);
@@ -2468,7 +2800,10 @@ fn map_inscription_object(obj: &crate::inscriptions::PackedObject) -> Inscriptio
     }
 }
 
-fn attestations_context_for_entry_id(inner: &CoreInner, entry_id: &str) -> Vec<AttestationContext> {
+pub(crate) fn attestations_context_for_entry_id(
+    inner: &CoreInner,
+    entry_id: &str,
+) -> Vec<AttestationContext> {
     inner
         .links_for_entry_all(entry_id)
         .into_iter()
@@ -2506,7 +2841,7 @@ fn map_attestation_context(
     }
 }
 
-fn attestations_for_entry_id(inner: &CoreInner, entry_id: &str) -> Vec<Attestation> {
+pub(crate) fn attestations_for_entry_id(inner: &CoreInner, entry_id: &str) -> Vec<Attestation> {
     inner
         .links_for_entry_all(entry_id)
         .into_iter()

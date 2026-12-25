@@ -708,7 +708,7 @@ No inflection table: no safe inflection class identified
 
 ### Words from Gotland (Old Gutnish)
 
-The Old Gutnish pack is optional. When it is loaded beside the Old Norse one, an Old Norse word that also stands in Gotland's medieval law (*Guta lag*) or saga (*Guta saga*) shows it, with page and line of Hugo Pipping's edition. Without a Gotland source there is no such line. The examples are real output of a release build with the preview pack `2026.12.25-1`.
+The Old Gutnish pack is optional. When it is loaded beside the Old Norse one, an Old Norse word that also stands in Gotland's medieval law (*Guta lag*) or saga (*Guta saga*) shows it, with page and line of Hugo Pipping's edition. Without a Gotland source there is no such line. The examples are real output of a release build with the preview pack `2026.12.25-2`.
 
 `wurda --lang non entry non/eyra-1`:
 
@@ -744,6 +744,43 @@ Guta lag:
   kexi, accusative singular: 56:2
 Places are page and line of Hugo Pipping, Guta lag och Guta saga jämte ordbok (Copenhagen, 1905-1907).
 Sources: pipping-1905, p. 43 (imported)
+```
+
+Many of Gotland's own words are carved in stone, on Viking Age stones and on medieval grave slabs and church walls. With the inscriptions packs for the Viking Age and for medieval Gotland loaded, a word shows how it was carved on the island, apart from all other inscriptions. From `wurda --lang non entry faðir`:
+
+```txt
+On Gotland (Old Gutnish):
+  faþir (gmq-ogt/fathir-1)  father (in the edition: fader)  attested
+    Guta lag: faþir, faþurs, faþur, feþr, feþir  15:17, 18:5, 25:9, 29:7, 29:22, 30:3 and 19 more
+    Guta lag, codex B: fadur  30 note 8, 44 note 4
+  Carved on: 23 inscriptions (G 102, G 109, G 11, G 113, G 14) [Count of linked inscriptions in the loaded corpus.]
+  Carved spellings: faþur (17), fadur (2), faður (1), faþir (1), faþr (1), fiþir (1)
+```
+
+A Gutnish entry shows the same carvings. Medieval runes have signs of their own that Wurda does not draw yet, so a medieval inscription is shown in transliteration with a note. `wurda inscription "G 102"`:
+
+```txt
+G 102 (G 102 M)  [L 1766]
+Object: grave slab, ljus rödgrå kalksten
+Find place: Lye kyrka, Lye sn, Garda ting, Gotland, Sweden
+Location: I korgolvet.
+Dating: Medieval period, 1400s
+Transliteration: : botolfr : megensa^rfa : li(t) : giara : stain : [hissan : o^k : leggþi : yfir] : petar : fadur : sen^a :
+Note: Carved in medieval runes, which are not drawn yet. The transliteration shows what was read.
+Normalisation (National Old Nordic): "BotulfR "Mæginsarfa/"Megensarve let gæra stæin þessan ok lagði yfiR "Petar, faður sinn.
+Normalisation (Old West Norse): "Bótulfr "Meginsarfa/"Megensarve lét gera stein þenna ok lagði yfir "Pétar, fôður sinn.
+Translation (English): Bótulfr Meginsarfr/Megensarve had this stone made and laid over Pétar, his father.
+Linked tokens
+  li(t) -> non/lata-1 (direct, translated_word_list)
+  giara -> non/gera-1 (direct, translated_word_list)
+  stain -> non/steinn-1 (direct, translated_word_list)
+  [hissan -> non/thessi-1 (direct, translated_word_list)
+  o^k -> non/ok-2 (direct, translated_word_list)
+  leggþi -> non/leggja-1 (direct, translated_word_list)
+  yfir] -> non/yfir-1 (direct, translated_word_list)
+  fadur -> non/fadir-1 (direct, translated_word_list)
+  sen^a -> non/sinn-3 (direct, translated_word_list)
+Based on the Scandinavian Runic-text Database, Uppsala University (ODbL), https://www.uu.se/institution/nordiska-sprak/forskning/projekt/samnordisk-runtextdatabas
 ```
 
 Runes of Gutnish headwords follow the Old Norse rules and are always marked as reconstructed. When a word has a sound without a sourced rule, the CLI says so. `wurda --lang non write gmq-ogt/oyra-1`:
