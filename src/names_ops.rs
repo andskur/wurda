@@ -738,6 +738,7 @@ pub(crate) fn build_name(inner: &CoreInner, req: &NameRequest) -> Result<NameRes
                 .into_iter()
                 .map(|f| ParadigmForm {
                     form: f.text,
+                    runic_text: None,
                     origin: crate::types::FormOrigin::Generated,
                     rune_keys: Vec::new(),
                     label: form_label.clone(),

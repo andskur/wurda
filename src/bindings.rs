@@ -127,6 +127,9 @@ pub struct AnalyseInput {
 pub struct WriteInput {
     /// Input text or stable entry ID.
     pub text_or_id: String,
+    /// Optional morphological slot tag when `text_or_id` is an entry ID.
+    #[serde(default)]
+    pub slot: Option<String>,
     /// Optional pairing ID.
     #[serde(default)]
     pub pairing: Option<String>,
@@ -434,6 +437,7 @@ pub fn write(core: &Core, request_json: &str) -> String {
     run_json("write", request_json, |input: WriteInput| {
         core.write(&WriteRequest {
             text_or_id: input.text_or_id,
+            slot: input.slot,
             pairing: input.pairing,
             separator: input.separator,
             direction: input.direction,

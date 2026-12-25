@@ -191,7 +191,7 @@ pub(crate) fn search(inner: &CoreInner, req: &SearchRequest) -> Result<SearchRes
                     gender,
                     class,
                     matched: SearchMatchKind::Form { slot },
-                    score: 750,
+                    score: 920,
                     gloss_preview,
                     label,
                 });
@@ -352,8 +352,14 @@ pub(crate) fn paradigm(inner: &CoreInner, id: &str) -> Result<ParadigmResponse, 
                 if !grouped.contains_key(&slot) {
                     first_seen_order.push(slot.clone());
                 }
+                let runic_text = if language_settings(&language).class_rune_endings {
+                    class_rune_text_from_rune_keys(&form, &rune_keys)
+                } else {
+                    None
+                };
                 grouped.entry(slot).or_default().push(ParadigmForm {
                     form,
+                    runic_text,
                     origin: row.origin.into(),
                     rune_keys,
                     label: form_label.clone(),
@@ -445,6 +451,32 @@ pub(crate) fn analyse(
                         slot,
                         source: AnalysisSource::Pack,
                         score: 1_000_000,
+                        undone_rules: Vec::new(),
+                    });
+                }
+            }
+        }
+        for hit in p.by_compound_form(clean_form) {
+            if let LexHitKind::Form { slot, .. } = hit.kind {
+                let view = p.entry(&hit.entry.id);
+                let class = view.as_ref().and_then(|e| e.class());
+                let label = match view.as_ref() {
+                    Some(v) => label_for_entry_view(inner, p, v),
+                    None => label_for_entry(inner, &hit.entry.id),
+                };
+                if seen.insert((
+                    Some(hit.entry.id.clone()),
+                    hit.entry.lemma.clone(),
+                    slot.clone(),
+                )) {
+                    analyses.push(AnalysisHit {
+                        label,
+                        entry_id: Some(hit.entry.id),
+                        lemma: hit.entry.lemma,
+                        class,
+                        slot,
+                        source: AnalysisSource::Pack,
+                        score: 950_000,
                         undone_rules: Vec::new(),
                     });
                 }
@@ -557,7 +589,34 @@ pub(crate) fn write(inner: &CoreInner, req: &WriteRequest) -> Result<WriteRespon
         let lemma = view.lemma().to_owned();
         check_write_text_limits(&lemma)?;
         let lang = view.lang().map(str::to_owned);
-        let write_text = if lang
+        let write_text = if let Some(slot_req) = req.slot.as_deref() {
+            let slot_trimmed = require_non_empty("slot", slot_req)?;
+            let par = paradigm(inner, view.id())?;
+            let row = par
+                .rows
+                .iter()
+                .find(|r| r.slot == slot_trimmed)
+                .ok_or_else(|| {
+                    WurdaError::invalid_input(
+                        Some("slot"),
+                        format!(
+                            "slot '{}' not found for entry '{}'",
+                            slot_trimmed,
+                            view.id()
+                        ),
+                    )
+                })?;
+            let first = row.forms.first().ok_or_else(|| {
+                WurdaError::invalid_input(
+                    Some("slot"),
+                    format!("slot '{}' is empty for entry '{}'", slot_trimmed, view.id()),
+                )
+            })?;
+            first
+                .runic_text
+                .clone()
+                .unwrap_or_else(|| first.form.clone())
+        } else if lang
             .as_deref()
             .is_some_and(|l| language_settings(l).class_rune_endings)
         {
@@ -567,6 +626,12 @@ pub(crate) fn write(inner: &CoreInner, req: &WriteRequest) -> Result<WriteRespon
         };
         (write_text, Some(view.id().to_owned()), lang)
     } else {
+        if req.slot.is_some() {
+            return Err(WurdaError::invalid_input(
+                Some("slot"),
+                "field 'slot' requires an entry ID in 'text_or_id'",
+            ));
+        }
         (trimmed.to_owned(), None, None)
     };
 
@@ -1483,6 +1548,16 @@ fn generate_ondemand_forms(
         rune_keys
     };
 
+    let entry_rune_keys: Vec<String> = if language_settings(lang).class_rune_endings {
+        view.record()
+            .rune_keys
+            .iter()
+            .filter_map(|rk| Some(format!(":{}", pack.string(rk.body)?)))
+            .collect()
+    } else {
+        Vec::new()
+    };
+
     if let Ok(Some(compound_rows)) = pack.resolve_compound_forms(view)
         && !compound_rows.is_empty()
     {
@@ -1490,19 +1565,37 @@ fn generate_ondemand_forms(
             .into_iter()
             .map(|row| {
                 // Younger Futhark transliterates the yr rune (ᛦ) as ASCII capital 'R'.
-                let base_ends_with_yr = row.base_rune_keys.iter().any(|k| k.ends_with('R'));
-                let spell = if base_ends_with_yr && row.form.ends_with('r') {
-                    let mut s = row.form[..row.form.len() - 1].to_owned();
-                    s.push('ʀ');
-                    std::borrow::Cow::Owned(s)
+                // Use the entry's own rune keys when the form matches the headword so
+                // headword and table form stay aligned even on geminate `rr -> R` stems.
+                let derived_rt = if language_settings(lang).class_rune_endings {
+                    let base_keys: Vec<String> = row
+                        .base_rune_keys
+                        .iter()
+                        .map(|k| {
+                            if k.contains(':') {
+                                k.clone()
+                            } else {
+                                format!(":{k}")
+                            }
+                        })
+                        .collect();
+                    class_rune_text_from_rune_keys(&row.form, &base_keys).or_else(|| {
+                        if row.form == view.lemma() {
+                            class_rune_text_from_rune_keys(&row.form, &entry_rune_keys)
+                        } else {
+                            None
+                        }
+                    })
                 } else {
-                    std::borrow::Cow::Borrowed(row.form.as_str())
+                    None
                 };
-                let rune_keys = compute_rune_keys(spell.as_ref());
+                let spell = derived_rt.as_deref().unwrap_or(row.form.as_str());
+                let rune_keys = compute_rune_keys(spell);
                 (
                     row.slot,
                     ParadigmForm {
                         form: row.form,
+                        runic_text: derived_rt,
                         origin: row.origin.into(),
                         rune_keys,
                         label: form_label.clone(),
@@ -1519,7 +1612,17 @@ fn generate_ondemand_forms(
     for row in paradigm.rows {
         let slot = row.slot.to_string();
         for f in row.forms {
-            let spell = f.runic_text.as_deref().unwrap_or(&f.text);
+            let runic_text = if language_settings(lang).class_rune_endings {
+                let morph_rt = f.runic_text.filter(|rt| rt != &f.text);
+                if morph_rt.is_none() && f.text == view.lemma() {
+                    class_rune_text_from_rune_keys(&f.text, &entry_rune_keys)
+                } else {
+                    morph_rt
+                }
+            } else {
+                None
+            };
+            let spell = runic_text.as_deref().unwrap_or(&f.text);
             let rune_keys = compute_rune_keys(spell);
             let origin = match f.origin {
                 MorphOrigin::Generated => FormOrigin::Generated,
@@ -1529,6 +1632,7 @@ fn generate_ondemand_forms(
                 slot.clone(),
                 ParadigmForm {
                     form: f.text,
+                    runic_text,
                     origin,
                     rune_keys,
                     label: form_label.clone(),
@@ -1602,8 +1706,130 @@ pub(crate) fn ondemand_form_matches(
     out
 }
 
+/// Derives an Old Norse runic spelling (`ʀ` for the yr rune `ᛦ`) from a surface form and its
+/// stored `younger-futhark@1:...` rune keys, returning `None` when no `r` maps to `R`.
+fn class_rune_text_from_rune_keys(form: &str, rune_keys: &[String]) -> Option<String> {
+    let body = rune_keys.iter().find_map(|k| {
+        let (_, b) = k.split_once(':')?;
+        b.contains('R').then_some(b)
+    })?;
+    let body_groups: Vec<&str> = body
+        .split(|c| c != 'r' && c != 'R')
+        .filter(|g| !g.is_empty())
+        .collect();
+    let is_r_char = |c: char| matches!(c, 'r' | 'R' | 'ʀ');
+    let form_groups: Vec<&str> = form
+        .split(|c| !is_r_char(c))
+        .filter(|g| !g.is_empty())
+        .collect();
+    if form_groups.len() != body_groups.len() {
+        return if body.ends_with('R') {
+            form.strip_suffix('r').map(|stem| {
+                let mut out = stem.to_owned();
+                out.push('ʀ');
+                out
+            })
+        } else {
+            None
+        };
+    }
+
+    let mut out = String::with_capacity(form.len() + 2);
+    let mut changed = false;
+    let mut group_idx = 0usize;
+    let mut chars = form.chars().peekable();
+    while let Some(c) = chars.next() {
+        if !is_r_char(c) {
+            out.push(c);
+            continue;
+        }
+        let mut fg = String::new();
+        fg.push(c);
+        while let Some(&next) = chars.peek() {
+            if is_r_char(next) {
+                fg.push(next);
+                chars.next();
+            } else {
+                break;
+            }
+        }
+        let bg = body_groups[group_idx];
+        group_idx += 1;
+        if !bg.contains('R') {
+            out.push_str(&fg);
+            continue;
+        }
+        let fchars: Vec<char> = fg.chars().collect();
+        let bchars: Vec<char> = bg.chars().collect();
+        if fchars.len() == bchars.len() {
+            for (fc, bc) in fchars.iter().zip(bchars.iter()) {
+                if *bc == 'R' && *fc != 'ʀ' {
+                    out.push('ʀ');
+                    changed = true;
+                } else {
+                    out.push(*fc);
+                }
+            }
+        } else if !bg.contains('r') {
+            for fc in fchars {
+                if fc != 'ʀ' {
+                    changed = true;
+                }
+                out.push('ʀ');
+            }
+        } else {
+            // e.g. `rr` -> `rR` (stem r + nom. sg. R)
+            let tail_r = bchars.iter().rev().take_while(|&&bc| bc == 'R').count();
+            let split_at = fchars.len().saturating_sub(tail_r);
+            for (i, fc) in fchars.iter().enumerate() {
+                if i >= split_at && *fc != 'ʀ' {
+                    out.push('ʀ');
+                    changed = true;
+                } else {
+                    out.push(*fc);
+                }
+            }
+        }
+    }
+    changed.then_some(out)
+}
+
 fn class_rune_lemma_text(inner: &CoreInner, pack: &Pack, view: &EntryView) -> Option<String> {
     let lemma = view.lemma();
+    if let Some(fv) = pack.forms(view.id()) {
+        for row in &fv.forms().rows {
+            if pack.string(row.form).as_deref() == Some(lemma) {
+                let rune_keys: Vec<String> = row
+                    .rune_keys
+                    .iter()
+                    .filter_map(|rk| Some(format!(":{}", pack.string(rk.body)?)))
+                    .collect();
+                if let Some(rt) = class_rune_text_from_rune_keys(lemma, &rune_keys) {
+                    return Some(rt);
+                }
+            }
+        }
+    }
+    if let Ok(Some(compound_rows)) = pack.resolve_compound_forms(view) {
+        for row in compound_rows {
+            if row.form == lemma {
+                let base_keys: Vec<String> = row
+                    .base_rune_keys
+                    .iter()
+                    .map(|k| {
+                        if k.contains(':') {
+                            k.clone()
+                        } else {
+                            format!(":{k}")
+                        }
+                    })
+                    .collect();
+                if let Some(rt) = class_rune_text_from_rune_keys(lemma, &base_keys) {
+                    return Some(rt);
+                }
+            }
+        }
+    }
     if let Some(p) = generate_morph_paradigm(inner, pack, view) {
         for row in p.rows {
             for f in row.forms {
@@ -1616,19 +1842,13 @@ fn class_rune_lemma_text(inner: &CoreInner, pack: &Pack, view: &EntryView) -> Op
             }
         }
     }
-    if let Some(stem) = lemma.strip_suffix('r') {
-        let has_palatal_r = view
-            .record()
-            .rune_keys
-            .iter()
-            .any(|rk| pack.string(rk.body).is_some_and(|b| b.ends_with('R')));
-        if has_palatal_r {
-            let mut out = stem.to_owned();
-            out.push('ʀ');
-            return Some(out);
-        }
-    }
-    None
+    let entry_rune_keys: Vec<String> = view
+        .record()
+        .rune_keys
+        .iter()
+        .filter_map(|rk| Some(format!(":{}", pack.string(rk.body)?)))
+        .collect();
+    class_rune_text_from_rune_keys(lemma, &entry_rune_keys)
 }
 
 pub(crate) fn label_for_spelling(
@@ -2405,4 +2625,52 @@ fn map_warnings(warnings: Vec<wurda_alphabet::Warning>) -> Vec<WarningInfo> {
             }),
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::class_rune_text_from_rune_keys;
+
+    #[test]
+    fn old_norse_runic_text_handles_final_medial_and_geminate_yr() {
+        assert_eq!(
+            class_rune_text_from_rune_keys("ulfr", &["younger-futhark@1:ulfR".to_owned()]),
+            Some("ulfʀ".to_owned())
+        );
+        assert_eq!(
+            class_rune_text_from_rune_keys("ulfrinn", &["younger-futhark@1:ulfRin".to_owned()]),
+            Some("ulfʀinn".to_owned())
+        );
+        assert_eq!(
+            class_rune_text_from_rune_keys("ulfar", &["younger-futhark@1:ulfaR".to_owned()]),
+            Some("ulfaʀ".to_owned())
+        );
+        assert_eq!(
+            class_rune_text_from_rune_keys("ulfarnir", &["younger-futhark@1:ulfaRniR".to_owned()]),
+            Some("ulfaʀniʀ".to_owned())
+        );
+        assert_eq!(
+            class_rune_text_from_rune_keys("annarr", &["younger-futhark@1:anaR".to_owned()]),
+            Some("annaʀʀ".to_owned())
+        );
+        assert_eq!(
+            class_rune_text_from_rune_keys("atgeirr", &["younger-futhark@1:atkairR".to_owned()]),
+            Some("atgeirʀ".to_owned())
+        );
+        assert_eq!(
+            class_rune_text_from_rune_keys(
+                "atgeirrinn",
+                &["younger-futhark@1:atkairRin".to_owned()]
+            ),
+            Some("atgeirʀinn".to_owned())
+        );
+        assert_eq!(
+            class_rune_text_from_rune_keys("diūʀ", &["younger-futhark@1:tiuR".to_owned()]),
+            None
+        );
+        assert_eq!(
+            class_rune_text_from_rune_keys("dagr", &["younger-futhark@1:takr".to_owned()]),
+            None
+        );
+    }
 }
