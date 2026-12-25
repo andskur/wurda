@@ -73,9 +73,13 @@ pub(crate) fn text_evidence(
             source: edition_name(pack, &t.work),
         })
         .collect();
+    // The edition marks a headword as unattested for its own grammatical place. The same
+    // spelling can still stand in the texts as another form.
+    let headword_attested =
+        record.headword_attested || forms.iter().any(|f| f.form == view.lemma());
     Ok(Some(TextEvidence {
         language_name: section.language_name.clone(),
-        headword_attested: record.headword_attested,
+        headword_attested,
         uncertain: record.uncertain,
         printed: record.printed.clone(),
         other_headwords: record.other_headwords.clone(),

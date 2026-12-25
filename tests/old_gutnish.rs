@@ -329,6 +329,20 @@ fn search_and_analyse_cover_gutnish_after_old_norse() {
         .filter_map(|a| a.entry_id.as_deref())
         .collect();
     assert_eq!(ids, ["non/lamb-1", "gmq-ogt/lamb-1"]);
+
+    // A form that stands in the texts gets no guessed Old Norse words beside it.
+    let analyses = both
+        .analyse(&AnalyseRequest {
+            form: "oyra".to_owned(),
+            language: Some("non".to_owned()),
+        })
+        .expect("analyse")
+        .analyses;
+    assert!(
+        analyses
+            .iter()
+            .all(|a| a.entry_id.as_deref() == Some("gmq-ogt/oyra-1"))
+    );
 }
 
 #[test]

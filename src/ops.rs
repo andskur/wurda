@@ -599,6 +599,7 @@ pub(crate) fn analyse(
         }
     }
 
+    let before_companions = analyses.len();
     for idx in regional::companion_indices(inner, lang) {
         let companion = &inner.packs[idx].pack;
         for hit in companion.by_form(clean_form) {
@@ -622,6 +623,10 @@ pub(crate) fn analyse(
                 });
             }
         }
+    }
+    // Guesses are only for forms that no pack has.
+    if analyses.len() > before_companions {
+        analyses.retain(|a| a.source != AnalysisSource::Guess);
     }
 
     analyses.sort_by(|a, b| {
