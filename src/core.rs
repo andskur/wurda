@@ -10,8 +10,10 @@ use wurda_prosody::{BUILTIN_RULE_PACK, Prosody, decode_rule_pack};
 
 use crate::adapter::LoadedPack;
 use crate::compare_ops;
-use crate::errors::WurdaError;
-use crate::inscriptions::{InscriptionsPack, InscriptionsSourceMeta};
+use crate::errors::{ErrorCode, ErrorDetails, WurdaError};
+use crate::inscriptions::{
+    InscriptionsPack, InscriptionsSourceMeta, PackedInscription, PackedToken, PackedTokenLink,
+};
 use crate::limits::{DEFAULT_PAIRING, DEFAULT_SCRIPT};
 use crate::metre_ops;
 use crate::names_ops;
@@ -56,9 +58,103 @@ pub(crate) struct CoreInner {
     pub(crate) prosody: Prosody,
     pub(crate) unstressed_words: Arc<UnstressedWordsMap>,
     pub(crate) packs: Vec<LoadedPack>,
-    pub(crate) inscriptions: Option<InscriptionsPack>,
+    pub(crate) inscriptions: Vec<InscriptionsPack>,
     pub(crate) lang_to_pack: BTreeMap<String, usize>,
     pub(crate) warnings: Vec<String>,
+}
+
+impl CoreInner {
+    pub(crate) fn primary_inscriptions_version(&self) -> Option<&str> {
+        self.inscriptions
+            .first()
+            .map(|ip| ip.meta().data_version.as_str())
+    }
+
+    pub(crate) fn all_inscription_sources(&self) -> Vec<InscriptionSourceInfo> {
+        self.inscriptions
+            .iter()
+            .map(|ip| map_inscription_source(&ip.meta().source))
+            .collect()
+    }
+
+    pub(crate) fn find_inscriptions_all(
+        &self,
+        query: &str,
+    ) -> Vec<(&InscriptionsPack, &PackedInscription)> {
+        let mut exact_id_hits = Vec::new();
+        let mut signum_hits = Vec::new();
+        let norm = query
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ")
+            .to_lowercase();
+        for ip in &self.inscriptions {
+            for ins in ip.find_all(query) {
+                if ins.id.eq_ignore_ascii_case(&norm) {
+                    exact_id_hits.push((ip, ins));
+                } else {
+                    signum_hits.push((ip, ins));
+                }
+            }
+        }
+        if !exact_id_hits.is_empty() {
+            exact_id_hits
+        } else {
+            signum_hits
+        }
+    }
+
+    pub(crate) fn find_inscription_first(
+        &self,
+        query: &str,
+    ) -> Option<(&InscriptionsPack, &PackedInscription)> {
+        self.find_inscriptions_all(query).into_iter().next()
+    }
+
+    pub(crate) fn links_for_entry_all(
+        &self,
+        entry_id: &str,
+    ) -> Vec<(
+        &InscriptionsPack,
+        &PackedInscription,
+        &PackedToken,
+        &PackedTokenLink,
+    )> {
+        let mut out = Vec::new();
+        for ip in &self.inscriptions {
+            for (ins, tok, link) in ip.links_for_entry(entry_id) {
+                out.push((ip, ins, tok, link));
+            }
+        }
+        // Keep direct hits before compound hits across all loaded packs, then order deterministically.
+        out.sort_by(|(_, ia, ta, la), (_, ib, tb, lb)| {
+            let rank = |k: &str| if k == "direct" { 0u8 } else { 1u8 };
+            rank(&la.kind)
+                .cmp(&rank(&lb.kind))
+                .then_with(|| ia.corpus.cmp(&ib.corpus))
+                .then_with(|| ia.signum.cmp(&ib.signum))
+                .then_with(|| ia.id.cmp(&ib.id))
+                .then_with(|| ta.index.cmp(&tb.index))
+        });
+        out
+    }
+
+    pub(crate) fn is_entry_attested_any(&self, entry_id: &str) -> bool {
+        self.inscriptions.iter().any(|ip| ip.is_attested(entry_id))
+    }
+
+    pub(crate) fn by_rune_key_all(
+        &self,
+        rune_key: &str,
+    ) -> Vec<(&InscriptionsPack, &PackedInscription, &PackedToken)> {
+        let mut out = Vec::new();
+        for ip in &self.inscriptions {
+            for (ins, tok) in ip.by_rune_key(rune_key) {
+                out.push((ip, ins, tok));
+            }
+        }
+        out
+    }
 }
 
 /// Immutable, cheap-to-clone, thread-safe SDK entry point.
@@ -151,15 +247,40 @@ impl Core {
             });
         }
 
-        let inscriptions = match config.inscriptions_pack {
-            Some(bytes) => {
-                if config.verify_packs {
-                    InscriptionsPack::verify_bytes(&bytes)?;
-                }
-                Some(InscriptionsPack::open(bytes)?)
+        let mut raw_inscriptions = Vec::new();
+        if let Some(bytes) = config.inscriptions_pack {
+            raw_inscriptions.push(bytes);
+        }
+        raw_inscriptions.extend(config.inscriptions_packs);
+
+        let mut inscriptions = Vec::with_capacity(raw_inscriptions.len());
+        let mut seen_corpora = BTreeSet::new();
+        for bytes in raw_inscriptions {
+            if config.verify_packs {
+                InscriptionsPack::verify_bytes(&bytes)?;
             }
-            None => None,
-        };
+            let ip = InscriptionsPack::open(bytes)?;
+            let corpus_id = ip.meta().corpus_id.clone();
+            if !seen_corpora.insert(corpus_id.clone()) {
+                return Err(WurdaError::new(
+                    ErrorCode::Pack,
+                    format!("duplicate inscriptions corpus '{corpus_id}' loaded"),
+                    ErrorDetails {
+                        pack_code: Some("pack_duplicate_corpus".to_owned()),
+                        ..ErrorDetails::default()
+                    },
+                ));
+            }
+            inscriptions.push(ip);
+        }
+        // Order deterministically with Scandinavia first so pack load order never changes output.
+        inscriptions.sort_by(|a, b| {
+            (a.meta().corpus_id != crate::inscriptions::DEFAULT_V1_CORPUS_ID)
+                .cmp(&(b.meta().corpus_id != crate::inscriptions::DEFAULT_V1_CORPUS_ID))
+                .then_with(|| a.meta().corpus_id.cmp(&b.meta().corpus_id))
+                .then_with(|| a.meta().data_version.cmp(&b.meta().data_version))
+                .then_with(|| a.meta().source.database.cmp(&b.meta().source.database))
+        });
 
         Ok(Self {
             inner: Arc::new(CoreInner {
@@ -183,6 +304,7 @@ impl Core {
             morphology_tables: None,
             prosody_rules: None,
             inscriptions_pack: None,
+            inscriptions_packs: Vec::new(),
             verify_packs,
         })
     }
@@ -244,7 +366,8 @@ impl Core {
             });
         }
 
-        let inscriptions_pack = self.inner.inscriptions.as_ref().map(|ip| {
+        let mut inscriptions_packs = Vec::with_capacity(self.inner.inscriptions.len());
+        for ip in &self.inner.inscriptions {
             let meta = ip.meta();
             if !meta.source.licence.is_empty() {
                 licence_set.insert(meta.source.licence.clone());
@@ -254,7 +377,9 @@ impl Core {
             {
                 attribution.push(meta.source.attribution.clone());
             }
-            InscriptionsPackSummary {
+            inscriptions_packs.push(InscriptionsPackSummary {
+                corpus_id: Some(meta.corpus_id.clone()),
+                corpus_label: Some(meta.corpus_label.clone()),
                 data_version: meta.data_version.clone(),
                 format_major: ip.format_major(),
                 format_minor: ip.format_minor(),
@@ -269,8 +394,9 @@ impl Core {
                     accepted_compound: meta.counts.accepted_compound,
                     attested_entries: meta.counts.attested_entries,
                 },
-            }
-        });
+            });
+        }
+        let inscriptions_pack = inscriptions_packs.first().cloned();
 
         CoreInfo {
             sdk_version: crate::version().to_owned(),
@@ -283,6 +409,7 @@ impl Core {
             lexicon_version: wurda_lexicon::version().to_owned(),
             packs: pack_summaries,
             inscriptions_pack,
+            inscriptions_packs,
             licences: licence_set.into_iter().collect(),
             attribution,
             warnings: self.inner.warnings.clone(),

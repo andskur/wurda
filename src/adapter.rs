@@ -37,7 +37,7 @@ impl LoadedPack {
 /// Adapter implementing [`wurda_alphabet::Lexicon`] over loaded packs in memory.
 pub(crate) struct PackLexiconAdapter<'a> {
     pub(crate) packs: &'a [LoadedPack],
-    pub(crate) inscriptions: Option<&'a InscriptionsPack>,
+    pub(crate) inscriptions: &'a [InscriptionsPack],
     pub(crate) lang_to_pack: &'a BTreeMap<String, usize>,
     pub(crate) morphology: &'a Morphology,
 }
@@ -61,7 +61,7 @@ impl Lexicon for PackLexiconAdapter<'_> {
             }
         }
         let mut hits = finalize_hits(self.morphology, grouped);
-        if let Some(ip) = self.inscriptions {
+        for ip in self.inscriptions {
             for (ins, tok) in ip.by_rune_key(key.as_str()) {
                 let candidate = tok.normalised.clone().unwrap_or_else(|| tok.raw.clone());
                 let entry_id = tok
