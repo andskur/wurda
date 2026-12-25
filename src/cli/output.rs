@@ -266,7 +266,48 @@ fn print_entry_detail(
         };
         write_stdout_line(&format!("Sources: {} ({rev})", sources.join("; ")))?;
     }
-    if !d.attestations.is_empty() {
+    if let Some(carved) = &d.carved_on {
+        let sample: Vec<&str> = carved.sample.iter().map(|s| s.signum.as_str()).collect();
+        let sample_txt = if sample.is_empty() {
+            String::new()
+        } else {
+            format!(" ({})", sample.join(", "))
+        };
+        let noun = if carved.count == 1 {
+            "inscription"
+        } else {
+            "inscriptions"
+        };
+        write_stdout_line(&format!(
+            "Carved on: {} {noun}{sample_txt} [{}]",
+            carved.count, carved.count_note
+        ))?;
+        if !carved.carved_spellings.is_empty() {
+            let carved_list: Vec<String> = carved
+                .carved_spellings
+                .iter()
+                .take(6)
+                .map(|c| format!("{} ({})", c.spelling, c.count))
+                .collect();
+            let comp = carved
+                .computed_spelling
+                .as_ref()
+                .map(|c| format!("; computed: {} {}", c.text, c.runes))
+                .unwrap_or_default();
+            write_stdout_line(&format!(
+                "Carved spellings: {}{comp}",
+                carved_list.join(", ")
+            ))?;
+        }
+        let mut seen_attr = std::collections::BTreeSet::new();
+        for a in &d.attestations {
+            if let Some(src) = &a.attestation.source
+                && seen_attr.insert(src.attribution.as_str())
+            {
+                write_stdout_line(&src.attribution)?;
+            }
+        }
+    } else if !d.attestations.is_empty() {
         if d.attestations.len() > 3 {
             write_stdout_line(&format!(
                 "Attested in: {} inscriptions (run `wurda attests {}` to see all)",
@@ -315,6 +356,36 @@ pub fn print_attests(
         styler.wrap("1", &head),
         label_word(&res.label)
     ))?;
+    if let Some(total) = res.total_inscriptions {
+        let showing = res.attestations.len();
+        let note = res
+            .count_note
+            .as_deref()
+            .map(|n| format!(" ({n})"))
+            .unwrap_or_default();
+        let more = match res.next_offset {
+            Some(off) if res.has_more == Some(true) => format!("; next offset {off}"),
+            _ => String::new(),
+        };
+        write_stdout_line(&format!(
+            "Showing {showing} of {total} inscriptions{note}{more}"
+        ))?;
+    }
+    if !res.carved_spellings.is_empty() {
+        let carved_list: Vec<String> = res
+            .carved_spellings
+            .iter()
+            .take(10)
+            .map(|c| format!("{} ({})", c.spelling, c.count))
+            .collect();
+        write_stdout_line(&format!("Carved spellings: {}", carved_list.join(", ")))?;
+    }
+    if let Some(comp) = &res.computed_spelling {
+        write_stdout_line(&format!(
+            "Computed spelling ({}): {} {}",
+            comp.pairing, comp.text, comp.runes
+        ))?;
+    }
     if res.attestations.is_empty() {
         write_stdout_line("  (no accepted attestations)")?;
     } else if short {
@@ -584,11 +655,19 @@ fn print_single_inscription(
         write_stdout_line(&format!("Location: {loc}"))?;
     }
     write_stdout_line(&format!("Dating: {}", format_dating_en(&d.dating.text)))?;
+    if !d.rune_variant.is_empty() {
+        write_stdout_line(&format!("Rune variant: {}", d.rune_variant.join(", ")))?;
+    }
     if let Some(note) = &d.certainty_note {
         write_stdout_line(&format!("Note: {note}"))?;
     }
     write_stdout_line(&format!("Transliteration: {}", d.transliteration))?;
-    if !d.sections.is_empty() {
+    let section_printed_runes = d
+        .sections
+        .iter()
+        .flat_map(|s| s.lines.iter())
+        .any(|ln| ln.runes.is_some() || ln.runes_reason.is_some());
+    if !d.sections.is_empty() && section_printed_runes {
         for sec in &d.sections {
             for ln in &sec.lines {
                 if let Some(r) = &ln.runes {
@@ -619,6 +698,9 @@ fn print_single_inscription(
         }
     } else if let Some(runes) = &d.runes {
         write_stdout_line(&format!("Runes: {runes}"))?;
+    }
+    if let Some(note) = &d.runes_note {
+        write_stdout_line(&format!("Note: {note}"))?;
     }
     for r in &d.readings {
         let label = match r.kind.as_str() {

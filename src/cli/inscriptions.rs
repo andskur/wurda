@@ -13,6 +13,18 @@ pub struct AttestsArgs {
     /// Print the compact one-line-per-inscription layout without full inscription texts.
     #[arg(long)]
     pub short: bool,
+    /// Filter matching inscriptions by country code (for example SE, DK, NO).
+    #[arg(long, value_name = "CODE")]
+    pub country: Option<String>,
+    /// Filter matching inscriptions by region, district, municipality, parish, or place substring.
+    #[arg(long, value_name = "TEXT")]
+    pub region: Option<String>,
+    /// Return at most N distinct inscriptions.
+    #[arg(long, value_name = "N")]
+    pub limit: Option<usize>,
+    /// Skip the first N distinct inscriptions (for paging).
+    #[arg(long, value_name = "N")]
+    pub offset: Option<usize>,
 }
 
 #[derive(Debug, Args)]
@@ -22,8 +34,14 @@ pub struct InscriptionArgs {
 }
 
 pub fn run_attests(core: &Core, cli: &Cli, args: &AttestsArgs) -> Result<(), CliError> {
+    let query = wurda::AttestsQuery {
+        country: args.country.clone(),
+        region: args.region.clone(),
+        limit: args.limit,
+        offset: args.offset,
+    };
     let response = core
-        .attests_full(&args.lemma_or_id, cli.lang.as_deref())
+        .attests_full_query(&args.lemma_or_id, cli.lang.as_deref(), &query)
         .map_err(|err| {
             if err.code == ErrorCode::NotAvailable {
                 CliError::Sdk {

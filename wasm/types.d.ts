@@ -247,6 +247,7 @@ export interface EntryDetail {
   runes: null | WriteResult;
   label: Label;
   attestations?: Attestation[];
+  carved_on?: null | CarvedOnSummary;
   no_table_reason?: string | null;
   cross_links?: CrossLinkInfo[];
   runic_spellings?: RunicSpellingInfo[];
@@ -766,6 +767,36 @@ export interface Attestation {
   source?: InscriptionSourceInfo;
 }
 
+export interface CarvedSpellingCount {
+  spelling: string;
+  count: number;
+  origin: string;
+}
+
+export interface ComputedSpelling {
+  text: string;
+  runes: string;
+  pairing: string;
+  origin: string;
+}
+
+export interface CarvedOnSample {
+  inscription_id: string;
+  signum: string;
+  find_place: string | null;
+  country: string | null;
+  dating: string;
+  token_raw: string;
+}
+
+export interface CarvedOnSummary {
+  count: number;
+  count_note: string;
+  sample: CarvedOnSample[];
+  carved_spellings?: CarvedSpellingCount[];
+  computed_spelling?: null | ComputedSpelling;
+}
+
 export interface AttestsResult {
   entry_id: string;
   lemma: string;
@@ -775,6 +806,12 @@ export interface AttestsResult {
   attestations: Attestation[];
   source: InscriptionSourceInfo;
   sources?: InscriptionSourceInfo[];
+  total_inscriptions?: number | null;
+  has_more?: boolean | null;
+  next_offset?: number | null;
+  count_note?: string | null;
+  carved_spellings?: CarvedSpellingCount[];
+  computed_spelling?: null | ComputedSpelling;
 }
 
 export interface InscriptionFindPlace {
@@ -858,6 +895,9 @@ export interface InscriptionResult {
   certainty_note?: string | null;
   sections?: InscriptionSectionInfo[];
   additional_matches?: InscriptionResult[];
+  rune_variant?: string[];
+  rune_types_raw?: string | null;
+  runes_note?: string | null;
 }
 
 export interface InscriptionSummary {
@@ -870,6 +910,7 @@ export interface InscriptionSummary {
   transliteration: string;
   runes: string | null;
   attests_count: number;
+  rune_variant?: string[];
   corpus?: string | null;
   corpus_label?: string | null;
   region_label?: string | null;
@@ -1274,6 +1315,15 @@ export interface ParadigmRequest {
 export interface AnalyseRequest {
   form: string;
   language?: string | null;
+}
+
+export interface AttestsRequest {
+  id_or_lemma: string;
+  language?: string | null;
+  country?: string | null;
+  region?: string | null;
+  limit?: number | null;
+  offset?: number | null;
 }
 
 export interface WriteRequest {
