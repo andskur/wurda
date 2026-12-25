@@ -632,6 +632,9 @@ pub struct EntryDetail {
     pub gender: Option<Gender>,
     /// Optional inflection class identifier.
     pub class: Option<String>,
+    /// Further spellings of the headword that the sources give.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub spellings: Vec<String>,
     /// Optional plain-English reason when no safe inflection table can be generated.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub no_table_reason: Option<String>,
@@ -1499,6 +1502,9 @@ pub struct EntryDetailWithContext {
     pub gender: Option<Gender>,
     /// Optional inflection class identifier.
     pub class: Option<String>,
+    /// Further spellings of the headword that the sources give.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub spellings: Vec<String>,
     /// Optional plain-English reason when no safe inflection table can be generated.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub no_table_reason: Option<String>,

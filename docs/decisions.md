@@ -490,3 +490,14 @@ Component-specific implementation and data decisions live in each engine reposit
   2. Raise `examples/budget_bench.rs` gate on `wurda-wasm-probe.wasm` from `500,000 B` to `530,000 B` (measured `1,407,056 B` raw / `510,527 B` `gzip -9` locally; `1,412,493 B` raw / `512,039 B` `gzip -9` on Linux CI; `+30,871 B` local / `+32,380 B` Linux CI over Stage 1 `479,656 B` / `479,659 B`). Leaves `70,000 B` below the `600,000 B` ceiling.
 - **Reason:** The Old Norse tables remain compiled into the engine in one file without splitting or omitting features, both stepped CI gates leave room for medieval runes, and [docs/architecture.md](architecture.md) and [docs/budgets.md](budgets.md) are updated to match.
 - **Spec section:** [docs/architecture.md](architecture.md) (Non-functional), [docs/budgets.md](budgets.md), [docs/book/src/cli-guide.md](book/src/cli-guide.md), [docs/book/src/sdk.md](book/src/sdk.md)
+
+## 2026-12-25: Old Frisian meanings, spellings and wasm gates
+
+- **Question:** Most Old Frisian words have only a German meaning from a dictionary of 1840, and many have several spellings. How should the SDK and CLI show both?
+- **Choice:**
+  1. Keep German meanings as they are and name the language (`German: …`). An English meaning is preferred for previews. Nothing is translated.
+  2. Add optional `spellings` to entry details, so existing consumers do not change.
+  3. Make `labels::work_name` public, so that the CLI and apps show `Richthofen (1840)` and not a work key.
+  4. Raise the `wurda_wasm_bg.wasm` gate from `630,000 B` to `645,000 B` and the probe gate from `530,000 B` to `545,000 B`. Old Frisian adds `7,681 B`, and both stay below the `660,000 B` optimization threshold and the ceilings.
+- **Reason:** A reader sees where each meaning comes from, and no meaning is guessed.
+- **Spec section:** [docs/budgets.md](budgets.md), [docs/book/src/sdk.md](book/src/sdk.md), [docs/book/src/cli-guide.md](book/src/cli-guide.md)

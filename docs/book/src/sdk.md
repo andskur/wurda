@@ -74,6 +74,13 @@ When no inscriptions pack is loaded, every `Label` stays `reconstructed` with `c
 - **Script variants on `write`:** Writing an Old Norse entry ID without an explicit `--pairing` carries etymological `ʀ` from morphology or rune keys and populates optional additive `variants: Vec<VariantRendering>` with `long-branch`, `short-twig`, and `staveless`.
 - **`name` is Proto-Germanic only:** Calling `build_name` or `name_elements` with a language other than `gem-pro` returns `ErrorCode::NotAvailable`.
 
+## Old Frisian and the Anglo-Frisian Futhorc
+
+- Old Frisian (`ofs`) uses the pairing `ofs.anglo-frisian-futhorc`, whose `basis` is `convention`: the manuscripts are in Latin letters, and the Frisian runic finds are centuries older.
+- **Further spellings:** `EntryDetail` and `EntryDetailWithContext` carry optional additive `spellings: Vec<String>` (omitted when empty) from pack section `SPELLINGS` (`21`, format `2.4`). `search` finds them.
+- **Meanings in another language:** `EntryGloss.lang` can be `de`. Previews in `search`, `compare` and lists show the first English meaning, or else the first meaning with its language name (`German: schwert`).
+- **Dictionary names:** `labels::work_name` turns a work key such as `richthofen-1840` into `Richthofen (1840)`. `Label.dictionary_sources` already holds the readable name.
+
 ## Typed Error Codes (`ErrorCode`)
 
 Errors carry a snake_case `ErrorCode`, a plain-English `message`, and structured `ErrorDetails` (with explicit `null` for unused fields):

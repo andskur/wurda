@@ -152,6 +152,15 @@ pub fn print_entry(
     }
 }
 
+/// Meaning of a sense, with the language in front when it is not English.
+fn gloss_text(gloss: &wurda::types::EntryGloss) -> String {
+    match gloss.lang.as_str() {
+        "en" => gloss.text.clone(),
+        "de" => format!("German: {}", gloss.text),
+        other => format!("{other}: {}", gloss.text),
+    }
+}
+
 fn print_entry_detail(
     d: &EntryDetailWithContext,
     core: &Core,
@@ -175,8 +184,11 @@ fn print_entry_detail(
             label_word(&runes.label)
         ))?;
     }
+    if !d.spellings.is_empty() {
+        write_stdout_line(&format!("Also spelled: {}", d.spellings.join(", ")))?;
+    }
     for (idx, sense) in d.senses.iter().enumerate() {
-        let glosses: Vec<&str> = sense.glosses.iter().map(|g| g.text.as_str()).collect();
+        let glosses: Vec<String> = sense.glosses.iter().map(gloss_text).collect();
         if !glosses.is_empty() {
             let suffix = match sense.label.as_ref().map(|l| l.kind) {
                 Some(LabelKind::Reconstructed) => " (reconstructed)",
@@ -2518,7 +2530,9 @@ fn format_source(src: &SourceInfo) -> String {
             url,
             dump_date,
         } => format!("Wiktionary: {page} ({url}, dump {dump_date})"),
-        SourceInfo::Work { work, locator } => format!("{work}, {locator}"),
+        SourceInfo::Work { work, locator } => {
+            format!("{}, {locator}", wurda::labels::work_name(work))
+        }
         SourceInfo::Inscription { inscription } => format!("Inscription: {inscription}"),
     }
 }

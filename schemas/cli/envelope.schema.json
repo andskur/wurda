@@ -1823,6 +1823,12 @@
           "items": {
             "$ref": "#/$defs/CrossLinkInfo"
           }
+        },
+        "spellings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       }
     },

@@ -30,6 +30,7 @@ cargo build --manifest-path benches/wasm-probe/Cargo.toml --target-dir target --
 
 Measured numbers (Rust `1.100.1`):
 
+- With Old Frisian tables, the Anglo-Frisian futhorc and pack format `2.4` (Linux): `wurda-wasm-probe.wasm` `1,491,004 B` raw / `533,187 B` `gzip -9`; `wurda_wasm_bg.wasm` `2,078,373 B` raw / `636,820 B` `gzip -9` (`+7,681 B` over `629,139 B` before it). The CI gates are `545,000 B` and `645,000 B`.
 - With Old Norse morphology tables, Format 2.3 `ENTRY_META`/`CROSS_LINKS` reader, on-demand Zoega support, bidirectional cross-links, and Younger Futhark Stage 0 corrections:
   - `wurda-wasm-probe.wasm`: `1,407,056 B` raw / `510,527 B` `gzip -9` local Apple Silicon (`1,412,493 B` raw / `512,039 B` `gzip -9` Linux CI; `+30,871 B` local / `+32,380 B` Linux CI from Stage 1 `479,656 B` local / `479,659 B` Linux CI). The CI gate is raised from `500,000 B` to `530,000 B` under the maintainer's 24 December 2026 instruction allowing `wurda-wasm-probe` to rise by the same `+100,000 B` ceiling delta (`600,000 B` ceiling).
   - `wurda_wasm_bg.wasm` (`wasm-bindgen --target web`): `2,014,570 B` raw / `619,266 B` `gzip -9` local Apple Silicon (`2,003,071 B` raw / `619,514 B` `gzip -9` Linux CI; `+22,891 B` local / `+21,691 B` Linux CI from Stage 1 `596,375 B` local / `597,823 B` Linux CI). The CI gate is raised from `599,000 B` to `630,000 B`, below the `660,000 B` optimization threshold and `700,000 B` ceiling set by the maintainer on 24 December 2026 (see [docs/decisions.md](decisions.md)).

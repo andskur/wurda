@@ -476,10 +476,11 @@ wurda scripts
 Example output:
 
 ```txt
-elder-futhark                 Elder Futhark                                 24 letters (U+16A0..U+16DF)   rule pack 2026.12.8; rows: kylver, standard
-younger-futhark.long-branch   Younger Futhark, long-branch                  16 letters (U+16A0..U+16E6)   rule pack 2026.12.8; rows: standard
-younger-futhark.short-twig    Younger Futhark, short-twig                   16 letters (U+16A0..U+16E7)   rule pack 2026.12.8; rows: standard
-younger-futhark.staveless     Younger Futhark, staveless (Hälsinge runes)   16 letters (U+16A0..U+16E6)   rule pack 2026.12.8; rows: standard
+elder-futhark                 Elder Futhark                                 24 letters (U+16A0..U+16DF)   rule pack 2026.12.10; rows: kylver, standard
+younger-futhark.long-branch   Younger Futhark, long-branch                  16 letters (U+16A0..U+16E6)   rule pack 2026.12.10; rows: standard
+younger-futhark.short-twig    Younger Futhark, short-twig                   16 letters (U+16A0..U+16E7)   rule pack 2026.12.10; rows: standard
+younger-futhark.staveless     Younger Futhark, staveless (Hälsinge runes)   16 letters (U+16A0..U+16E6)   rule pack 2026.12.10; rows: standard
+anglo-frisian-futhorc         Anglo-Saxon futhorc                           31 letters (U+16A0..U+16E4)   rule pack 2026.12.10; rows: standard, thames
 ```
 
 ### `wurda profiles`
@@ -493,25 +494,32 @@ wurda profiles
 Example output:
 
 ```txt
-Rule pack: 2026.12.8
+Rule pack: 2026.12.10
 
 Pairings
   gem-pro.elder-futhark             phon=gem-pro.wiktionary, orth=elder-futhark.early, translit=elder-futhark.standard                     dir=ltr, sep=none   basis=convention (basis.gem-pro.elder-futhark)
   non.younger-futhark.long-branch   phon=non.wiktionary, orth=younger-futhark.long-branch, translit=younger-futhark.long-branch.standard   dir=ltr, sep=none   basis=inscriptions (basis.non.younger-futhark.long-branch)
   non.younger-futhark.short-twig    phon=non.wiktionary, orth=younger-futhark.short-twig, translit=younger-futhark.short-twig.standard     dir=ltr, sep=none   basis=inscriptions (basis.non.younger-futhark.short-twig)
   non.younger-futhark.staveless     phon=non.wiktionary, orth=younger-futhark.staveless, translit=younger-futhark.staveless.standard       dir=ltr, sep=none   basis=inscriptions (basis.non.younger-futhark.staveless)
+  ang.futhorc                       phon=ang.wiktionary, orth=futhorc.old-english, translit=anglo-frisian-futhorc.standard                 dir=ltr, sep=none   basis=inscriptions (basis.ang.futhorc)
+  ofs.anglo-frisian-futhorc         phon=ofs.wiktionary, orth=futhorc.old-frisian, translit=anglo-frisian-futhorc.standard                 dir=ltr, sep=none   basis=convention (basis.ofs.anglo-frisian-futhorc)
 
 Phonology profiles
+  ang.wiktionary       1.0.0   ang       wiktionary-ang, runes-find-data
   gem-pro.wiktionary   1.0.0   gem-pro   wiktionary-gem-pro
   non.wiktionary       1.0.0   non       wiktionary-non, rundata
+  ofs.wiktionary       1.0.0   ofs       wiktionary-ofs, richthofen-1840, runes-find-data
 
 Orthography profiles
   elder-futhark.early           1.0.0   elder-futhark                 jhsl-2015-0004, rundata
+  futhorc.old-english           1.0.0   anglo-frisian-futhorc         runes-find-data, page-1984
+  futhorc.old-frisian           1.0.0   anglo-frisian-futhorc         runes-find-data
   younger-futhark.long-branch   1.0.0   younger-futhark.long-branch   rundata, unicode-runic, unicode-l2-24-129
   younger-futhark.short-twig    1.0.0   younger-futhark.short-twig    rundata, unicode-runic, unicode-l2-24-129
   younger-futhark.staveless     1.0.0   younger-futhark.staveless     rundata, babelstone-staveless, unicode-l2-24-129
 
 Transliteration profiles
+  anglo-frisian-futhorc.standard         1.0.0   anglo-frisian-futhorc         -
   elder-futhark.standard                 1.0.0   elder-futhark                 -
   younger-futhark.long-branch.standard   1.0.0   younger-futhark.long-branch   -
   younger-futhark.short-twig.standard    1.0.0   younger-futhark.short-twig    -
@@ -530,7 +538,7 @@ Example output:
 
 ```txt
 wurda 0.6.0 (alphabet 0.1.0, morphology 0.2.0, lexicon 0.3.0)
-Rule/table packs: alphabet rules 2026.12.8, morphology tables 2026.12.7
+Rule/table packs: alphabet rules 2026.12.10, morphology tables 2026.12.10
 Packs
   2026.10.01-1   gem-pro   29 entries, 40 senses, 644 forms   CC BY-SA 4.0
 Licences: CC BY-SA 4.0
@@ -543,7 +551,7 @@ Output of `wurda info` with both signed packs loaded:
 
 ```txt
 wurda 0.6.0 (alphabet 0.1.0, morphology 0.2.0, lexicon 0.3.0)
-Rule/table packs: alphabet rules 2026.12.8, morphology tables 2026.12.7
+Rule/table packs: alphabet rules 2026.12.10, morphology tables 2026.12.10
 Packs
   2026.10.01-2   gem-pro   5764 entries, 7790 senses, 178431 forms   CC BY-SA 4.0
 Inscriptions pack
@@ -720,4 +728,63 @@ Variants
 ```txt
 kunukR
   konungr   non/konungr-1   nominative singular   rune key
+```
+
+---
+
+## Old Frisian (`--lang ofs`)
+
+Pass `--lang ofs` to `search`, `entry`, `forms`, `analyse`, `write`, `read`, and the other word commands. The examples below are real output from the release `old-frisian` build with the Old Frisian preview pack (`2026.12.25-1`) and the released Proto-Germanic pack (`2026.10.01-3`).
+
+The words come from English Wiktionary and from Richthofen's *Altfriesisches Wörterbuch* (1840). Richthofen's meanings are German and are shown as `German: …`. `Also spelled` lists further spellings, which `search` finds too.
+
+`wurda --lang ofs entry kening`:
+
+```txt
+kening (ofs/kening-1)  noun, masculine, a-stem  attested (English Wiktionary, Richthofen (1840))
+Runes: ᚳᛖᚾᛁᛝ (ceniŋ)  reconstructed
+Also spelled: kining, kinig, keneng, koning, kenig, keneg, konig
+1. king
+2. German: könig
+Etymology: From Proto-West Germanic *kuning, from Proto-Germanic *kuningaz.
+Links: gmw-pro: *kuning, gem-pro: *kuningaz (gem-pro/kuningaz-1)
+Descendants: frr: köning, frr: kining, frr: Köning, stq: Kening, fy: kening
+```
+
+A word that is only listed under its Proto-Germanic or Proto-West Germanic ancestor shows the meaning of that ancestor, and says so. `wurda --lang ofs search sword`:
+
+```txt
+swerd   ofs/swerd-1   noun, neuter   Proto-West Germanic *swerd “sword”                                                 attested
+*bile   ofs/bile-1    noun           Proto-Germanic *bilją “a cutting implement; blade; axe; sword; spike; peg; nail”   reconstructed
+word    ofs/word-1    noun, neuter   Proto-West Germanic *word “word”                                                   attested
+swera   ofs/swera-1   verb, st       to swear                                                                           attested
+swird   ofs/swird-1   noun           German: schwert (vgl. swerd)                                                       attested
+```
+
+Only words with a table in English Wiktionary have one. `wurda --lang ofs forms ofs/hus-1`:
+
+```txt
+hūs, noun, neuter, a-stem (ofs/hus-1)
+
+             Singular   Plural
+Nominative   hūs        hūs
+Accusative   hūs        hūs
+Genitive     hūses      hūsa
+Dative       hūse       hūsum, hūsem
+```
+
+Old Frisian manuscripts are in Latin letters, so writing the words in the Anglo-Frisian futhorc is a convention of Wurda and is always marked so. `wurda --lang ofs write kening`:
+
+```txt
+ᚳᛖᚾᛁᛝ   ceniŋ   reconstructed, no inscriptions checked yet
+
+Trace
+  k e n i n g   sounds from kening
+  ffu.ng        n g -> ᛝ (ng is written with one rune (ing))
+  ᚳ ᛖ ᚾ ᛁ ᛝ     letters
+
+Alternative
+  ᚳᛖᚾᛁᚾᚷ   cening   with ng two (ffu.ng-two)
+
+Basis: Old Frisian in Anglo-Saxon futhorc (a convention): This rendering is a convention of Wurda. Pairing ofs.anglo-frisian-futhorc, profiles 1.0.0.
 ```

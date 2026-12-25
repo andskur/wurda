@@ -6,6 +6,17 @@ The format follows Keep a Changelog (`https://keepachangelog.com/en/1.1.0/`), an
 
 ## [Unreleased]
 
+### Added
+
+- Old Frisian (`--lang ofs`): lookup, inflection tables from English Wiktionary, and writing and reading in the Anglo-Frisian futhorc, marked as a convention.
+- Optional `spellings` on `EntryDetail` and `EntryDetailWithContext`, and an `Also spelled:` line in `wurda entry`.
+- `labels::work_name`, the readable name of a dictionary that packs cite.
+
+### Changed
+
+- Previews show the first English meaning of a word, or else the first meaning with its language name (`German: …`).
+- `wurda entry` names dictionaries in its `Sources:` line instead of printing their keys.
+
 ## [0.6.0] - 2026-12-24
 
 Engine crates `wurda-lexicon` and `wurda-lexicon-builder` are updated to `0.3.0` on crates.io. Other engine crates remain at `wurda-alphabet 0.1.0`, `wurda-morphology 0.2.0`, and `wurda-prosody 0.2.0`. Signed data packs are [`2026.10.01-3`](https://github.com/andskur/wurda-lexicon-data/releases/tag/2026.10.01-3) (format `2.2`) and [`2026.12.20-1`](https://github.com/andskur/wurda-inscriptions/releases/tag/2026.12.20-1). `wurda/wasm` (`wurda-wasm`) and `wurda/swift` (`wurda-ffi`) remain `publish = false` and unpublished on crates.io.

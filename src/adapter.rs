@@ -209,9 +209,10 @@ fn finalize_hits(
 }
 
 fn first_gloss_preview(pack: &Pack, id: &str) -> Option<String> {
-    let view = pack.entry(id)?;
-    let sid = view.record().senses.first()?.glosses.first()?.text;
-    pack.string(sid)
+    pack.entry(id)?
+        .gloss_preview()
+        .ok()
+        .filter(|text| !text.is_empty())
 }
 
 fn strip_leading_asterisk(text: &str) -> &str {

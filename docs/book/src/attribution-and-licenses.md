@@ -24,6 +24,13 @@ Old Norse (`non`) lexicon packs combine:
 - **Geir T. Zoega**, *A Concise Dictionary of Old Icelandic* (Oxford: Clarendon Press, 1910), public domain text via `old-icelandic-zoega` 1.2.5 (`https://github.com/stscoundrel/old-icelandic-zoega`, code under MIT).
 - No Rundata content is included in the Old Norse lexicon pack.
 
+## Old Frisian Dictionary Sources
+
+Old Frisian (`ofs`) lexicon packs combine:
+
+- **English Wiktionary** (`https://en.wiktionary.org/`) via a pinned `kaikki.org` extract, licensed under **CC BY-SA 4.0**. The built pack carries `CC BY-SA 4.0`.
+- **Karl von Richthofen**, *Altfriesisches Wörterbuch* (Göttingen, 1840), public domain, transcribed from the scan at the Internet Archive (`https://archive.org/details/b22007787`). Its meanings are German.
+
 ## Morphological Reference Material (`MIT`)
 
 Morphological tables and curated lexicon entries incorporate forms and paradigm logic from **ProtoGermanicDictionary** by Andrey Skurlatov ([commit `6879580`](https://github.com/andskur/ProtoGermanicDictionary/tree/6879580a97fd882f0593ff50e8986458472231ce), `MIT` License, [LICENSE](https://github.com/andskur/ProtoGermanicDictionary/blob/6879580a97fd882f0593ff50e8986458472231ce/LICENSE)):

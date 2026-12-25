@@ -46,3 +46,13 @@ impl Label {
         }
     }
 }
+
+/// Name shown for a dictionary that packs cite by its key in `sources/works.yaml`.
+#[must_use]
+pub fn work_name(key: &str) -> &str {
+    match key {
+        "richthofen-1840" => "Richthofen (1840)",
+        "zoega-1910" => "Zoega (1910)",
+        other => other,
+    }
+}

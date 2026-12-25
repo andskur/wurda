@@ -160,10 +160,11 @@ fn cli_runes_human_and_json_commands() {
     assert_eq!(
         String::from_utf8_lossy(&scripts_out.stdout),
         concat!(
-            "elder-futhark                 Elder Futhark                                 24 letters (U+16A0..U+16DF)   rule pack 2026.12.8; rows: kylver, standard\n",
-            "younger-futhark.long-branch   Younger Futhark, long-branch                  16 letters (U+16A0..U+16E6)   rule pack 2026.12.8; rows: standard\n",
-            "younger-futhark.short-twig    Younger Futhark, short-twig                   16 letters (U+16A0..U+16E7)   rule pack 2026.12.8; rows: standard\n",
-            "younger-futhark.staveless     Younger Futhark, staveless (Hälsinge runes)   16 letters (U+16A0..U+16E6)   rule pack 2026.12.8; rows: standard\n",
+            "elder-futhark                 Elder Futhark                                 24 letters (U+16A0..U+16DF)   rule pack 2026.12.10; rows: kylver, standard\n",
+            "younger-futhark.long-branch   Younger Futhark, long-branch                  16 letters (U+16A0..U+16E6)   rule pack 2026.12.10; rows: standard\n",
+            "younger-futhark.short-twig    Younger Futhark, short-twig                   16 letters (U+16A0..U+16E7)   rule pack 2026.12.10; rows: standard\n",
+            "younger-futhark.staveless     Younger Futhark, staveless (Hälsinge runes)   16 letters (U+16A0..U+16E6)   rule pack 2026.12.10; rows: standard\n",
+            "anglo-frisian-futhorc         Anglo-Saxon futhorc                           31 letters (U+16A0..U+16E4)   rule pack 2026.12.10; rows: standard, thames\n",
         )
     );
 
@@ -177,7 +178,7 @@ fn cli_runes_human_and_json_commands() {
     assert_eq!(profiles_out.status.code(), Some(0));
     let profiles_stdout = String::from_utf8_lossy(&profiles_out.stdout);
     assert!(
-        profiles_stdout.starts_with("Rule pack: 2026.12.8\n\nPairings\n  gem-pro.elder-futhark")
+        profiles_stdout.starts_with("Rule pack: 2026.12.10\n\nPairings\n  gem-pro.elder-futhark")
     );
     for needle in [
         "non.younger-futhark.long-branch",
@@ -206,7 +207,7 @@ fn cli_runes_human_and_json_commands() {
         String::from_utf8_lossy(&info_out.stdout),
         format!(
             "wurda {} (alphabet 0.1.0, morphology 0.2.0, lexicon 0.3.0)\n\
-             Rule/table packs: alphabet rules 2026.12.8, morphology tables 2026.12.7\n\
+             Rule/table packs: alphabet rules 2026.12.10, morphology tables 2026.12.10\n\
              Packs\n  \
                2026.12.17-1   gem-pro   5 entries, 5 senses, 40 forms   CC BY-SA 4.0\n\
              Licences: CC BY-SA 4.0\n\
