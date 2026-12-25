@@ -1887,6 +1887,12 @@
         },
         "in_text": {
           "$ref": "#/$defs/TextOccurrence"
+        },
+        "runic_text": {
+          "type": [
+            "string",
+            "null"
+          ]
         }
       }
     },

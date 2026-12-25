@@ -682,6 +682,7 @@ fn run() -> Result<(), String> {
     };
     let req_write_untraced = WriteRequest {
         text_or_id: "hundaz".into(),
+        slot: None,
         pairing: Some("gem-pro.elder-futhark".into()),
         separator: None,
         direction: None,
@@ -690,6 +691,7 @@ fn run() -> Result<(), String> {
     };
     let req_write_traced = WriteRequest {
         text_or_id: "hundaz".into(),
+        slot: None,
         pairing: Some("gem-pro.elder-futhark".into()),
         separator: None,
         direction: None,
