@@ -1,0 +1,10 @@
+cargo:rerun-if-changed=build.rs
+cargo:rerun-if-changed=data
+cargo:rerun-if-changed=schemas
+cargo:rerun-if-changed=src/error.rs
+cargo:rerun-if-changed=src/rules.rs
+cargo:rerun-if-changed=src/tablepack.rs
+cargo:rerun-if-changed=src/tables.rs
+cargo:rerun-if-changed=src/tags.rs
+cargo:rerun-if-changed=src/authoring/compiler.rs
+cargo:rerun-if-changed=src/authoring/data_dir.rs

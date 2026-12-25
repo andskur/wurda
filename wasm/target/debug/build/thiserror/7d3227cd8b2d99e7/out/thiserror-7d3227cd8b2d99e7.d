@@ -1,0 +1,14 @@
+/Users/an/Code/worktrees/old-norse-stage7/wurda-part1c/wasm/target/debug/build/thiserror/7d3227cd8b2d99e7/out/thiserror-7d3227cd8b2d99e7.d: /Users/an/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.24/src/lib.rs /Users/an/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.24/src/aserror.rs /Users/an/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.24/src/display.rs /Users/an/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.24/src/var.rs /Users/an/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.24/src/private.rs /Users/an/Code/worktrees/old-norse-stage7/wurda-part1c/wasm/target/debug/build/thiserror/467b94e29720afde/out/private.rs
+
+/Users/an/Code/worktrees/old-norse-stage7/wurda-part1c/wasm/target/debug/build/thiserror/7d3227cd8b2d99e7/out/libthiserror-7d3227cd8b2d99e7.rlib: /Users/an/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.24/src/lib.rs /Users/an/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.24/src/aserror.rs /Users/an/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.24/src/display.rs /Users/an/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.24/src/var.rs /Users/an/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.24/src/private.rs /Users/an/Code/worktrees/old-norse-stage7/wurda-part1c/wasm/target/debug/build/thiserror/467b94e29720afde/out/private.rs
+
+/Users/an/Code/worktrees/old-norse-stage7/wurda-part1c/wasm/target/debug/build/thiserror/7d3227cd8b2d99e7/out/libthiserror-7d3227cd8b2d99e7.rmeta: /Users/an/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.24/src/lib.rs /Users/an/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.24/src/aserror.rs /Users/an/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.24/src/display.rs /Users/an/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.24/src/var.rs /Users/an/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.24/src/private.rs /Users/an/Code/worktrees/old-norse-stage7/wurda-part1c/wasm/target/debug/build/thiserror/467b94e29720afde/out/private.rs
+
+/Users/an/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.24/src/lib.rs:
+/Users/an/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.24/src/aserror.rs:
+/Users/an/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.24/src/display.rs:
+/Users/an/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.24/src/var.rs:
+/Users/an/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/thiserror-2.0.24/src/private.rs:
+/Users/an/Code/worktrees/old-norse-stage7/wurda-part1c/wasm/target/debug/build/thiserror/467b94e29720afde/out/private.rs:
+
+# env-dep:OUT_DIR=/Users/an/Code/worktrees/old-norse-stage7/wurda-part1c/wasm/target/debug/build/thiserror/467b94e29720afde/out

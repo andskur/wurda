@@ -1,0 +1,19 @@
+/Users/an/Code/worktrees/old-norse-stage7/wurda-part1c/wasm/target/wasm32-unknown-unknown/debug/build/wurda-alphabet/0b7065d415a982f0/out/wurda_alphabet-0b7065d415a982f0.d: /Users/an/.cargo/git/checkouts/wurda-alphabet-e701b5391aa3119f/1c2b5b1/src/lib.rs /Users/an/.cargo/git/checkouts/wurda-alphabet-e701b5391aa3119f/1c2b5b1/src/alphabet.rs /Users/an/.cargo/git/checkouts/wurda-alphabet-e701b5391aa3119f/1c2b5b1/src/error.rs /Users/an/.cargo/git/checkouts/wurda-alphabet-e701b5391aa3119f/1c2b5b1/src/model.rs /Users/an/.cargo/git/checkouts/wurda-alphabet-e701b5391aa3119f/1c2b5b1/src/phonology.rs /Users/an/.cargo/git/checkouts/wurda-alphabet-e701b5391aa3119f/1c2b5b1/src/reader.rs /Users/an/.cargo/git/checkouts/wurda-alphabet-e701b5391aa3119f/1c2b5b1/src/rulepack.rs /Users/an/.cargo/git/checkouts/wurda-alphabet-e701b5391aa3119f/1c2b5b1/src/rules.rs /Users/an/.cargo/git/checkouts/wurda-alphabet-e701b5391aa3119f/1c2b5b1/src/runekey.rs /Users/an/.cargo/git/checkouts/wurda-alphabet-e701b5391aa3119f/1c2b5b1/src/translit.rs /Users/an/.cargo/git/checkouts/wurda-alphabet-e701b5391aa3119f/1c2b5b1/src/writer.rs /Users/an/Code/worktrees/old-norse-stage7/wurda-part1c/wasm/target/wasm32-unknown-unknown/debug/build/wurda-alphabet/123756a12f03e51f/out/builtin.wurda-rp
+
+/Users/an/Code/worktrees/old-norse-stage7/wurda-part1c/wasm/target/wasm32-unknown-unknown/debug/build/wurda-alphabet/0b7065d415a982f0/out/libwurda_alphabet-0b7065d415a982f0.rmeta: /Users/an/.cargo/git/checkouts/wurda-alphabet-e701b5391aa3119f/1c2b5b1/src/lib.rs /Users/an/.cargo/git/checkouts/wurda-alphabet-e701b5391aa3119f/1c2b5b1/src/alphabet.rs /Users/an/.cargo/git/checkouts/wurda-alphabet-e701b5391aa3119f/1c2b5b1/src/error.rs /Users/an/.cargo/git/checkouts/wurda-alphabet-e701b5391aa3119f/1c2b5b1/src/model.rs /Users/an/.cargo/git/checkouts/wurda-alphabet-e701b5391aa3119f/1c2b5b1/src/phonology.rs /Users/an/.cargo/git/checkouts/wurda-alphabet-e701b5391aa3119f/1c2b5b1/src/reader.rs /Users/an/.cargo/git/checkouts/wurda-alphabet-e701b5391aa3119f/1c2b5b1/src/rulepack.rs /Users/an/.cargo/git/checkouts/wurda-alphabet-e701b5391aa3119f/1c2b5b1/src/rules.rs /Users/an/.cargo/git/checkouts/wurda-alphabet-e701b5391aa3119f/1c2b5b1/src/runekey.rs /Users/an/.cargo/git/checkouts/wurda-alphabet-e701b5391aa3119f/1c2b5b1/src/translit.rs /Users/an/.cargo/git/checkouts/wurda-alphabet-e701b5391aa3119f/1c2b5b1/src/writer.rs /Users/an/Code/worktrees/old-norse-stage7/wurda-part1c/wasm/target/wasm32-unknown-unknown/debug/build/wurda-alphabet/123756a12f03e51f/out/builtin.wurda-rp
+
+/Users/an/.cargo/git/checkouts/wurda-alphabet-e701b5391aa3119f/1c2b5b1/src/lib.rs:
+/Users/an/.cargo/git/checkouts/wurda-alphabet-e701b5391aa3119f/1c2b5b1/src/alphabet.rs:
+/Users/an/.cargo/git/checkouts/wurda-alphabet-e701b5391aa3119f/1c2b5b1/src/error.rs:
+/Users/an/.cargo/git/checkouts/wurda-alphabet-e701b5391aa3119f/1c2b5b1/src/model.rs:
+/Users/an/.cargo/git/checkouts/wurda-alphabet-e701b5391aa3119f/1c2b5b1/src/phonology.rs:
+/Users/an/.cargo/git/checkouts/wurda-alphabet-e701b5391aa3119f/1c2b5b1/src/reader.rs:
+/Users/an/.cargo/git/checkouts/wurda-alphabet-e701b5391aa3119f/1c2b5b1/src/rulepack.rs:
+/Users/an/.cargo/git/checkouts/wurda-alphabet-e701b5391aa3119f/1c2b5b1/src/rules.rs:
+/Users/an/.cargo/git/checkouts/wurda-alphabet-e701b5391aa3119f/1c2b5b1/src/runekey.rs:
+/Users/an/.cargo/git/checkouts/wurda-alphabet-e701b5391aa3119f/1c2b5b1/src/translit.rs:
+/Users/an/.cargo/git/checkouts/wurda-alphabet-e701b5391aa3119f/1c2b5b1/src/writer.rs:
+/Users/an/Code/worktrees/old-norse-stage7/wurda-part1c/wasm/target/wasm32-unknown-unknown/debug/build/wurda-alphabet/123756a12f03e51f/out/builtin.wurda-rp:
+
+# env-dep:CARGO_PKG_VERSION=0.2.0
+# env-dep:OUT_DIR=/Users/an/Code/worktrees/old-norse-stage7/wurda-part1c/wasm/target/wasm32-unknown-unknown/debug/build/wurda-alphabet/123756a12f03e51f/out

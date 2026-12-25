@@ -1,0 +1,12 @@
+/Users/an/Code/worktrees/old-norse-stage7/wurda-part1c/wasm/target/debug/build/wurda-morphology/d40ee4bccb6edd1a/out/build_script_build.d: /Users/an/.cargo/git/checkouts/wurda-morphology-a559e9393d8ef422/12d9918/build.rs /Users/an/.cargo/git/checkouts/wurda-morphology-a559e9393d8ef422/12d9918/src/authoring/compiler.rs /Users/an/.cargo/git/checkouts/wurda-morphology-a559e9393d8ef422/12d9918/src/authoring/data_dir.rs /Users/an/.cargo/git/checkouts/wurda-morphology-a559e9393d8ef422/12d9918/src/error.rs /Users/an/.cargo/git/checkouts/wurda-morphology-a559e9393d8ef422/12d9918/src/rules.rs /Users/an/.cargo/git/checkouts/wurda-morphology-a559e9393d8ef422/12d9918/src/tablepack.rs /Users/an/.cargo/git/checkouts/wurda-morphology-a559e9393d8ef422/12d9918/src/tables.rs /Users/an/.cargo/git/checkouts/wurda-morphology-a559e9393d8ef422/12d9918/src/tags.rs
+
+/Users/an/Code/worktrees/old-norse-stage7/wurda-part1c/wasm/target/debug/build/wurda-morphology/d40ee4bccb6edd1a/out/build_script_build: /Users/an/.cargo/git/checkouts/wurda-morphology-a559e9393d8ef422/12d9918/build.rs /Users/an/.cargo/git/checkouts/wurda-morphology-a559e9393d8ef422/12d9918/src/authoring/compiler.rs /Users/an/.cargo/git/checkouts/wurda-morphology-a559e9393d8ef422/12d9918/src/authoring/data_dir.rs /Users/an/.cargo/git/checkouts/wurda-morphology-a559e9393d8ef422/12d9918/src/error.rs /Users/an/.cargo/git/checkouts/wurda-morphology-a559e9393d8ef422/12d9918/src/rules.rs /Users/an/.cargo/git/checkouts/wurda-morphology-a559e9393d8ef422/12d9918/src/tablepack.rs /Users/an/.cargo/git/checkouts/wurda-morphology-a559e9393d8ef422/12d9918/src/tables.rs /Users/an/.cargo/git/checkouts/wurda-morphology-a559e9393d8ef422/12d9918/src/tags.rs
+
+/Users/an/.cargo/git/checkouts/wurda-morphology-a559e9393d8ef422/12d9918/build.rs:
+/Users/an/.cargo/git/checkouts/wurda-morphology-a559e9393d8ef422/12d9918/src/authoring/compiler.rs:
+/Users/an/.cargo/git/checkouts/wurda-morphology-a559e9393d8ef422/12d9918/src/authoring/data_dir.rs:
+/Users/an/.cargo/git/checkouts/wurda-morphology-a559e9393d8ef422/12d9918/src/error.rs:
+/Users/an/.cargo/git/checkouts/wurda-morphology-a559e9393d8ef422/12d9918/src/rules.rs:
+/Users/an/.cargo/git/checkouts/wurda-morphology-a559e9393d8ef422/12d9918/src/tablepack.rs:
+/Users/an/.cargo/git/checkouts/wurda-morphology-a559e9393d8ef422/12d9918/src/tables.rs:
+/Users/an/.cargo/git/checkouts/wurda-morphology-a559e9393d8ef422/12d9918/src/tags.rs:

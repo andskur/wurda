@@ -1,0 +1,12 @@
+/Users/an/Code/worktrees/old-norse-stage7/wurda-part1c/wasm/target/debug/build/unicode-general-category/1f124c3d38067a95/out/unicode_general_category-1f124c3d38067a95.d: /Users/an/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/unicode-general-category-1.1.0/src/lib.rs /Users/an/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/unicode-general-category-1.1.0/src/category.rs /Users/an/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/unicode-general-category-1.1.0/src/tables.rs /Users/an/Code/worktrees/old-norse-stage7/wurda-part1c/wasm/target/debug/build/unicode-general-category/890a1177f8f7422d/out/category.rs
+
+/Users/an/Code/worktrees/old-norse-stage7/wurda-part1c/wasm/target/debug/build/unicode-general-category/1f124c3d38067a95/out/libunicode_general_category-1f124c3d38067a95.rlib: /Users/an/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/unicode-general-category-1.1.0/src/lib.rs /Users/an/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/unicode-general-category-1.1.0/src/category.rs /Users/an/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/unicode-general-category-1.1.0/src/tables.rs /Users/an/Code/worktrees/old-norse-stage7/wurda-part1c/wasm/target/debug/build/unicode-general-category/890a1177f8f7422d/out/category.rs
+
+/Users/an/Code/worktrees/old-norse-stage7/wurda-part1c/wasm/target/debug/build/unicode-general-category/1f124c3d38067a95/out/libunicode_general_category-1f124c3d38067a95.rmeta: /Users/an/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/unicode-general-category-1.1.0/src/lib.rs /Users/an/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/unicode-general-category-1.1.0/src/category.rs /Users/an/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/unicode-general-category-1.1.0/src/tables.rs /Users/an/Code/worktrees/old-norse-stage7/wurda-part1c/wasm/target/debug/build/unicode-general-category/890a1177f8f7422d/out/category.rs
+
+/Users/an/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/unicode-general-category-1.1.0/src/lib.rs:
+/Users/an/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/unicode-general-category-1.1.0/src/category.rs:
+/Users/an/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/unicode-general-category-1.1.0/src/tables.rs:
+/Users/an/Code/worktrees/old-norse-stage7/wurda-part1c/wasm/target/debug/build/unicode-general-category/890a1177f8f7422d/out/category.rs:
+
+# env-dep:OUT_DIR=/Users/an/Code/worktrees/old-norse-stage7/wurda-part1c/wasm/target/debug/build/unicode-general-category/890a1177f8f7422d/out
