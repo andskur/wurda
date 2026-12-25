@@ -4044,6 +4044,24 @@ mod tests {
             "Medieval period, 1100\u{2013}1200"
         );
         assert_eq!(super::format_dating_en("V 800-t"), "Viking Age, 800s");
+        for (raw, english) in [
+            (
+                "M andra hälften av 1200-t",
+                "Medieval period, second half of the 1200s",
+            ),
+            ("M trol. s 1200-t", "Medieval period, probably late 1200s"),
+            ("M m 1100-t - 1200", "Medieval period, mid-1100s - 1200"),
+            (
+                "M 1200-t möjl. äldre (D) el. yngre (F)",
+                "Medieval period, 1200s possibly older (D) or younger (F)",
+            ),
+            (
+                "M? Ej äldre än 1500-t",
+                "Medieval period?, not older than 1500s",
+            ),
+        ] {
+            assert_eq!(super::format_dating_en(raw), english);
+        }
 
         assert_eq!(super::country_name("DK"), "Denmark");
         assert_eq!(super::country_name("SE"), "Sweden");

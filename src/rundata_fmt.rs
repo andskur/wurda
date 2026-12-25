@@ -135,10 +135,16 @@ fn format_dating_clause(clause: &str) -> String {
         ("Proto-Norse period", "")
     } else if let Some(r) = s.strip_prefix("U ") {
         ("Proto-Norse period", r)
+    } else if let Some(r) = s.strip_prefix("V/M") {
+        ("Viking Age or medieval period", r)
+    } else if let Some(r) = s.strip_prefix("V?") {
+        ("Viking Age?", r)
     } else if s == "V" {
         ("Viking Age", "")
     } else if let Some(r) = s.strip_prefix("V ") {
         ("Viking Age", r)
+    } else if let Some(r) = s.strip_prefix("M?") {
+        ("Medieval period?", r)
     } else if s == "M" {
         ("Medieval period", "")
     } else if let Some(r) = s.strip_prefix("M ") {
@@ -159,6 +165,71 @@ fn format_dating_clause(clause: &str) -> String {
     }
 }
 
+/// Swedish words in Rundata's datings, longer phrases first.
+const SWEDISH_DATING_WORDS: &[(&str, &str)] = &[
+    (
+        "ej yngre än mitten av ",
+        "not later than the middle of the ",
+    ),
+    ("inte före ", "not before "),
+    ("senare delen av ", "later part of the "),
+    ("första delen av ", "first part of the "),
+    ("arkeologisk datering", "archaeological dating"),
+    ("numismatisk datering", "coin dating"),
+    ("dendrokronologisk datering", "tree-ring dating"),
+    ("typologisk datering", "typological dating"),
+    ("eller något senare", "or somewhat later"),
+    ("eventuellt ", "possibly "),
+    ("ej senare än", "not later than"),
+    ("Ej äldre än", "not older than"),
+    ("tidigast ", "earliest "),
+    ("senast ", "latest "),
+    ("andra hälften av ", "second half of the "),
+    ("senare hälften av ", "second half of the "),
+    ("första hälften av ", "first half of the "),
+    ("troligen ", "probably "),
+    ("trol. ", "probably "),
+    ("möjl. ", "possibly "),
+    ("ev. ", "possibly "),
+    ("omkr. ", "ca "),
+    (" el. ", " or "),
+    ("eller sentida", "or post-medieval"),
+    ("senmedeltid", "late Middle Ages"),
+    ("korstolen är från", "the choir stall is from"),
+    ("äldre", "older"),
+    ("yngre", "younger"),
+    ("efter ", "after "),
+    ("före ", "before "),
+    ("augusti", "August"),
+    ("oktober", "October"),
+    ("november", "November"),
+    ("april", "April"),
+    ("eller ", "or "),
+];
+
+/// Writes out `s`, `m` and `b` before a century: the end, middle and beginning of it.
+fn expand_part_of_century(text: &str) -> String {
+    let words: Vec<&str> = text.split(' ').collect();
+    let mut out = String::with_capacity(text.len() + 8);
+    for (i, word) in words.iter().enumerate() {
+        let before_century = words
+            .get(i + 1)
+            .is_some_and(|next| next.starts_with(|c: char| c.is_ascii_digit()));
+        match *word {
+            "s" if before_century => out.push_str("late "),
+            "m" if before_century => out.push_str("mid-"),
+            "b" if before_century => out.push_str("early "),
+            _ => {
+                out.push_str(word);
+                if i + 1 < words.len() {
+                    out.push(' ');
+                }
+            }
+        }
+    }
+    out
+}
+
 fn format_dating_remainder(rest: &str) -> String {
     let s = rest
         .replace(
@@ -172,6 +243,11 @@ fn format_dating_remainder(rest: &str) -> String {
         .replace("s 400-t - b 500-t", "late 400s\u{2013}early 500s")
         .replace("m 500-t", "mid-500s")
         .replace(" - ca ", "\u{2013}ca ");
+    let s = expand_part_of_century(
+        &SWEDISH_DATING_WORDS
+            .iter()
+            .fold(s, |text, (sv, en)| text.replace(sv, en)),
+    );
 
     // Replace century shorthand `<digits>-t` -> `<digits>s` (and `<c1>-<c2>-t` -> `<c1>s–<c2>s`),
     // plus numeric range hyphens like `160-375/400` with en dash.
