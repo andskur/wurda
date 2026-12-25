@@ -81,7 +81,17 @@ impl Wurda {
         packs: Vec<Uint8Array>,
         inscriptions_pack: Uint8Array,
     ) -> Result<Wurda, JsValue> {
-        open_core(packs, Some(inscriptions_pack))
+        open_core_multi(packs, vec![inscriptions_pack])
+    }
+
+    /// Opens a `Wurda` instance with one or more lexicon packs and zero or more inscriptions
+    /// packs (`WURDAIP\0`), with verification enabled.
+    #[wasm_bindgen(js_name = "withInscriptionsPacks")]
+    pub fn with_inscriptions_packs(
+        packs: Vec<Uint8Array>,
+        inscriptions_packs: Vec<Uint8Array>,
+    ) -> Result<Wurda, JsValue> {
+        open_core_multi(packs, inscriptions_packs)
     }
 
     /// Returns engine versions, loaded packs, licences, attribution, and warnings.
@@ -342,6 +352,14 @@ fn open_core(
     packs: Vec<Uint8Array>,
     inscriptions_pack: Option<Uint8Array>,
 ) -> Result<Wurda, JsValue> {
+    let ins = inscriptions_pack.into_iter().collect();
+    open_core_multi(packs, ins)
+}
+
+fn open_core_multi(
+    packs: Vec<Uint8Array>,
+    inscriptions_packs: Vec<Uint8Array>,
+) -> Result<Wurda, JsValue> {
     if packs.is_empty() {
         return Err(js_error(
             ErrorCode::InvalidInput,
@@ -353,8 +371,12 @@ fn open_core(
         buffers.push(Arc::from(buf.to_vec()));
     }
     let mut config = CoreConfig::new(buffers);
-    if let Some(ins_buf) = inscriptions_pack {
-        config = config.with_inscriptions_pack(Arc::from(ins_buf.to_vec()));
+    if !inscriptions_packs.is_empty() {
+        let mut ins_buffers = Vec::with_capacity(inscriptions_packs.len());
+        for buf in inscriptions_packs {
+            ins_buffers.push(Arc::from(buf.to_vec()));
+        }
+        config = config.with_inscriptions_packs(ins_buffers);
     }
     let core = Core::open(config).map_err(|err| JsValue::from_str(&envelope_err("open", &err)))?;
     Ok(Wurda { core })

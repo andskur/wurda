@@ -505,6 +505,7 @@ fn prosody_typed_errors() {
             morphology_tables: None,
             prosody_rules: Some(Arc::from(b"bad-prosody".as_slice())),
             inscriptions_pack: None,
+            inscriptions_packs: vec![],
             verify_packs: false,
         })
         .expect_err("bad prosody pack")

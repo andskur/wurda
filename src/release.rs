@@ -6,7 +6,9 @@ use serde::{Deserialize, Serialize};
 use wurda_lexicon::{ManifestError, ReleasePublicKey, VerifiedManifest, sha256_hex};
 
 use crate::errors::{ErrorCode, ErrorDetails, WurdaError};
-use crate::inscriptions::{INSCRIPTIONS_FORMAT_MAJOR, INSCRIPTIONS_PACK_MAGIC, InscriptionsPack};
+use crate::inscriptions::{
+    INSCRIPTIONS_PACK_MAGIC, InscriptionsPack, is_supported_inscriptions_major,
+};
 
 /// Production Ed25519 minisign public key embedded in `wurda` (`docs/wurda-release.pub`).
 pub const BUILTIN_RELEASE_PUBKEY: &str = "RWRTNw/azQLDkqWvKAxDrSRmBa9lweYlKvNClrJCH479SuzZe34o49Oa";
@@ -142,7 +144,7 @@ fn verify_release_pack_with_key(
             .split('.')
             .next()
             .and_then(|s| s.parse::<u16>().ok());
-        if major != Some(INSCRIPTIONS_FORMAT_MAJOR) {
+        if !major.is_some_and(is_supported_inscriptions_major) {
             return Err(WurdaError::new(
                 ErrorCode::Pack,
                 format!(
@@ -406,6 +408,8 @@ mod tests {
 
         let payload = InscriptionsPackPayload {
             meta: InscriptionsPackMeta {
+                corpus_id: "scandinavia".to_owned(),
+                corpus_label: "Scandinavia".to_owned(),
                 data_version: data_version.to_owned(),
                 builder_version: "0.2.0".to_owned(),
                 alphabet_rule_pack: "0.1.0".to_owned(),
