@@ -458,8 +458,6 @@ export interface PackSourceSummary {
 }
 
 export interface PackSummary {
-  corpus_id?: string;
-  corpus_label?: string;
   data_version: string;
   format_major: number;
   format_minor: number;
@@ -472,6 +470,8 @@ export interface PackSummary {
   orthography_majors: Record<string, number>;
   counts: PackCountsSummary;
   sources: PackSourceSummary[];
+  corpus_id?: string;
+  corpus_label?: string;
 }
 
 export interface InfoResult {
@@ -485,10 +485,10 @@ export interface InfoResult {
   prosody_rule_pack_version: string;
   packs: PackSummary[];
   inscriptions_pack?: null | InscriptionsPackSummary;
-  inscriptions_packs?: InscriptionsPackSummary[];
   warnings: string[];
   licences: string[];
   attribution: string[];
+  inscriptions_packs?: InscriptionsPackSummary[];
 }
 
 export interface DataExtractResult {
@@ -501,14 +501,14 @@ export interface DataExtractResult {
 }
 
 export interface DataInstallResult {
-  corpus_id?: string;
-  corpus_label?: string;
   data_version: string;
   languages: string[];
   path: string;
   sha256: string;
   signed: boolean;
   replaced: string[];
+  corpus_id?: string;
+  corpus_label?: string;
 }
 
 export interface BuildLexiconResult {
@@ -534,8 +534,6 @@ export interface ValidateResult {
 }
 
 export interface BuildInscriptionsResult {
-  corpus_id?: string;
-  corpus_label?: string;
   data_version: string;
   lexicon_version: string;
   format: string;
@@ -553,6 +551,8 @@ export interface BuildInscriptionsResult {
   attested_entries: number;
   exempt_tokens_by_reason: Record<string, number>;
   unconvertible_tokens: number;
+  corpus_id?: string;
+  corpus_label?: string;
 }
 
 export interface DiffCounts {
@@ -567,8 +567,6 @@ export interface DiffCounts {
 }
 
 export interface DiffResult {
-  corpus_id?: string;
-  corpus_label?: string;
   data_version: string;
   previous_data_version?: string | null;
   alphabet_rule_pack?: string | null;
@@ -609,6 +607,8 @@ export interface DiffResult {
     entry_id: string;
     detail: string;
   }[];
+  corpus_id?: string;
+  corpus_label?: string;
 }
 
 export interface SignItem {
@@ -656,8 +656,6 @@ export interface EtymologyResult {
 }
 
 export interface VerifyReleaseResult {
-  corpus_id?: string;
-  corpus_label?: string;
   data_version: string;
   min_sdk: string;
   pack_name: string;
@@ -668,6 +666,8 @@ export interface VerifyReleaseResult {
   manifest_trusted_comment: string;
   pack_trusted_comment: string;
   public_key: string;
+  corpus_id?: string;
+  corpus_label?: string;
 }
 
 export interface VerifyPackResult {
@@ -699,8 +699,6 @@ export interface InscriptionsCountsSummary {
 }
 
 export interface InscriptionsPackSummary {
-  corpus_id?: string;
-  corpus_label?: string;
   data_version: string;
   format_major: number;
   format_minor: number;
@@ -709,6 +707,8 @@ export interface InscriptionsPackSummary {
   builder_version: string;
   source: InscriptionSourceInfo;
   counts: InscriptionsCountsSummary;
+  corpus_id?: string;
+  corpus_label?: string;
 }
 
 export type AttestationSource = {
@@ -732,34 +732,6 @@ export type AttestationSource = {
   url?: string | null;
 };
 
-export interface Coordinates {
-  lat: number;
-  lon: number;
-}
-
-export interface DamageSpan {
-  kind: string;
-  start: number;
-  end: number;
-}
-
-export interface InscriptionLineInfo {
-  index: number;
-  text: string;
-  cleaned?: string | null;
-  runes?: string | null;
-  runes_basis?: string | null;
-  runes_reason?: string | null;
-  damage?: DamageSpan[];
-}
-
-export interface InscriptionSectionInfo {
-  label: string;
-  variant_group?: string | null;
-  period: string;
-  lines: InscriptionLineInfo[];
-}
-
 export interface Attestation {
   inscription_id: string;
   signum: string;
@@ -776,15 +748,15 @@ export interface Attestation {
   translation: string | null;
   basis: string;
   sources: AttestationSource[];
+  transliteration?: string;
+  runes?: string | null;
+  token_span?: Span;
+  token_runes_span?: null | Span;
   corpus?: string | null;
   corpus_label?: string | null;
   region_label?: string | null;
   source_url?: string | null;
   source?: InscriptionSourceInfo;
-  transliteration?: string;
-  runes?: string | null;
-  token_span?: Span;
-  token_runes_span?: null | Span;
 }
 
 export interface AttestsResult {
@@ -1224,6 +1196,34 @@ export interface VariantRendering {
   script_name: string;
   text: string;
   transliteration: string;
+}
+
+export interface Coordinates {
+  lat: number;
+  lon: number;
+}
+
+export interface DamageSpan {
+  kind: string;
+  start: number;
+  end: number;
+}
+
+export interface InscriptionLineInfo {
+  index: number;
+  text: string;
+  cleaned?: string | null;
+  runes?: string | null;
+  runes_basis?: string | null;
+  runes_reason?: string | null;
+  damage?: DamageSpan[];
+}
+
+export interface InscriptionSectionInfo {
+  label: string;
+  variant_group?: string | null;
+  period: string;
+  lines: InscriptionLineInfo[];
 }
 
 // --- Request types from schemas/cli/requests.schema.json ---
