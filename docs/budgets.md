@@ -18,7 +18,7 @@ This document records the target budgets from [docs/architecture.md](architectur
 | `Core::read` (8 runes + lexicon, `ᚠᛟᚱᛁᛃᚨᚾᚨ`) | `<= 2 ms` (`2,000 us`) | `mean <= 4,000 us`, `p95 <= 6,000 us` (`2x`/`3x` CI headroom) | **PASS (within CI gate; over 2 ms spec mean):** `2,300.39 us` mean (`3,310.21 us` p95) on fixture |
 | `Core::search` & `Core::entry` (synthetic 4,000-entry pack) | `< 10 ms` (`10,000 us`) on mid-range phone | `mean <= 10,000 us`, `p95 <= 10,000 us` (`<= 500/1,000 us` on fixture) | **PASS:** `6.55` to `221.31 us` mean on 4,000 entries (`0.56` to `3.19 ms` cold/warm on full format 2.0 pack) |
 | `Core::alliterate` & `Core::rhyme` (full `2026-10-01` pack, 5,760 entries) | `< 50 ms` release scan | Manual release benchmark (`tests/prosody_sdk.rs`, `#[ignore]`) | **PASS (mean); GAP (p95 on `alliterate`):** `alliterate` `43.22 ms` mean (`58.32 ms` p95); `rhyme` `20.31` to `31.71 ms` mean (`23.95` to `45.96 ms` p95) |
-| Zipped `WurdaFFI.xcframework.zip` (5 Apple slices, stripped) | Stepped gate (<= 17,500,000 B ceiling) | `<= 17,200,000 B` (`swift.yml`) | **PASS:** `17,078,174 B` in CI after merging multi-pack inscriptions format v2 and `v0.7.0` (`+311,447 B` over previous `16,766,727 B` across the 5 Apple slices; stepped from `16,873,117 B` to `17,200,000 B`) |
+| Zipped `WurdaFFI.xcframework.zip` (5 Apple slices, stripped) | Stepped gate (<= 17,500,000 B ceiling) | `<= 17,400,000 B` (`swift.yml`) | **PASS:** `17,241,639 B` in CI after WURDAIP v2.1 zstd decoder (`FrameDecoder`), v2.0 backwards-compat decoder, and Viking Age fields (`+163,465 B` over `17,078,174 B` across 5 Apple slices; stepped from `17,200,000 B` to `17,400,000 B`) |
 
 ## 1. Linked `wasm32-unknown-unknown` Size
 
