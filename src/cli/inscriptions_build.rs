@@ -988,10 +988,10 @@ pub fn run_build_inscriptions(cli: &Cli, args: &BuildInscriptionsArgs) -> Result
                 "und".to_owned()
             }
         });
-        let manifest_min_sdk = if INSCRIPTIONS_FORMAT_MAJOR >= 2 {
-            "0.7.0"
-        } else {
-            "0.2.0"
+        let manifest_min_sdk = match (INSCRIPTIONS_FORMAT_MAJOR, format_minor) {
+            (major, minor) if major > 2 || (major == 2 && minor >= 1) => "0.8.0",
+            (2, 0) => "0.7.0",
+            _ => "0.2.0",
         };
         let manifest_url = format!(
             "https://github.com/{release_repo}/releases/download/{}/{pack_name}",
