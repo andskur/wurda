@@ -21,4 +21,4 @@ strip = "symbols"
 [patch.crates-io]
 wurda-alphabet = { version = "0.1.0", git = "https://github.com/andskur/wurda-alphabet", rev = "4cbe79e144f4a02e66589d4dbe4c6031b51e6921" } # OLD-ENGLISH-STAGE-DEP
 wurda-morphology = { version = "0.2.0", git = "https://github.com/andskur/wurda-morphology", rev = "7c24b32983804cd8a0aa9908254359070bec7b1e" } # OLD-ENGLISH-STAGE-DEP
-wurda-lexicon = { version = "0.3.0", git = "https://github.com/andskur/wurda-lexicon", rev = "958b157e6d0913c301f62507f4028028870ea34b" } # OLD-ENGLISH-STAGE-DEP
+wurda-lexicon = { version = "0.3.0", git = "https://github.com/andskur/wurda-lexicon", rev = "d8cdc748db0b52b626d07f98ccc99832b23b8603" } # OLD-ENGLISH-STAGE-DEP

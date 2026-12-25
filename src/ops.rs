@@ -32,6 +32,9 @@ use crate::limits::{
     MAX_TRANSLIT_CHARS, check_max_chars, check_read_limits, check_write_text_limits, is_entry_id,
     require_non_empty,
 };
+use crate::text_ops::{
+    expand_typed_letters, label_with_text, latin_query, occurrence, text_source,
+};
 use crate::types::{
     AlternativeInfo, AnalyseRequest, AnalyseResponse, AnalysisHit, AnalysisSource, Attestation,
     AttestationContext, AttestationKind, AttestationSource, AttestsDetailResponse, AttestsResponse,
@@ -62,7 +65,8 @@ pub(crate) fn search(inner: &CoreInner, req: &SearchRequest) -> Result<SearchRes
     };
 
     let pack_indices = target_pack_indices(inner, req.language.as_deref())?;
-    let trimmed = req.query.trim();
+    let latin = latin_query(inner, req.language.as_deref(), req.query.trim());
+    let trimmed = latin.as_ref();
 
     if req.attested_only {
         if !trimmed.is_empty() {
@@ -242,6 +246,8 @@ pub(crate) fn entry(inner: &CoreInner, req: &EntryRequest) -> Result<EntryRespon
     let trimmed = require_non_empty("id_or_lemma", &req.id_or_lemma)?;
     check_max_chars("id_or_lemma", trimmed, MAX_ID_OR_LEMMA_CHARS)?;
     let pack_indices = target_pack_indices(inner, req.language.as_deref())?;
+    let latin = latin_query(inner, req.language.as_deref(), trimmed);
+    let trimmed = latin.as_ref();
 
     if trimmed.contains('/') {
         let (pack, view) = lookup_by_id(inner, &pack_indices, trimmed)?;
@@ -381,11 +387,13 @@ pub(crate) fn paradigm(inner: &CoreInner, id: &str) -> Result<ParadigmResponse, 
                 if !grouped.contains_key(&slot) {
                     first_seen_order.push(slot.clone());
                 }
+                let in_text = occurrence(pack, &view, &form);
                 grouped.entry(slot).or_default().push(ParadigmForm {
+                    label: label_with_text(form_label.clone(), in_text.as_ref()),
                     form,
                     origin: row.origin.into(),
                     rune_keys,
-                    label: form_label.clone(),
+                    in_text,
                 });
             }
             true
@@ -402,6 +410,21 @@ pub(crate) fn paradigm(inner: &CoreInner, id: &str) -> Result<ParadigmResponse, 
         }
     }
 
+    let other_forms: Vec<ParadigmForm> = entry_index_for_id(pack, &entry_id)
+        .map_or(&[][..], |idx| pack.listed_forms(idx))
+        .iter()
+        .map(|form| {
+            let in_text = occurrence(pack, &view, form);
+            ParadigmForm {
+                form: form.clone(),
+                origin: FormOrigin::Wiktionary,
+                rune_keys: Vec::new(),
+                label: label_with_text(form_label.clone(), in_text.as_ref()),
+                in_text,
+            }
+        })
+        .collect();
+
     let ordered_slots = order_paradigm_slots(&inner.morphology, record.pos, &first_seen_order);
     let rows = ordered_slots
         .into_iter()
@@ -410,7 +433,14 @@ pub(crate) fn paradigm(inner: &CoreInner, id: &str) -> Result<ParadigmResponse, 
                 .remove(&slot)
                 .map(|forms| ParadigmRow { slot, forms })
         })
-        .collect();
+        .collect::<Vec<ParadigmRow>>();
+    let text = rows
+        .iter()
+        .flat_map(|row| &row.forms)
+        .chain(&other_forms)
+        .any(|form| form.in_text.is_some())
+        .then(|| text_source(pack))
+        .flatten();
 
     Ok(ParadigmResponse {
         entry_id,
@@ -422,6 +452,8 @@ pub(crate) fn paradigm(inner: &CoreInner, id: &str) -> Result<ParadigmResponse, 
         no_table_reason,
         rows,
         label: entry_label,
+        other_forms,
+        text,
     })
 }
 
@@ -440,6 +472,8 @@ pub(crate) fn analyse(
     }
 
     let lang = req.language.as_deref().unwrap_or(DEFAULT_LANGUAGE);
+    let latin = latin_query(inner, Some(lang), clean_form);
+    let clean_form = latin.as_ref();
     let pack = inner
         .lang_to_pack
         .get(lang)
@@ -464,6 +498,7 @@ pub(crate) fn analyse(
             if let LexHitKind::Form { slot, .. } = hit.kind {
                 let view = p.entry(&hit.entry.id);
                 let class = view.as_ref().and_then(|e| e.class());
+                let in_text = view.as_ref().and_then(|v| occurrence(p, v, &hit.form));
                 let label = match view.as_ref() {
                     Some(v) => label_for_entry_view(inner, p, v),
                     None => label_for_entry(inner, &hit.entry.id),
@@ -482,6 +517,7 @@ pub(crate) fn analyse(
                         source: AnalysisSource::Pack,
                         score: 1_000_000,
                         undone_rules: Vec::new(),
+                        in_text,
                     });
                 }
             }
@@ -500,6 +536,7 @@ pub(crate) fn analyse(
                     source: AnalysisSource::Analyser,
                     score: 900_000,
                     undone_rules: Vec::new(),
+                    in_text: None,
                 });
             }
         }
@@ -537,6 +574,7 @@ pub(crate) fn analyse(
                         score: hit.score,
                         undone_rules: hit.undone_rules,
                         label: label_checked(inner),
+                        in_text: None,
                     });
                 }
             } else {
@@ -555,6 +593,7 @@ pub(crate) fn analyse(
                             source: AnalysisSource::Analyser,
                             score: hit.score,
                             undone_rules: hit.undone_rules.clone(),
+                            in_text: None,
                         });
                     }
                 }
@@ -603,7 +642,13 @@ pub(crate) fn write(inner: &CoreInner, req: &WriteRequest) -> Result<WriteRespon
         };
         (write_text, Some(view.id().to_owned()), lang)
     } else {
-        (trimmed.to_owned(), None, None)
+        let lang = req.pairing.as_deref().and_then(|p| p.split('.').next());
+        let latin = latin_query(inner, lang, trimmed);
+        let text = match lang {
+            Some(lang) => expand_typed_letters(inner, lang, &latin).into_owned(),
+            None => latin.into_owned(),
+        };
+        (text, None, None)
     };
 
     let pairing_id = match req.pairing.as_deref() {
@@ -624,42 +669,78 @@ pub(crate) fn write(inner: &CoreInner, req: &WriteRequest) -> Result<WriteRespon
         trace: req.trace,
     };
     let rendered = inner.alphabet.write(&alpha_req)?;
-    let label = label_for_opt_spelling(inner, entry_id.as_deref(), &rendered.transliteration);
+    let mut label = label_for_opt_spelling(inner, entry_id.as_deref(), &rendered.transliteration);
+    if let Some(id) = entry_id.as_deref() {
+        label = label_in_own_script(inner, id, pairing_id, label);
+    }
     let mut response = map_rendering(rendered, entry_id, label);
     if req.pairing.is_none()
         && let Some(lang) = entry_lang.as_deref()
     {
-        let scripts = inner.alphabet.scripts();
-        for &variant_pairing in language_settings(lang).write_variants {
-            if let Ok(var_rendered) = inner.alphabet.write(&AlphaWriteRequest {
-                text: &text,
-                pairing: variant_pairing,
-                separator: req.separator,
-                direction: req.direction,
-                max_alternatives: 0,
-                trace: false,
-            }) {
-                let script_id = variant_pairing
-                    .split_once('.')
-                    .map(|(_, s)| s)
-                    .unwrap_or(variant_pairing)
-                    .to_owned();
-                let script_name = scripts
-                    .iter()
-                    .find(|s| s.id == script_id)
-                    .map(|s| s.name.clone())
-                    .unwrap_or_else(|| script_id.clone());
-                response.variants.push(VariantRendering {
-                    pairing_id: variant_pairing.to_owned(),
-                    script_id,
-                    script_name,
-                    text: var_rendered.text,
-                    transliteration: var_rendered.transliteration,
-                });
-            }
-        }
+        response.variants = write_variants(inner, lang, &text, req.separator, req.direction);
     }
     Ok(response)
+}
+
+/// Marks a headword as attested when a text written in this script has it: the Gothic Bible attests
+/// a word in the Gothic alphabet, but not in runes.
+fn label_in_own_script(inner: &CoreInner, entry_id: &str, pairing_id: &str, label: Label) -> Label {
+    let script = pairing_id.split_once('.').map(|(_, script)| script);
+    for loaded in &inner.packs {
+        let Some(view) = loaded.pack.entry(entry_id) else {
+            continue;
+        };
+        let own_script = view.lang().and_then(|l| language_settings(l).input_script);
+        if own_script.is_none() || own_script != script {
+            return label;
+        }
+        let in_text = occurrence(&loaded.pack, &view, view.lemma());
+        return label_with_text(label, in_text.as_ref());
+    }
+    label
+}
+
+/// Writes `text` in every pairing that the settings list for the language.
+fn write_variants(
+    inner: &CoreInner,
+    lang: &str,
+    text: &str,
+    separator: Option<wurda_alphabet::Separator>,
+    direction: Option<wurda_alphabet::Direction>,
+) -> Vec<VariantRendering> {
+    let scripts = inner.alphabet.scripts();
+    language_settings(lang)
+        .write_variants
+        .iter()
+        .filter_map(|&pairing_id| {
+            let rendered = inner
+                .alphabet
+                .write(&AlphaWriteRequest {
+                    text,
+                    pairing: pairing_id,
+                    separator,
+                    direction,
+                    max_alternatives: 0,
+                    trace: false,
+                })
+                .ok()?;
+            let script_id = pairing_id
+                .split_once('.')
+                .map_or(pairing_id, |(_, s)| s)
+                .to_owned();
+            let script_name = scripts
+                .iter()
+                .find(|s| s.id == script_id)
+                .map_or_else(|| script_id.clone(), |s| s.name.clone());
+            Some(VariantRendering {
+                pairing_id: pairing_id.to_owned(),
+                script_id,
+                script_name,
+                text: rendered.text,
+                transliteration: rendered.transliteration,
+            })
+        })
+        .collect()
 }
 
 pub(crate) fn read(inner: &CoreInner, req: &ReadRequest) -> Result<ReadResponse, WurdaError> {
@@ -735,6 +816,12 @@ pub(crate) fn read(inner: &CoreInner, req: &ReadRequest) -> Result<ReadResponse,
                             label_checked(inner)
                         }
                     };
+                    let in_text = c.entry_id.as_deref().and_then(|id| {
+                        inner.packs.iter().find_map(|loaded| {
+                            let view = loaded.pack.entry(id)?;
+                            occurrence(&loaded.pack, &view, &c.text)
+                        })
+                    });
                     ReadCandidate {
                         text: c.text,
                         entry_id: c.entry_id,
@@ -742,7 +829,8 @@ pub(crate) fn read(inner: &CoreInner, req: &ReadRequest) -> Result<ReadResponse,
                         source,
                         score: c.score,
                         assumptions: c.assumptions,
-                        label,
+                        label: label_with_text(label, in_text.as_ref()),
+                        in_text,
                     }
                 })
                 .collect();
@@ -911,11 +999,13 @@ fn build_entry_detail(
     };
 
     let cross_links = build_cross_links(inner, pack, &id, &etymology.links);
-    let other_spellings = entry_index(pack, &id)
+    let other_spellings = entry_index_for_id(pack, &id)
         .map(|idx| pack.other_spellings(idx).to_vec())
         .unwrap_or_default();
     let label = label_for_entry_view_with_meta(inner, pack, view, meta);
     let entry_attestations = attestations_for_entry_id(inner, &id);
+
+    let in_text = occurrence(pack, view, &lemma);
 
     let runes = if with_runes {
         if let Some(pairing_id) = default_pairing_for_language(&inner.alphabet, &language) {
@@ -927,8 +1017,13 @@ fn build_entry_detail(
             let rendered = inner
                 .alphabet
                 .write(&AlphaWriteRequest::new(&write_text, pairing_id))?;
-            let rune_label = label_for_spelling(inner, &id, &rendered.transliteration);
-            Some(map_rendering(rendered, Some(id.clone()), rune_label))
+            let mut rune_label = label_for_spelling(inner, &id, &rendered.transliteration);
+            rune_label = label_in_own_script(inner, &id, pairing_id, rune_label);
+            let mut rendering = map_rendering(rendered, Some(id.clone()), rune_label);
+            if language_settings(&language).entry_variants {
+                rendering.variants = write_variants(inner, &language, &write_text, None, None);
+            }
+            Some(rendering)
         } else {
             None
         }
@@ -960,6 +1055,7 @@ fn build_entry_detail(
         review,
         label,
         attestations: entry_attestations,
+        in_text,
     })
 }
 
@@ -1194,19 +1290,8 @@ pub(crate) fn label_checked(inner: &CoreInner) -> Label {
     }
 }
 
-pub(crate) fn entry_meta_for_id<'a>(pack: &'a Pack, id: &str) -> Option<&'a EntryMetaRecord> {
-    if !pack
-        .sections()
-        .iter()
-        .any(|s| s.kind == Some(SectionKind::EntryMeta))
-    {
-        return None;
-    }
-    pack.entry_meta(entry_index(pack, id)?)
-}
-
-/// Returns the number of an entry in its pack.
-fn entry_index(pack: &Pack, id: &str) -> Option<u32> {
+/// Returns the position of entry `id` in the pack.
+fn entry_index_for_id(pack: &Pack, id: &str) -> Option<u32> {
     let mut lo = 0u32;
     let mut hi = pack.entry_count();
     while lo < hi {
@@ -1219,6 +1304,17 @@ fn entry_index(pack: &Pack, id: &str) -> Option<u32> {
         }
     }
     None
+}
+
+pub(crate) fn entry_meta_for_id<'a>(pack: &'a Pack, id: &str) -> Option<&'a EntryMetaRecord> {
+    if !pack
+        .sections()
+        .iter()
+        .any(|s| s.kind == Some(SectionKind::EntryMeta))
+    {
+        return None;
+    }
+    pack.entry_meta(entry_index_for_id(pack, id)?)
 }
 
 fn dictionary_sources_for_view(pack: &Pack, view: &EntryView) -> Vec<String> {
@@ -1567,6 +1663,7 @@ fn generate_ondemand_forms(
                         origin: row.origin.into(),
                         rune_keys,
                         label: form_label.clone(),
+                        in_text: None,
                     },
                 )
             })
@@ -1593,6 +1690,7 @@ fn generate_ondemand_forms(
                     origin,
                     rune_keys,
                     label: form_label.clone(),
+                    in_text: None,
                 },
             ));
         }
@@ -1903,6 +2001,7 @@ pub(crate) fn entry_full(
                     review: d.review,
                     label: d.label,
                     attestations,
+                    in_text: d.in_text,
                 },
             )))
         }

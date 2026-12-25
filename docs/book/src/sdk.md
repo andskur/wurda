@@ -74,6 +74,15 @@ When no inscriptions pack is loaded, every `Label` stays `reconstructed` with `c
 - **Script variants on `write`:** Writing an Old Norse entry ID without an explicit `--pairing` carries etymological `ʀ` from morphology or rune keys and populates optional additive `variants: Vec<VariantRendering>` with `long-branch`, `short-twig`, and `staveless`.
 - **`name` is Proto-Germanic only:** Calling `build_name` or `name_elements` with a language other than `gem-pro` returns `ErrorCode::NotAvailable`.
 
+## Gothic and Verses
+
+- Gothic (`got`) adds the pairings `got.gothic` (the default) and `got.elder-futhark` (`basis.kind: "convention"`). `Core::pairing_for_text(language, text)` returns the pairing whose script a text is written in.
+- `search`, `entry`, `analyse`, and `write` take Gothic letters as well as Latin ones. `write` with a Gothic pairing reads `th` and `hw` as `þ` and `ƕ`, unless a word of the open pack has the two letters side by side.
+- **Verses:** `ParadigmForm`, `AnalysisHit`, `ReadCandidate`, `EntryDetail`, and `EntryDetailWithContext` carry an optional `in_text: TextOccurrence` with the name of the text, the first verses, the number of verses (`places`), and `fit`. With `fit: "exact"` or `"several_cells"`, the label of the form is `attested`. With `"several_words"`, other words have the same spelling, and the label does not change. `ParadigmResponse.text` names the edition.
+- `ParadigmResponse.other_forms` lists forms that the source has without a place in the table.
+- `entry` fills `runes.variants` with both scripts.
+- `alliterate`, `rhyme`, `metre`, and `build_name` return `ErrorCode::NotAvailable` for Gothic.
+
 ## Typed Error Codes (`ErrorCode`)
 
 Errors carry a snake_case `ErrorCode`, a plain-English `message`, and structured `ErrorDetails` (with explicit `null` for unused fields):

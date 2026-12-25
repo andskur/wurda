@@ -105,6 +105,60 @@
         "script": "younger-futhark.short-twig",
         "reverse": false
       }
+    },
+    {
+      "id": "alphabet.write/got-hairus",
+      "op": "alphabet.write",
+      "request": {
+        "text_or_id": "hairus",
+        "pairing": "got.gothic",
+        "separator": null,
+        "direction": null,
+        "max_alternatives": 4,
+        "trace": false
+      }
+    },
+    {
+      "id": "alphabet.write/got-hairus-elder-futhark",
+      "op": "alphabet.write",
+      "request": {
+        "text_or_id": "hairus",
+        "pairing": "got.elder-futhark",
+        "separator": null,
+        "direction": null,
+        "max_alternatives": 4,
+        "trace": false
+      }
+    },
+    {
+      "id": "alphabet.write/got-typed-digraph",
+      "op": "alphabet.write",
+      "request": {
+        "text_or_id": "hwas",
+        "pairing": "got.gothic",
+        "separator": null,
+        "direction": null,
+        "max_alternatives": 4,
+        "trace": false
+      }
+    },
+    {
+      "id": "alphabet.read/got-wulfs",
+      "op": "alphabet.read",
+      "request": {
+        "runes": "𐍅𐌿𐌻𐍆𐍃",
+        "pairing": "got.gothic",
+        "max_candidates": 10
+      }
+    },
+    {
+      "id": "alphabet.transliterate/got",
+      "op": "alphabet.transliterate",
+      "request": {
+        "text": "𐌲𐌿𐌸",
+        "script": "gothic",
+        "reverse": false
+      }
     }
   ]
 }

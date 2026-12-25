@@ -681,6 +681,9 @@ pub struct EntryDetail {
     /// Accepted inscription attestations when an inscriptions pack is loaded.
     #[serde(default)]
     pub attestations: Vec<Attestation>,
+    /// Places in an attesting text with this spelling, for a language that has one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub in_text: Option<TextOccurrence>,
 }
 
 /// Response returned by [`crate::Core::entry`].
@@ -744,6 +747,43 @@ pub enum FormOrigin {
 }
 map_enum!(LexFormOrigin => FormOrigin { Generated, Overridden, Wiktionary, Curated });
 
+/// How well a spelling in the text identifies the form it is shown with.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[non_exhaustive]
+pub enum TextFit {
+    /// The spelling belongs to one word and one cell of its table.
+    Exact,
+    /// The spelling belongs to one word, but to several cells: the text does not show which one.
+    SeveralCells,
+    /// The spelling belongs to several words, so it does not attest any of them.
+    SeveralWords,
+}
+
+/// Places where a text such as the Gothic Bible has a spelling.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TextOccurrence {
+    /// Name of the text.
+    pub text: String,
+    /// The first verses with the spelling, in the order of the text (for example `Luke 2:35`).
+    pub verses: Vec<String>,
+    /// Number of verses with the spelling.
+    pub places: u32,
+    /// How well the spelling identifies the form.
+    pub fit: TextFit,
+}
+
+/// The text behind the `in_text` fields of a response.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TextSource {
+    /// Name of the text.
+    pub name: String,
+    /// Edition the spellings were taken from.
+    pub edition: String,
+    /// Address of the digital text.
+    pub url: String,
+}
+
 /// Single inflected form inside a paradigm row.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ParadigmForm {
@@ -755,6 +795,9 @@ pub struct ParadigmForm {
     pub rune_keys: Vec<String>,
     /// Epistemic status label.
     pub label: Label,
+    /// Places in an attesting text with this spelling, for a language that has one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub in_text: Option<TextOccurrence>,
 }
 
 /// One inflectional slot row in a paradigm.
@@ -788,6 +831,12 @@ pub struct ParadigmResponse {
     pub rows: Vec<ParadigmRow>,
     /// Epistemic status label.
     pub label: Label,
+    /// Inflected forms that the source lists without their place in the table.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub other_forms: Vec<ParadigmForm>,
+    /// The text behind the `in_text` fields, if any form has one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub text: Option<TextSource>,
 }
 
 /// Request for [`crate::Core::analyse`].
@@ -830,6 +879,9 @@ pub struct AnalysisHit {
     pub undone_rules: Vec<String>,
     /// Epistemic status label.
     pub label: Label,
+    /// Places in an attesting text with this spelling, for a language that has one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub in_text: Option<TextOccurrence>,
 }
 
 /// Morphological analysis response returned by [`crate::Core::analyse`].
@@ -1083,6 +1135,9 @@ pub struct ReadCandidate {
     pub assumptions: Vec<String>,
     /// Epistemic status label.
     pub label: Label,
+    /// Places in an attesting text with this spelling, for a language that has one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub in_text: Option<TextOccurrence>,
 }
 
 /// Reading output for one word of runic input.
@@ -1684,6 +1739,9 @@ pub struct EntryDetailWithContext {
     /// Accepted inscription attestations with full inscription context.
     #[serde(default)]
     pub attestations: Vec<AttestationContext>,
+    /// Places in an attesting text with this spelling, for a language that has one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub in_text: Option<TextOccurrence>,
 }
 
 /// Response returned by [`crate::Core::entry_full`].

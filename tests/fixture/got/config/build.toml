@@ -1,0 +1,80 @@
+# Build configuration of the small Gothic fixture pack. The settings equal those of the real pack.
+
+[source]
+name = "English Wiktionary via kaikki.org (wiktextract)"
+dump_date = "2026-10-01"
+extracted = "2026-10-30"
+wiktextract_commit = "19f9a30"
+extract = "got-subset.jsonl.gz"
+extract_sha256 = "7733dc5b1c38ab5f4cff1d9e4e9c13b78e22a7239e0c80a1d6bf41660c428d43"
+extract_content_sha256 = "a9bb1dd67a3d47702fb45edb25925133f23a76111b0b34da0a61054c25fed3f5"
+
+[language.got]
+# The Gothic alphabet comes first and is the default. The Elder Futhark spelling is a convention.
+pairings = ["got.gothic", "got.elder-futhark"]
+disambiguate_duplicate_keys = true
+disambiguate_shared_numbers = true
+skip_form_of = true
+dictionary_attested = true
+# Page titles are in Gothic letters. The Latin transliteration is the headword.
+headword = "romanization"
+search_spellings = true
+head_templates = ["got-noun", "got-proper noun"]
+table_reader = "gothic"
+head_gender = true
+plus_etymology_templates = true
+
+# The classes a table with this template can have. An entry gets the class that generates its whole
+# table.
+[language.got.table_classes]
+"got-decl-noun-a-m" = ["noun.a.m", "noun.a-b.m", "noun.a-d.m", "noun.a-0.m", "noun.ja.m", "noun.ja-ei.m", "noun.wa.m"]
+"got-decl-noun-a-n" = ["noun.a.n", "noun.a-b.n", "noun.a-d.n", "noun.a-z.n", "noun.ja.n", "noun.ja-ei.n", "noun.ja-w.n", "noun.wa.n"]
+"got-decl-noun-o-f" = ["noun.o.f", "noun.jo.f", "noun.jo-w.f"]
+"got-decl-noun-i-m" = ["noun.i.m", "noun.i-b.m", "noun.i-d.m", "noun.i-0.m", "noun.i-w.m"]
+"got-decl-noun-i-f" = ["noun.i.f", "noun.i-d.f", "noun.i-0.f"]
+"got-decl-noun-eins" = ["noun.i-eins.f"]
+"got-decl-noun-u-mf" = ["noun.u.m", "noun.u.f"]
+"got-decl-noun-u-n" = ["noun.u.n"]
+"got-decl-noun-an-m" = ["noun.an.m", "noun.an.f"]
+"got-decl-noun-an-n" = ["noun.an.n"]
+"got-decl-noun-on-f" = ["noun.on.f"]
+"got-decl-noun-in-f" = ["noun.in.f"]
+"got-decl-noun-cons-mf" = ["noun.c.m", "noun.c.f", "noun.c-i.f"]
+"got-decl-noun-nd-m" = ["noun.nd.m"]
+"got-decl-noun-r-mf" = ["noun.r.m", "noun.r.f"]
+"got-decl-adj-a" = ["adj.a", "adj.a-b", "adj.a-d", "adj.a-0", "adj.wa", "adj.ja", "adj.ja-ei", "adj.a-st", "adj.a-0-st", "adj.ja-st"]
+"got-decl-adj-i" = ["adj.i", "adj.i-b", "adj.i-d"]
+"got-decl-adj-u" = ["adj.u"]
+"got-decl-adj-n" = ["adj.n"]
+"got-decl-adj-in" = ["adj.in"]
+"got-decl-adj-pp" = ["adj.pp"]
+"got-decl-adj-a-uh" = ["adj.a-uh", "adj.ja-uh"]
+"got-conj-wk1" = ["verb.wk1-long", "verb.wk1-short", "verb.wk1-w"]
+"got-conj-wk1ir" = ["verb.wk1-kt", "verb.wk1-gkt", "verb.wk1-ugkt", "verb.wk1-gt", "verb.wk1-st", "verb.wk1-o"]
+"got-conj-wk2" = ["verb.wk2"]
+"got-conj-wk3" = ["verb.wk3"]
+"got-conj-wk4" = ["verb.wk4"]
+"got-conj-st" = ["verb.st.{class}", "verb.st.j-short", "verb.st.j-long"]
+"got-conj-pp" = ["verb.pp"]
+
+# Verses that attest forms. Only the running text and the verse numbers are read. The word analysis in
+# the same project's files is for non-commercial use and is never read.
+[language.got.text]
+name = "Gothic Bible"
+edition = "W. Streitberg, Die gotische Bibel, 2nd ed., Heidelberg 1919"
+url = "https://www.wulfila.be/gothic/"
+attribution = "Text of W. Streitberg, Die gotische Bibel (1919), digital edition of Project Wulfila, University of Antwerp"
+sha256 = "f5af070ae0b6be1e5e9a9c4914c9fe96e44f4ca2ca38ebf38f644b6403eebfe8"
+books = [
+  "Matthew", "John", "Luke", "Mark", "Romans", "1 Corinthians", "2 Corinthians", "Ephesians",
+  "Galatians", "Philippians", "Colossians", "1 Thessalonians", "2 Thessalonians", "1 Timothy",
+  "2 Timothy", "Titus", "Philemon", "Nehemiah",
+]
+max_verses = 1
+# The file header allows non-commercial use only. The project has to agree first.
+cleared_for_release = false
+
+[release]
+min_sdk = "0.1.0"
+# Temporary while differences between the tables and Morphology are reviewed before a release.
+fail_on_unexplained_form_differences = false

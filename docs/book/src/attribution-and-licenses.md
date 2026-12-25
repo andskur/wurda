@@ -24,6 +24,13 @@ Old Norse (`non`) lexicon packs combine:
 - **Geir T. Zoega**, *A Concise Dictionary of Old Icelandic* (Oxford: Clarendon Press, 1910), public domain text via `old-icelandic-zoega` 1.2.5 (`https://github.com/stscoundrel/old-icelandic-zoega`, code under MIT).
 - No Rundata content is included in the Old Norse lexicon pack.
 
+## Gothic Sources
+
+Gothic (`got`) lexicon packs combine:
+
+- **English Wiktionary** via pinned `kaikki.org` extracts (`wiktextract`), licensed under **CC BY-SA 4.0**.
+- **The Gothic Bible**: spellings and verse numbers from Wilhelm Streitberg, *Die gotische Bibel* (2nd ed., Heidelberg 1919), in the digital edition of [Project Wulfila](https://www.wulfila.be/gothic/), University of Antwerp. A pack stores which spelling occurs, its first verse, and the number of verses. It holds neither the running text nor any word analysis. The build tool refuses a release build until Project Wulfila has agreed to this use.
+
 ## Morphological Reference Material (`MIT`)
 
 Morphological tables and curated lexicon entries incorporate forms and paradigm logic from **ProtoGermanicDictionary** by Andrey Skurlatov ([commit `6879580`](https://github.com/andskur/ProtoGermanicDictionary/tree/6879580a97fd882f0593ff50e8986458472231ce), `MIT` License, [LICENSE](https://github.com/andskur/ProtoGermanicDictionary/blob/6879580a97fd882f0593ff50e8986458472231ce/LICENSE)):

@@ -1829,6 +1829,9 @@
           "items": {
             "$ref": "#/$defs/CrossLinkInfo"
           }
+        },
+        "in_text": {
+          "$ref": "#/$defs/TextOccurrence"
         }
       }
     },
@@ -1887,6 +1890,9 @@
         },
         "label": {
           "$ref": "#/$defs/Label"
+        },
+        "in_text": {
+          "$ref": "#/$defs/TextOccurrence"
         }
       }
     },
@@ -1961,6 +1967,15 @@
             "string",
             "null"
           ]
+        },
+        "other_forms": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ParadigmForm"
+          }
+        },
+        "text": {
+          "$ref": "#/$defs/TextSource"
         }
       }
     },
@@ -2010,6 +2025,9 @@
         },
         "label": {
           "$ref": "#/$defs/Label"
+        },
+        "in_text": {
+          "$ref": "#/$defs/TextOccurrence"
         }
       }
     },
@@ -2352,6 +2370,9 @@
         },
         "label": {
           "$ref": "#/$defs/Label"
+        },
+        "in_text": {
+          "$ref": "#/$defs/TextOccurrence"
         }
       }
     },
@@ -6152,6 +6173,59 @@
           "items": {
             "$ref": "#/$defs/InscriptionLineInfo"
           }
+        }
+      }
+    },
+    "TextOccurrence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "text",
+        "verses",
+        "places",
+        "fit"
+      ],
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "verses": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "places": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "fit": {
+          "type": "string",
+          "enum": [
+            "exact",
+            "several_cells",
+            "several_words"
+          ]
+        }
+      }
+    },
+    "TextSource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "edition",
+        "url"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "edition": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
         }
       }
     }
