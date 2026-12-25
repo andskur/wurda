@@ -9,10 +9,11 @@ use clap::Args;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use wurda::inscriptions::{
-    INSCRIPTIONS_FORMAT_MAJOR, INSCRIPTIONS_FORMAT_MINOR, InscriptionsCounts, InscriptionsPack,
-    InscriptionsPackMeta, InscriptionsPackPayload, InscriptionsSourceMeta, PackedDating,
-    PackedFindPlace, PackedInscription, PackedLine, PackedLinkSource, PackedObject, PackedReading,
-    PackedSection, PackedToken, PackedTokenLink,
+    DEFAULT_V1_CORPUS_ID, DEFAULT_V1_CORPUS_LABEL, INSCRIPTIONS_FORMAT_MAJOR,
+    INSCRIPTIONS_FORMAT_MINOR, InscriptionsCounts, InscriptionsPack, InscriptionsPackMeta,
+    InscriptionsPackPayload, InscriptionsSourceMeta, PackedCoordinates, PackedDamageSpan,
+    PackedDating, PackedFindPlace, PackedInscription, PackedLine, PackedLinkSource, PackedObject,
+    PackedReading, PackedSection, PackedToken, PackedTokenLink,
 };
 use wurda_alphabet::{Alphabet, RuneKey};
 use wurda_lexicon::{DataVersion, ManifestPack, Pack, PackError, ReleaseManifest};
@@ -46,6 +47,18 @@ pub struct BuildInscriptionsArgs {
 
 #[derive(Debug, Deserialize)]
 struct SourceConfig {
+    #[serde(default)]
+    corpus_id: Option<String>,
+    #[serde(default)]
+    corpus_label: Option<String>,
+    #[serde(default)]
+    pack_prefix: Option<String>,
+    #[serde(default)]
+    release_repo: Option<String>,
+    #[serde(default)]
+    manifest_name: Option<String>,
+    #[serde(default)]
+    language: Option<String>,
     database: String,
     version: String,
     archive: String,
@@ -59,8 +72,23 @@ struct SourceConfig {
 #[derive(Debug, Deserialize)]
 struct RawInscription {
     id: String,
+    #[serde(default)]
+    corpus: Option<String>,
+    #[serde(default)]
+    corpus_label: Option<String>,
+    #[serde(default)]
+    region_label: Option<String>,
     signum: String,
+    #[serde(default)]
     rundata_signum: String,
+    #[serde(default)]
+    source_id: Option<String>,
+    #[serde(default)]
+    source_url: Option<String>,
+    #[serde(default)]
+    title_en: Option<String>,
+    #[serde(default)]
+    title_de: Option<String>,
     other_signa: Vec<String>,
     object: RawObject,
     dating: RawDating,
@@ -71,12 +99,22 @@ struct RawInscription {
 }
 
 #[derive(Debug, Deserialize)]
+struct RawCoordinates {
+    lat: f64,
+    lon: f64,
+}
+
+#[derive(Debug, Deserialize)]
 struct RawFindPlace {
     place: Option<String>,
     parish: Option<String>,
     district: Option<String>,
     municipality: Option<String>,
     country: Option<String>,
+    #[serde(default)]
+    coordinates: Option<RawCoordinates>,
+    #[serde(default)]
+    unknown_provenance: bool,
 }
 
 #[derive(Debug, Deserialize)]
@@ -111,9 +149,26 @@ struct RawDating {
 }
 
 #[derive(Debug, Deserialize)]
+struct RawDamageSpan {
+    kind: String,
+    start: u32,
+    end: u32,
+}
+
+#[derive(Debug, Deserialize)]
 struct RawLine {
     index: u32,
     text: String,
+    #[serde(default)]
+    cleaned: Option<String>,
+    #[serde(default)]
+    runes: Option<String>,
+    #[serde(default)]
+    runes_basis: Option<String>,
+    #[serde(default)]
+    runes_reason: Option<String>,
+    #[serde(default)]
+    damage: Option<Vec<RawDamageSpan>>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -127,12 +182,17 @@ struct RawSection {
 #[derive(Debug, Deserialize)]
 struct RawInscriptionBody {
     transliteration: String,
+    #[serde(default)]
+    certainty_note: Option<String>,
     sections: Vec<RawSection>,
 }
 
 #[derive(Debug, Deserialize)]
 struct RawReadingSource {
-    file: String,
+    #[serde(default)]
+    file: Option<String>,
+    #[serde(default)]
+    runes_id: Option<String>,
     signum: String,
 }
 
@@ -158,6 +218,12 @@ enum RawLinkSource {
         file: String,
         signum: String,
     },
+    Runesdb {
+        database: String,
+        runes_id: String,
+        signum: String,
+        url: String,
+    },
     Wiktionary {
         page: String,
         url: String,
@@ -165,6 +231,9 @@ enum RawLinkSource {
         lexicon_pack: String,
         #[serde(default)]
         term: Option<String>,
+        #[serde(default)]
+        #[allow(dead_code)]
+        lang: Option<String>,
     },
     Tool {
         #[allow(dead_code)]
@@ -427,7 +496,13 @@ pub fn run_build_inscriptions(cli: &Cli, args: &BuildInscriptionsArgs) -> Result
                 || tok.raw.contains('}')
                 || matches!(
                     tok.unlinked_reason.as_deref(),
-                    Some("lacuna" | "uncertain_reading" | "latin_script" | "non_lexical")
+                    Some(
+                        "lacuna"
+                            | "uncertain_reading"
+                            | "latin_script"
+                            | "non_elder_futhark"
+                            | "non_lexical"
+                    )
                 );
             if is_exempt {
                 let reason = tok
@@ -583,12 +658,26 @@ pub fn run_build_inscriptions(cli: &Cli, args: &BuildInscriptionsArgs) -> Result
                             file,
                             signum,
                         }),
+                        RawLinkSource::Runesdb {
+                            database,
+                            runes_id,
+                            signum,
+                            url,
+                        } => sources.push(PackedLinkSource::Corpus {
+                            kind: "runesdb".to_owned(),
+                            database,
+                            file: None,
+                            signum,
+                            id: Some(runes_id),
+                            url: Some(url),
+                        }),
                         RawLinkSource::Wiktionary {
                             page,
                             url,
                             dump_date,
                             lexicon_pack,
                             term,
+                            ..
                         } => sources.push(PackedLinkSource::Wiktionary {
                             page,
                             url,
@@ -623,10 +712,29 @@ pub fn run_build_inscriptions(cli: &Cli, args: &BuildInscriptionsArgs) -> Result
             });
         }
 
+        let rec_corpus_id = rec
+            .corpus
+            .clone()
+            .or_else(|| source_cfg.corpus_id.clone())
+            .unwrap_or_else(|| DEFAULT_V1_CORPUS_ID.to_owned());
+        let rec_corpus_label = rec
+            .corpus_label
+            .clone()
+            .or_else(|| source_cfg.corpus_label.clone())
+            .unwrap_or_else(|| DEFAULT_V1_CORPUS_LABEL.to_owned());
+
         packed_records.push(PackedInscription {
             id: rec.id,
+            corpus: rec_corpus_id,
+            corpus_label: rec_corpus_label,
+            region_label: rec.region_label,
             signum: rec.signum,
             rundata_signum: rec.rundata_signum,
+            source_id: rec.source_id,
+            source_url: rec.source_url,
+            title_en: rec.title_en,
+            title_de: rec.title_de,
+            certainty_note: rec.inscription.certainty_note,
             other_signa: rec.other_signa,
             object: PackedObject {
                 object_type: rec.object.object_type_sv.or(rec.object.object_type),
@@ -641,6 +749,12 @@ pub fn run_build_inscriptions(cli: &Cli, args: &BuildInscriptionsArgs) -> Result
                     district: rec.object.find_place.district,
                     municipality: rec.object.find_place.municipality,
                     country: rec.object.find_place.country,
+                    coordinates: rec
+                        .object
+                        .find_place
+                        .coordinates
+                        .map(|c| PackedCoordinates::from_degrees(c.lat, c.lon)),
+                    unknown_provenance: rec.object.find_place.unknown_provenance,
                 },
                 current_location: rec.object.current_location,
                 lost: rec.object.lost,
@@ -666,6 +780,20 @@ pub fn run_build_inscriptions(cli: &Cli, args: &BuildInscriptionsArgs) -> Result
                         .map(|l| PackedLine {
                             index: l.index,
                             text: l.text,
+                            cleaned: l.cleaned,
+                            runes: l.runes,
+                            runes_basis: l.runes_basis,
+                            runes_reason: l.runes_reason,
+                            damage: l
+                                .damage
+                                .unwrap_or_default()
+                                .into_iter()
+                                .map(|d| PackedDamageSpan {
+                                    kind: d.kind,
+                                    start: d.start,
+                                    end: d.end,
+                                })
+                                .collect(),
                         })
                         .collect(),
                 })
@@ -677,7 +805,7 @@ pub fn run_build_inscriptions(cli: &Cli, args: &BuildInscriptionsArgs) -> Result
                     kind: r.kind,
                     language_label: r.language_label,
                     text: r.text,
-                    source_file: r.source.file,
+                    source_file: r.source.file.or(r.source.runes_id).unwrap_or_default(),
                     source_signum: r.source.signum,
                 })
                 .collect(),
@@ -709,8 +837,23 @@ pub fn run_build_inscriptions(cli: &Cli, args: &BuildInscriptionsArgs) -> Result
         accepted_compound,
         attested_entries: attested_entries.len() as u32,
     };
+    let corpus_id = source_cfg
+        .corpus_id
+        .clone()
+        .unwrap_or_else(|| DEFAULT_V1_CORPUS_ID.to_owned());
+    let corpus_label = source_cfg
+        .corpus_label
+        .clone()
+        .unwrap_or_else(|| DEFAULT_V1_CORPUS_LABEL.to_owned());
+    let pack_prefix = source_cfg
+        .pack_prefix
+        .clone()
+        .unwrap_or_else(|| "wurda-inscriptions".to_owned());
+
     let payload = InscriptionsPackPayload {
         meta: InscriptionsPackMeta {
+            corpus_id,
+            corpus_label,
             data_version: args.data_version.clone(),
             builder_version: wurda::version().to_owned(),
             alphabet_rule_pack: alpha_ver.clone(),
@@ -735,7 +878,7 @@ pub fn run_build_inscriptions(cli: &Cli, args: &BuildInscriptionsArgs) -> Result
 
     fs::create_dir_all(&args.out)
         .map_err(|e| CliError::data(format!("failed creating output dir: {e}")))?;
-    let pack_name = format!("wurda-inscriptions-{}.wpk", args.data_version);
+    let pack_name = format!("{pack_prefix}-{}.wpk", args.data_version);
     let pack_path = args.out.join(&pack_name);
     fs::write(&pack_path, &pack_bytes)
         .map_err(|e| CliError::data(format!("failed writing '{}': {e}", pack_path.display())))?;
@@ -769,17 +912,49 @@ pub fn run_build_inscriptions(cli: &Cli, args: &BuildInscriptionsArgs) -> Result
 
     let mut sums_lines = vec![format!("{pack_sha256}  {pack_name}")];
     let manifest_path = if DataVersion::parse(&args.data_version).is_ok() {
+        let corpus_id = &payload.meta.corpus_id;
+        let release_repo = if let Some(repo) = source_cfg.release_repo.as_deref() {
+            repo.to_owned()
+        } else if corpus_id == DEFAULT_V1_CORPUS_ID {
+            "andskur/wurda-inscriptions".to_owned()
+        } else {
+            return Err(CliError::build(
+                "missing_release_repo",
+                format!(
+                    "config/source.json for corpus '{corpus_id}' must specify release_repo (owner/repo)"
+                ),
+            ));
+        };
+        let manifest_name = source_cfg.manifest_name.clone().unwrap_or_else(|| {
+            if corpus_id == DEFAULT_V1_CORPUS_ID {
+                "inscriptions-gmq-pro".to_owned()
+            } else {
+                format!("inscriptions-{corpus_id}")
+            }
+        });
+        let manifest_language = source_cfg.language.clone().unwrap_or_else(|| {
+            if corpus_id == DEFAULT_V1_CORPUS_ID {
+                "gmq-pro".to_owned()
+            } else {
+                "und".to_owned()
+            }
+        });
+        let manifest_min_sdk = if INSCRIPTIONS_FORMAT_MAJOR >= 2 {
+            "0.7.0"
+        } else {
+            "0.2.0"
+        };
         let manifest_url = format!(
-            "https://github.com/andskur/wurda-inscriptions/releases/download/{}/{pack_name}",
+            "https://github.com/{release_repo}/releases/download/{}/{pack_name}",
             args.data_version
         );
         let manifest = ReleaseManifest::new(
             args.data_version.clone(),
-            "0.2.0",
+            manifest_min_sdk,
             vec![ManifestPack {
-                name: "inscriptions-gmq-pro".to_owned(),
+                name: manifest_name,
                 kind: "inscriptions".to_owned(),
-                language: "gmq-pro".to_owned(),
+                language: manifest_language,
                 format: format!("{INSCRIPTIONS_FORMAT_MAJOR}.{INSCRIPTIONS_FORMAT_MINOR}"),
                 url: manifest_url,
                 size: pack_bytes.len() as u64,

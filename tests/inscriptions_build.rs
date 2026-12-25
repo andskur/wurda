@@ -572,3 +572,120 @@ fn build_inscriptions_fails_on_unknown_entry_and_broken_schema() {
     assert_eq!(r4.status.code(), Some(5));
     assert_eq!(parse_json(&r4)["error"]["code"], "build_failed");
 }
+
+#[test]
+fn build_inscriptions_manifest_uses_corpus_source_metadata_and_format_min_sdk() {
+    let tmp = TempDir::new("ins-manifest-continental");
+    let lex_wpk = build_fixture_lexicon(tmp.path());
+    let corpus = tmp.path().join("continental-corpus");
+    write_corpus(&corpus, "gem-pro/swerda-1", false);
+
+    let sha = "7ca23e9ef9355581bacb7dcffe00bf19bbfd67c1f4d4225291b1f0c1f5c3ed2b";
+    fs::write(
+        corpus.join("config/source.json"),
+        serde_json::to_string_pretty(&json!({
+            "corpus_id": "continental",
+            "corpus_label": "Germany and neighbours",
+            "pack_prefix": "wurda-inscriptions-continental",
+            "release_repo": "andskur/wurda-inscriptions-continental",
+            "manifest_name": "inscriptions-continental",
+            "language": "und",
+            "database": "RunesDB.de find data",
+            "version": "2025-11-05",
+            "archive": "merged_lido.xml",
+            "sha256": sha,
+            "downloaded": "2026-12-24",
+            "official_url": "https://zenodo.org/records/17531311",
+            "licence": "CC-BY-SA-4.0",
+            "attribution": "Based on RunesDB.de find data, CC BY-SA 4.0."
+        }))
+        .expect("json"),
+    )
+    .expect("write source.json");
+
+    let out = tmp.path().join("out-continental");
+    let res = run_cli(
+        &[
+            "--json",
+            "build",
+            "inscriptions",
+            "--corpus",
+            corpus.to_str().expect("utf8"),
+            "--lexicon",
+            lex_wpk.to_str().expect("utf8"),
+            "--out",
+            out.to_str().expect("utf8"),
+            "--data-version",
+            "2026.12.24-2",
+        ],
+        &[],
+    );
+    assert_eq!(
+        res.status.code(),
+        Some(0),
+        "stdout: {}\nstderr: {}",
+        String::from_utf8_lossy(&res.stdout),
+        String::from_utf8_lossy(&res.stderr)
+    );
+
+    let manifest: Value =
+        serde_json::from_slice(&fs::read(out.join("manifest.json")).expect("read manifest"))
+            .expect("parse manifest");
+    assert_eq!(manifest["min_sdk"], "0.7.0");
+    assert_eq!(manifest["packs"][0]["name"], "inscriptions-continental");
+    assert_eq!(manifest["packs"][0]["language"], "und");
+    assert_eq!(manifest["packs"][0]["format"], "2.0");
+    assert_eq!(
+        manifest["packs"][0]["url"],
+        "https://github.com/andskur/wurda-inscriptions-continental/releases/download/2026.12.24-2/wurda-inscriptions-continental-2026.12.24-2.wpk"
+    );
+
+    // Non-scandinavia corpus without release_repo must fail cleanly rather than emitting a 404 Rundata URL.
+    let missing_repo_corpus = tmp.path().join("missing-repo-corpus");
+    write_corpus(&missing_repo_corpus, "gem-pro/swerda-1", false);
+    fs::write(
+        missing_repo_corpus.join("config/source.json"),
+        serde_json::to_string_pretty(&json!({
+            "corpus_id": "continental",
+            "corpus_label": "Germany and neighbours",
+            "pack_prefix": "wurda-inscriptions-continental",
+            "database": "RunesDB.de find data",
+            "version": "2025-11-05",
+            "archive": "merged_lido.xml",
+            "sha256": sha,
+            "downloaded": "2026-12-24",
+            "official_url": "https://zenodo.org/records/17531311",
+            "licence": "CC-BY-SA-4.0",
+            "attribution": "Based on RunesDB.de find data, CC BY-SA 4.0."
+        }))
+        .expect("json"),
+    )
+    .expect("write source.json");
+
+    let bad_res = run_cli(
+        &[
+            "--json",
+            "build",
+            "inscriptions",
+            "--corpus",
+            missing_repo_corpus.to_str().expect("utf8"),
+            "--lexicon",
+            lex_wpk.to_str().expect("utf8"),
+            "--out",
+            tmp.path().join("out-missing-repo").to_str().expect("utf8"),
+            "--data-version",
+            "2026.12.24-2",
+        ],
+        &[],
+    );
+    assert_eq!(bad_res.status.code(), Some(5));
+    let bad_err = parse_json(&bad_res);
+    assert_eq!(bad_err["error"]["code"], "build_failed");
+    assert!(
+        bad_err["error"]["message"]
+            .as_str()
+            .unwrap_or("")
+            .contains("release_repo"),
+        "expected release_repo in error message, got: {bad_err}"
+    );
+}

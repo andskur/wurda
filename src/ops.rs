@@ -35,16 +35,17 @@ use crate::limits::{
 use crate::types::{
     AlternativeInfo, AnalyseRequest, AnalyseResponse, AnalysisHit, AnalysisSource, Attestation,
     AttestationContext, AttestationKind, AttestationSource, AttestsDetailResponse, AttestsResponse,
-    CandidateSourceKind, CrossLinkDirection, CrossLinkInfo, EntryDetail, EntryDetailWithContext,
-    EntryEtymologySummary, EntryGloss, EntryRequest, EntryResponse, EntryResponseWithContext,
-    EntrySense, EntrySummary, EtymologyLinkInfo, EtymologyResponse, EtymologyStepInfo, FormOrigin,
-    Gender, GlyphInfo, InscriptionDatingInfo, InscriptionDetail, InscriptionDetailWithSpans,
-    InscriptionFindPlace, InscriptionObjectInfo, InscriptionReadingInfo, InscriptionSummary,
-    InscriptionTokenInfo, InscriptionTokenLinkInfo, InscriptionTokenWithSpan,
-    InscriptionsListResponse, ParadigmForm, ParadigmResponse, ParadigmRow, Pos, ReadCandidate,
-    ReadRequest, ReadResponse, ReadWord, RuleToggleInfo, SearchHit, SearchMatchKind, SearchMode,
-    SearchRequest, SearchResponse, TraceStepInfo, TranslitRequest, TranslitResponse,
-    VariantRendering, WarningInfo, WriteRequest, WriteResponse,
+    CandidateSourceKind, Coordinates, CrossLinkDirection, CrossLinkInfo, DamageSpan, EntryDetail,
+    EntryDetailWithContext, EntryEtymologySummary, EntryGloss, EntryRequest, EntryResponse,
+    EntryResponseWithContext, EntrySense, EntrySummary, EtymologyLinkInfo, EtymologyResponse,
+    EtymologyStepInfo, FormOrigin, Gender, GlyphInfo, InscriptionDatingInfo, InscriptionDetail,
+    InscriptionDetailWithSpans, InscriptionFindPlace, InscriptionLineInfo, InscriptionObjectInfo,
+    InscriptionReadingInfo, InscriptionSectionInfo, InscriptionSummary, InscriptionTokenInfo,
+    InscriptionTokenLinkInfo, InscriptionTokenWithSpan, InscriptionsListResponse, ParadigmForm,
+    ParadigmResponse, ParadigmRow, Pos, ReadCandidate, ReadRequest, ReadResponse, ReadWord,
+    RuleToggleInfo, SearchHit, SearchMatchKind, SearchMode, SearchRequest, SearchResponse,
+    TraceStepInfo, TranslitRequest, TranslitResponse, VariantRendering, WarningInfo, WriteRequest,
+    WriteResponse,
 };
 
 pub(crate) fn search(inner: &CoreInner, req: &SearchRequest) -> Result<SearchResponse, WurdaError> {
@@ -67,15 +68,21 @@ pub(crate) fn search(inner: &CoreInner, req: &SearchRequest) -> Result<SearchRes
         if !trimmed.is_empty() {
             check_max_chars("query", trimmed, MAX_SEARCH_QUERY_CHARS)?;
         }
-        let Some(ip) = inner.inscriptions.as_ref() else {
+        if inner.inscriptions.is_empty() {
             return Ok(SearchResponse {
                 hits: Vec::new(),
                 truncated: false,
             });
-        };
+        }
         if trimmed.is_empty() {
             let mut hits = Vec::new();
-            for entry_id in ip.attested_entry_ids() {
+            let mut all_ids = BTreeSet::new();
+            for ip in &inner.inscriptions {
+                for entry_id in ip.attested_entry_ids() {
+                    all_ids.insert(entry_id);
+                }
+            }
+            for entry_id in all_ids {
                 for &idx in &pack_indices {
                     let pack = &inner.packs[idx].pack;
                     if let Some(view) = pack.entry(entry_id) {
@@ -150,12 +157,7 @@ pub(crate) fn search(inner: &CoreInner, req: &SearchRequest) -> Result<SearchRes
             truncated = true;
         }
         for hit in res.hits {
-            if req.attested_only
-                && !inner
-                    .inscriptions
-                    .as_ref()
-                    .is_some_and(|ip| ip.is_attested(&hit.entry.id))
-            {
+            if req.attested_only && !inner.is_entry_attested_any(&hit.entry.id) {
                 continue;
             }
             let view = pack.entry(&hit.entry.id);
@@ -652,7 +654,7 @@ pub(crate) fn read(inner: &CoreInner, req: &ReadRequest) -> Result<ReadResponse,
 
     let adapter = PackLexiconAdapter {
         packs: &inner.packs,
-        inscriptions: inner.inscriptions.as_ref(),
+        inscriptions: &inner.inscriptions,
         lang_to_pack: &inner.lang_to_pack,
         morphology: &inner.morphology,
     };
@@ -938,7 +940,7 @@ pub(crate) fn attests(
     id_or_lemma: &str,
     language: Option<&str>,
 ) -> Result<AttestsResponse, WurdaError> {
-    let Some(ip) = inner.inscriptions.as_ref() else {
+    let Some(first_ip) = inner.inscriptions.first() else {
         return Err(WurdaError::not_available(
             "attestations",
             "inscriptions pack not loaded",
@@ -985,6 +987,23 @@ pub(crate) fn attests(
         .collect::<Vec<_>>()
         .join("; ");
     let attestations = attestations_for_entry_id(inner, &detail.id);
+    let mut sources: Vec<crate::types::InscriptionSourceInfo> = Vec::new();
+    for att in &attestations {
+        if let Some(src) = &att.source
+            && !sources
+                .iter()
+                .any(|s| s.database == src.database && s.url == src.url)
+        {
+            sources.push(src.clone());
+        }
+    }
+    if sources.is_empty() {
+        sources = inner.all_inscription_sources();
+    }
+    let primary_source = sources
+        .first()
+        .cloned()
+        .unwrap_or_else(|| map_inscription_source(&first_ip.meta().source));
     Ok(AttestsResponse {
         entry_id: detail.id,
         lemma: detail.lemma,
@@ -992,14 +1011,15 @@ pub(crate) fn attests(
         gloss_preview,
         label: detail.label,
         attestations,
-        source: map_inscription_source(&ip.meta().source),
+        source: primary_source,
+        sources,
     })
 }
 
 pub(crate) fn attestations(inner: &CoreInner, id: &str) -> Result<Vec<Attestation>, WurdaError> {
     let trimmed = require_non_empty("id", id)?;
     check_max_chars("id", trimmed, MAX_ID_OR_LEMMA_CHARS)?;
-    if inner.inscriptions.is_none() {
+    if inner.inscriptions.is_empty() {
         return Err(WurdaError::not_available(
             "attestations",
             "inscriptions pack not loaded",
@@ -1015,31 +1035,25 @@ pub(crate) fn attestations(inner: &CoreInner, id: &str) -> Result<Vec<Attestatio
     Ok(attestations_for_entry_id(inner, &resolved_id))
 }
 
-pub(crate) fn inscription(
+fn build_inscription_detail(
     inner: &CoreInner,
-    id_or_signum: &str,
-) -> Result<InscriptionDetail, WurdaError> {
-    let trimmed = require_non_empty("id_or_signum", id_or_signum)?;
-    check_max_chars("id_or_signum", trimmed, MAX_ID_OR_LEMMA_CHARS)?;
-    let Some(ip) = inner.inscriptions.as_ref() else {
-        return Err(WurdaError::not_available(
-            "inscription",
-            "inscriptions pack not loaded",
-        ));
-    };
-    let Some(ins) = ip.find(trimmed) else {
-        return Err(WurdaError::not_found(trimmed));
-    };
+    ip: &crate::inscriptions::InscriptionsPack,
+    ins: &PackedInscription,
+) -> InscriptionDetail {
     let tokens: Vec<InscriptionTokenInfo> = ins
         .tokens
         .iter()
         .map(|tok| {
-            let runes = tok.normalised.as_deref().and_then(|norm| {
-                inner
-                    .alphabet
-                    .from_transliteration(DEFAULT_SCRIPT, norm)
-                    .ok()
-            });
+            let runes = if ins.corpus == crate::inscriptions::DEFAULT_V1_CORPUS_ID {
+                tok.normalised.as_deref().and_then(|norm| {
+                    inner
+                        .alphabet
+                        .from_transliteration(DEFAULT_SCRIPT, norm)
+                        .ok()
+                })
+            } else {
+                None
+            };
             let links = tok
                 .links
                 .iter()
@@ -1061,34 +1075,22 @@ pub(crate) fn inscription(
             }
         })
         .collect();
-    let rendered_parts: Vec<&str> = tokens.iter().filter_map(|t| t.runes.as_deref()).collect();
-    let runes = (!rendered_parts.is_empty()).then(|| rendered_parts.join(" "));
+    let runes = render_inscription_display_runes(inner, ins);
 
-    Ok(InscriptionDetail {
+    let sections = if ins.corpus == crate::inscriptions::DEFAULT_V1_CORPUS_ID {
+        Vec::new()
+    } else {
+        map_inscription_sections(ins)
+    };
+    let corpus = Some(ins.corpus.clone());
+    let corpus_label = Some(ins.corpus_label.clone());
+
+    InscriptionDetail {
         id: ins.id.clone(),
         signum: ins.signum.clone(),
         rundata_signum: ins.rundata_signum.clone(),
         other_signa: ins.other_signa.clone(),
-        object: InscriptionObjectInfo {
-            object_type: ins.object.object_type.clone(),
-            object_type_sv: ins.object.object_type.clone(),
-            object_type_en: ins.object.object_type_en.clone(),
-            material_type: ins.object.material_type.clone(),
-            material_type_sv: ins.object.material_type.clone(),
-            material_type_en: ins.object.material_type_en.clone(),
-            material: ins.object.material.clone(),
-            material_sv: ins.object.material.clone(),
-            material_en: ins.object.material_en.clone(),
-            find_place: InscriptionFindPlace {
-                place: ins.object.find_place.place.clone(),
-                parish: ins.object.find_place.parish.clone(),
-                district: ins.object.find_place.district.clone(),
-                municipality: ins.object.find_place.municipality.clone(),
-                country: ins.object.find_place.country.clone(),
-            },
-            current_location: ins.object.current_location.clone(),
-            lost: ins.object.lost,
-        },
+        object: map_inscription_object(&ins.object),
         dating: InscriptionDatingInfo {
             text: ins.dating.text.clone(),
             period: ins.dating.period.clone(),
@@ -1110,15 +1112,54 @@ pub(crate) fn inscription(
             .collect(),
         tokens,
         source: map_inscription_source(&ip.meta().source),
-    })
+        corpus,
+        corpus_label,
+        region_label: ins.region_label.clone(),
+        source_id: (ins.corpus != crate::inscriptions::DEFAULT_V1_CORPUS_ID)
+            .then(|| ins.source_id.clone())
+            .flatten(),
+        source_url: ins.source_url.clone(),
+        title_en: ins.title_en.clone(),
+        title_de: ins.title_de.clone(),
+        certainty_note: ins.certainty_note.clone(),
+        sections,
+        additional_matches: Vec::new(),
+    }
+}
+
+pub(crate) fn inscription(
+    inner: &CoreInner,
+    id_or_signum: &str,
+) -> Result<InscriptionDetail, WurdaError> {
+    let trimmed = require_non_empty("id_or_signum", id_or_signum)?;
+    check_max_chars("id_or_signum", trimmed, MAX_ID_OR_LEMMA_CHARS)?;
+    if inner.inscriptions.is_empty() {
+        return Err(WurdaError::not_available(
+            "inscription",
+            "inscriptions pack not loaded",
+        ));
+    }
+    let hits = inner.find_inscriptions_all(trimmed);
+    let Some((first_ip, first_ins)) = hits.first().copied() else {
+        return Err(WurdaError::not_found(trimmed));
+    };
+    let mut detail = build_inscription_detail(inner, first_ip, first_ins);
+    if hits.len() > 1 {
+        detail.additional_matches = hits
+            .into_iter()
+            .skip(1)
+            .map(|(ip, ins)| build_inscription_detail(inner, ip, ins))
+            .collect();
+    }
+    Ok(detail)
 }
 
 pub(crate) fn label_checked(inner: &CoreInner) -> Label {
-    match inner.inscriptions.as_ref() {
-        Some(ip) => Label {
+    match inner.primary_inscriptions_version() {
+        Some(ver) => Label {
             kind: LabelKind::Reconstructed,
             inscriptions: Vec::new(),
-            checked_against: Some(ip.meta().data_version.clone()),
+            checked_against: Some(ver.to_owned()),
             dictionary_sources: Vec::new(),
         },
         None => Label::reconstructed(),
@@ -1616,14 +1657,14 @@ pub(crate) fn label_for_spelling(
     entry_id: &str,
     transliteration: &str,
 ) -> Label {
-    let Some(ip) = inner.inscriptions.as_ref() else {
+    let Some(ver) = inner.primary_inscriptions_version() else {
         return Label::reconstructed();
     };
-    let ver = Some(ip.meta().data_version.clone());
+    let ver = Some(ver.to_owned());
     let target = transliteration.to_lowercase();
     let mut seen = BTreeSet::new();
     let mut refs = Vec::new();
-    for (ins, tok, link) in ip.links_for_entry(entry_id) {
+    for (_ip, ins, tok, link) in inner.links_for_entry_all(entry_id) {
         if link.kind != "direct" {
             continue;
         }
@@ -1698,11 +1739,11 @@ fn is_lemma_candidate(inner: &CoreInner, entry_id: Option<&str>, candidate_text:
 }
 
 pub(crate) fn label_for_entry(inner: &CoreInner, entry_id: &str) -> Label {
-    let Some(ip) = inner.inscriptions.as_ref() else {
+    let Some(ver) = inner.primary_inscriptions_version() else {
         return Label::reconstructed();
     };
-    let ver = Some(ip.meta().data_version.clone());
-    let links = ip.links_for_entry(entry_id);
+    let ver = Some(ver.to_owned());
+    let links = inner.links_for_entry_all(entry_id);
     if links.is_empty() {
         return Label {
             kind: LabelKind::Reconstructed,
@@ -1713,7 +1754,7 @@ pub(crate) fn label_for_entry(inner: &CoreInner, entry_id: &str) -> Label {
     }
     let mut seen = BTreeSet::new();
     let mut refs = Vec::new();
-    for (ins, _, _) in links {
+    for (_ip, ins, _, _) in links {
         if seen.insert(ins.id.as_str()) {
             refs.push(InscriptionRef {
                 id: ins.id.clone(),
@@ -1730,11 +1771,11 @@ pub(crate) fn label_for_entry(inner: &CoreInner, entry_id: &str) -> Label {
 }
 
 fn label_for_rune_key_inscription(inner: &CoreInner, rune_key: &str) -> Label {
-    let Some(ip) = inner.inscriptions.as_ref() else {
+    let Some(ver) = inner.primary_inscriptions_version() else {
         return Label::reconstructed();
     };
-    let ver = Some(ip.meta().data_version.clone());
-    let hits = ip.by_rune_key(rune_key);
+    let ver = Some(ver.to_owned());
+    let hits = inner.by_rune_key_all(rune_key);
     if hits.is_empty() {
         return Label {
             kind: LabelKind::Reconstructed,
@@ -1745,7 +1786,7 @@ fn label_for_rune_key_inscription(inner: &CoreInner, rune_key: &str) -> Label {
     }
     let mut seen = BTreeSet::new();
     let mut refs = Vec::new();
-    for (ins, _) in hits {
+    for (_ip, ins, _) in hits {
         if seen.insert(ins.id.as_str()) {
             refs.push(InscriptionRef {
                 id: ins.id.clone(),
@@ -1809,25 +1850,24 @@ pub(crate) fn attests_full(
         label: base.label,
         attestations,
         source: base.source,
+        sources: base.sources,
     })
 }
 
-pub(crate) fn inscription_full(
+fn build_inscription_full(
     inner: &CoreInner,
-    id_or_signum: &str,
-) -> Result<InscriptionDetailWithSpans, WurdaError> {
-    let trimmed = require_non_empty("id_or_signum", id_or_signum)?;
-    check_max_chars("id_or_signum", trimmed, MAX_ID_OR_LEMMA_CHARS)?;
-    let Some(ip) = inner.inscriptions.as_ref() else {
-        return Err(WurdaError::not_available(
-            "inscription",
-            "inscriptions pack not loaded",
-        ));
+    ip: &crate::inscriptions::InscriptionsPack,
+    ins: &PackedInscription,
+) -> InscriptionDetailWithSpans {
+    let is_v1_corp = ins.corpus == crate::inscriptions::DEFAULT_V1_CORPUS_ID;
+    let (rendered_runes, per_token) = if is_v1_corp {
+        render_inscription_runes_and_spans(inner, ins)
+    } else {
+        (
+            render_inscription_display_runes(inner, ins),
+            vec![(None, None); ins.tokens.len()],
+        )
     };
-    let Some(ins) = ip.find(trimmed) else {
-        return Err(WurdaError::not_found(trimmed));
-    };
-    let (runes, per_token) = render_inscription_runes_and_spans(inner, ins);
     let tokens: Vec<InscriptionTokenWithSpan> = ins
         .tokens
         .iter()
@@ -1862,7 +1902,15 @@ pub(crate) fn inscription_full(
         })
         .collect();
 
-    Ok(InscriptionDetailWithSpans {
+    let sections = if is_v1_corp {
+        Vec::new()
+    } else {
+        map_inscription_sections(ins)
+    };
+    let corpus = Some(ins.corpus.clone());
+    let corpus_label = Some(ins.corpus_label.clone());
+
+    InscriptionDetailWithSpans {
         id: ins.id.clone(),
         signum: ins.signum.clone(),
         rundata_signum: ins.rundata_signum.clone(),
@@ -1875,7 +1923,7 @@ pub(crate) fn inscription_full(
             year_to: ins.dating.year_to,
         },
         transliteration: ins.transliteration.clone(),
-        runes,
+        runes: rendered_runes,
         readings: ins
             .readings
             .iter()
@@ -1889,37 +1937,68 @@ pub(crate) fn inscription_full(
             .collect(),
         tokens,
         source: map_inscription_source(&ip.meta().source),
-    })
+        corpus,
+        corpus_label,
+        region_label: ins.region_label.clone(),
+        source_id: (!is_v1_corp).then(|| ins.source_id.clone()).flatten(),
+        source_url: ins.source_url.clone(),
+        title_en: ins.title_en.clone(),
+        title_de: ins.title_de.clone(),
+        certainty_note: ins.certainty_note.clone(),
+        sections,
+        additional_matches: Vec::new(),
+    }
+}
+
+pub(crate) fn inscription_full(
+    inner: &CoreInner,
+    id_or_signum: &str,
+) -> Result<InscriptionDetailWithSpans, WurdaError> {
+    let trimmed = require_non_empty("id_or_signum", id_or_signum)?;
+    check_max_chars("id_or_signum", trimmed, MAX_ID_OR_LEMMA_CHARS)?;
+    if inner.inscriptions.is_empty() {
+        return Err(WurdaError::not_available(
+            "inscription",
+            "inscriptions pack not loaded",
+        ));
+    }
+    let hits = inner.find_inscriptions_all(trimmed);
+    let Some((first_ip, first_ins)) = hits.first().copied() else {
+        return Err(WurdaError::not_found(trimmed));
+    };
+    let mut detail = build_inscription_full(inner, first_ip, first_ins);
+    if hits.len() > 1 {
+        detail.additional_matches = hits
+            .into_iter()
+            .skip(1)
+            .map(|(ip, ins)| build_inscription_full(inner, ip, ins))
+            .collect();
+    }
+    Ok(detail)
 }
 
 pub(crate) fn inscriptions(inner: &CoreInner) -> Result<InscriptionsListResponse, WurdaError> {
-    let Some(ip) = inner.inscriptions.as_ref() else {
+    let Some(first_ip) = inner.inscriptions.first() else {
         return Err(WurdaError::not_available(
             "inscriptions",
             "inscriptions pack not loaded",
         ));
     };
-    let items = ip
-        .all()
-        .iter()
-        .map(|ins| {
+    let mut items = Vec::new();
+    for ip in &inner.inscriptions {
+        let ip_source = map_inscription_source(&ip.meta().source);
+        for ins in ip.all() {
             let mut linked_entries = BTreeSet::new();
             for tok in &ins.tokens {
                 for link in &tok.links {
                     linked_entries.insert(link.entry.as_str());
                 }
             }
-            let (runes, _) = render_inscription_runes_and_spans(inner, ins);
-            InscriptionSummary {
+            let runes = render_inscription_display_runes(inner, ins);
+            items.push(InscriptionSummary {
                 id: ins.id.clone(),
                 signum: ins.signum.clone(),
-                find_place: InscriptionFindPlace {
-                    place: ins.object.find_place.place.clone(),
-                    parish: ins.object.find_place.parish.clone(),
-                    district: ins.object.find_place.district.clone(),
-                    municipality: ins.object.find_place.municipality.clone(),
-                    country: ins.object.find_place.country.clone(),
-                },
+                find_place: map_find_place(&ins.object.find_place),
                 object_type_sv: ins.object.object_type.clone(),
                 object_type_en: ins.object.object_type_en.clone(),
                 dating: InscriptionDatingInfo {
@@ -1931,13 +2010,68 @@ pub(crate) fn inscriptions(inner: &CoreInner) -> Result<InscriptionsListResponse
                 transliteration: ins.transliteration.clone(),
                 runes,
                 attests_count: linked_entries.len() as u32,
-            }
-        })
-        .collect();
+                corpus: Some(ins.corpus.clone()),
+                corpus_label: Some(ins.corpus_label.clone()),
+                region_label: ins.region_label.clone(),
+                source_url: ins.source_url.clone(),
+                title_en: ins.title_en.clone(),
+                title_de: ins.title_de.clone(),
+                source: Some(ip_source.clone()),
+            });
+        }
+    }
     Ok(InscriptionsListResponse {
         inscriptions: items,
-        source: map_inscription_source(&ip.meta().source),
+        source: map_inscription_source(&first_ip.meta().source),
+        sources: inner.all_inscription_sources(),
     })
+}
+
+fn map_inscription_sections(ins: &PackedInscription) -> Vec<InscriptionSectionInfo> {
+    ins.sections
+        .iter()
+        .map(|s| InscriptionSectionInfo {
+            label: s.label.clone(),
+            variant_group: s.variant_group.clone(),
+            period: s.period.clone(),
+            lines: s
+                .lines
+                .iter()
+                .map(|l| InscriptionLineInfo {
+                    index: l.index,
+                    text: l.text.clone(),
+                    cleaned: l.cleaned.clone(),
+                    runes: l.runes.clone(),
+                    runes_basis: l.runes_basis.clone(),
+                    runes_reason: l.runes_reason.clone(),
+                    damage: l
+                        .damage
+                        .iter()
+                        .map(|d| DamageSpan {
+                            kind: d.kind.clone(),
+                            start: d.start as usize,
+                            end: d.end as usize,
+                        })
+                        .collect(),
+                })
+                .collect(),
+        })
+        .collect()
+}
+
+fn render_inscription_display_runes(inner: &CoreInner, ins: &PackedInscription) -> Option<String> {
+    if ins.corpus == crate::inscriptions::DEFAULT_V1_CORPUS_ID {
+        let (runes, _) = render_inscription_runes_and_spans(inner, ins);
+        return runes;
+    }
+    let parts: Vec<&str> = ins
+        .sections
+        .iter()
+        .flat_map(|s| s.lines.iter())
+        .filter_map(|l| l.runes.as_deref())
+        .filter(|r| !r.is_empty())
+        .collect();
+    (!parts.is_empty()).then(|| parts.join(" / "))
 }
 
 type RenderedTokenRunes = (Option<String>, Option<ErrorSpan>);
@@ -1972,6 +2106,21 @@ fn render_inscription_runes_and_spans(
     (full, per_token)
 }
 
+fn map_find_place(fp: &crate::inscriptions::PackedFindPlace) -> InscriptionFindPlace {
+    InscriptionFindPlace {
+        place: fp.place.clone(),
+        parish: fp.parish.clone(),
+        district: fp.district.clone(),
+        municipality: fp.municipality.clone(),
+        country: fp.country.clone(),
+        coordinates: fp.coordinates.map(|c| Coordinates {
+            lat: c.lat(),
+            lon: c.lon(),
+        }),
+        unknown_provenance: fp.unknown_provenance.then_some(true),
+    }
+}
+
 fn map_inscription_object(obj: &crate::inscriptions::PackedObject) -> InscriptionObjectInfo {
     InscriptionObjectInfo {
         object_type: obj.object_type.clone(),
@@ -1983,42 +2132,40 @@ fn map_inscription_object(obj: &crate::inscriptions::PackedObject) -> Inscriptio
         material: obj.material.clone(),
         material_sv: obj.material.clone(),
         material_en: obj.material_en.clone(),
-        find_place: InscriptionFindPlace {
-            place: obj.find_place.place.clone(),
-            parish: obj.find_place.parish.clone(),
-            district: obj.find_place.district.clone(),
-            municipality: obj.find_place.municipality.clone(),
-            country: obj.find_place.country.clone(),
-        },
+        find_place: map_find_place(&obj.find_place),
         current_location: obj.current_location.clone(),
         lost: obj.lost,
     }
 }
 
 fn attestations_context_for_entry_id(inner: &CoreInner, entry_id: &str) -> Vec<AttestationContext> {
-    let Some(ip) = inner.inscriptions.as_ref() else {
-        return Vec::new();
-    };
-    ip.links_for_entry(entry_id)
+    inner
+        .links_for_entry_all(entry_id)
         .into_iter()
-        .map(|(ins, tok, link)| map_attestation_context(inner, ins, tok, link))
+        .map(|(ip, ins, tok, link)| map_attestation_context(inner, ip, ins, tok, link))
         .collect()
 }
 
 fn map_attestation_context(
     inner: &CoreInner,
+    ip: &crate::inscriptions::InscriptionsPack,
     ins: &PackedInscription,
     tok: &PackedToken,
     link: &PackedTokenLink,
 ) -> AttestationContext {
-    let (runes, per_token) = render_inscription_runes_and_spans(inner, ins);
-    let token_runes_span = ins
-        .tokens
-        .iter()
-        .position(|t| std::ptr::eq(t, tok))
-        .and_then(|idx| per_token.get(idx).and_then(|(_, span)| *span));
+    let (runes, token_runes_span) = if ins.corpus == crate::inscriptions::DEFAULT_V1_CORPUS_ID {
+        let (r, per_token) = render_inscription_runes_and_spans(inner, ins);
+        let span = ins
+            .tokens
+            .iter()
+            .position(|t| std::ptr::eq(t, tok))
+            .and_then(|idx| per_token.get(idx).and_then(|(_, span)| *span));
+        (r, span)
+    } else {
+        (render_inscription_display_runes(inner, ins), None)
+    };
     AttestationContext {
-        attestation: map_attestation(ins, tok, link),
+        attestation: map_attestation(ip, ins, tok, link),
         transliteration: ins.transliteration.clone(),
         runes,
         token_span: ErrorSpan {
@@ -2030,16 +2177,15 @@ fn map_attestation_context(
 }
 
 fn attestations_for_entry_id(inner: &CoreInner, entry_id: &str) -> Vec<Attestation> {
-    let Some(ip) = inner.inscriptions.as_ref() else {
-        return Vec::new();
-    };
-    ip.links_for_entry(entry_id)
+    inner
+        .links_for_entry_all(entry_id)
         .into_iter()
-        .map(|(ins, tok, link)| map_attestation(ins, tok, link))
+        .map(|(ip, ins, tok, link)| map_attestation(ip, ins, tok, link))
         .collect()
 }
 
 fn map_attestation(
+    ip: &crate::inscriptions::InscriptionsPack,
     ins: &PackedInscription,
     tok: &PackedToken,
     link: &PackedTokenLink,
@@ -2063,7 +2209,7 @@ fn map_attestation(
     let translation = ins
         .readings
         .iter()
-        .find(|r| r.kind == "english")
+        .find(|r| r.kind == "english" || r.kind == "translation_en")
         .map(|r| r.text.clone());
 
     Attestation {
@@ -2082,6 +2228,11 @@ fn map_attestation(
         translation,
         basis: link.basis.clone(),
         sources: link.sources.iter().map(map_attestation_source).collect(),
+        corpus: Some(ins.corpus.clone()),
+        corpus_label: Some(ins.corpus_label.clone()),
+        region_label: ins.region_label.clone(),
+        source_url: ins.source_url.clone(),
+        source: Some(map_inscription_source(&ip.meta().source)),
     }
 }
 
@@ -2116,6 +2267,20 @@ fn map_attestation_source(src: &PackedLinkSource) -> AttestationSource {
             dump_date: dump_date.clone(),
             lexicon_pack: lexicon_pack.clone(),
             term: term.clone(),
+        },
+        PackedLinkSource::Corpus {
+            database,
+            file,
+            signum,
+            id,
+            url,
+            ..
+        } => AttestationSource::Corpus {
+            database: database.clone(),
+            file: file.clone(),
+            signum: signum.clone(),
+            id: id.clone(),
+            url: url.clone(),
         },
     }
 }

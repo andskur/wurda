@@ -12,7 +12,9 @@ use clap::Args;
 use minisign::SecretKey;
 use serde_json::json;
 use wurda::ErrorCode;
-use wurda::inscriptions::{INSCRIPTIONS_FORMAT_MAJOR, INSCRIPTIONS_PACK_MAGIC, InscriptionsPack};
+use wurda::inscriptions::{
+    INSCRIPTIONS_PACK_MAGIC, InscriptionsPack, is_supported_inscriptions_major,
+};
 use wurda_lexicon::{
     MAX_SIGNATURE_BYTES, PACK_MAGIC, Pack, ReleaseManifest, ReleasePublicKey, VerifiedManifest,
     sha256_hex,
@@ -307,7 +309,7 @@ fn verify_sibling_manifest_packs(
                 .split('.')
                 .next()
                 .and_then(|s| s.parse::<u16>().ok());
-            if major != Some(INSCRIPTIONS_FORMAT_MAJOR) {
+            if !major.is_some_and(is_supported_inscriptions_major) {
                 return Err(CliError::signature(format!(
                     "manifest pack '{}' has unsupported inscriptions format '{}'",
                     pack.name, pack.format
