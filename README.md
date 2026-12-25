@@ -49,7 +49,7 @@ wurda data install wurda-inscriptions-2026.12.20-1.wpk
 
 As a manual fallback, copy each `.wpk` file and its `.minisig` file directly into the platform data directory (`~/.local/share/wurda` on Linux, `~/Library/Application Support/wurda` on macOS, `%APPDATA%\wurda` on Windows), or into `WURDA_DATA`.
 
-You can also run packless runic and metadata commands (`write`, `translit`, `scripts`, `profiles`, `info`, and `read --pairing none`) without installing a data pack. See [Installation and Data Packs](docs/book/src/install.md) for pack discovery paths and signature verification details.
+You can also run packless runic and metadata commands (`write`, `translit`, `scripts`, `profiles`, `info`, and `read --pairing none`) without installing a data pack. See [Get the data](https://wurda.net/docs/start/data/) for pack discovery paths and signature verification details.
 
 ## Building from source
 
@@ -82,7 +82,7 @@ Wurda is organized across seven repositories:
 
 | Repository | Role | Licence |
 | --- | --- | --- |
-| `wurda` (this repo) | Core SDK facade, CLI, JSON Schemas, conformance suite, mdBook docs | MPL-2.0 |
+| `wurda` (this repo) | Core SDK facade, CLI, JSON Schemas, conformance suite | MPL-2.0 |
 | `wurda-alphabet` | Historical script, phonology, orthography, transliteration, and runic reading engine | MPL-2.0 |
 | `wurda-morphology` | Paradigm generation and morphological analysis engine | MPL-2.0 |
 | `wurda-lexicon` | Binary `.wpk` pack reader, release manifest verifier, and pack builder | MPL-2.0 |
@@ -99,14 +99,8 @@ Crate features:
 ## Documentation
 
 - Web app: [app.wurda.net](https://app.wurda.net)
-- Documentation book: [docs/book/src/SUMMARY.md](docs/book/src/SUMMARY.md)
-- CLI guide (all 26 commands): [docs/book/src/cli-guide.md](docs/book/src/cli-guide.md)
-- Verse metre checker: [docs/book/src/metre.md](docs/book/src/metre.md)
-- Name builder: [docs/book/src/names.md](docs/book/src/names.md)
-- SDK guide: [docs/book/src/sdk.md](docs/book/src/sdk.md)
-- Swift package: [docs/book/src/swift.md](docs/book/src/swift.md)
-- Installation and data packs: [docs/book/src/install.md](docs/book/src/install.md)
-- Attribution and licences: [docs/book/src/attribution-and-licenses.md](docs/book/src/attribution-and-licenses.md)
+- Documentation: [wurda.net/docs](https://wurda.net/docs/)
+- Attribution and licences: [wurda.net/docs/about/licences](https://wurda.net/docs/about/licences/)
 - Architecture, specs, decisions, and budgets: [docs/architecture.md](docs/architecture.md), [docs/spec.md](docs/spec.md), [docs/decisions.md](docs/decisions.md), [docs/budgets.md](docs/budgets.md)
 - Release preparation: [CHANGELOG.md](CHANGELOG.md), [docs/release-checklist.md](docs/release-checklist.md), [docs/release-notes-v0.4.2.md](docs/release-notes-v0.4.2.md)
 - CLI JSON envelope schema: [schemas/cli/envelope.schema.json](schemas/cli/envelope.schema.json)
