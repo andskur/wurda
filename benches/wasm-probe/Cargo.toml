@@ -19,7 +19,9 @@ panic = "abort"
 strip = "symbols"
 
 [patch.crates-io]
-wurda-alphabet = { version = "0.1.0", git = "https://github.com/andskur/wurda-alphabet", rev = "4cbe79e144f4a02e66589d4dbe4c6031b51e6921" } # OLD-ENGLISH-STAGE-DEP
+# Without the compatibility tables, which no engine uses (see its README).
+unicode-normalization = { path = "../../vendor/unicode-normalization" }
+wurda-alphabet = { version = "0.1.0", git = "https://github.com/andskur/wurda-alphabet", rev = "cf2b329b58d8235037eba8572cbb84e2cbd61f2c" } # OLD-ENGLISH-STAGE-DEP
 wurda-morphology = { version = "0.2.0", git = "https://github.com/andskur/wurda-morphology", rev = "7c24b32983804cd8a0aa9908254359070bec7b1e" } # OLD-ENGLISH-STAGE-DEP
-wurda-lexicon = { version = "0.3.0", git = "https://github.com/andskur/wurda-lexicon", rev = "c13b786949847b58ce87bf042c7285876a7f6e59" } # OLD-ENGLISH-STAGE-DEP
+wurda-lexicon = { version = "0.3.0", git = "https://github.com/andskur/wurda-lexicon", rev = "00791887ce6d76f00d567ca7295cb48d4cb42e8f" } # OLD-ENGLISH-STAGE-DEP
 wurda-prosody = { version = "0.2.0", git = "https://github.com/andskur/wurda-prosody", rev = "ad4d580a517cd3cc80401a1b5c40eb29cdd52f2d" } # OLD-ENGLISH-STAGE-DEP

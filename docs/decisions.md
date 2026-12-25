@@ -499,7 +499,7 @@ Component-specific implementation and data decisions live in each engine reposit
   2. A form in a table is attested when the Gothic Bible has its spelling and no other word of the pack shares it (maintainer decision). The rule holds for packs with a text, so Proto-Germanic and Old Norse keep theirs. The rendering of a headword is attested in the Gothic alphabet only, never in runes.
   3. `th` and `hw` are read as one letter only where a word is written, and the dictionary decides first. Search already treats them alike.
   4. All of this comes from `languages.rs` and the pack. No operation asks for a language code.
-  5. The gate for `wurda_wasm_bg.wasm` rises from `645,000 B` to `659,500 B` (measured `658,327 B` `gzip -9` on Linux, `+18,452 B` of the `25,000 B` agreed for Gothic, and still under the `660,000 B` line past which the engine must be optimized first). The gate for `wurda-wasm-probe.wasm` rises from `530,000 B` to `545,000 B` (measured `540,698 B`), under its ceiling of `600,000 B`.
+  5. The gate for `wurda_wasm_bg.wasm` rises from `655,000 B` to `659,500 B` (measured `658,407 B` `gzip -9` on Linux, `+12,358 B` of the `25,000 B` agreed for Gothic, and still under the `660,000 B` line past which the engine must be optimized first). The gate for `wurda-wasm-probe.wasm` rises from `550,000 B` to `555,000 B` (measured `549,362 B`), under its ceiling of `600,000 B`.
 - **Spec section:** [docs/budgets.md](budgets.md), [docs/book/src/cli-guide.md](book/src/cli-guide.md), [docs/book/src/sdk.md](book/src/sdk.md)
 
 ## 2026-12-25: Old English, two dictionaries in one pack, and the wasm gates
@@ -511,5 +511,5 @@ Component-specific implementation and data decisions live in each engine reposit
   3. `ð` and `ƿ` are read as `þ` and `w` by a setting in `languages.rs`. A hit for the respelled query comes first on equal scores, because `ðing` would otherwise find *dung* (also spelled *ding*) before *þing*.
   4. A word that only Clark Hall has gets a table when its last part or its ending gives a safe class. The forms are made on demand and not stored.
   5. In verse, the dictionary tells which words begin with an unstressed prefix. This is on for Old English only, so Proto-Germanic results do not change.
-  6. The gate for `wurda_wasm_bg.wasm` rises to `690,000 B` (measured `673,122 B` `gzip -9`) and the gate for `wurda-wasm-probe.wasm` to `585,000 B` (measured `568,348 B`). Most of the growth is multi-pack inscriptions and Gothic, which were merged in.
+  6. The browser engine would have passed `660,000 B`, the mark at which it must be made smaller first. The browser and Swift builds now use a copy of `unicode-normalization` without its compatibility tables, which takes away `28,452 B`. The gate for `wurda_wasm_bg.wasm` is `655,000 B` (measured `643,360 B` `gzip -9`) and the gate for `wurda-wasm-probe.wasm` is `545,000 B` (measured `531,901 B`).
 - **Spec section:** [docs/budgets.md](budgets.md), [docs/book/src/cli-guide.md](book/src/cli-guide.md), [docs/book/src/sdk.md](book/src/sdk.md)

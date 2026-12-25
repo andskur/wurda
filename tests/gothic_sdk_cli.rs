@@ -263,13 +263,13 @@ fn typed_letter_pairs_follow_the_dictionary() {
         packs()
             .core
             .write(&WriteRequest {
+                slot: None,
                 text_or_id: text.to_owned(),
                 pairing: Some("got.gothic".to_owned()),
                 separator: None,
                 direction: None,
                 max_alternatives: 0,
                 trace: false,
-                slot: None,
             })
             .expect(text)
             .text
