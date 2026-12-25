@@ -824,12 +824,20 @@ fn print_single_inscription(
         write_stdout_line(&format!("Location: {loc}"))?;
     }
     let dating_words = format_dating_en(&d.dating.text);
-    let dating_line = match (d.dating.year_from, d.dating.year_to) {
-        (Some(yf), Some(yt)) if yf == yt => format!("{yf} ({dating_words})"),
-        (Some(yf), Some(yt)) => format!("{yf}\u{2013}{yt} ({dating_words})"),
-        (Some(yf), None) => format!("from {yf} ({dating_words})"),
-        (None, Some(yt)) => format!("to {yt} ({dating_words})"),
-        (None, None) => dating_words,
+    let is_proto_norse = matches!(
+        d.dating.period.as_str(),
+        "proto_norse" | "proto_norse_uncertain"
+    ) || dating_words.starts_with("Proto-Norse");
+    let dating_line = if is_proto_norse {
+        dating_words
+    } else {
+        match (d.dating.year_from, d.dating.year_to) {
+            (Some(yf), Some(yt)) if yf == yt => format!("{yf} ({dating_words})"),
+            (Some(yf), Some(yt)) => format!("{yf}\u{2013}{yt} ({dating_words})"),
+            (Some(yf), None) => format!("from {yf} ({dating_words})"),
+            (None, Some(yt)) => format!("to {yt} ({dating_words})"),
+            (None, None) => dating_words,
+        }
     };
     write_stdout_line(&format!("Dating: {dating_line}"))?;
     if !d.rune_variant.is_empty() {
