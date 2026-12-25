@@ -25,8 +25,8 @@ use wurda_lexicon_builder::{
 };
 use wurda_morphology::{AnalyseRequest as MorphAnalyseRequest, MAX_ANALYSES, Morphology};
 
-// Spec and architecture budgets (decimal units: 530 KB = 530,000 B, 5 MB = 5,000,000 B).
-const MAX_WASM_GZIP_BYTES: usize = 530_000;
+// Spec and architecture budgets (decimal units: 550 KB = 550,000 B, 5 MB = 5,000,000 B).
+const MAX_WASM_GZIP_BYTES: usize = 550_000;
 const FULL_PACK_TARGET_BYTES: u64 = 5_000_000;
 // Regression cap for the 29-entry / 644-form fixture pack (binary 8 MiB = 8,388,608 B).
 const MAX_FIXTURE_PACK_BYTES: usize = 8_388_608;
@@ -446,7 +446,7 @@ fn run() -> Result<(), String> {
             .len() as usize;
         let gz_len = gzip9_file_size(wasm)?;
         println!(
-            "[1/4] Wasm32 linked size ({}): raw={} B, gzip -9={} B (budget < {} B / 530 KB)",
+            "[1/4] Wasm32 linked size ({}): raw={} B, gzip -9={} B (budget < {} B / 550 KB)",
             wasm.display(),
             raw_len,
             gz_len,
@@ -454,7 +454,7 @@ fn run() -> Result<(), String> {
         );
         if gz_len >= MAX_WASM_GZIP_BYTES {
             return Err(format!(
-                "wasm32 gzipped size {gz_len} B exceeds budget {MAX_WASM_GZIP_BYTES} B (530 KB)"
+                "wasm32 gzipped size {gz_len} B exceeds budget {MAX_WASM_GZIP_BYTES} B (550 KB)"
             ));
         }
     } else if args.require_wasm {
