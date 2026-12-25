@@ -16,6 +16,7 @@ The format follows Keep a Changelog (`https://keepachangelog.com/en/1.1.0/`), an
 
 ### Changed
 
+- Build the Swift library with link-time optimisation, which Cargo had skipped because the crate was built as two library types at once. The library is much smaller, with no change in its interface.
 - Build the WebAssembly and Swift libraries with a copy of `unicode-normalization` that leaves out the compatibility tables (`vendor/unicode-normalization`). `wurda_wasm_bg.wasm` is `627,835 B` after `gzip -9`, with no change in results.
 
 ## [0.7.0] - 2026-12-24
