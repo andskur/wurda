@@ -186,7 +186,10 @@ pub(crate) fn search(inner: &CoreInner, req: &SearchRequest) -> Result<SearchRes
                 class,
                 matched: map_match_kind(hit.matched),
                 score: hit.score,
-                gloss_preview: hit.gloss_preview,
+                gloss_preview: view
+                    .as_ref()
+                    .and_then(|v| english_for_edition_gloss(pack, v, &hit.gloss_preview))
+                    .unwrap_or(hit.gloss_preview),
                 label,
             });
         }
@@ -1569,6 +1572,19 @@ fn build_cross_links(
             .then_with(|| a.entry_id.cmp(&b.entry_id))
     });
     out
+}
+
+/// The English gloss of a sense whose matching gloss, `matched`, is in the language of the edition.
+fn english_for_edition_gloss(pack: &Pack, view: &EntryView, matched: &str) -> Option<String> {
+    pack.text_forms()?;
+    let is_english = |g: &wurda_lexicon::Gloss| pack.string(g.lang).as_deref() == Some("en");
+    let sense = view.record().senses.iter().find(|s| {
+        s.glosses
+            .iter()
+            .any(|g| !is_english(g) && pack.string(g.text).as_deref() == Some(matched))
+    })?;
+    let english = sense.glosses.iter().find(|g| is_english(g))?;
+    pack.string(english.text)
 }
 
 fn first_gloss_preview(pack: &Pack, view: &EntryView) -> String {

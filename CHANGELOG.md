@@ -14,7 +14,7 @@ The format follows Keep a Changelog (`https://keepachangelog.com/en/1.1.0/`), an
 - Write Gutnish headwords in medieval runes with the *s* and *y* of Gotland's own medieval inscriptions (ᛋ and ᚤ), and mark a headword in runes as attested when an inscription from Gotland carries that spelling.
 - `attests` lists the inscriptions from Gotland that carry a Gutnish word, with the same filters as for Old Norse.
 - Medieval inscriptions attest spellings in medieval runes. An inscription without a readable word no longer has a note about drawn runes.
-- Glosses in the language of the edition are printed after the English meaning (`in the edition: ...`).
+- Glosses in the language of the edition are printed after the English meaning (`in the edition: ...`). A search that matches one shows the English meaning.
 
 ### Changed
 

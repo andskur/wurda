@@ -457,6 +457,21 @@ fn search_and_analyse_cover_gutnish_after_old_norse() {
     );
     assert!(search(&alone, "boathook").is_empty());
 
+    // A Swedish word of the edition finds the entry, which is shown with its English meaning.
+    let hits = both
+        .search(&SearchRequest {
+            query: "båtshake".to_owned(),
+            language: Some("non".to_owned()),
+            mode: SearchMode::Auto,
+            limit: 10,
+            typos: false,
+            attested_only: false,
+        })
+        .expect("search")
+        .hits;
+    assert_eq!(hits[0].entry_id, "gmq-ogt/kexi-1");
+    assert_eq!(hits[0].gloss_preview, "boathook");
+
     let analyses = both
         .analyse(&AnalyseRequest {
             form: "lamb".to_owned(),

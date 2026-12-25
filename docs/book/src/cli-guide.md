@@ -712,7 +712,7 @@ No inflection table: no safe inflection class identified
 
 ### Words from Gotland (Old Gutnish)
 
-The Old Gutnish pack is optional. When it is loaded beside the Old Norse one, an Old Norse word that also stands in Gotland's medieval law (*Guta lag*) or saga (*Guta saga*) shows it, with page and line of Hugo Pipping's edition. Without a Gotland source there is no such line. The examples are real output of a release build with the preview pack `2026.12.25-2`.
+The Old Gutnish pack is optional. When it is loaded beside the Old Norse one, an Old Norse word that also stands in Gotland's medieval law (*Guta lag*) or saga (*Guta saga*) shows it, with page and line of Hugo Pipping's edition. Without a Gotland source there is no such line. The examples are real output of a release build with the preview pack `2026.12.25-4`.
 
 `wurda --lang non entry non/eyra-1`:
 
