@@ -78,6 +78,9 @@ pub struct BuildLexiconArgs {
     /// Text of Clark Hall's Old English dictionary (Project Gutenberg no. 31543, UTF-8 file).
     #[arg(long, value_name = "FILE")]
     pub clark_hall: Option<PathBuf>,
+    /// Checksum of a different Clark Hall text, for test packs. Only with `--preview`.
+    #[arg(long, value_name = "SHA256", requires_all = ["clark_hall", "preview"])]
+    pub clark_hall_sha256: Option<String>,
     /// Pack of another language to link words to.
     #[arg(long, value_name = "FILE")]
     pub cross_pack: Option<PathBuf>,
@@ -265,7 +268,10 @@ pub fn run_build_cmd(cli: &Cli, args: &BuildArgs) -> Result<(), CliError> {
         text: args.text.as_deref(),
         clark_hall: args.clark_hall.as_deref().map(|path| ClarkHallSource {
             path,
-            sha256: PINNED_CLARK_HALL_SHA256,
+            sha256: args
+                .clark_hall_sha256
+                .as_deref()
+                .unwrap_or(PINNED_CLARK_HALL_SHA256),
         }),
     };
     let out =
