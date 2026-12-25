@@ -1881,6 +1881,12 @@
         },
         "label": {
           "$ref": "#/$defs/Label"
+        },
+        "runic_text": {
+          "type": [
+            "string",
+            "null"
+          ]
         }
       }
     },

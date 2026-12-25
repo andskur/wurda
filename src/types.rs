@@ -746,6 +746,9 @@ map_enum!(LexFormOrigin => FormOrigin { Generated, Overridden, Wiktionary, Curat
 pub struct ParadigmForm {
     /// Inflected form text.
     pub form: String,
+    /// Optional spelling to write runes from when it differs from `form` (for example `ulfʀ`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub runic_text: Option<String>,
     /// Origin of this form row.
     pub origin: FormOrigin,
     /// Precomputed rune keys for this form.
@@ -843,6 +846,9 @@ pub struct AnalyseResponse {
 pub struct WriteRequest {
     /// Input text or stable entry ID (`lang/slug-n`).
     pub text_or_id: String,
+    /// Optional morphological slot tag when `text_or_id` is an entry ID.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub slot: Option<String>,
     /// Optional pairing identifier.
     pub pairing: Option<String>,
     /// Optional word separator override.

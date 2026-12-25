@@ -257,6 +257,7 @@ export interface ParadigmForm {
   origin: string;
   rune_keys: string[];
   label: Label;
+  runic_text?: string | null;
 }
 
 export interface ParadigmRow {
@@ -1271,6 +1272,7 @@ export interface AnalyseRequest {
 
 export interface WriteRequest {
   text_or_id: string;
+  slot?: string | null;
   pairing?: string | null;
   separator?: null | Separator;
   direction?: null | Direction;

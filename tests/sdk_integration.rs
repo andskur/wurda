@@ -698,6 +698,7 @@ fn core_multi_pack_search_entry_etymology_and_paradigm() {
         let w = core
             .write(&WriteRequest {
                 text_or_id: id.to_owned(),
+                slot: None,
                 pairing: None,
                 separator: None,
                 direction: None,
@@ -794,6 +795,7 @@ fn core_write_read_translit_scripts_profiles_and_adapter_round_trip() {
     let w_text = core
         .write(&WriteRequest {
             text_or_id: "hundaz".to_owned(),
+            slot: None,
             pairing: None,
             separator: Some(Separator::SingleDot),
             direction: None,
@@ -812,6 +814,7 @@ fn core_write_read_translit_scripts_profiles_and_adapter_round_trip() {
     let slash_err = core
         .write(&WriteRequest {
             text_or_id: "and/or".to_owned(),
+            slot: None,
             pairing: None,
             separator: None,
             direction: None,
@@ -835,6 +838,7 @@ fn core_write_read_translit_scripts_profiles_and_adapter_round_trip() {
         let written = core
             .write(&WriteRequest {
                 text_or_id: entry_id.to_owned(),
+                slot: None,
                 pairing: None,
                 separator: None,
                 direction: None,
@@ -1044,6 +1048,7 @@ fn core_limits_error_codes_ms2_ms3_stubs_and_canonical_json() {
     assert_eq!(
         core.write(&WriteRequest {
             text_or_id: "a".repeat(257),
+            slot: None,
             pairing: None,
             separator: None,
             direction: None,
@@ -1057,6 +1062,7 @@ fn core_limits_error_codes_ms2_ms3_stubs_and_canonical_json() {
     assert_eq!(
         core.write(&WriteRequest {
             text_or_id: vec!["a"; 33].join(" "),
+            slot: None,
             pairing: None,
             separator: None,
             direction: None,
@@ -1070,6 +1076,7 @@ fn core_limits_error_codes_ms2_ms3_stubs_and_canonical_json() {
     assert_eq!(
         core.write(&WriteRequest {
             text_or_id: "hundaz".to_owned(),
+            slot: None,
             pairing: None,
             separator: None,
             direction: None,
@@ -1131,6 +1138,7 @@ fn core_limits_error_codes_ms2_ms3_stubs_and_canonical_json() {
     assert_eq!(
         core.write(&WriteRequest {
             text_or_id: "hundaz".to_owned(),
+            slot: None,
             pairing: Some("no.such.pairing".to_owned()),
             separator: None,
             direction: None,
@@ -1154,6 +1162,7 @@ fn core_limits_error_codes_ms2_ms3_stubs_and_canonical_json() {
     let unmapped = core
         .write(&WriteRequest {
             text_or_id: "q".to_owned(),
+            slot: None,
             pairing: None,
             separator: None,
             direction: None,

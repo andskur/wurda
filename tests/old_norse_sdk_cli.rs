@@ -1173,3 +1173,213 @@ fn real_old_norse_and_pgmc_packs_checklist() {
     assert_eq!(read_kon.status.code(), Some(0));
     assert!(String::from_utf8_lossy(&read_kon.stdout).contains("non/konungr-1"));
 }
+
+#[test]
+fn part0_fixture_runic_text_and_write_slot() {
+    let (_pgmc, non_bytes) = build_fixture_pair();
+    let core = Core::open_builtin(vec![Arc::from(non_bytes)], false).expect("open core");
+    let variants = [
+        "non.younger-futhark.long-branch",
+        "non.younger-futhark.short-twig",
+        "non.younger-futhark.staveless",
+    ];
+    let entry = core
+        .entry(&EntryRequest {
+            id_or_lemma: "non/ulfr-1".to_owned(),
+            language: Some("non".to_owned()),
+            with_runes: true,
+        })
+        .expect("entry ulfr");
+    let EntryResponse::Found(found) = entry else {
+        panic!("expected found entry for non/ulfr-1");
+    };
+    let headword_runes = found.runes.expect("headword runes").text;
+
+    let paradigm = core.paradigm("non/ulfr-1").expect("paradigm ulfr");
+    let nom_row = paradigm
+        .rows
+        .iter()
+        .find(|r| r.slot == "Case=Nom|Definite=Ind|Number=Sing")
+        .expect("nom sg row");
+    let nom_form = nom_row.forms.first().expect("nom sg form");
+    assert_eq!(nom_form.form, "ulfr");
+    assert_eq!(nom_form.runic_text.as_deref(), Some("ulfʀ"));
+
+    for pairing in variants {
+        let w_id = core
+            .write(&wurda::WriteRequest {
+                text_or_id: "non/ulfr-1".to_owned(),
+                slot: None,
+                pairing: Some(pairing.to_owned()),
+                separator: None,
+                direction: None,
+                max_alternatives: 0,
+                trace: false,
+            })
+            .expect("write id");
+        let w_slot = core
+            .write(&wurda::WriteRequest {
+                text_or_id: "non/ulfr-1".to_owned(),
+                slot: Some("Case=Nom|Definite=Ind|Number=Sing".to_owned()),
+                pairing: Some(pairing.to_owned()),
+                separator: None,
+                direction: None,
+                max_alternatives: 0,
+                trace: false,
+            })
+            .expect("write slot");
+        let w_rt = core
+            .write(&wurda::WriteRequest {
+                text_or_id: nom_form.runic_text.clone().unwrap(),
+                slot: None,
+                pairing: Some(pairing.to_owned()),
+                separator: None,
+                direction: None,
+                max_alternatives: 0,
+                trace: false,
+            })
+            .expect("write runic_text");
+        assert_eq!(w_id.text, w_slot.text, "{pairing}: id vs slot");
+        assert_eq!(w_id.text, w_rt.text, "{pairing}: id vs runic_text");
+        if pairing == "non.younger-futhark.long-branch" {
+            assert_eq!(w_id.text, headword_runes, "long-branch vs entry runes");
+        }
+    }
+
+    let err = core.write(&wurda::WriteRequest {
+        text_or_id: "ulfr".to_owned(),
+        slot: Some("Case=Nom|Definite=Ind|Number=Sing".to_owned()),
+        pairing: None,
+        separator: None,
+        direction: None,
+        max_alternatives: 0,
+        trace: false,
+    });
+    assert!(err.is_err(), "slot on free text must error");
+}
+
+#[test]
+#[ignore = "requires WURDA_NON_PREVIEW_PACK env var"]
+fn real_old_norse_all_entries_rune_parity() {
+    let p_non = std::env::var("WURDA_NON_PREVIEW_PACK").expect("set WURDA_NON_PREVIEW_PACK");
+    let bytes: Arc<[u8]> = Arc::from(fs::read(&p_non).expect("read non preview pack"));
+    let pack = wurda_lexicon::Pack::open(bytes.clone()).expect("open non pack");
+    let core = Core::open_builtin(vec![bytes], false).expect("open core");
+    let variants = [
+        "non.younger-futhark.long-branch",
+        "non.younger-futhark.short-twig",
+        "non.younger-futhark.staveless",
+    ];
+
+    let mut checked_entries = 0usize;
+    let mut matched_forms = 0usize;
+    let mut unmapped_entries = Vec::new();
+    let mut mismatches = Vec::new();
+
+    let total = pack.entry_count();
+    for idx in 0..total {
+        let Some(view) = pack.entry_by_index(idx) else {
+            continue;
+        };
+        if view.lang() != Some("non") {
+            continue;
+        }
+        let id = view.id().to_owned();
+        let lemma = view.lemma().to_owned();
+        let Ok(par) = core.paradigm(&id) else {
+            continue;
+        };
+        if par.rows.is_empty() {
+            continue;
+        }
+        let lemma_rows: Vec<(&str, Option<&str>)> = par
+            .rows
+            .iter()
+            .filter_map(|r| {
+                r.forms
+                    .iter()
+                    .find(|f| f.form == lemma)
+                    .map(|f| (r.slot.as_str(), f.runic_text.as_deref()))
+            })
+            .collect();
+        if lemma_rows.is_empty() {
+            continue;
+        }
+        checked_entries += 1;
+
+        for pairing in variants {
+            let head = match core.write(&wurda::WriteRequest {
+                text_or_id: id.clone(),
+                slot: None,
+                pairing: Some(pairing.to_owned()),
+                separator: None,
+                direction: None,
+                max_alternatives: 0,
+                trace: false,
+            }) {
+                Ok(w) => w,
+                Err(e) if e.code == wurda::ErrorCode::UnmappedInput => {
+                    if pairing == variants[0] {
+                        unmapped_entries.push(format!("{id} ({lemma}): {}", e.message));
+                    }
+                    continue;
+                }
+                Err(e) => panic!("write headword {id}: {e:?}"),
+            };
+            for &(slot, rt) in &lemma_rows {
+                let text = rt.unwrap_or(&lemma);
+                let form_w = match core.write(&wurda::WriteRequest {
+                    text_or_id: text.to_owned(),
+                    slot: None,
+                    pairing: Some(pairing.to_owned()),
+                    separator: None,
+                    direction: None,
+                    max_alternatives: 0,
+                    trace: false,
+                }) {
+                    Ok(w) => w,
+                    Err(e) => panic!("write form {id} {slot} {text}: {e:?}"),
+                };
+                if head.text != form_w.text {
+                    mismatches.push(format!(
+                        "{id} ({lemma}) [{pairing}] {slot}: head={} (tr={}) vs form={text}->{} (tr={})",
+                        head.text, head.transliteration, form_w.text, form_w.transliteration
+                    ));
+                }
+                matched_forms += 1;
+            }
+        }
+    }
+
+    eprintln!(
+        "checked_entries={checked_entries} matched_form_variant_checks={matched_forms} unmapped_entries={} mismatches={}",
+        unmapped_entries.len(),
+        mismatches.len()
+    );
+    if !unmapped_entries.is_empty() {
+        eprintln!(
+            "unmapped_entries sample:\n{}",
+            unmapped_entries
+                .iter()
+                .take(20)
+                .cloned()
+                .collect::<Vec<_>>()
+                .join("\n")
+        );
+    }
+    assert!(
+        mismatches.is_empty(),
+        "rune parity mismatches ({}):\n{}",
+        mismatches.len(),
+        mismatches
+            .iter()
+            .take(20)
+            .cloned()
+            .collect::<Vec<_>>()
+            .join("\n")
+    );
+    assert!(
+        checked_entries > 5000,
+        "expected >5000 checked entries, got {checked_entries}"
+    );
+}
