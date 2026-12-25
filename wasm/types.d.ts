@@ -476,6 +476,8 @@ export interface PackSummary {
   orthography_majors: Record<string, number>;
   counts: PackCountsSummary;
   sources: PackSourceSummary[];
+  corpus_id?: string;
+  corpus_label?: string;
 }
 
 export interface InfoResult {
@@ -492,6 +494,7 @@ export interface InfoResult {
   warnings: string[];
   licences: string[];
   attribution: string[];
+  inscriptions_packs?: InscriptionsPackSummary[];
 }
 
 export interface DataExtractResult {
@@ -510,6 +513,8 @@ export interface DataInstallResult {
   sha256: string;
   signed: boolean;
   replaced: string[];
+  corpus_id?: string;
+  corpus_label?: string;
 }
 
 export interface BuildLexiconResult {
@@ -552,6 +557,8 @@ export interface BuildInscriptionsResult {
   attested_entries: number;
   exempt_tokens_by_reason: Record<string, number>;
   unconvertible_tokens: number;
+  corpus_id?: string;
+  corpus_label?: string;
 }
 
 export interface DiffCounts {
@@ -606,6 +613,8 @@ export interface DiffResult {
     entry_id: string;
     detail: string;
   }[];
+  corpus_id?: string;
+  corpus_label?: string;
 }
 
 export interface SignItem {
@@ -663,6 +672,8 @@ export interface VerifyReleaseResult {
   manifest_trusted_comment: string;
   pack_trusted_comment: string;
   public_key: string;
+  corpus_id?: string;
+  corpus_label?: string;
 }
 
 export interface VerifyPackResult {
@@ -702,6 +713,8 @@ export interface InscriptionsPackSummary {
   builder_version: string;
   source: InscriptionSourceInfo;
   counts: InscriptionsCountsSummary;
+  corpus_id?: string;
+  corpus_label?: string;
 }
 
 export type AttestationSource = {
@@ -716,6 +729,13 @@ export type AttestationSource = {
   dump_date: string;
   lexicon_pack: string;
   term: string | null;
+} | {
+  kind: "corpus";
+  database: string;
+  file?: string | null;
+  signum: string;
+  id?: string | null;
+  url?: string | null;
 };
 
 export interface Attestation {
@@ -738,6 +758,11 @@ export interface Attestation {
   runes?: string | null;
   token_span?: Span;
   token_runes_span?: null | Span;
+  corpus?: string | null;
+  corpus_label?: string | null;
+  region_label?: string | null;
+  source_url?: string | null;
+  source?: InscriptionSourceInfo;
 }
 
 export interface AttestsResult {
@@ -748,6 +773,7 @@ export interface AttestsResult {
   label: Label;
   attestations: Attestation[];
   source: InscriptionSourceInfo;
+  sources?: InscriptionSourceInfo[];
 }
 
 export interface InscriptionFindPlace {
@@ -756,6 +782,8 @@ export interface InscriptionFindPlace {
   district: string | null;
   municipality: string | null;
   country: string | null;
+  coordinates?: Coordinates;
+  unknown_provenance?: boolean;
 }
 
 export interface InscriptionObjectInfo {
@@ -819,6 +847,16 @@ export interface InscriptionResult {
   readings: InscriptionReadingInfo[];
   tokens: InscriptionTokenInfo[];
   source: InscriptionSourceInfo;
+  corpus?: string | null;
+  corpus_label?: string | null;
+  region_label?: string | null;
+  source_id?: string | null;
+  source_url?: string | null;
+  title_en?: string | null;
+  title_de?: string | null;
+  certainty_note?: string | null;
+  sections?: InscriptionSectionInfo[];
+  additional_matches?: InscriptionResult[];
 }
 
 export interface InscriptionSummary {
@@ -831,11 +869,19 @@ export interface InscriptionSummary {
   transliteration: string;
   runes: string | null;
   attests_count: number;
+  corpus?: string | null;
+  corpus_label?: string | null;
+  region_label?: string | null;
+  source_url?: string | null;
+  title_en?: string | null;
+  title_de?: string | null;
+  source?: InscriptionSourceInfo;
 }
 
 export interface InscriptionsListResult {
   inscriptions: InscriptionSummary[];
   source: InscriptionSourceInfo;
+  sources?: InscriptionSourceInfo[];
 }
 
 export type NameLabelKind = "attested" | "known" | "new" | "guessed";
@@ -1007,6 +1053,7 @@ export interface ComparePayload {
   alliteration_groups: CompareAlliterationGroup[];
   rhyme_groups: CompareRhymeGroup[];
   inscriptions_source: null | InscriptionSourceInfo;
+  inscriptions_sources?: InscriptionSourceInfo[];
 }
 
 export type CompareResult = {
@@ -1168,6 +1215,34 @@ export interface TextSource {
   name: string;
   edition: string;
   url: string;
+}
+
+export interface Coordinates {
+  lat: number;
+  lon: number;
+}
+
+export interface DamageSpan {
+  kind: string;
+  start: number;
+  end: number;
+}
+
+export interface InscriptionLineInfo {
+  index: number;
+  text: string;
+  cleaned?: string | null;
+  runes?: string | null;
+  runes_basis?: string | null;
+  runes_reason?: string | null;
+  damage?: DamageSpan[];
+}
+
+export interface InscriptionSectionInfo {
+  label: string;
+  variant_group?: string | null;
+  period: string;
+  lines: InscriptionLineInfo[];
 }
 
 // --- Request types from schemas/cli/requests.schema.json ---

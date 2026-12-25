@@ -161,14 +161,14 @@ pub(crate) fn check_metre(
                 "field 'inscription' must not be empty",
             ));
         }
-        let pack = inner.inscriptions.as_ref().ok_or_else(|| {
-            WurdaError::not_available(
+        if inner.inscriptions.is_empty() {
+            return Err(WurdaError::not_available(
                 "metre --inscription (requires an inscriptions pack)",
                 "inscriptions pack",
-            )
-        })?;
-        let ins = pack
-            .find(ins_query)
+            ));
+        }
+        let (pack, ins) = inner
+            .find_inscription_first(ins_query)
             .ok_or_else(|| WurdaError::not_found(ins_query))?;
         let (reading_kind, reading_text) = pick_reading(ins);
         let sections = split_reading_sections(reading_text);

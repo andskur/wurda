@@ -38,8 +38,10 @@ pub struct CoreConfig {
     pub morphology_tables: Option<Arc<[u8]>>,
     /// Optional custom Prosody rule pack (`WURDAPP\0`), replacing the built-in pack.
     pub prosody_rules: Option<Arc<[u8]>>,
-    /// Optional inscriptions pack (`WURDAIP\0`) for attestation labels and queries.
+    /// Optional single inscriptions pack (`WURDAIP\0`) for attestation labels and queries.
     pub inscriptions_pack: Option<Arc<[u8]>>,
+    /// Additional inscriptions packs (`WURDAIP\0`), opened alongside `inscriptions_pack`.
+    pub inscriptions_packs: Vec<Arc<[u8]>>,
     /// Whether to run section SHA-256 and FST verification when opening packs.
     pub verify_packs: bool,
 }
@@ -53,6 +55,7 @@ impl CoreConfig {
             morphology_tables: None,
             prosody_rules: None,
             inscriptions_pack: None,
+            inscriptions_packs: Vec::new(),
             verify_packs: true,
         }
     }
@@ -60,6 +63,19 @@ impl CoreConfig {
     /// Attaches an optional inscriptions pack (`WURDAIP\0`) to this configuration.
     pub fn with_inscriptions_pack(mut self, pack: Arc<[u8]>) -> Self {
         self.inscriptions_pack = Some(pack);
+        self
+    }
+
+    /// Replaces the list of inscriptions packs (`WURDAIP\0`) attached to this configuration.
+    pub fn with_inscriptions_packs(mut self, packs: Vec<Arc<[u8]>>) -> Self {
+        self.inscriptions_pack = None;
+        self.inscriptions_packs = packs;
+        self
+    }
+
+    /// Appends one inscriptions pack (`WURDAIP\0`) to this configuration.
+    pub fn add_inscriptions_pack(mut self, pack: Arc<[u8]>) -> Self {
+        self.inscriptions_packs.push(pack);
         self
     }
 }
@@ -145,6 +161,12 @@ pub struct InscriptionsCountsSummary {
 /// Metadata summary for a loaded inscriptions pack (`WURDAIP\0`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct InscriptionsPackSummary {
+    /// Stable corpus identifier (for example `scandinavia` or `continental`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub corpus_id: Option<String>,
+    /// Human-readable corpus label.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub corpus_label: Option<String>,
     /// Release data version string.
     pub data_version: String,
     /// Pack format major version.
@@ -184,9 +206,12 @@ pub struct CoreInfo {
     pub lexicon_version: String,
     /// Summaries of all loaded lexicon packs.
     pub packs: Vec<PackSummary>,
-    /// Summary of the optional loaded inscriptions pack.
+    /// Summary of the first loaded inscriptions pack (backward compatibility).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub inscriptions_pack: Option<InscriptionsPackSummary>,
+    /// Summaries of all loaded inscriptions packs in deterministic order.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub inscriptions_packs: Vec<InscriptionsPackSummary>,
     /// Deduplicated licences across loaded packs.
     pub licences: Vec<String>,
     /// Deduplicated attribution notices across loaded packs.
@@ -1312,6 +1337,82 @@ pub enum AttestationSource {
         /// Optional descendant term cited.
         term: Option<String>,
     },
+    /// General external inscription corpus record (for example RunesDB.de).
+    Corpus {
+        /// Source database label.
+        database: String,
+        /// Optional source file or sub-dataset name.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        file: Option<String>,
+        /// Scholarly signum.
+        signum: String,
+        /// Optional upstream record identifier.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        id: Option<String>,
+        /// Optional canonical upstream record URL.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        url: Option<String>,
+    },
+}
+
+/// Geographic coordinates in decimal degrees.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct Coordinates {
+    /// Latitude in decimal degrees.
+    pub lat: f64,
+    /// Longitude in decimal degrees.
+    pub lon: f64,
+}
+
+impl Eq for Coordinates {}
+
+/// Structured damage span on a line of transliteration.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DamageSpan {
+    /// Damage category (`uncertain`, `supplied`, `lacuna`, `unreadable`).
+    pub kind: String,
+    /// Inclusive UTF-8 start byte offset in line text.
+    pub start: usize,
+    /// Exclusive UTF-8 end byte offset in line text.
+    pub end: usize,
+}
+
+/// Line metadata inside an inscription section.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct InscriptionLineInfo {
+    /// Zero-based line index within its section.
+    pub index: u32,
+    /// Verbatim transliteration line text.
+    pub text: String,
+    /// Optional cleaned reading string preserving uncertainty markers.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cleaned: Option<String>,
+    /// Optional rendered runic line string.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub runes: Option<String>,
+    /// Optional basis for `runes` (`rendering_of_reading`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub runes_basis: Option<String>,
+    /// Optional reason why `runes` is omitted.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub runes_reason: Option<String>,
+    /// Structured damage spans on `text`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub damage: Vec<DamageSpan>,
+}
+
+/// Section metadata inside an inscription detail response.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct InscriptionSectionInfo {
+    /// Section label.
+    pub label: String,
+    /// Optional variant group identifier.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub variant_group: Option<String>,
+    /// Period classification tag.
+    pub period: String,
+    /// Lines inside the section.
+    pub lines: Vec<InscriptionLineInfo>,
 }
 
 /// One accepted runic attestation linking an inscription token to a lexicon entry.
@@ -1321,7 +1422,7 @@ pub struct Attestation {
     pub inscription_id: String,
     /// Display signum (for example `DR 207`).
     pub signum: String,
-    /// Object type verbatim from Rundata, if present.
+    /// Object type verbatim from the source database, if present.
     pub object_type: Option<String>,
     /// Object type verbatim in Swedish from Rundata, if present.
     pub object_type_sv: Option<String>,
@@ -1329,9 +1430,9 @@ pub struct Attestation {
     pub object_type_en: Option<String>,
     /// Compact find place label (place, district, country).
     pub find_place: Option<String>,
-    /// Dating string verbatim from Rundata.
+    /// Dating string verbatim from the source database.
     pub dating: String,
-    /// Token text as carved/transliterated verbatim in Rundata.
+    /// Token text as carved/transliterated verbatim in the source.
     pub token_raw: String,
     /// Normalised lowercase transliteration token, if available.
     pub token_normalised: Option<String>,
@@ -1339,14 +1440,29 @@ pub struct Attestation {
     pub kind: AttestationKind,
     /// Full matched inscription word form.
     pub matched_form: String,
-    /// Verbatim Rundata normalisation (`FORNSPR`), if available.
+    /// Verbatim normalisation (`FORNSPR`), if available.
     pub reading: Option<String>,
-    /// Verbatim Rundata English translation, if available.
+    /// Verbatim English translation, if available.
     pub translation: Option<String>,
     /// Acceptance basis (`sources_agree` or `reviewed`).
     pub basis: String,
     /// Source citations backing this accepted link.
     pub sources: Vec<AttestationSource>,
+    /// Corpus identifier of the pack owning this inscription.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub corpus: Option<String>,
+    /// Human-readable corpus label.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub corpus_label: Option<String>,
+    /// Optional region/family label.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub region_label: Option<String>,
+    /// Optional upstream record URL.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source_url: Option<String>,
+    /// Source and licence attribution of the pack owning this inscription.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source: Option<InscriptionSourceInfo>,
 }
 
 /// Response returned by `wurda attests`.
@@ -1364,8 +1480,11 @@ pub struct AttestsResponse {
     pub label: Label,
     /// Accepted attestations (direct hits first, then compounds).
     pub attestations: Vec<Attestation>,
-    /// Inscriptions source and required attribution block.
+    /// First loaded inscriptions source and required attribution block.
     pub source: InscriptionSourceInfo,
+    /// All loaded inscriptions sources in deterministic order.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub sources: Vec<InscriptionSourceInfo>,
 }
 
 /// Find-place metadata for an inscription detail response.
@@ -1381,6 +1500,12 @@ pub struct InscriptionFindPlace {
     pub municipality: Option<String>,
     /// Country code (`DK`, `NO`, `SE`, `DE`) or `None`.
     pub country: Option<String>,
+    /// Optional geographic coordinates of the find spot.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub coordinates: Option<Coordinates>,
+    /// `true` when provenance is unknown or bought on the art market.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unknown_provenance: Option<bool>,
 }
 
 /// Object metadata for an inscription detail response.
@@ -1479,24 +1604,54 @@ pub struct InscriptionDetail {
     pub id: String,
     /// Display signum (for example `DR 207`).
     pub signum: String,
-    /// Full Rundata signum with flags (for example `DR 207 U`).
+    /// Full Rundata signum with flags (empty string for non-Rundata corpora).
     pub rundata_signum: String,
-    /// Alternate signa listed by Rundata.
+    /// Alternate signa listed by the source database.
     pub other_signa: Vec<String>,
     /// Object metadata.
     pub object: InscriptionObjectInfo,
     /// Dating metadata.
     pub dating: InscriptionDatingInfo,
-    /// Full verbatim Rundata transliteration.
+    /// Full verbatim source transliteration.
     pub transliteration: String,
     /// Runes rendered via Alphabet for convertible sections, if available.
     pub runes: Option<String>,
-    /// Verbatim normalisations and translations.
+    /// Verbatim normalisations, translations, and notes.
     pub readings: Vec<InscriptionReadingInfo>,
     /// Tokens with accepted links only.
     pub tokens: Vec<InscriptionTokenInfo>,
-    /// Source and required attribution block.
+    /// Source and required attribution block for this inscription.
     pub source: InscriptionSourceInfo,
+    /// Corpus identifier of the pack owning this inscription.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub corpus: Option<String>,
+    /// Human-readable corpus label.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub corpus_label: Option<String>,
+    /// Optional region/family label.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub region_label: Option<String>,
+    /// Optional upstream record identifier.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source_id: Option<String>,
+    /// Optional canonical upstream record URL.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source_url: Option<String>,
+    /// Optional English object title.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub title_en: Option<String>,
+    /// Optional German object title.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub title_de: Option<String>,
+    /// Optional certainty note when zero or very few runes are certain.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub certainty_note: Option<String>,
+    /// Parsed sections and lines with damage and rune metadata.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub sections: Vec<InscriptionSectionInfo>,
+    /// Additional objects sharing the queried scholarly signum.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub additional_matches: Vec<InscriptionDetail>,
 }
 
 /// One accepted runic attestation paired with full inscription context and highlight spans.
@@ -1532,8 +1687,11 @@ pub struct AttestsDetailResponse {
     pub label: Label,
     /// Accepted attestations with full inscription context (direct hits first, then compounds).
     pub attestations: Vec<AttestationContext>,
-    /// Inscriptions source and required attribution block.
+    /// First loaded inscriptions source and required attribution block.
     pub source: InscriptionSourceInfo,
+    /// All loaded inscriptions sources in deterministic order.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub sources: Vec<InscriptionSourceInfo>,
 }
 
 /// Full entry record with inscription context on each attestation, returned by [`crate::Core::entry_full`].
@@ -1612,24 +1770,54 @@ pub struct InscriptionDetailWithSpans {
     pub id: String,
     /// Display signum (for example `DR 207`).
     pub signum: String,
-    /// Full Rundata signum with flags (for example `DR 207 U`).
+    /// Full Rundata signum with flags (empty string for non-Rundata corpora).
     pub rundata_signum: String,
-    /// Alternate signa listed by Rundata.
+    /// Alternate signa listed by the source database.
     pub other_signa: Vec<String>,
     /// Object metadata.
     pub object: InscriptionObjectInfo,
     /// Dating metadata.
     pub dating: InscriptionDatingInfo,
-    /// Full verbatim Rundata transliteration.
+    /// Full verbatim source transliteration.
     pub transliteration: String,
     /// Runes rendered via Alphabet for convertible sections, if available.
     pub runes: Option<String>,
-    /// Verbatim normalisations and translations.
+    /// Verbatim normalisations, translations, and notes.
     pub readings: Vec<InscriptionReadingInfo>,
     /// Tokens with accepted links only and exact highlight spans.
     pub tokens: Vec<InscriptionTokenWithSpan>,
-    /// Source and required attribution block.
+    /// Source and required attribution block for this inscription.
     pub source: InscriptionSourceInfo,
+    /// Corpus identifier of the pack owning this inscription.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub corpus: Option<String>,
+    /// Human-readable corpus label.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub corpus_label: Option<String>,
+    /// Optional region/family label.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub region_label: Option<String>,
+    /// Optional upstream record identifier.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source_id: Option<String>,
+    /// Optional canonical upstream record URL.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source_url: Option<String>,
+    /// Optional English object title.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub title_en: Option<String>,
+    /// Optional German object title.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub title_de: Option<String>,
+    /// Optional certainty note when zero or very few runes are certain.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub certainty_note: Option<String>,
+    /// Parsed sections and lines with damage and rune metadata.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub sections: Vec<InscriptionSectionInfo>,
+    /// Additional objects sharing the queried scholarly signum.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub additional_matches: Vec<InscriptionDetailWithSpans>,
 }
 
 /// Summary row for one inscription returned by [`crate::Core::inscriptions`].
@@ -1648,22 +1836,46 @@ pub struct InscriptionSummary {
     pub object_type_en: Option<String>,
     /// Dating metadata.
     pub dating: InscriptionDatingInfo,
-    /// Full verbatim Rundata transliteration.
+    /// Full verbatim source transliteration.
     pub transliteration: String,
     /// Runes rendered via Alphabet for convertible tokens, if available.
     pub runes: Option<String>,
     /// Number of distinct dictionary entries linked by accepted token links.
     pub attests_count: u32,
+    /// Corpus identifier of the pack owning this inscription.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub corpus: Option<String>,
+    /// Human-readable corpus label.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub corpus_label: Option<String>,
+    /// Optional region/family label.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub region_label: Option<String>,
+    /// Optional canonical upstream record URL.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source_url: Option<String>,
+    /// Optional English object title.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub title_en: Option<String>,
+    /// Optional German object title.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub title_de: Option<String>,
+    /// Source and licence attribution of the pack owning this inscription.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source: Option<InscriptionSourceInfo>,
 }
 
 /// Response returned by [`crate::Core::inscriptions`].
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct InscriptionsListResponse {
-    /// All inscriptions stored in the loaded pack.
+    /// All inscriptions stored across all loaded packs in deterministic order.
     pub inscriptions: Vec<InscriptionSummary>,
-    /// Inscriptions source and required attribution block.
+    /// First loaded inscriptions source and required attribution block.
     pub source: InscriptionSourceInfo,
+    /// All loaded inscriptions sources in deterministic order.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub sources: Vec<InscriptionSourceInfo>,
 }
 
 /// Request for [`crate::Core::build_name`].
@@ -2229,8 +2441,11 @@ pub struct CompareResult {
     pub alliteration_groups: Vec<CompareAlliterationGroup>,
     /// Groups of two or more compared words that rhyme together.
     pub rhyme_groups: Vec<CompareRhymeGroup>,
-    /// Inscriptions source metadata and attribution, when an inscriptions pack is loaded.
+    /// First loaded inscriptions source metadata and attribution, when loaded.
     pub inscriptions_source: Option<InscriptionSourceInfo>,
+    /// All loaded inscriptions sources in deterministic order.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub inscriptions_sources: Vec<InscriptionSourceInfo>,
 }
 
 /// Response returned by [`crate::Core::compare`].

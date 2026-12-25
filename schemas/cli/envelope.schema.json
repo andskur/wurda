@@ -2803,6 +2803,12 @@
           "items": {
             "$ref": "#/$defs/PackSourceSummary"
           }
+        },
+        "corpus_id": {
+          "type": "string"
+        },
+        "corpus_label": {
+          "type": "string"
         }
       }
     },
@@ -2881,6 +2887,12 @@
           "items": {
             "type": "string"
           }
+        },
+        "inscriptions_packs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/InscriptionsPackSummary"
+          }
         }
       }
     },
@@ -2953,6 +2965,12 @@
           "items": {
             "type": "string"
           }
+        },
+        "corpus_id": {
+          "type": "string"
+        },
+        "corpus_label": {
+          "type": "string"
         }
       }
     },
@@ -3131,6 +3149,12 @@
         "unconvertible_tokens": {
           "type": "integer",
           "minimum": 0
+        },
+        "corpus_id": {
+          "type": "string"
+        },
+        "corpus_label": {
+          "type": "string"
         }
       }
     },
@@ -3416,6 +3440,12 @@
               }
             }
           }
+        },
+        "corpus_id": {
+          "type": "string"
+        },
+        "corpus_label": {
+          "type": "string"
         }
       }
     },
@@ -3659,6 +3689,12 @@
         },
         "public_key": {
           "type": "string"
+        },
+        "corpus_id": {
+          "type": "string"
+        },
+        "corpus_label": {
+          "type": "string"
         }
       }
     },
@@ -3806,6 +3842,12 @@
         },
         "counts": {
           "$ref": "#/$defs/InscriptionsCountsSummary"
+        },
+        "corpus_id": {
+          "type": "string"
+        },
+        "corpus_label": {
+          "type": "string"
         }
       }
     },
@@ -3863,6 +3905,44 @@
               "type": "string"
             },
             "term": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "database",
+            "signum"
+          ],
+          "properties": {
+            "kind": {
+              "const": "corpus"
+            },
+            "database": {
+              "type": "string"
+            },
+            "file": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "signum": {
+              "type": "string"
+            },
+            "id": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "url": {
               "type": [
                 "string",
                 "null"
@@ -3981,6 +4061,33 @@
               "$ref": "#/$defs/Span"
             }
           ]
+        },
+        "corpus": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "corpus_label": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "region_label": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "source_url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "source": {
+          "$ref": "#/$defs/InscriptionSourceInfo"
         }
       }
     },
@@ -4020,6 +4127,12 @@
         },
         "source": {
           "$ref": "#/$defs/InscriptionSourceInfo"
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/InscriptionSourceInfo"
+          }
         }
       }
     },
@@ -4063,6 +4176,12 @@
             "string",
             "null"
           ]
+        },
+        "coordinates": {
+          "$ref": "#/$defs/Coordinates"
+        },
+        "unknown_provenance": {
+          "type": "boolean"
         }
       }
     },
@@ -4351,6 +4470,66 @@
         },
         "source": {
           "$ref": "#/$defs/InscriptionSourceInfo"
+        },
+        "corpus": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "corpus_label": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "region_label": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "source_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "source_url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "title_en": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "title_de": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "certainty_note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sections": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/InscriptionSectionInfo"
+          }
+        },
+        "additional_matches": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/InscriptionResult"
+          }
         }
       }
     },
@@ -4405,6 +4584,45 @@
         "attests_count": {
           "type": "integer",
           "minimum": 0
+        },
+        "corpus": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "corpus_label": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "region_label": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "source_url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "title_en": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "title_de": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "source": {
+          "$ref": "#/$defs/InscriptionSourceInfo"
         }
       }
     },
@@ -4424,6 +4642,12 @@
         },
         "source": {
           "$ref": "#/$defs/InscriptionSourceInfo"
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/InscriptionSourceInfo"
+          }
         }
       }
     },
@@ -5203,6 +5427,12 @@
               "$ref": "#/$defs/InscriptionSourceInfo"
             }
           ]
+        },
+        "inscriptions_sources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/InscriptionSourceInfo"
+          }
         }
       }
     },
@@ -5876,6 +6106,120 @@
         },
         "url": {
           "type": "string"
+        }
+      }
+    },
+    "Coordinates": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "lat",
+        "lon"
+      ],
+      "properties": {
+        "lat": {
+          "type": "number"
+        },
+        "lon": {
+          "type": "number"
+        }
+      }
+    },
+    "DamageSpan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "start",
+        "end"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string"
+        },
+        "start": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "end": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "InscriptionLineInfo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "index",
+        "text"
+      ],
+      "properties": {
+        "index": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "text": {
+          "type": "string"
+        },
+        "cleaned": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "runes": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "runes_basis": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "runes_reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "damage": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/DamageSpan"
+          }
+        }
+      }
+    },
+    "InscriptionSectionInfo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "label",
+        "period",
+        "lines"
+      ],
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "variant_group": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "period": {
+          "type": "string"
+        },
+        "lines": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/InscriptionLineInfo"
+          }
         }
       }
     }

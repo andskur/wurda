@@ -25,7 +25,7 @@ serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 thiserror = "2.0"
 uniffi = { version = "0.33.0", default-features = false, features = ["macro-scaffolding"] }
-wurda = { version = "0.6.0", path = "..", default-features = false, features = ["bindings"] }
+wurda = { version = "0.7.0", path = "..", default-features = false, features = ["bindings"] }
 wurda-morphology = { version = "0.2.0", git = "https://github.com/andskur/wurda-morphology", rev = "28dd919a43efe87dd47e70a1288b85f9009abac2" } # GOTHIC-STAGE-DEP
 
 [profile.release]

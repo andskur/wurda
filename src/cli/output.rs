@@ -295,7 +295,17 @@ fn print_entry_detail(
                 print_attestation_block(a, core, styler, width)?;
             }
         }
-        if let Some(ip) = &info.inscriptions_pack {
+        let mut seen_attr = std::collections::BTreeSet::new();
+        for a in &d.attestations {
+            if let Some(src) = &a.attestation.source
+                && seen_attr.insert(src.attribution.as_str())
+            {
+                write_stdout_line(&src.attribution)?;
+            }
+        }
+        if seen_attr.is_empty()
+            && let Some(ip) = &info.inscriptions_pack
+        {
             write_stdout_line(&ip.source.attribution)?;
         }
     }
@@ -335,7 +345,26 @@ pub fn print_attests(
             print_attestation_block(ctx, core, styler, width)?;
         }
     }
-    write_stdout_line(&res.source.attribution)?;
+    let mut seen_attr = std::collections::BTreeSet::new();
+    for ctx in &res.attestations {
+        if let Some(src) = &ctx.attestation.source {
+            if seen_attr.insert(src.attribution.as_str()) {
+                write_stdout_line(&src.attribution)?;
+            }
+        } else if seen_attr.insert(res.source.attribution.as_str()) {
+            write_stdout_line(&res.source.attribution)?;
+        }
+    }
+    if seen_attr.is_empty() {
+        for src in &res.sources {
+            if seen_attr.insert(src.attribution.as_str()) {
+                write_stdout_line(&src.attribution)?;
+            }
+        }
+        if seen_attr.is_empty() {
+            write_stdout_line(&res.source.attribution)?;
+        }
+    }
     Ok(())
 }
 
@@ -491,11 +520,40 @@ fn wrap_with_hanging_indent(first_prefix: &str, text: &str, max_width: usize) ->
 }
 
 pub fn print_inscription(d: &InscriptionDetailWithSpans, styler: &Styler) -> Result<(), CliError> {
-    let mut header = format!("{} ({})", styler.wrap("1", &d.signum), d.rundata_signum);
+    let total = 1 + d.additional_matches.len();
+    print_single_inscription(d, styler, (total > 1).then_some((1, total)))?;
+    for (idx, extra) in d.additional_matches.iter().enumerate() {
+        write_stdout_line("")?;
+        print_single_inscription(extra, styler, Some((idx + 2, total)))?;
+    }
+    Ok(())
+}
+
+fn print_single_inscription(
+    d: &InscriptionDetailWithSpans,
+    styler: &Styler,
+    numbered: Option<(usize, usize)>,
+) -> Result<(), CliError> {
+    let mut header = if let Some((n, total)) = numbered {
+        format!("[{n} of {total}] {}", styler.wrap("1", &d.signum))
+    } else {
+        styler.wrap("1", &d.signum)
+    };
+    if !d.rundata_signum.is_empty() {
+        header.push_str(&format!(" ({})", d.rundata_signum));
+    } else if let Some(sid) = &d.source_id {
+        header.push_str(&format!(" (ID {sid})"));
+    }
     if !d.other_signa.is_empty() {
         header.push_str(&format!("  [{}]", d.other_signa.join(", ")));
     }
     write_stdout_line(&header)?;
+    if let Some(title) = &d.title_en {
+        write_stdout_line(&format!("Title: {title}"))?;
+    }
+    if let Some(region) = &d.region_label {
+        write_stdout_line(&format!("Region: {region}"))?;
+    }
 
     let mut obj_parts = Vec::new();
     if let Some(t) = d
@@ -523,23 +581,68 @@ pub fn print_inscription(d: &InscriptionDetailWithSpans, styler: &Styler) -> Res
         write_stdout_line(&format!("Object: {}", obj_parts.join(", ")))?;
     }
 
-    let place_parts = format_detail_find_place(&d.signum, &d.object.find_place);
-    if !place_parts.is_empty() {
-        write_stdout_line(&format!("Find place: {}", place_parts.join(", ")))?;
+    if d.object.find_place.unknown_provenance == Some(true) {
+        write_stdout_line("Find place: unknown provenance")?;
+    } else {
+        let place_parts = format_detail_find_place(&d.signum, &d.object.find_place);
+        if !place_parts.is_empty() {
+            write_stdout_line(&format!("Find place: {}", place_parts.join(", ")))?;
+        }
+        if let Some(coords) = d.object.find_place.coordinates {
+            write_stdout_line(&format!(
+                "Coordinates: {:.4}, {:.4}",
+                coords.lat, coords.lon
+            ))?;
+        }
     }
     if let Some(loc) = &d.object.current_location {
         write_stdout_line(&format!("Location: {loc}"))?;
     }
     write_stdout_line(&format!("Dating: {}", format_dating_en(&d.dating.text)))?;
+    if let Some(note) = &d.certainty_note {
+        write_stdout_line(&format!("Note: {note}"))?;
+    }
     write_stdout_line(&format!("Transliteration: {}", d.transliteration))?;
-    if let Some(runes) = &d.runes {
+    if !d.sections.is_empty() {
+        for sec in &d.sections {
+            for ln in &sec.lines {
+                if let Some(r) = &ln.runes {
+                    let basis = ln
+                        .runes_basis
+                        .as_deref()
+                        .map(|b| {
+                            if b == "rendering_of_reading" {
+                                " (rendering of the reading)"
+                            } else {
+                                ""
+                            }
+                        })
+                        .unwrap_or("");
+                    write_stdout_line(&format!("Runes [{}]: {r}{basis}", sec.label))?;
+                } else if let Some(reason) = &ln.runes_reason {
+                    let msg = match reason.as_str() {
+                        "contains_latin_letters" => "not rendered (contains Latin letters)",
+                        "frisian_or_non_elder_futhark_runes" => {
+                            "not rendered (Frisian or non-Elder Futhark runes)"
+                        }
+                        "no_certain_runes" => "not rendered (no certain runes in source)",
+                        other => other,
+                    };
+                    write_stdout_line(&format!("Runes [{}]: {msg}", sec.label))?;
+                }
+            }
+        }
+    } else if let Some(runes) = &d.runes {
         write_stdout_line(&format!("Runes: {runes}"))?;
     }
     for r in &d.readings {
         let label = match r.kind.as_str() {
             "fornspr" => "Normalisation (National Old Nordic)",
             "fvn" => "Normalisation (Old West Norse)",
-            "english" => "Translation (English)",
+            "english" | "translation_en" => "Translation (English)",
+            "translation_de" => "Translation (German)",
+            "note_en" => "Note (English)",
+            "note_de" => "Note (German)",
             other => other,
         };
         write_stdout_line(&format!("{label}: {}", r.text))?;
@@ -564,6 +667,9 @@ pub fn print_inscription(d: &InscriptionDetailWithSpans, styler: &Styler) -> Res
                 ))?;
             }
         }
+    }
+    if let Some(url) = &d.source_url {
+        write_stdout_line(&format!("Source page: {url}"))?;
     }
     write_stdout_line(&d.source.attribution)?;
     Ok(())
@@ -1122,9 +1228,16 @@ fn print_compare_table(data: &CompareResult, styler: &Styler, quiet: bool) -> Re
         ))?;
     }
 
-    if !quiet && let Some(src) = &data.inscriptions_source {
-        write_stdout_line("")?;
-        write_stdout_line(&src.attribution)?;
+    if !quiet {
+        if !data.inscriptions_sources.is_empty() {
+            write_stdout_line("")?;
+            for src in &data.inscriptions_sources {
+                write_stdout_line(&src.attribution)?;
+            }
+        } else if let Some(src) = &data.inscriptions_source {
+            write_stdout_line("")?;
+            write_stdout_line(&src.attribution)?;
+        }
     }
 
     Ok(())
@@ -1568,7 +1681,22 @@ pub fn print_info(info: &CoreInfo, styler: &Styler) -> Result<(), CliError> {
             .collect();
         print_aligned_rows(&rows)?;
     }
-    if let Some(ip) = &info.inscriptions_pack {
+    if !info.inscriptions_packs.is_empty() {
+        write_stdout_line(&styler.wrap("1", "Inscriptions packs"))?;
+        for ip in &info.inscriptions_packs {
+            let label = ip.corpus_id.as_deref().unwrap_or("inscriptions");
+            write_stdout_line(&format!(
+                "  {label}  {}  {} inscriptions, {} tokens, {} direct, {} compound, {} attested entries  {}",
+                ip.data_version,
+                ip.counts.inscriptions,
+                ip.counts.tokens,
+                ip.counts.accepted_direct,
+                ip.counts.accepted_compound,
+                ip.counts.attested_entries,
+                ip.source.licence
+            ))?;
+        }
+    } else if let Some(ip) = &info.inscriptions_pack {
         write_stdout_line(&styler.wrap("1", "Inscriptions pack"))?;
         write_stdout_line(&format!(
             "  {}  {} inscriptions, {} tokens, {} direct, {} compound, {} attested entries  {}",
@@ -3771,6 +3899,8 @@ mod tests {
             district: Some("Odense hd, Fyn".to_owned()),
             municipality: Some("Odense".to_owned()),
             country: Some("DK".to_owned()),
+            coordinates: None,
+            unknown_provenance: None,
         };
         assert_eq!(
             super::format_compact_find_place("DR 207", &dr207_fp).as_deref(),
@@ -3787,6 +3917,8 @@ mod tests {
             district: Some("Tanums hd".to_owned()),
             municipality: Some("Tanum".to_owned()),
             country: Some("SE".to_owned()),
+            coordinates: None,
+            unknown_provenance: None,
         };
         assert_eq!(
             super::format_compact_find_place("Bo KJ73", &bo_fp).as_deref(),
@@ -3819,6 +3951,11 @@ mod tests {
                 translation: None,
                 basis: "sources_agree".to_owned(),
                 sources: Vec::new(),
+                corpus: None,
+                corpus_label: None,
+                region_label: None,
+                source_url: None,
+                source: None,
             };
 
         assert_eq!(super::format_carved_line(&[]), None);

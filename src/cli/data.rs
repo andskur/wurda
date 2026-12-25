@@ -100,11 +100,12 @@ fn run_data_install(cli: &Cli, args: &DataInstallArgs) -> Result<(), CliError> {
         let opened =
             InscriptionsPack::open(Arc::from(bytes.clone())).map_err(CliError::from_sdk)?;
         let data_version = opened.meta().data_version.clone();
+        let corpus_id = opened.meta().corpus_id.clone();
         let (dest_dir, _) = resolve_data_dir(cli)?;
         fs::create_dir_all(&dest_dir).map_err(data_err("failed creating data directory"))?;
         let dest = dest_dir.join(file_name);
         write_installed_file(&dest_dir, &dest, file_name, &bytes, sig_text.as_deref())?;
-        let replaced = remove_other_inscriptions_packs(&dest_dir, &dest)?;
+        let replaced = remove_same_corpus_inscriptions_packs(&dest_dir, &dest, &corpus_id)?;
         let dest_str = json_path(&dest);
         if cli.json {
             return print_json_ok(
@@ -199,7 +200,11 @@ fn write_installed_file(
     Ok(())
 }
 
-fn remove_other_inscriptions_packs(dir: &Path, keep: &Path) -> Result<Vec<String>, CliError> {
+fn remove_same_corpus_inscriptions_packs(
+    dir: &Path,
+    keep: &Path,
+    corpus_id: &str,
+) -> Result<Vec<String>, CliError> {
     let mut paths: Vec<PathBuf> = fs::read_dir(dir)
         .map_err(data_err("failed scanning data directory"))?
         .filter_map(Result::ok)
@@ -213,7 +218,15 @@ fn remove_other_inscriptions_packs(dir: &Path, keep: &Path) -> Result<Vec<String
     let mut replaced = Vec::new();
     for path in paths {
         let Ok(bytes) = fs::read(&path) else { continue };
-        if bytes.starts_with(&INSCRIPTIONS_PACK_MAGIC) {
+        if !bytes.starts_with(&INSCRIPTIONS_PACK_MAGIC) {
+            continue;
+        }
+        // Only replace an older pack of the exact same corpus that decodes cleanly.
+        // Packs from other corpora or unreadable future formats stay untouched.
+        let Ok(existing) = InscriptionsPack::open(Arc::from(bytes)) else {
+            continue;
+        };
+        if existing.meta().corpus_id == corpus_id {
             remove_pack_and_sig(&path, &mut replaced)?;
         }
     }
