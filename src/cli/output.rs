@@ -1630,11 +1630,7 @@ fn format_basis_summary(res: &WriteResponse, core: &Core) -> String {
         .id
         .split_once('.')
         .unwrap_or((&res.pairing.id, ""));
-    let lang_name = match lang_code {
-        "gem-pro" => "Proto-Germanic",
-        "non" => "Old Norse",
-        other => other,
-    };
+    let lang_name = wurda::language_name(lang_code).unwrap_or(lang_code);
     let scripts = core.scripts();
     let script_name = scripts
         .iter()

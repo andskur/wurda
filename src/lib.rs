@@ -14,6 +14,8 @@ pub mod errors;
 #[doc(hidden)]
 pub mod inscriptions;
 pub mod labels;
+#[doc(hidden)]
+pub mod languages;
 pub mod limits;
 mod metre_ops;
 mod names_ops;

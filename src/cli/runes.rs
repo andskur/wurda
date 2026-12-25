@@ -189,10 +189,6 @@ pub fn run_info(core: &Core, cli: &Cli) -> Result<(), CliError> {
 
 fn resolve_pairing_for_lang(core: &Core, lang: &str) -> Result<String, CliError> {
     let pairings = core.pairings();
-    let preferred = format!("{lang}.elder-futhark");
-    if pairings.iter().any(|p| p.id == preferred) {
-        return Ok(preferred);
-    }
     let prefix = format!("{lang}.");
     pairings
         .iter()

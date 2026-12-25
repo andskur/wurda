@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use directories::BaseDirs;
+use wurda::languages::language_settings;
 use wurda::{
     Core, CoreConfig, inscriptions::INSCRIPTIONS_PACK_MAGIC, limits::is_entry_id,
     verify_pack_signature_with_key,
@@ -129,11 +130,16 @@ fn allows_packless(cli: &Cli) -> bool {
         Commands::Write(args) => !is_entry_id(args.text_or_id.trim()),
         Commands::Read(_) => {
             cli.pairing.as_deref() == Some("none")
-                || cli.lang.as_deref() == Some("non")
-                || cli
-                    .pairing
-                    .as_deref()
-                    .is_some_and(|p| p.starts_with("non."))
+                || [
+                    cli.lang.as_deref(),
+                    cli.pairing
+                        .as_deref()
+                        .and_then(|p| p.split_once('.'))
+                        .map(|(lang, _)| lang),
+                ]
+                .into_iter()
+                .flatten()
+                .any(|lang| language_settings(lang).reads_without_words)
         }
         Commands::Metre(args) => args.inscription.is_none(),
         Commands::Search(_)

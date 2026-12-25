@@ -25,6 +25,7 @@ use crate::core::{
 use crate::errors::{ErrorCode, ErrorDetails, ErrorSpan, WurdaError};
 use crate::inscriptions::{PackedInscription, PackedLinkSource, PackedToken, PackedTokenLink};
 use crate::labels::{InscriptionRef, Label, LabelKind};
+use crate::languages::language_settings;
 use crate::limits::{
     DEFAULT_LANGUAGE, DEFAULT_PAIRING, DEFAULT_SCRIPT, DEFAULT_SEARCH_LIMIT, MAX_ALTERNATIVES,
     MAX_ANALYSE_CHARS, MAX_ID_OR_LEMMA_CHARS, MAX_SEARCH_LIMIT, MAX_SEARCH_QUERY_CHARS,
@@ -566,8 +567,11 @@ pub(crate) fn write(inner: &CoreInner, req: &WriteRequest) -> Result<WriteRespon
         let lemma = view.lemma().to_owned();
         check_write_text_limits(&lemma)?;
         let lang = view.lang().map(str::to_owned);
-        let write_text = if lang.as_deref() == Some("non") {
-            old_norse_runic_lemma_text(inner, pack, &view).unwrap_or(lemma)
+        let write_text = if lang
+            .as_deref()
+            .is_some_and(|l| language_settings(l).class_rune_endings)
+        {
+            class_rune_lemma_text(inner, pack, &view).unwrap_or(lemma)
         } else {
             lemma
         };
@@ -596,13 +600,11 @@ pub(crate) fn write(inner: &CoreInner, req: &WriteRequest) -> Result<WriteRespon
     let rendered = inner.alphabet.write(&alpha_req)?;
     let label = label_for_opt_spelling(inner, entry_id.as_deref(), &rendered.transliteration);
     let mut response = map_rendering(rendered, entry_id, label);
-    if req.pairing.is_none() && entry_lang.as_deref() == Some("non") {
+    if req.pairing.is_none()
+        && let Some(lang) = entry_lang.as_deref()
+    {
         let scripts = inner.alphabet.scripts();
-        for variant_pairing in [
-            "non.younger-futhark.long-branch",
-            "non.younger-futhark.short-twig",
-            "non.younger-futhark.staveless",
-        ] {
+        for &variant_pairing in language_settings(lang).write_variants {
             if let Ok(var_rendered) = inner.alphabet.write(&AlphaWriteRequest {
                 text: &text,
                 pairing: variant_pairing,
@@ -735,13 +737,16 @@ pub(crate) fn read(inner: &CoreInner, req: &ReadRequest) -> Result<ReadResponse,
             .phonology_profiles()
             .iter()
             .find(|p| p.id == pref.phonology.id)
-        && phon.language == "non"
-        && !inner.lang_to_pack.contains_key("non")
+        && language_settings(&phon.language).reads_without_words
+        && !inner.lang_to_pack.contains_key(phon.language.as_str())
     {
+        let name = crate::language_name(&phon.language).unwrap_or(&phon.language);
         warnings.push(WarningInfo {
             kind: crate::types::WarningKind::RuleNote,
-            message: "No Old Norse words are installed; showing transliteration and unverified expansions.".to_owned(),
-            subject: Some("non".to_owned()),
+            message: format!(
+                "No {name} words are installed; showing transliteration and unverified expansions."
+            ),
+            subject: Some(phon.language.clone()),
             span: None,
         });
     }
@@ -885,8 +890,8 @@ fn build_entry_detail(
 
     let runes = if with_runes {
         if let Some(pairing_id) = default_pairing_for_language(&inner.alphabet, &language) {
-            let write_text = if language == "non" {
-                old_norse_runic_lemma_text(inner, pack, view).unwrap_or_else(|| lemma.clone())
+            let write_text = if language_settings(&language).class_rune_endings {
+                class_rune_lemma_text(inner, pack, view).unwrap_or_else(|| lemma.clone())
             } else {
                 lemma.clone()
             };
@@ -1443,11 +1448,9 @@ fn generate_ondemand_forms(
         if let Some(pid) = pairing_id
             && let Ok(rendered) = inner.alphabet.write(&AlphaWriteRequest::new(spell, pid))
         {
-            let key_family = if lang == "non" {
-                "younger-futhark"
-            } else {
-                rendered.pairing.orthography.id.as_str()
-            };
+            let key_family = language_settings(lang)
+                .rune_key_family
+                .unwrap_or(rendered.pairing.orthography.id.as_str());
             let major = rendered
                 .pairing
                 .orthography
@@ -1522,7 +1525,7 @@ pub(crate) fn ondemand_form_matches(
     query: &str,
 ) -> Vec<(EntryView, String)> {
     let lang = match pack.meta().languages.first() {
-        Some(l) if l == "non" => l.as_str(),
+        Some(l) if language_settings(l).forms_on_demand => l.as_str(),
         _ => return Vec::new(),
     };
     if inner.morphology.classes(lang).is_err() {
@@ -1579,7 +1582,7 @@ pub(crate) fn ondemand_form_matches(
     out
 }
 
-fn old_norse_runic_lemma_text(inner: &CoreInner, pack: &Pack, view: &EntryView) -> Option<String> {
+fn class_rune_lemma_text(inner: &CoreInner, pack: &Pack, view: &EntryView) -> Option<String> {
     let lemma = view.lemma();
     if let Some(p) = generate_morph_paradigm(inner, pack, view) {
         for row in p.rows {
