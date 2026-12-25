@@ -36,6 +36,8 @@ panic = "abort"
 strip = "symbols"
 
 [patch.crates-io]
+# Without the compatibility tables, which no engine uses (see its README).
+unicode-normalization = { path = "../vendor/unicode-normalization" }
 wurda-alphabet = { version = "0.1.0", git = "https://github.com/andskur/wurda-alphabet", rev = "e25427bdb82e5b26a550f90e9f8266e9d142a936" } # OLD-NORSE-STAGE-DEP
 wurda-morphology = { version = "0.2.0", git = "https://github.com/andskur/wurda-morphology", rev = "492c32ec4a2ee0829ecc0a4ae33b08d2437064ed" } # OLD-NORSE-STAGE-DEP
-wurda-lexicon = { version = "0.3.0", git = "https://github.com/andskur/wurda-lexicon", rev = "6e340a896579235ac9c0146ea14c6492b8961609" } # OLD-NORSE-STAGE-DEP
+wurda-lexicon = { version = "0.3.0", git = "https://github.com/andskur/wurda-lexicon", rev = "e20d5c39eb50925bbf48553a56760c461955edfa" } # OLD-NORSE-STAGE-DEP

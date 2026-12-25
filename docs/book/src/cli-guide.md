@@ -710,6 +710,100 @@ stubbr, noun, masculine (non/stubbr-1)
 No inflection table: no safe inflection class identified
 ```
 
+### Words from Gotland (Old Gutnish)
+
+The Old Gutnish pack is optional. When it is loaded beside the Old Norse one, an Old Norse word that also stands in Gotland's medieval law (*Guta lag*) or saga (*Guta saga*) shows it, with page and line of Hugo Pipping's edition. Without a Gotland source there is no such line. The examples are real output of a release build with the preview pack `2026.12.25-2`.
+
+`wurda --lang non entry non/eyra-1`:
+
+```txt
+eyra (non/eyra-1)  noun, neuter, an-stem  attested (English Wiktionary, Zoega (1910))
+Runes: ᛅᚢᚱᛅ (aura)  reconstructed
+1. ear
+2. ear (eyrum hlýðir gestr, en augum skoðar); setja hnefa við e. e-m, to give one a box on the ear; leiða e-n af eyrum, to get rid of one; koma e-m til eyrna, to come to one’s ears, of news; hafa nef í e. e-m, to put the nose in one’s ear, to whisper to one, of a tell-tale.
+On Gotland (Old Gutnish):
+  oyra (gmq-ogt/oyra-1)  ear (in the edition: öra)  attested
+    Guta lag: oyra  23:27, 26:7, 26:9, 26:11
+Etymology: From the voiced Verner alternant of Proto-Germanic *ausô, from Proto-Indo-European *h₂ows- (“ear”). Compare Old Dutch, Old High German, and Old Saxon ōra, Old English ēare, Old Frisian āre, Gothic 𐌰𐌿𐍃𐍉 (ausō).
+Links: gem-pro: *ausô (gem-pro/auso-1), ine-pro: *h₂ows-, odt: -, goh: -, osx: ōra, ang: ēare, ofs: āre, got: 𐌰𐌿𐍃𐍉
+Descendants: is: eyra, fo: oyra, nn: øyra, nn: øyre, nn: øra, nn: øre, gmq-jmk: ǿre, ovd: ära, gmq-osw: ø̄ra, gmq-oda: ø̄ræ, gmq-ogt: oyra
+Sources: Wiktionary: eyra (https://en.wiktionary.org/wiki/eyra, dump 2026-10-01); zoega-1910, 1910 (imported)
+```
+
+The meaning is always that of the Gutnish word, which can differ from its Old Norse relative. `search` and `analyse` list Old Norse hits first and name the language of the others. `wurda --lang non search lamb --limit 3`:
+
+```txt
+lamb     non/lamb-1       noun, neuter, a-stem   a lamb           attested
+lamb     gmq-ogt/lamb-1   noun, neuter           sheep            attested (Old Gutnish)
+lambær   non/lambaer-1    noun, feminine         ewe with lamb.   attested
+```
+
+A word known only from Gotland has its own entry. `wurda --lang non entry kexi`:
+
+```txt
+kexi (gmq-ogt/kexi-1)  noun, neuter  attested (Pipping (1905-1907))
+Runes: ᚴᛁᚴᛋᛁ (kiksi)  reconstructed
+1. boathook (in the edition: båtshake)
+Guta lag:
+  kexi, accusative singular: 56:2
+Places are page and line of Hugo Pipping, Guta lag och Guta saga jämte ordbok (Copenhagen, 1905-1907).
+Sources: pipping-1905, p. 43 (imported)
+```
+
+Many of Gotland's own words are carved in stone, on Viking Age stones and on medieval grave slabs and church walls. With the inscriptions packs for the Viking Age and for medieval Gotland loaded, a word shows how it was carved on the island, apart from all other inscriptions. From `wurda --lang non entry faðir`:
+
+```txt
+On Gotland (Old Gutnish):
+  faþir (gmq-ogt/fathir-1)  father (in the edition: fader)  attested
+    Guta lag: faþir, faþurs, faþur, feþr, feþir  15:17, 18:5, 25:9, 29:7, 29:22, 30:3 and 19 more
+    Guta lag, codex B: fadur  30 note 8, 44 note 4
+  Carved on: 23 inscriptions (Viking Age: 8, Middle Ages: 15) (G 102, G 109, G 11, G 113, G 14) [Count of linked inscriptions in the loaded corpus.]
+  Carved spellings: faþur (17), fadur (2), faður (1), faþir (1), faþr (1), fiþir (1)
+```
+
+A Gutnish entry shows the same carvings. Medieval inscriptions are drawn in medieval runes from their transliteration. `wurda inscription "G 102"`:
+
+```txt
+G 102 (G 102 M)  [L 1766]
+Object: grave slab, light reddish-grey limestone
+Find place: Lye kyrka, Lye sn, Garda ting, Gotland, Sweden
+Location: I korgolvet.
+Dating: Medieval period, 1400s
+Transliteration: : botolfr : megensa^rfa : li(t) : giara : stain : [hissan : o^k : leggþi : yfir] : petar : fadur : sen^a :
+Runes: ᛒᚮᛏᚮᛚᚠᚱ ᛘᛂᚵᛂᚿᛋᛆᚱᚠᛆ ᛚᛁ(ᛏ) ᚵᛁᛆᚱᛆ ᛋᛏᛆᛁᚿ [ᚼᛁᛋᛋᛆᚿ ᚮᚴ ᛚᛂᚵᚵᚦᛁ ᚤᚠᛁᚱ] ᛔᛂᛏᛆᚱ ᚠᛆᛑᚢᚱ ᛋᛂᚿᛆ
+Note: Rendered from the transliteration in medieval runes (standard Danish/Swedish medieval convention); this is not a drawing of the inscription (the source does not name a rune variant). Parentheses () mark uncertain runes and brackets [] mark restored readings.
+Normalisation (National Old Nordic): "BotulfR "Mæginsarfa/"Megensarve let gæra stæin þessan ok lagði yfiR "Petar, faður sinn.
+Normalisation (Old West Norse): "Bótulfr "Meginsarfa/"Megensarve lét gera stein þenna ok lagði yfir "Pétar, fôður sinn.
+Translation (English): Bótulfr Meginsarfr/Megensarve had this stone made and laid over Pétar, his father.
+Linked tokens
+  li(t) -> non/lata-1 (direct, translated_word_list)
+  giara -> non/gera-1 (direct, translated_word_list)
+  stain -> non/steinn-1 (direct, translated_word_list)
+  [hissan -> non/thessi-1 (direct, translated_word_list)
+  o^k -> non/ok-2 (direct, translated_word_list)
+  leggþi -> non/leggja-1 (direct, translated_word_list)
+  yfir] -> non/yfir-1 (direct, translated_word_list)
+  fadur -> non/fadir-1 (direct, translated_word_list)
+  sen^a -> non/sinn-4 (direct, translated_word_list)
+Based on the Scandinavian Runic-text Database, Uppsala University (ODbL), https://www.uu.se/institution/nordiska-sprak/forskning/projekt/samnordisk-runtextdatabas
+```
+
+Runes of Gutnish headwords follow the Old Norse rules. They are attested when an inscription from Gotland carries the word in the same spelling, and reconstructed otherwise. In medieval runes, *s* and *y* have the runes of Gotland's own medieval inscriptions (ᛋ and ᚤ), not the ones that were usual in Norway. `wurda --lang non write gmq-ogt/stain-1 --pairing non.medieval-runes`:
+
+```txt
+ᛋᛏᛆᛁᚿ (gmq-ogt/stain-1)   stain   attested
+
+Trace
+  s t a i n   sounds from stain
+  ᛋ ᛏ ᛆ ᛁ ᚿ   letters
+```
+
+When a word has a sound without a sourced rule, the CLI says so. `wurda --lang non write gmq-ogt/oyra-1`:
+
+```txt
+error: no sourced rule writes all sounds of 'oyra' in runes
+```
+
 ### `write` by entry ID and `read`
 
 ```txt

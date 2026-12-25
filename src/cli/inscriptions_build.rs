@@ -400,9 +400,9 @@ pub fn run_build_inscriptions(cli: &Cli, args: &BuildInscriptionsArgs) -> Result
         Some(rel) => args.corpus.join(rel),
         None => args.corpus.join("inscriptions"),
     };
-    let is_viking_age = source_cfg.corpus_id.as_deref() == Some("viking-age")
+    let is_old_norse = source_cfg.corpus_id.as_deref() == Some("viking-age")
         || source_cfg.language.as_deref() == Some("non");
-    let use_zstd = args.compress || is_viking_age;
+    let use_zstd = args.compress || is_old_norse;
     if !ins_dir.is_dir() {
         return Err(CliError::build(
             "corpus_empty",
@@ -534,7 +534,7 @@ pub fn run_build_inscriptions(cli: &Cli, args: &BuildInscriptionsArgs) -> Result
                             | "non_lexical"
                     )
                 );
-            if is_viking_age {
+            if is_old_norse {
                 if let Some(reason) = tok.unlinked_reason.as_deref() {
                     *exempt_tokens_by_reason
                         .entry(reason.to_owned())
@@ -668,7 +668,7 @@ pub fn run_build_inscriptions(cli: &Cli, args: &BuildInscriptionsArgs) -> Result
                 }
                 if link.basis != "sources_agree"
                     && link.basis != "reviewed"
-                    && !(is_viking_age && NORMALISED_WORD_BASES.contains(&link.basis.as_str()))
+                    && !(is_old_norse && NORMALISED_WORD_BASES.contains(&link.basis.as_str()))
                 {
                     errors.push(format!(
                         "{}: token[{}]: accepted link has disallowed basis '{}'",

@@ -490,3 +490,16 @@ Component-specific implementation and data decisions live in each engine reposit
   2. Raise `examples/budget_bench.rs` gate on `wurda-wasm-probe.wasm` from `500,000 B` to `530,000 B` (measured `1,407,056 B` raw / `510,527 B` `gzip -9` locally; `1,412,493 B` raw / `512,039 B` `gzip -9` on Linux CI; `+30,871 B` local / `+32,380 B` Linux CI over Stage 1 `479,656 B` / `479,659 B`). Leaves `70,000 B` below the `600,000 B` ceiling.
 - **Reason:** The Old Norse tables remain compiled into the engine in one file without splitting or omitting features, both stepped CI gates leave room for medieval runes, and [docs/architecture.md](architecture.md) and [docs/budgets.md](budgets.md) are updated to match.
 - **Spec section:** [docs/architecture.md](architecture.md) (Non-functional), [docs/budgets.md](budgets.md), [docs/book/src/cli-guide.md](book/src/cli-guide.md), [docs/book/src/sdk.md](book/src/sdk.md)
+
+## 2026-12-25: Old Gutnish as a companion pack of Old Norse
+
+- **Question:** How should words from Gotland's medieval law and saga appear, when Old Gutnish is close to Old Norse but not the same, and the Old Norse pack is almost at its size limit?
+- **Options:**
+  1. Add a separate language that the user has to choose.
+  2. Merge the words into the Old Norse entries.
+  3. Keep a small pack of its own that names the language it belongs beside, and show its words inside that language.
+- **Choice:** Option 3. The pack's `TEXT_FORMS` section names the related language, the display names, and the inscription numbers of the same place, so the code has no rule for one particular language. A lookup in the related language answers with that language's own headwords first. Linked words are listed once, in `regional`, and not again in `cross_links`.
+- **Reason:** The words stay visibly Gutnish, with their own meanings (*lamb* means a sheep) and their places, and no form is worked out by rule. An app can load the pack only when Old Norse is open, and everything works as before without it.
+- **Runes:** Headwords are written with the Old Norse rules after a few sourced spelling changes. A headword with a sound that has no sourced rule is not written. The label is `attested` when an inscription of the same place carries a linked word in the same spelling, otherwise `reconstructed`.
+- **Medieval runes:** The rule pack takes its defaults for *s* and *y* from Norway (ᛌ, ᛦ). The transliterations of Gotland's medieval inscriptions in Rundata have `s` (ᛋ) 832 times, `c` (ᛌ) 9 times, and `y` (ᚤ) 159 times, so Gutnish headwords get ᛋ and ᚤ. Which regional convention applies follows from the inscription numbers that the pack names.
+- **Spec section:** [docs/book/src/sdk.md](book/src/sdk.md), [docs/book/src/cli-guide.md](book/src/cli-guide.md)

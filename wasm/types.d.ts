@@ -227,6 +227,55 @@ export interface EntryEtymology {
   descendants: DescendantNode[];
 }
 
+export interface TextInfo {
+  id: string;
+  name: string;
+  description: string;
+  source: string;
+}
+
+export interface TextForm {
+  form: string;
+  text: string;
+  places: string[];
+  count: number;
+  slot?: string | null;
+  note?: string | null;
+}
+
+export interface TextWordRef {
+  entry_id: string;
+  lemma: string;
+}
+
+export interface TextEvidence {
+  language_name: string;
+  headword_attested: boolean;
+  uncertain: boolean;
+  forms: TextForm[];
+  texts: TextInfo[];
+  printed?: string | null;
+  other_headwords?: string[];
+  grammar?: string | null;
+  places_under?: TextWordRef[];
+}
+
+export interface RegionalWord {
+  entry: EntrySummary;
+  senses: SenseItem[];
+  evidence: TextEvidence;
+  reason?: string | null;
+  runes?: null | WriteResult;
+}
+
+export interface RegionalEvidence {
+  language: string;
+  language_name: string;
+  place_label: string;
+  words: RegionalWord[];
+  carved_on?: null | CarvedOnSummary;
+}
+
 export interface RunicSpellingInfo {
   runes: string;
   source: SourceInfo;
@@ -250,6 +299,8 @@ export interface EntryDetail {
   carved_on?: null | CarvedOnSummary;
   no_table_reason?: string | null;
   cross_links?: CrossLinkInfo[];
+  regional?: RegionalEvidence[];
+  text_evidence?: TextEvidence;
   runic_spellings?: RunicSpellingInfo[];
 }
 
@@ -282,6 +333,7 @@ export interface ParadigmResult {
   rows: ParadigmRow[];
   label: Label;
   no_table_reason?: string | null;
+  text_evidence?: TextEvidence;
 }
 
 export interface AnalysisHit {

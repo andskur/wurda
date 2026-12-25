@@ -223,6 +223,7 @@ fn print_name_result(res: &NameResponse, styler: &Styler) -> Result<(), CliError
             class: Some(res.class.clone()),
             no_table_reason: None,
             rows: res.paradigm.clone(),
+            text_evidence: None,
             label: Label {
                 kind: if !res.inscriptions.is_empty() {
                     LabelKind::Attested

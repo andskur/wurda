@@ -80,10 +80,11 @@ pub struct AnalyseArgs {
     pub form: String,
 }
 
-fn lang_display_name(lang: &str) -> &str {
+pub(super) fn lang_display_name(lang: &str) -> &str {
     match lang {
         "gem-pro" => "Proto-Germanic",
         "non" => "Old Norse",
+        "gmq-ogt" => "Old Gutnish",
         other => other,
     }
 }
@@ -129,7 +130,7 @@ pub fn run_search(core: &Core, cli: &Cli, args: &SearchArgs) -> Result<(), CliEr
     } else {
         let info = core.info();
         let styler = Styler::new(cli.color);
-        print_search(&res, &info, &styler, cli.quiet)?;
+        print_search(&res, lang, &info, &styler, cli.quiet)?;
         if !cli.quiet
             && res.hits.is_empty()
             && !args.query.trim().is_empty()
@@ -295,15 +296,16 @@ pub fn run_compare(core: &Core, cli: &Cli, args: &CompareArgs) -> Result<(), Cli
 }
 
 pub fn run_analyse(core: &Core, cli: &Cli, args: &AnalyseArgs) -> Result<(), CliError> {
+    let lang = cli.lang.as_deref().unwrap_or("gem-pro");
     let req = AnalyseRequest {
         form: args.form.clone(),
-        language: Some(cli.lang.as_deref().unwrap_or("gem-pro").to_owned()),
+        language: Some(lang.to_owned()),
     };
     let res = core.analyse(&req).map_err(CliError::from_sdk)?;
     if cli.json {
         print_json_ok("analyse", &res)
     } else {
         let styler = Styler::new(cli.color);
-        print_analyse(&res, &styler, cli.quiet)
+        print_analyse(&res, lang, &styler, cli.quiet)
     }
 }

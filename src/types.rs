@@ -640,6 +640,107 @@ pub struct CrossLinkInfo {
     pub relation: Option<EtymologyRelation>,
 }
 
+/// One text or manuscript that word forms are cited from.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TextInfo {
+    /// Stable identifier, used by [`TextForm::text`].
+    pub id: String,
+    /// Short display name (for example `Guta lag`).
+    pub name: String,
+    /// Description naming the manuscript.
+    pub description: String,
+    /// Edition whose page and line the places use.
+    pub source: String,
+}
+
+/// A word form as it stands in a text, with its places.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TextForm {
+    /// Form in the spelling of the edition.
+    pub form: String,
+    /// Slot tag string, when the edition gives the grammar of the form.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub slot: Option<String>,
+    /// Identifier of the text ([`TextInfo::id`]).
+    pub text: String,
+    /// Places as `page:line` of the edition. Empty when it gives only a number.
+    pub places: Vec<String>,
+    /// Number of occurrences the edition gives.
+    pub count: u32,
+    /// Optional remark (for example a correction made by the edition).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub note: Option<String>,
+}
+
+/// Reference to another word of the same pack.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TextWordRef {
+    /// Stable entry identifier.
+    pub entry_id: String,
+    /// Headword lemma.
+    pub lemma: String,
+}
+
+/// Where a word stands in edited texts.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TextEvidence {
+    /// Display name of the word's language (for example `Old Gutnish`).
+    pub language_name: String,
+    /// `false` when only other forms of the word stand in a text, not the headword itself.
+    pub headword_attested: bool,
+    /// `true` when the edition marks the headword as uncertain.
+    pub uncertain: bool,
+    /// Headword as printed, when it differs from the lemma.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub printed: Option<String>,
+    /// Further headwords printed beside the first one.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub other_headwords: Vec<String>,
+    /// Grammar note as printed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub grammar: Option<String>,
+    /// Words under which the edition lists the places, for words without forms here.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub places_under: Vec<TextWordRef>,
+    /// Forms with their places, in the order of the edition.
+    pub forms: Vec<TextForm>,
+    /// Texts cited by the forms.
+    pub texts: Vec<TextInfo>,
+}
+
+/// A word of a related language or dialect that is linked to an entry.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RegionalWord {
+    /// Summary of the word's own entry.
+    pub entry: EntrySummary,
+    /// Meanings of the word itself. They can differ from those of the linked entry.
+    pub senses: Vec<EntrySense>,
+    /// Why the two words were linked.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
+    /// Runes of the headword, when a sourced rule covers all of its sounds.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub runes: Option<WriteResponse>,
+    /// Where the word stands.
+    pub evidence: TextEvidence,
+}
+
+/// Evidence for an entry from one place, such as Gotland.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RegionalEvidence {
+    /// Language code of the words.
+    pub language: String,
+    /// Display name of the language (for example `Old Gutnish`).
+    pub language_name: String,
+    /// Heading (for example `On Gotland`).
+    pub place_label: String,
+    /// Words from the place's texts.
+    pub words: Vec<RegionalWord>,
+    /// Inscriptions from the same place that carry the entry's word, with the carved spellings.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub carved_on: Option<CarvedOnSummary>,
+}
+
 /// A runic spelling attested as a separate Wiktionary headword and folded onto this entry.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RunicSpellingInfo {
@@ -676,6 +777,12 @@ pub struct EntryDetail {
     /// Resolved bidirectional links to entries in other loaded language packs.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub cross_links: Vec<CrossLinkInfo>,
+    /// Evidence from a place with its own texts, such as Gotland, when such a pack is loaded.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub regional: Vec<RegionalEvidence>,
+    /// Where the word stands, for entries from edited texts.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub text_evidence: Option<TextEvidence>,
     /// Optional main rune rendering when `with_runes` is true.
     pub runes: Option<WriteResponse>,
     /// Runic spellings folded from separate Wiktionary entries.
@@ -801,6 +908,9 @@ pub struct ParadigmResponse {
     pub no_table_reason: Option<String>,
     /// Paradigm rows in canonical slot order.
     pub rows: Vec<ParadigmRow>,
+    /// Where the forms stand, for entries from edited texts.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub text_evidence: Option<TextEvidence>,
     /// Epistemic status label.
     pub label: Label,
 }
@@ -1835,6 +1945,12 @@ pub struct EntryDetailWithContext {
     /// Resolved bidirectional links to entries in other loaded language packs.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub cross_links: Vec<CrossLinkInfo>,
+    /// Evidence from a place with its own texts, such as Gotland, when such a pack is loaded.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub regional: Vec<RegionalEvidence>,
+    /// Where the word stands, for entries from edited texts.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub text_evidence: Option<TextEvidence>,
     /// Optional main rune rendering when `with_runes` is true.
     pub runes: Option<WriteResponse>,
     /// Runic spellings folded from separate Wiktionary entries.

@@ -1726,6 +1726,220 @@
         }
       }
     },
+    "TextInfo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "description",
+        "source"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        }
+      }
+    },
+    "TextForm": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "form",
+        "text",
+        "places",
+        "count"
+      ],
+      "properties": {
+        "form": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "places": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "slot": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "TextWordRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "entry_id",
+        "lemma"
+      ],
+      "properties": {
+        "entry_id": {
+          "type": "string"
+        },
+        "lemma": {
+          "type": "string"
+        }
+      }
+    },
+    "TextEvidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "language_name",
+        "headword_attested",
+        "uncertain",
+        "forms",
+        "texts"
+      ],
+      "properties": {
+        "language_name": {
+          "type": "string"
+        },
+        "headword_attested": {
+          "type": "boolean"
+        },
+        "uncertain": {
+          "type": "boolean"
+        },
+        "forms": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TextForm"
+          }
+        },
+        "texts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TextInfo"
+          }
+        },
+        "printed": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "other_headwords": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "grammar": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "places_under": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TextWordRef"
+          }
+        }
+      }
+    },
+    "RegionalWord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "entry",
+        "senses",
+        "evidence"
+      ],
+      "properties": {
+        "entry": {
+          "$ref": "#/$defs/EntrySummary"
+        },
+        "senses": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SenseItem"
+          }
+        },
+        "evidence": {
+          "$ref": "#/$defs/TextEvidence"
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "runes": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/WriteResult"
+            }
+          ]
+        }
+      }
+    },
+    "RegionalEvidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "language",
+        "language_name",
+        "place_label",
+        "words"
+      ],
+      "properties": {
+        "language": {
+          "type": "string"
+        },
+        "language_name": {
+          "type": "string"
+        },
+        "place_label": {
+          "type": "string"
+        },
+        "words": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RegionalWord"
+          }
+        },
+        "carved_on": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/CarvedOnSummary"
+            }
+          ]
+        }
+      }
+    },
     "RunicSpellingInfo": {
       "type": "object",
       "additionalProperties": false,
@@ -1849,6 +2063,15 @@
           "items": {
             "$ref": "#/$defs/CrossLinkInfo"
           }
+        },
+        "regional": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RegionalEvidence"
+          }
+        },
+        "text_evidence": {
+          "$ref": "#/$defs/TextEvidence"
         },
         "runic_spellings": {
           "type": "array",
@@ -1993,6 +2216,9 @@
             "string",
             "null"
           ]
+        },
+        "text_evidence": {
+          "$ref": "#/$defs/TextEvidence"
         }
       }
     },
