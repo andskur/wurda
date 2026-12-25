@@ -74,6 +74,14 @@ When no inscriptions pack is loaded, every `Label` stays `reconstructed` with `c
 - **Script variants on `write`:** Writing an Old Norse entry ID without an explicit `--pairing` carries etymological `ʀ` from morphology or rune keys and populates optional additive `variants: Vec<VariantRendering>` with `long-branch`, `short-twig`, and `staveless`.
 - **`name` is Proto-Germanic only:** Calling `build_name` or `name_elements` with a language other than `gem-pro` returns `ErrorCode::NotAvailable`.
 
+## Viking Age Inscriptions Packs (`WURDAIP` v2.1)
+
+- `CoreConfig::with_inscriptions_packs` opens multiple inscriptions packs simultaneously (for example Proto-Norse, continental, and Viking Age corpora).
+- Format 2.1 adds optional zstd framing (`min_sdk: "0.8.0"`) while remaining compatible with format 1.x and format 2.0 packs.
+- For Old Norse entries, the word label stays dictionary-attested (`dictionary_sources`). Linked carvings appear separately on `EntryDetailWithContext.carved_on` (`CarvedOnSummary`: `count`, `count_note`, `sample`, `carved_spellings`, and `computed_spelling`).
+- `Core::attests_full_query(id_or_lemma, language, &AttestsQuery)` adds fixed-order pagination (`limit`, `offset`), `country` and `region` filters, and carved-vs-computed spelling summaries.
+- `InscriptionDetailWithSpans` carries optional `rune_variant`, `rune_types_raw`, and `runes_note`. When the source does not name a rune variant, `runes` is rendered from the transliteration in long-branch Younger Futhark and `runes_note` explains that it is not a drawing of the stone.
+
 ## Typed Error Codes (`ErrorCode`)
 
 Errors carry a snake_case `ErrorCode`, a plain-English `message`, and structured `ErrorDetails` (with explicit `null` for unused fields):
