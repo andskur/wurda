@@ -6,12 +6,12 @@
 //!
 //! - `0..8`: magic bytes (`b"WURDAIP\0"`)
 //! - `8..10`: `format_major` (`u16` LE, `1` for legacy Rundata-only, `2` for general multi-corpus)
-//! - `10..12`: `format_minor` (`u16` LE, currently `0`)
+//! - `10..12`: `format_minor` (`u16` LE, `0` = uncompressed `postcard`, `1` = zstd-compressed `postcard` with Viking Age fields)
 //! - `12..14`: `data_version_len` (`u16` LE, `1..=64`)
 //! - `14..(14 + len)`: `data_version` (UTF-8)
-//! - next 32 bytes: `payload_sha256` (SHA-256 digest of raw `payload` bytes)
+//! - next 32 bytes: `payload_sha256` (SHA-256 digest of stored `payload` bytes)
 //! - next 4 bytes: `payload_len` (`u32` LE, capped at [`MAX_INSCRIPTIONS_PAYLOAD_BYTES`])
-//! - remaining `payload_len` bytes: `postcard`-encoded payload
+//! - remaining `payload_len` bytes: `postcard`-encoded payload (zstd-compressed when `format_minor == 1`)
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -30,8 +30,14 @@ pub const INSCRIPTIONS_FORMAT_MAJOR_V1: u16 = 1;
 /// Current supported binary inscriptions pack major version (multi-corpus schema).
 pub const INSCRIPTIONS_FORMAT_MAJOR: u16 = 2;
 
-/// Current binary inscriptions pack minor version.
+/// Current binary inscriptions pack minor version (`0` = uncompressed v2.0 layout).
 pub const INSCRIPTIONS_FORMAT_MINOR: u16 = 0;
+
+/// Compressed binary inscriptions pack minor version (`1` = zstd-compressed v2.1 layout).
+pub const INSCRIPTIONS_FORMAT_MINOR_V1: u16 = 1;
+
+/// Maximum permitted decompressed payload size for v2.1 packs (32 MiB).
+pub const MAX_INSCRIPTIONS_DECOMPRESSED_BYTES: usize = 32 * 1024 * 1024;
 
 /// Returns `true` if `major` is a supported inscriptions pack major version.
 pub const fn is_supported_inscriptions_major(major: u16) -> bool {
@@ -327,6 +333,10 @@ pub struct PackedToken {
     pub normalised: Option<String>,
     /// Canonical rune key (`elder-futhark.early@1:<norm>`), if convertible.
     pub rune_key: Option<String>,
+    /// Normalised Old Norse (`FVN`) reading for this token, when supplied by the source.
+    pub fvn: Option<String>,
+    /// Whether the source marks this token as a proper name.
+    pub is_name: bool,
     /// Accepted links only (`proposed` links are stripped at build time).
     pub links: Vec<PackedTokenLink>,
 }
@@ -356,6 +366,10 @@ pub struct PackedInscription {
     pub title_de: Option<String>,
     /// Optional certainty note when zero or very few runes are read with certainty.
     pub certainty_note: Option<String>,
+    /// Explicit rune variants named by the source (empty when unnamed; never inferred).
+    pub rune_variant: Vec<String>,
+    /// Raw source rune-type text verbatim, if present.
+    pub rune_types_raw: Option<String>,
     /// Alternate signa listed by the source database.
     pub other_signa: Vec<String>,
     /// Object metadata.
@@ -519,6 +533,8 @@ mod v1 {
                         title_en: None,
                         title_de: None,
                         certainty_note: None,
+                        rune_variant: Vec::new(),
+                        rune_types_raw: None,
                         other_signa: ins.other_signa,
                         object: super::PackedObject {
                             object_type: ins.object.object_type,
@@ -575,6 +591,8 @@ mod v1 {
                                 span_end: t.span_end,
                                 normalised: t.normalised,
                                 rune_key: t.rune_key,
+                                fvn: None,
+                                is_name: false,
                                 links: t
                                     .links
                                     .into_iter()
@@ -625,6 +643,144 @@ mod v1 {
     }
 }
 
+/// Exact format v2.0 layout kept for byte-compatible reading and writing of existing v2.0 packs.
+mod v2_0 {
+    use super::*;
+
+    #[derive(Serialize, Deserialize)]
+    pub struct PackedToken {
+        pub index: u32,
+        pub section: String,
+        pub raw: String,
+        pub span_start: u32,
+        pub span_end: u32,
+        pub normalised: Option<String>,
+        pub rune_key: Option<String>,
+        pub links: Vec<PackedTokenLink>,
+    }
+
+    #[derive(Serialize, Deserialize)]
+    pub struct PackedInscription {
+        pub id: String,
+        pub corpus: String,
+        pub corpus_label: String,
+        pub region_label: Option<String>,
+        pub signum: String,
+        pub rundata_signum: String,
+        pub source_id: Option<String>,
+        pub source_url: Option<String>,
+        pub title_en: Option<String>,
+        pub title_de: Option<String>,
+        pub certainty_note: Option<String>,
+        pub other_signa: Vec<String>,
+        pub object: PackedObject,
+        pub dating: PackedDating,
+        pub transliteration: String,
+        pub sections: Vec<PackedSection>,
+        pub readings: Vec<PackedReading>,
+        pub tokens: Vec<PackedToken>,
+    }
+
+    #[derive(Serialize, Deserialize)]
+    pub struct InscriptionsPackPayload {
+        pub meta: InscriptionsPackMeta,
+        pub inscriptions: Vec<PackedInscription>,
+    }
+
+    impl InscriptionsPackPayload {
+        #[cfg(feature = "authoring")]
+        pub fn from_current(p: &super::InscriptionsPackPayload) -> Self {
+            Self {
+                meta: p.meta.clone(),
+                inscriptions: p
+                    .inscriptions
+                    .iter()
+                    .map(|ins| PackedInscription {
+                        id: ins.id.clone(),
+                        corpus: ins.corpus.clone(),
+                        corpus_label: ins.corpus_label.clone(),
+                        region_label: ins.region_label.clone(),
+                        signum: ins.signum.clone(),
+                        rundata_signum: ins.rundata_signum.clone(),
+                        source_id: ins.source_id.clone(),
+                        source_url: ins.source_url.clone(),
+                        title_en: ins.title_en.clone(),
+                        title_de: ins.title_de.clone(),
+                        certainty_note: ins.certainty_note.clone(),
+                        other_signa: ins.other_signa.clone(),
+                        object: ins.object.clone(),
+                        dating: ins.dating.clone(),
+                        transliteration: ins.transliteration.clone(),
+                        sections: ins.sections.clone(),
+                        readings: ins.readings.clone(),
+                        tokens: ins
+                            .tokens
+                            .iter()
+                            .map(|t| PackedToken {
+                                index: t.index,
+                                section: t.section.clone(),
+                                raw: t.raw.clone(),
+                                span_start: t.span_start,
+                                span_end: t.span_end,
+                                normalised: t.normalised.clone(),
+                                rune_key: t.rune_key.clone(),
+                                links: t.links.clone(),
+                            })
+                            .collect(),
+                    })
+                    .collect(),
+            }
+        }
+
+        pub fn into_current(self) -> super::InscriptionsPackPayload {
+            super::InscriptionsPackPayload {
+                meta: self.meta,
+                inscriptions: self
+                    .inscriptions
+                    .into_iter()
+                    .map(|ins| super::PackedInscription {
+                        id: ins.id,
+                        corpus: ins.corpus,
+                        corpus_label: ins.corpus_label,
+                        region_label: ins.region_label,
+                        signum: ins.signum,
+                        rundata_signum: ins.rundata_signum,
+                        source_id: ins.source_id,
+                        source_url: ins.source_url,
+                        title_en: ins.title_en,
+                        title_de: ins.title_de,
+                        certainty_note: ins.certainty_note,
+                        rune_variant: Vec::new(),
+                        rune_types_raw: None,
+                        other_signa: ins.other_signa,
+                        object: ins.object,
+                        dating: ins.dating,
+                        transliteration: ins.transliteration,
+                        sections: ins.sections,
+                        readings: ins.readings,
+                        tokens: ins
+                            .tokens
+                            .into_iter()
+                            .map(|t| super::PackedToken {
+                                index: t.index,
+                                section: t.section,
+                                raw: t.raw,
+                                span_start: t.span_start,
+                                span_end: t.span_end,
+                                normalised: t.normalised,
+                                rune_key: t.rune_key,
+                                fvn: None,
+                                is_name: false,
+                                links: t.links,
+                            })
+                            .collect(),
+                    })
+                    .collect(),
+            }
+        }
+    }
+}
+
 /// Decoded and indexed inscriptions pack held in memory by `Core`.
 #[derive(Debug, Clone)]
 pub struct InscriptionsPack {
@@ -639,44 +795,42 @@ pub struct InscriptionsPack {
 }
 
 impl InscriptionsPack {
-    /// Encodes a validated payload into the deterministic `WURDAIP\0` format v2 binary format.
+    /// Encodes a validated payload into the deterministic `WURDAIP\0` format v2.0 binary format.
     #[cfg(feature = "authoring")]
     pub fn encode(payload: &InscriptionsPackPayload) -> Result<Vec<u8>, WurdaError> {
-        let data_version = payload.meta.data_version.as_str();
-        if data_version.is_empty() || data_version.len() > MAX_DATA_VERSION_LEN {
-            return Err(pack_err(
-                "pack_version",
-                format!("data_version must be 1..={MAX_DATA_VERSION_LEN} bytes"),
-            ));
-        }
-        let version_len = u16::try_from(data_version.len())
-            .map_err(|_| pack_err("pack_version", "data_version length overflow"))?;
-        let payload_bytes = postcard::to_allocvec(payload)
+        let v2_0_payload = v2_0::InscriptionsPackPayload::from_current(payload);
+        let payload_bytes = postcard::to_allocvec(&v2_0_payload)
             .map_err(|err| pack_err("pack_encode", format!("postcard encode failed: {err}")))?;
-        if payload_bytes.len() > MAX_INSCRIPTIONS_PAYLOAD_BYTES {
+        wrap_pack_bytes(
+            &payload.meta.data_version,
+            INSCRIPTIONS_FORMAT_MAJOR,
+            INSCRIPTIONS_FORMAT_MINOR,
+            &payload_bytes,
+        )
+    }
+
+    /// Encodes a validated payload into the deterministic `WURDAIP\0` format v2.1 (zstd-compressed) binary format.
+    #[cfg(feature = "authoring")]
+    pub fn encode_zstd(payload: &InscriptionsPackPayload) -> Result<Vec<u8>, WurdaError> {
+        let raw_bytes = postcard::to_allocvec(payload)
+            .map_err(|err| pack_err("pack_encode", format!("postcard encode failed: {err}")))?;
+        if raw_bytes.len() > MAX_INSCRIPTIONS_DECOMPRESSED_BYTES {
             return Err(pack_err(
                 "pack_bounds",
                 format!(
-                    "inscriptions payload ({} bytes) exceeds limit {MAX_INSCRIPTIONS_PAYLOAD_BYTES}",
-                    payload_bytes.len()
+                    "uncompressed inscriptions payload ({} bytes) exceeds limit {MAX_INSCRIPTIONS_DECOMPRESSED_BYTES}",
+                    raw_bytes.len()
                 ),
             ));
         }
-        let payload_len = u32::try_from(payload_bytes.len())
-            .map_err(|_| pack_err("pack_bounds", "payload exceeds u32 maximum"))?;
-        let hash = Sha256::digest(&payload_bytes);
-
-        let total = 8 + 2 + 2 + 2 + data_version.len() + 32 + 4 + payload_bytes.len();
-        let mut out = Vec::with_capacity(total);
-        out.extend_from_slice(&INSCRIPTIONS_PACK_MAGIC);
-        out.extend_from_slice(&INSCRIPTIONS_FORMAT_MAJOR.to_le_bytes());
-        out.extend_from_slice(&INSCRIPTIONS_FORMAT_MINOR.to_le_bytes());
-        out.extend_from_slice(&version_len.to_le_bytes());
-        out.extend_from_slice(data_version.as_bytes());
-        out.extend_from_slice(&hash);
-        out.extend_from_slice(&payload_len.to_le_bytes());
-        out.extend_from_slice(&payload_bytes);
-        Ok(out)
+        let compressed = zstd::bulk::compress(&raw_bytes, 19)
+            .map_err(|err| pack_err("pack_encode", format!("zstd compress failed: {err}")))?;
+        wrap_pack_bytes(
+            &payload.meta.data_version,
+            INSCRIPTIONS_FORMAT_MAJOR,
+            INSCRIPTIONS_FORMAT_MINOR_V1,
+            &compressed,
+        )
     }
 
     /// Checks header magic, format version, bounds, and SHA-256 hash without building indexes.
@@ -917,9 +1071,22 @@ fn decode_header_and_payload(
             ));
         }
         v1_payload.into_v2()
-    } else {
-        let (v2_payload, unconsumed) =
-            postcard::take_from_bytes::<InscriptionsPackPayload>(payload_bytes).map_err(|err| {
+    } else if minor == INSCRIPTIONS_FORMAT_MINOR {
+        let (v2_payload, unconsumed) = postcard::take_from_bytes::<v2_0::InscriptionsPackPayload>(
+            payload_bytes,
+        )
+        .map_err(|err| pack_err("pack_archive", format!("postcard decode failed: {err}")))?;
+        if !unconsumed.is_empty() {
+            return Err(pack_err(
+                "pack_archive",
+                format!("{} trailing unconsumed bytes in payload", unconsumed.len()),
+            ));
+        }
+        v2_payload.into_current()
+    } else if minor == INSCRIPTIONS_FORMAT_MINOR_V1 {
+        let decompressed = decompress_zstd_capped(payload_bytes)?;
+        let (v21_payload, unconsumed) =
+            postcard::take_from_bytes::<InscriptionsPackPayload>(&decompressed).map_err(|err| {
                 pack_err("pack_archive", format!("postcard decode failed: {err}"))
             })?;
         if !unconsumed.is_empty() {
@@ -928,7 +1095,14 @@ fn decode_header_and_payload(
                 format!("{} trailing unconsumed bytes in payload", unconsumed.len()),
             ));
         }
-        v2_payload
+        v21_payload
+    } else {
+        return Err(pack_err(
+            "pack_minor",
+            format!(
+                "unsupported inscriptions pack minor version {major}.{minor} (supported: 1.0, 2.0, 2.1)"
+            ),
+        ));
     };
 
     if payload.meta.data_version != header_version {
@@ -971,6 +1145,68 @@ fn read_u32(bytes: &[u8], cursor: &mut usize, field: &str) -> Result<u32, WurdaE
     Ok(u32::from_le_bytes([raw[0], raw[1], raw[2], raw[3]]))
 }
 
+#[cfg(feature = "authoring")]
+fn wrap_pack_bytes(
+    data_version: &str,
+    major: u16,
+    minor: u16,
+    payload_bytes: &[u8],
+) -> Result<Vec<u8>, WurdaError> {
+    if data_version.is_empty() || data_version.len() > MAX_DATA_VERSION_LEN {
+        return Err(pack_err(
+            "pack_version",
+            format!("data_version must be 1..={MAX_DATA_VERSION_LEN} bytes"),
+        ));
+    }
+    let version_len = u16::try_from(data_version.len())
+        .map_err(|_| pack_err("pack_version", "data_version length overflow"))?;
+    if payload_bytes.len() > MAX_INSCRIPTIONS_PAYLOAD_BYTES {
+        return Err(pack_err(
+            "pack_bounds",
+            format!(
+                "inscriptions payload ({} bytes) exceeds limit {MAX_INSCRIPTIONS_PAYLOAD_BYTES}",
+                payload_bytes.len()
+            ),
+        ));
+    }
+    let payload_len = u32::try_from(payload_bytes.len())
+        .map_err(|_| pack_err("pack_bounds", "payload exceeds u32 maximum"))?;
+    let hash = Sha256::digest(payload_bytes);
+
+    let total = 8 + 2 + 2 + 2 + data_version.len() + 32 + 4 + payload_bytes.len();
+    let mut out = Vec::with_capacity(total);
+    out.extend_from_slice(&INSCRIPTIONS_PACK_MAGIC);
+    out.extend_from_slice(&major.to_le_bytes());
+    out.extend_from_slice(&minor.to_le_bytes());
+    out.extend_from_slice(&version_len.to_le_bytes());
+    out.extend_from_slice(data_version.as_bytes());
+    out.extend_from_slice(&hash);
+    out.extend_from_slice(&payload_len.to_le_bytes());
+    out.extend_from_slice(payload_bytes);
+    Ok(out)
+}
+
+fn decompress_zstd_capped(compressed: &[u8]) -> Result<Vec<u8>, WurdaError> {
+    use std::io::Read;
+
+    let decoder = ruzstd::decoding::StreamingDecoder::new(compressed)
+        .map_err(|err| pack_err("pack_archive", format!("zstd header decode failed: {err}")))?;
+    let mut limited = decoder.take((MAX_INSCRIPTIONS_DECOMPRESSED_BYTES as u64) + 1);
+    let mut out = Vec::new();
+    limited
+        .read_to_end(&mut out)
+        .map_err(|err| pack_err("pack_archive", format!("zstd decompress failed: {err}")))?;
+    if out.len() > MAX_INSCRIPTIONS_DECOMPRESSED_BYTES {
+        return Err(pack_err(
+            "pack_bounds",
+            format!(
+                "decompressed inscriptions payload exceeds limit {MAX_INSCRIPTIONS_DECOMPRESSED_BYTES}"
+            ),
+        ));
+    }
+    Ok(out)
+}
+
 fn pack_err(pack_code: &str, message: impl Into<String>) -> WurdaError {
     let code = if pack_code == "pack_hash" {
         ErrorCode::PackHash
@@ -985,4 +1221,151 @@ fn pack_err(pack_code: &str, message: impl Into<String>) -> WurdaError {
             ..ErrorDetails::default()
         },
     )
+}
+
+#[cfg(all(test, feature = "authoring"))]
+mod tests {
+    use super::*;
+
+    fn sample_payload(with_viking_fields: bool) -> InscriptionsPackPayload {
+        InscriptionsPackPayload {
+            meta: InscriptionsPackMeta {
+                corpus_id: if with_viking_fields {
+                    "viking-age".to_owned()
+                } else {
+                    "scandinavia".to_owned()
+                },
+                corpus_label: if with_viking_fields {
+                    "Scandinavia (Viking Age)".to_owned()
+                } else {
+                    "Scandinavia".to_owned()
+                },
+                data_version: "2026.12.25-test".to_owned(),
+                builder_version: "0.7.0".to_owned(),
+                alphabet_rule_pack: "2026.12.8".to_owned(),
+                lexicon_version: "2026.12.24-1".to_owned(),
+                source: InscriptionsSourceMeta {
+                    database: "Test DB".to_owned(),
+                    version: "Rundata 3.1".to_owned(),
+                    archive: "srd2014.zip".to_owned(),
+                    sha256: "0".repeat(64),
+                    downloaded: "2026-12-19".to_owned(),
+                    url: "https://example.org/db".to_owned(),
+                    licence: "ODbL-1.0 AND DbCL-1.0".to_owned(),
+                    attribution: "Test attribution".to_owned(),
+                },
+                counts: InscriptionsCounts {
+                    inscriptions: 1,
+                    tokens: 1,
+                    accepted_direct: 0,
+                    accepted_compound: 0,
+                    attested_entries: 0,
+                },
+            },
+            inscriptions: vec![PackedInscription {
+                id: "hs-14".to_owned(),
+                corpus: "viking-age".to_owned(),
+                corpus_label: "Scandinavia (Viking Age)".to_owned(),
+                region_label: None,
+                signum: "Hs 14".to_owned(),
+                rundata_signum: "Hs 14 $".to_owned(),
+                source_id: Some("Hs 14 $".to_owned()),
+                source_url: None,
+                title_en: None,
+                title_de: None,
+                certainty_note: None,
+                rune_variant: if with_viking_fields {
+                    vec!["staveless".to_owned()]
+                } else {
+                    Vec::new()
+                },
+                rune_types_raw: with_viking_fields.then(|| "stavlösa".to_owned()),
+                other_signa: Vec::new(),
+                object: PackedObject {
+                    object_type: Some("runsten".to_owned()),
+                    object_type_en: Some("runestone".to_owned()),
+                    material_type: None,
+                    material_type_en: None,
+                    material: None,
+                    material_en: None,
+                    find_place: PackedFindPlace {
+                        place: Some("Malsta".to_owned()),
+                        parish: None,
+                        district: None,
+                        municipality: None,
+                        country: Some("SE".to_owned()),
+                        coordinates: None,
+                        unknown_provenance: false,
+                    },
+                    current_location: None,
+                    lost: false,
+                },
+                dating: PackedDating {
+                    text: "V".to_owned(),
+                    period: "viking".to_owned(),
+                    year_from: None,
+                    year_to: None,
+                },
+                transliteration: "stain".to_owned(),
+                sections: Vec::new(),
+                readings: Vec::new(),
+                tokens: vec![PackedToken {
+                    index: 0,
+                    section: "A".to_owned(),
+                    raw: "stain".to_owned(),
+                    span_start: 0,
+                    span_end: 5,
+                    normalised: Some("stain".to_owned()),
+                    rune_key: None,
+                    fvn: with_viking_fields.then(|| "stein".to_owned()),
+                    is_name: false,
+                    links: Vec::new(),
+                }],
+            }],
+        }
+    }
+
+    #[test]
+    fn v2_0_roundtrip_remains_compatible() {
+        let payload = sample_payload(false);
+        let bytes = InscriptionsPack::encode(&payload).expect("encode v2.0");
+        let pack = InscriptionsPack::open(Arc::from(bytes)).expect("open v2.0");
+        assert_eq!(pack.format_major(), 2);
+        assert_eq!(pack.format_minor(), 0);
+        let ins = &pack.all()[0];
+        assert!(ins.rune_variant.is_empty());
+        assert_eq!(ins.rune_types_raw, None);
+        assert_eq!(ins.tokens[0].fvn, None);
+        assert!(!ins.tokens[0].is_name);
+    }
+
+    #[test]
+    fn v2_1_zstd_roundtrip_preserves_viking_fields() {
+        let payload = sample_payload(true);
+        let bytes = InscriptionsPack::encode_zstd(&payload).expect("encode v2.1");
+        InscriptionsPack::verify_bytes(&bytes).expect("verify v2.1");
+        let pack = InscriptionsPack::open(Arc::from(bytes)).expect("open v2.1");
+        assert_eq!(pack.format_major(), 2);
+        assert_eq!(pack.format_minor(), 1);
+        let ins = &pack.all()[0];
+        assert_eq!(ins.rune_variant, vec!["staveless".to_owned()]);
+        assert_eq!(ins.rune_types_raw.as_deref(), Some("stavlösa"));
+        assert_eq!(ins.tokens[0].fvn.as_deref(), Some("stein"));
+        assert!(!ins.tokens[0].is_name);
+    }
+
+    #[test]
+    fn v2_1_rejects_tampered_payload_and_unknown_minor() {
+        let payload = sample_payload(true);
+        let mut tampered = InscriptionsPack::encode_zstd(&payload).expect("encode v2.1");
+        let last = tampered.len() - 1;
+        tampered[last] ^= 0xff;
+        let err = InscriptionsPack::open(Arc::from(tampered)).expect_err("must reject tamper");
+        assert_eq!(err.code, ErrorCode::PackHash);
+
+        let mut bad_minor = InscriptionsPack::encode_zstd(&payload).expect("encode v2.1");
+        bad_minor[10..12].copy_from_slice(&99u16.to_le_bytes());
+        let err = InscriptionsPack::open(Arc::from(bad_minor)).expect_err("must reject minor 99");
+        assert_eq!(err.details.pack_code.as_deref(), Some("pack_minor"));
+    }
 }

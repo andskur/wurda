@@ -2018,6 +2018,7 @@ dependencies = [
  "minisign",
  "postcard",
  "rpassword",
+ "ruzstd",
  "serde",
  "serde_json",
  "sha2 0.11.3",
@@ -2027,6 +2028,7 @@ dependencies = [
  "wurda-morphology",
  "wurda-prosody",
  "zeroize",
+ "zstd",
 ]
 
 [[package]]

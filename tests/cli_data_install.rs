@@ -117,6 +117,8 @@ fn build_inscriptions_pack(data_version: &str) -> Vec<u8> {
         title_en: None,
         title_de: None,
         certainty_note: None,
+        rune_variant: Vec::new(),
+        rune_types_raw: None,
         other_signa: vec!["KJ 26".to_owned()],
         object: PackedObject {
             object_type: Some("kam".to_owned()),
@@ -173,6 +175,8 @@ fn build_inscriptions_pack(data_version: &str) -> Vec<u8> {
             span_end: 5,
             normalised: Some("harja".to_owned()),
             rune_key: None,
+            fvn: None,
+            is_name: false,
             links: vec![PackedTokenLink {
                 entry: "gem-pro/harjaz-1".to_owned(),
                 kind: "direct".to_owned(),
@@ -207,7 +211,86 @@ fn build_inscriptions_pack(data_version: &str) -> Vec<u8> {
         },
         inscriptions: vec![dr207],
     };
-    let payload_bytes = postcard::to_allocvec(&payload).expect("encode payload");
+    // Encode true v2.0 wire layout (without v2.1 Viking Age fields) so this test also covers
+    // v2.0 backward compatibility under `--features cli`.
+    #[derive(serde::Serialize)]
+    struct V2Token<'a> {
+        index: u32,
+        section: &'a str,
+        raw: &'a str,
+        span_start: u32,
+        span_end: u32,
+        normalised: &'a Option<String>,
+        rune_key: &'a Option<String>,
+        links: &'a Vec<PackedTokenLink>,
+    }
+    #[derive(serde::Serialize)]
+    struct V2Inscription<'a> {
+        id: &'a str,
+        corpus: &'a str,
+        corpus_label: &'a str,
+        region_label: &'a Option<String>,
+        signum: &'a str,
+        rundata_signum: &'a str,
+        source_id: &'a Option<String>,
+        source_url: &'a Option<String>,
+        title_en: &'a Option<String>,
+        title_de: &'a Option<String>,
+        certainty_note: &'a Option<String>,
+        other_signa: &'a Vec<String>,
+        object: &'a PackedObject,
+        dating: &'a PackedDating,
+        transliteration: &'a str,
+        sections: &'a Vec<PackedSection>,
+        readings: &'a Vec<PackedReading>,
+        tokens: Vec<V2Token<'a>>,
+    }
+    #[derive(serde::Serialize)]
+    struct V2Payload<'a> {
+        meta: &'a InscriptionsPackMeta,
+        inscriptions: Vec<V2Inscription<'a>>,
+    }
+    let v2_payload = V2Payload {
+        meta: &payload.meta,
+        inscriptions: payload
+            .inscriptions
+            .iter()
+            .map(|ins| V2Inscription {
+                id: &ins.id,
+                corpus: &ins.corpus,
+                corpus_label: &ins.corpus_label,
+                region_label: &ins.region_label,
+                signum: &ins.signum,
+                rundata_signum: &ins.rundata_signum,
+                source_id: &ins.source_id,
+                source_url: &ins.source_url,
+                title_en: &ins.title_en,
+                title_de: &ins.title_de,
+                certainty_note: &ins.certainty_note,
+                other_signa: &ins.other_signa,
+                object: &ins.object,
+                dating: &ins.dating,
+                transliteration: &ins.transliteration,
+                sections: &ins.sections,
+                readings: &ins.readings,
+                tokens: ins
+                    .tokens
+                    .iter()
+                    .map(|t| V2Token {
+                        index: t.index,
+                        section: &t.section,
+                        raw: &t.raw,
+                        span_start: t.span_start,
+                        span_end: t.span_end,
+                        normalised: &t.normalised,
+                        rune_key: &t.rune_key,
+                        links: &t.links,
+                    })
+                    .collect(),
+            })
+            .collect(),
+    };
+    let payload_bytes = postcard::to_allocvec(&v2_payload).expect("encode payload");
     let hash = Sha256::digest(&payload_bytes);
     let version_bytes = data_version.as_bytes();
     let mut out =
