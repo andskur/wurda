@@ -466,3 +466,14 @@ Component-specific implementation and data decisions live in each engine reposit
   - `wurda_wasm_bg.wasm`: `1,886,201 B` raw / `588,263 B` gzip `-9` (`+10,086 B` gzip over the `578,177 B` baseline; removing `OnceLock` measured larger at `589,240 B` gzip).
   - Even without `wasm` wrapper exports, `wurda-lexicon 0.3.0` plus `language-names.tsv` puts Linux CI above `585,000 B`, so `595,000 B` is the tightest `5,000 B`-rounded gate that ships full library parity within the `600,000 B` ceiling.
 - **Spec section:** [docs/budgets.md](budgets.md), [docs/spec.md](spec.md)
+
+## 2026-12-25: Show inscription photo credits from an optional photo index
+
+- **Question:** How the CLI and the bindings should show photos of inscriptions, when the photos are openly licensed files from several museums, each with its own creator and licence.
+- **Options:**
+  1. Put photos or photo credits inside the inscriptions pack.
+  2. Put the lookup into `Core`, so that every binding carries it.
+  3. Read a separate photo index (`photos.json`, format version 1, built in `wurda-inscriptions`) in the CLI, and let the web app and the Swift package read the same file themselves.
+- **Choice:** Option 3. `wurda inscription` reads `--photos FILE`, or `inscription-photos.json` in the data directory, and prints the credit, licence and source link of each photo. JSON output gets an optional `photos` object keyed by inscription ID. The photos themselves are not shown in the terminal.
+- **Reason:** Photos have other licences than the inscription data, so they must stay apart from the packs. The index is plain JSON, so the web app needs no engine code for it and `wurda_wasm_bg.wasm` does not grow. Existing JSON output does not change when no index is present.
+- **Spec section:** [docs/book/src/cli-guide.md](book/src/cli-guide.md)

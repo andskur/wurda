@@ -861,6 +861,29 @@ export interface InscriptionResult {
   certainty_note?: string | null;
   sections?: InscriptionSectionInfo[];
   additional_matches?: InscriptionResult[];
+  photos?: Record<string, InscriptionPhotoEntry>;
+}
+
+export interface InscriptionPhotoEntry {
+  photos: InscriptionPhotoCredit[];
+  link: null | InscriptionPhotoLink;
+}
+
+export interface InscriptionPhotoCredit {
+  file: string;
+  kind: "photo" | "drawing" | "copy";
+  creator: string | null;
+  institution: string | null;
+  licence: string;
+  licence_url: string;
+  source_name: string;
+  source_url: string;
+  also_shows: string[];
+}
+
+export interface InscriptionPhotoLink {
+  label: string;
+  url: string;
 }
 
 export interface InscriptionSummary {

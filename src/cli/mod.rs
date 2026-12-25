@@ -11,6 +11,7 @@ mod loader;
 mod metre;
 mod names;
 mod output;
+mod photos;
 mod prosody;
 mod runes;
 #[cfg(feature = "authoring")]

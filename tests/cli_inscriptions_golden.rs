@@ -20,6 +20,32 @@ use self::common::{TempDir, parse_json, run_cli};
 
 const RUNDATA_ATTR: &str = "Based on the Scandinavian Runic-text Database, Uppsala University (ODbL), https://www.uu.se/institution/nordiska-sprak/forskning/projekt/samnordisk-runtextdatabas";
 
+const PHOTO_INDEX: &str = r#"{
+  "format_version": 1,
+  "version": "2026.12.25-1",
+  "counts": {"photos": 1, "inscriptions_with_photos": 1, "links": 1},
+  "inscriptions": {
+    "bo-kj73": {
+      "signum": "Bo KJ73",
+      "photos": [],
+      "link": {"label": "RuneS", "url": "https://www.runesdb.de/en/find/1"}
+    },
+    "dr-207": {
+      "signum": "DR 207",
+      "photos": [{
+        "file": "dr-207-1.webp", "width": 1200, "height": 800, "bytes": 1, "sha256": "00",
+        "kind": "photo", "caption": null, "creator": "A. Photographer",
+        "institution": "Nationalmuseet", "licence": "CC BY-SA 4.0",
+        "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "source_name": "National Museum of Denmark (Nationalmuseet)",
+        "source_url": "https://samlinger.natmus.dk/do/asset/4148",
+        "changes": "resized", "also_shows": []
+      }],
+      "link": null
+    }
+  }
+}"#;
+
 fn make_entry(id: &str, lemma: &str, pos: wurda_lexicon::Pos, gloss: &str) -> EntryInput {
     let page = format!("Reconstruction:Proto-Germanic/{lemma}");
     let src = SourceInput::Wiktionary {
@@ -517,6 +543,50 @@ fn golden_real_rundata_cli_and_sdk() {
     assert_eq!(
         i_env["result"]["tokens"][0]["runes_span"]["end"],
         "ᚺᚨᚱᛃᚨ".len()
+    );
+
+    // 4b. The same inscription with a photo index: credits in text, a `photos` field in JSON.
+    let photo_index = tmp.path().join("inscription-photos.json");
+    fs::write(&photo_index, PHOTO_INDEX).expect("write photo index");
+    let photo_args = |json: bool, signum: &'static str| {
+        let mut args = vec!["--pack", lex_str, "--pack", ins_str];
+        if json {
+            args.push("--json");
+        }
+        args.extend(["inscription", signum, "--photos"]);
+        args.push(photo_index.to_str().expect("utf-8 path"));
+        run_cli(&args, &[])
+    };
+    let photo_out = photo_args(false, "DR 207");
+    assert_eq!(photo_out.status.code(), Some(0));
+    let p_txt = String::from_utf8_lossy(&photo_out.stdout);
+    assert!(
+        p_txt.contains(
+            "Photo: A. Photographer, Nationalmuseet (CC BY-SA 4.0) https://samlinger.natmus.dk/do/asset/4148\n"
+        ),
+        "{p_txt}"
+    );
+    assert!(p_txt.trim_end().ends_with(RUNDATA_ATTR), "{p_txt}");
+    let link_out = photo_args(false, "Bo KJ73");
+    let l_txt = String::from_utf8_lossy(&link_out.stdout);
+    assert!(
+        l_txt.contains("Photos: none openly licensed; see RuneS: https://www.runesdb.de/en/find/1"),
+        "{l_txt}"
+    );
+    let p_env = parse_json(&photo_args(true, "DR 207"));
+    assert!(validator.is_valid(&p_env), "invalid photo schema: {p_env}");
+    let photo = &p_env["result"]["photos"]["dr-207"]["photos"][0];
+    assert_eq!(photo["licence"], "CC BY-SA 4.0");
+    assert_eq!(photo["creator"], "A. Photographer");
+    assert!(i_env["result"].get("photos").is_none());
+
+    fs::write(&photo_index, r#"{"format_version":2,"inscriptions":{}}"#).expect("write index");
+    let newer = photo_args(false, "DR 207");
+    assert_ne!(newer.status.code(), Some(0));
+    let n_err = String::from_utf8_lossy(&newer.stderr);
+    assert!(
+        n_err.contains("format version 2 is not supported"),
+        "{n_err}"
     );
 
     // 5. Unattested entry swerdą.

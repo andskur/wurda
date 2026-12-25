@@ -6,6 +6,10 @@ The format follows Keep a Changelog (`https://keepachangelog.com/en/1.1.0/`), an
 
 ## [Unreleased]
 
+### Added
+
+- Show photo credits, licences and source links in `wurda inscription` from an optional photo index (`--photos FILE`, or `inscription-photos.json` in the data directory), with an optional `photos` object in the JSON response.
+
 ## [0.7.0] - 2026-12-24
 
 Engine crates remain at `wurda-alphabet 0.1.0`, `wurda-morphology 0.2.0`, `wurda-lexicon 0.3.0`, `wurda-lexicon-builder 0.3.0`, and `wurda-prosody 0.2.0`. Signed data packs are [`2026.10.01-3`](https://github.com/andskur/wurda-lexicon-data/releases/tag/2026.10.01-3) (format `2.2`), [`2026.12.20-1`](https://github.com/andskur/wurda-inscriptions/releases/tag/2026.12.20-1) (Scandinavia, format `1.0`), and [`2026.12.24-2`](https://github.com/andskur/wurda-inscriptions-continental/releases/tag/2026.12.24-2) (Germany and neighbours, format `2.0`, `146,436 B`). `wurda/wasm` (`wurda-wasm`) and `wurda/swift` (`wurda-ffi`) remain `publish = false` and unpublished on crates.io.

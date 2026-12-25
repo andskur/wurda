@@ -24,6 +24,7 @@ pub struct EntryPrintOptions {
     pub depth: Option<usize>,
 }
 
+use super::photos::{PhotoEntry, photo_lines};
 use super::{CliError, ColorMode, write_stdout_line};
 
 pub(crate) fn json_path(path: &Path) -> String {
@@ -453,18 +454,23 @@ fn wrap_with_hanging_indent(first_prefix: &str, text: &str, max_width: usize) ->
     lines
 }
 
-pub fn print_inscription(d: &InscriptionDetailWithSpans, styler: &Styler) -> Result<(), CliError> {
+pub fn print_inscription(
+    d: &InscriptionDetailWithSpans,
+    photos: &BTreeMap<&str, &PhotoEntry>,
+    styler: &Styler,
+) -> Result<(), CliError> {
     let total = 1 + d.additional_matches.len();
-    print_single_inscription(d, styler, (total > 1).then_some((1, total)))?;
+    print_single_inscription(d, photos, styler, (total > 1).then_some((1, total)))?;
     for (idx, extra) in d.additional_matches.iter().enumerate() {
         write_stdout_line("")?;
-        print_single_inscription(extra, styler, Some((idx + 2, total)))?;
+        print_single_inscription(extra, photos, styler, Some((idx + 2, total)))?;
     }
     Ok(())
 }
 
 fn print_single_inscription(
     d: &InscriptionDetailWithSpans,
+    photos: &BTreeMap<&str, &PhotoEntry>,
     styler: &Styler,
     numbered: Option<(usize, usize)>,
 ) -> Result<(), CliError> {
@@ -604,6 +610,11 @@ fn print_single_inscription(
     }
     if let Some(url) = &d.source_url {
         write_stdout_line(&format!("Source page: {url}"))?;
+    }
+    if let Some(entry) = photos.get(d.id.as_str()) {
+        for line in photo_lines(entry) {
+            write_stdout_line(&line)?;
+        }
     }
     write_stdout_line(&d.source.attribution)?;
     Ok(())
