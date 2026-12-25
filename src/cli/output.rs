@@ -826,12 +826,7 @@ fn print_single_inscription(
     let dating_words = format_dating_en(&d.dating.text);
     let show_years = matches!(
         d.dating.period.as_str(),
-        "viking"
-            | "viking_uncertain"
-            | "viking_and_medieval"
-            | "proto_norse_and_viking"
-            | "medieval"
-            | "medieval_uncertain"
+        "viking" | "viking_uncertain" | "viking_and_medieval" | "medieval" | "medieval_uncertain"
     );
     let dating_line = if !show_years {
         dating_words
