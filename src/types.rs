@@ -678,6 +678,9 @@ pub struct EntryDetail {
     /// Accepted inscription attestations when an inscriptions pack is loaded.
     #[serde(default)]
     pub attestations: Vec<Attestation>,
+    /// Summary of carved Viking Age inscriptions for dictionary-attested entries.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub carved_on: Option<CarvedOnSummary>,
 }
 
 /// Response returned by [`crate::Core::entry`].
@@ -1436,6 +1439,99 @@ pub struct AttestsResponse {
     /// All loaded inscriptions sources in deterministic order.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub sources: Vec<InscriptionSourceInfo>,
+    /// Total distinct matching inscriptions (after filtering, before pagination).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub total_inscriptions: Option<u32>,
+    /// Whether more inscriptions remain after this page.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub has_more: Option<bool>,
+    /// Offset to pass for the next page when `has_more` is true.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub next_offset: Option<usize>,
+    /// Plain-English note clarifying that counts reflect linked inscriptions.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub count_note: Option<String>,
+    /// Carved transliteration spellings with counts (`origin = "carved"`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub carved_spellings: Vec<CarvedSpellingCount>,
+    /// Rule-computed spelling and runes (`origin = "computed"`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub computed_spelling: Option<ComputedSpelling>,
+}
+
+/// Optional filter and pagination parameters for `attests`.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AttestsQuery {
+    /// Optional ISO-like country code filter (for example `SE`, `DK`, `NO`).
+    #[serde(default)]
+    pub country: Option<String>,
+    /// Optional case-insensitive substring filter on district, municipality, parish, place, or region label.
+    #[serde(default)]
+    pub region: Option<String>,
+    /// Maximum number of distinct inscriptions to return.
+    #[serde(default)]
+    pub limit: Option<usize>,
+    /// Zero-based offset into the deterministically sorted inscription list.
+    #[serde(default)]
+    pub offset: Option<usize>,
+}
+
+/// Frequency of one carved transliteration spelling in linked inscriptions.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CarvedSpellingCount {
+    /// Lowercased carved spelling (normalised transliteration, falling back to raw token).
+    pub spelling: String,
+    /// Number of linked token occurrences with this carved spelling.
+    pub count: u32,
+    /// Always `"carved"`.
+    pub origin: String,
+}
+
+/// Rule-computed spelling and runes for comparison against carved spellings.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ComputedSpelling {
+    /// Dictionary headword or runic-key spelling used for rendering.
+    pub text: String,
+    /// Runes produced by the default pairing rules.
+    pub runes: String,
+    /// Pairing identifier used to compute `runes`.
+    pub pairing: String,
+    /// Always `"computed"`.
+    pub origin: String,
+}
+
+/// Compact preview of one inscription linked to a dictionary-attested entry.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CarvedOnSample {
+    /// Stable inscription identifier.
+    pub inscription_id: String,
+    /// Display signum.
+    pub signum: String,
+    /// Compact find place label, if present.
+    pub find_place: Option<String>,
+    /// Country code, if present.
+    pub country: Option<String>,
+    /// Source dating string.
+    pub dating: String,
+    /// Carved token text.
+    pub token_raw: String,
+}
+
+/// Summary of carved inscriptions shown on dictionary-attested entries, separate from the dictionary label.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CarvedOnSummary {
+    /// Count of distinct linked inscriptions.
+    pub count: u32,
+    /// Plain-English note stating that the count reflects our links.
+    pub count_note: String,
+    /// First few linked inscriptions in deterministic order.
+    pub sample: Vec<CarvedOnSample>,
+    /// Top carved spellings with counts (`origin = "carved"`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub carved_spellings: Vec<CarvedSpellingCount>,
+    /// Rule-computed spelling and runes (`origin = "computed"`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub computed_spelling: Option<ComputedSpelling>,
 }
 
 /// Find-place metadata for an inscription detail response.
@@ -1603,6 +1699,15 @@ pub struct InscriptionDetail {
     /// Additional objects sharing the queried scholarly signum.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub additional_matches: Vec<InscriptionDetail>,
+    /// Explicit rune variants named by the source (empty when unnamed; never inferred).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub rune_variant: Vec<String>,
+    /// Raw source rune-type text verbatim, if present.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rune_types_raw: Option<String>,
+    /// Note explaining when runes are rendered from transliteration in default long-branch.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub runes_note: Option<String>,
 }
 
 /// One accepted runic attestation paired with full inscription context and highlight spans.
@@ -1643,6 +1748,24 @@ pub struct AttestsDetailResponse {
     /// All loaded inscriptions sources in deterministic order.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub sources: Vec<InscriptionSourceInfo>,
+    /// Total distinct matching inscriptions (after filtering, before pagination).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub total_inscriptions: Option<u32>,
+    /// Whether more inscriptions remain after this page.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub has_more: Option<bool>,
+    /// Offset to pass for the next page when `has_more` is true.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub next_offset: Option<usize>,
+    /// Plain-English note clarifying that counts reflect linked inscriptions.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub count_note: Option<String>,
+    /// Carved transliteration spellings with counts (`origin = "carved"`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub carved_spellings: Vec<CarvedSpellingCount>,
+    /// Rule-computed spelling and runes (`origin = "computed"`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub computed_spelling: Option<ComputedSpelling>,
 }
 
 /// Full entry record with inscription context on each attestation, returned by [`crate::Core::entry_full`].
@@ -1684,6 +1807,9 @@ pub struct EntryDetailWithContext {
     /// Accepted inscription attestations with full inscription context.
     #[serde(default)]
     pub attestations: Vec<AttestationContext>,
+    /// Summary of carved Viking Age inscriptions for dictionary-attested entries.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub carved_on: Option<CarvedOnSummary>,
 }
 
 /// Response returned by [`crate::Core::entry_full`].
@@ -1766,6 +1892,15 @@ pub struct InscriptionDetailWithSpans {
     /// Additional objects sharing the queried scholarly signum.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub additional_matches: Vec<InscriptionDetailWithSpans>,
+    /// Explicit rune variants named by the source (empty when unnamed; never inferred).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub rune_variant: Vec<String>,
+    /// Raw source rune-type text verbatim, if present.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rune_types_raw: Option<String>,
+    /// Note explaining when runes are rendered from transliteration in default long-branch.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub runes_note: Option<String>,
 }
 
 /// Summary row for one inscription returned by [`crate::Core::inscriptions`].
@@ -1790,6 +1925,9 @@ pub struct InscriptionSummary {
     pub runes: Option<String>,
     /// Number of distinct dictionary entries linked by accepted token links.
     pub attests_count: u32,
+    /// Explicit rune variants named by the source (empty when unnamed; never inferred).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub rune_variant: Vec<String>,
     /// Corpus identifier of the pack owning this inscription.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub corpus: Option<String>,
