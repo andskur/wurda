@@ -629,6 +629,7 @@ fn print_single_inscription(
                             "not rendered (Frisian or non-Elder Futhark runes)"
                         }
                         "no_certain_runes" => "not rendered (no certain runes in source)",
+                        "letter_without_rune" => "not rendered (a letter has no known rune)",
                         other => other,
                     };
                     write_stdout_line(&format!("Runes [{}]: {msg}", sec.label))?;

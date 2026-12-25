@@ -59,6 +59,15 @@ struct SourceConfig {
     manifest_name: Option<String>,
     #[serde(default)]
     language: Option<String>,
+    /// Script of the corpus transliterations (defaults to the Elder Futhark).
+    #[serde(default)]
+    script: Option<String>,
+    /// Orthography profile that keys the clearly read words (defaults to the early Elder Futhark).
+    #[serde(default)]
+    orthography: Option<String>,
+    /// Letters that the source writes in its own way, with the Alphabet's letter for each.
+    #[serde(default)]
+    letters: BTreeMap<String, String>,
     database: String,
     version: String,
     archive: String,
@@ -364,10 +373,18 @@ pub fn run_build_inscriptions(cli: &Cli, args: &BuildInscriptionsArgs) -> Result
 
     let alphabet = Alphabet::builtin();
     let alpha_ver = alphabet.rule_pack_version().to_owned();
+    let script = source_cfg.script.as_deref().unwrap_or(DEFAULT_SCRIPT);
+    let orthography = source_cfg
+        .orthography
+        .as_deref()
+        .unwrap_or(DEFAULT_ORTHOGRAPHY);
+    // Longest first, so that a sequence is read before the letters in it.
+    let mut letters: Vec<(&String, &String)> = source_cfg.letters.iter().collect();
+    letters.sort_by_key(|(from, _)| std::cmp::Reverse(from.len()));
     let ortho_major = alphabet
         .pairings()
         .iter()
-        .find(|p| p.orthography.id == DEFAULT_ORTHOGRAPHY)
+        .find(|p| p.orthography.id == orthography)
         .and_then(|p| p.orthography.version.split('.').next())
         .and_then(|s| s.parse::<u16>().ok())
         .unwrap_or(DEFAULT_ORTHO_MAJOR);
@@ -528,7 +545,10 @@ pub fn run_build_inscriptions(cli: &Cli, args: &BuildInscriptionsArgs) -> Result
                     ));
                     continue;
                 };
-                match validate_raw_token_variants(alphabet, &tok.raw) {
+                let raw = letters
+                    .iter()
+                    .fold(tok.raw.clone(), |raw, (from, to)| raw.replace(*from, to));
+                match validate_raw_token_variants(alphabet, script, &raw) {
                     Ok(()) => {}
                     Err(msg) => {
                         errors.push(format!(
@@ -540,11 +560,11 @@ pub fn run_build_inscriptions(cli: &Cli, args: &BuildInscriptionsArgs) -> Result
                         continue;
                     }
                 }
-                match alphabet.from_transliteration(DEFAULT_SCRIPT, norm) {
-                    Ok(runes) => match alphabet.transliterate(DEFAULT_SCRIPT, &runes) {
+                match alphabet.from_transliteration(script, norm) {
+                    Ok(runes) => match alphabet.transliterate(script, &runes) {
                         Ok(roundtrip) => {
                             let rk = RuneKey::from_parts(
-                                DEFAULT_ORTHOGRAPHY,
+                                orthography,
                                 &ortho_major.to_string(),
                                 &roundtrip,
                             );
@@ -1026,7 +1046,7 @@ pub fn run_build_inscriptions(cli: &Cli, args: &BuildInscriptionsArgs) -> Result
     Ok(())
 }
 
-fn validate_raw_token_variants(alphabet: &Alphabet, raw: &str) -> Result<(), String> {
+fn validate_raw_token_variants(alphabet: &Alphabet, script: &str, raw: &str) -> Result<(), String> {
     let mut checked_any = false;
     for part in raw.split('/') {
         let mut cleaned = String::with_capacity(part.len());
@@ -1069,7 +1089,7 @@ fn validate_raw_token_variants(alphabet: &Alphabet, raw: &str) -> Result<(), Str
         }
         checked_any = true;
         alphabet
-            .from_transliteration(DEFAULT_SCRIPT, &cleaned)
+            .from_transliteration(script, &cleaned)
             .map_err(|e| format!("variant '{cleaned}': {e}"))?;
     }
     if !checked_any {

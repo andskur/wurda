@@ -14,6 +14,8 @@ The format follows Keep a Changelog (`https://keepachangelog.com/en/1.1.0/`), an
 - Gothic (`got`): the Gothic alphabet and an Elder Futhark convention, input in Gothic letters or with `th` and `hw`, and forms marked as attested with their verse in the Gothic Bible (`in_text`, `other_forms`, `text`).
 - `Core::pairing_for_text`, and the options `--text` and `--cross-pack` of `wurda build lexicon`.
 
+- `wurda build inscriptions` reads `script`, `orthography`, and `letters` from the `config/source.json` of a corpus, so a corpus can be in the Anglo-Saxon futhorc. Without them it stays with the Elder Futhark.
+
 ### Changed
 
 - The browser and Swift builds use a copy of `unicode-normalization` without its compatibility tables, which makes `wurda_wasm_bg.wasm` about 28 KB smaller (gzip `-9`).
