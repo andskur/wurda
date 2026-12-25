@@ -15,11 +15,12 @@ use wurda_lexicon::{
     Fact, Pack, PackError, ResolvedDescendant, ResolvedReview, ResolvedSource, ReviewId, SourceId,
 };
 use wurda_lexicon_builder::{
-    BuildConfig, BuildError, BuildMode, BuildReport, BuildRequest, CuratedChange, CuratedFile,
-    CuratedReview, CuratedSource, DataRepoLayout, DescendantInput, EntryInput, EtymologyInput,
-    EtymologyLinkInput, ExtractError, FactInput, FormInput, FormOverrideInput, GlossInput, IdMap,
-    ReviewInput, ReviewersFile, SenseInput, SourceInput, WorksFile, extract_gz_to_zst,
-    load_curated_dir, run_build, sha256_file, validate_language_tag,
+    BuildConfig, BuildError, BuildExtraOptions, BuildMode, BuildReport, BuildRequest,
+    CuratedChange, CuratedFile, CuratedReview, CuratedSource, DataRepoLayout, DescendantInput,
+    EntryInput, EtymologyInput, EtymologyLinkInput, ExtractError, FactInput, FormInput,
+    FormOverrideInput, GlossInput, IdMap, MAX_PACK_BYTES, ReviewInput, ReviewersFile, SenseInput,
+    SourceInput, WorksFile, extract_gz_to_zst, load_curated_dir, run_build_with_options,
+    sha256_file, validate_language_tag,
 };
 use wurda_morphology::Morphology;
 use wurda_morphology::authoring::compile_data_dir;
@@ -71,6 +72,12 @@ pub struct BuildLexiconArgs {
     pub build_date: Option<String>,
     #[arg(long, value_name = "FILE")]
     pub prev_pack: Option<PathBuf>,
+    /// Digital text whose verses attest inflected forms (TEI, for languages with a `text` setting).
+    #[arg(long, value_name = "FILE")]
+    pub text: Option<PathBuf>,
+    /// Pack of another language to link words to.
+    #[arg(long, value_name = "FILE")]
+    pub cross_pack: Option<PathBuf>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -227,7 +234,13 @@ pub fn run_build_cmd(cli: &Cli, args: &BuildArgs) -> Result<(), CliError> {
     let mut repo = DataRepoLayout::from_root(&repo_root, &language);
     repo.config_path = args.config.clone();
 
-    let out = run_build(&BuildRequest {
+    for path in [&args.text, &args.cross_pack].into_iter().flatten() {
+        if !path.is_file() {
+            return Err(CliError::data(format!("missing file '{}'", path.display())));
+        }
+    }
+
+    let request = BuildRequest {
         language: &language,
         data_version: &data_version,
         build_date: &build_date,
@@ -239,27 +252,33 @@ pub fn run_build_cmd(cli: &Cli, args: &BuildArgs) -> Result<(), CliError> {
         download_base_url: None,
         alphabet: None,
         morphology: None,
-    })
-    .map_err(|err| match err {
-        BuildError::Extract(ExtractError::HashMismatch { expected, actual }) => CliError::hash(
-            format!("extract checksum mismatch: expected {expected}, got {actual}"),
-        ),
-        BuildError::Extract(ExtractError::Io(e)) => CliError::data(format!(
-            "missing/unreadable file '{}': {e}",
-            extract_path.display()
-        )),
-        BuildError::ReleaseBlocked(r) => CliError::build(
-            r.errors
-                .first()
-                .map_or("validation_error", |d| d.code.as_str()),
-            format!(
-                "release build blocked with {} error(s); see {}",
-                r.errors.len(),
-                args.out.join("report.md").display()
+    };
+    let extra = BuildExtraOptions {
+        zoega: None,
+        cross_pack: args.cross_pack.as_deref(),
+        text: args.text.as_deref(),
+    };
+    let out =
+        run_build_with_options(&request, MAX_PACK_BYTES, &extra).map_err(|err| match err {
+            BuildError::Extract(ExtractError::HashMismatch { expected, actual }) => CliError::hash(
+                format!("extract checksum mismatch: expected {expected}, got {actual}"),
             ),
-        ),
-        other => CliError::build(other.code(), other.to_string()),
-    })?;
+            BuildError::Extract(ExtractError::Io(e)) => CliError::data(format!(
+                "missing/unreadable file '{}': {e}",
+                extract_path.display()
+            )),
+            BuildError::ReleaseBlocked(r) => CliError::build(
+                r.errors
+                    .first()
+                    .map_or("validation_error", |d| d.code.as_str()),
+                format!(
+                    "release build blocked with {} error(s); see {}",
+                    r.errors.len(),
+                    args.out.join("report.md").display()
+                ),
+            ),
+            other => CliError::build(other.code(), other.to_string()),
+        })?;
 
     let mut id_map_out_path = None;
     if mode == BuildMode::Release

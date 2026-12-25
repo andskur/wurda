@@ -5,8 +5,16 @@
 pub struct LanguageSettings {
     /// Language code (for example `"gem-pro"`).
     pub code: &'static str,
+    /// Pairing used when none is chosen, instead of the first one in the rule pack.
+    pub default_pairing: Option<&'static str>,
     /// Pairings listed as `variants` when an entry is written without a chosen pairing.
     pub write_variants: &'static [&'static str],
+    /// `entry` lists the `write_variants` of the headword too.
+    pub entry_variants: bool,
+    /// Script whose letters are accepted wherever a word can be typed.
+    pub input_script: Option<&'static str>,
+    /// Latin letter pairs that can be typed for one letter, for example `th` for `þ`.
+    pub typed_letters: &'static [(&'static str, &'static str)],
     /// Rune key prefix shared by all of the language's scripts, instead of the orthography id.
     pub rune_key_family: Option<&'static str>,
     /// Headwords take their final rune from the inflection class (Old Norse `r` or `ʀ`).
@@ -19,17 +27,24 @@ pub struct LanguageSettings {
     pub verse_rules: bool,
     /// The name builder supports the language.
     pub names: bool,
+    /// Alliteration, rhyme and metre say that they do not support the language.
+    pub no_prosody: bool,
 }
 
 const PLAIN: LanguageSettings = LanguageSettings {
     code: "",
+    default_pairing: None,
     write_variants: &[],
+    entry_variants: false,
+    input_script: None,
+    typed_letters: &[],
     rune_key_family: None,
     class_rune_endings: false,
     forms_on_demand: false,
     reads_without_words: false,
     verse_rules: false,
     names: false,
+    no_prosody: false,
 };
 
 /// Settings of every language that differs from the plain defaults.
@@ -53,11 +68,30 @@ const LANGUAGES: &[LanguageSettings] = &[
         reads_without_words: true,
         ..PLAIN
     },
+    LanguageSettings {
+        code: "got",
+        default_pairing: Some("got.gothic"),
+        write_variants: &["got.gothic", "got.elder-futhark"],
+        entry_variants: true,
+        input_script: Some("gothic"),
+        typed_letters: &[("th", "þ"), ("hw", "ƕ"), ("hv", "ƕ")],
+        reads_without_words: true,
+        no_prosody: true,
+        ..PLAIN
+    },
 ];
 
 /// Returns the settings for `code`, or plain defaults for a language without its own row.
 pub fn language_settings(code: &str) -> &'static LanguageSettings {
     LANGUAGES.iter().find(|l| l.code == code).unwrap_or(&PLAIN)
+}
+
+/// Settings of every language that accepts the letters of its own script as input.
+pub(crate) fn languages_with_input_script()
+-> impl Iterator<Item = (&'static LanguageSettings, &'static str)> {
+    LANGUAGES
+        .iter()
+        .filter_map(|l| l.input_script.map(|script| (l, script)))
 }
 
 #[cfg(test)]

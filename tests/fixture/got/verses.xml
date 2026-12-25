@@ -1,0 +1,252 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Not a text: single words at the verse where the Gothic Bible first has them, for tests. -->
+<TEI><text><body>
+<div type="book" n="1">
+<div type="chapter" n="5">
+<ab type="verse" n="15"><w>garda</w></ab>
+<ab type="verse" n="18"><w>qiþa</w></ab>
+<ab type="verse" n="21"><w>qiþan</w></ab>
+<ab type="verse" n="22"><w>qiþiþ</w></ab>
+<ab type="verse" n="23"><w>ƕa</w></ab>
+<ab type="verse" n="24"><w>giba</w></ab>
+<ab type="verse" n="31"><w>gibai</w></ab>
+<ab type="verse" n="34"><w>gudis</w></ab>
+<ab type="verse" n="39"><w>ƕas</w></ab>
+<ab type="verse" n="42"><w>gibais</w></ab>
+<ab type="verse" n="45"><w>sunjus</w></ab>
+<ab type="verse" n="46"><w>ƕo</w></ab>
+</div>
+<div type="chapter" n="6">
+<ab type="verse" n="11"><w>daga</w> <w>gif</w></ab>
+<ab type="verse" n="24"><w>guda</w></ab>
+<ab type="verse" n="30"><w>guþ</w></ab>
+<ab type="verse" n="31"><w>qiþandans</w></ab>
+</div>
+<div type="chapter" n="7">
+<ab type="verse" n="15"><w>wulfos</w></ab>
+<ab type="verse" n="22"><w>qiþand</w></ab>
+</div>
+<div type="chapter" n="8">
+<ab type="verse" n="2"><w>qiþands</w></ab>
+<ab type="verse" n="4"><w>qaþ</w> <w>qiþais</w></ab>
+<ab type="verse" n="8"><w>qiþ</w></ab>
+<ab type="verse" n="17"><w>qiþandan</w></ab>
+<ab type="verse" n="20"><w>sunus</w></ab>
+<ab type="verse" n="29"><w>sunau</w></ab>
+</div>
+<div type="chapter" n="9">
+<ab type="verse" n="3"><w>qeþun</w></ab>
+<ab type="verse" n="6"><w>gard</w></ab>
+<ab type="verse" n="8"><w>gibandan</w></ab>
+<ab type="verse" n="15"><w>dagos</w></ab>
+</div>
+<div type="chapter" n="10">
+<ab type="verse" n="27"><w>qiþaiþ</w></ab>
+<ab type="verse" n="34"><w>hairu</w></ab>
+<ab type="verse" n="37"><w>sunu</w></ab>
+</div>
+<div type="chapter" n="11">
+<ab type="verse" n="8"><w>gardim</w></ab>
+<ab type="verse" n="12"><w>dagam</w></ab>
+<ab type="verse" n="23"><w>dag</w></ab>
+</div>
+<div type="chapter" n="25">
+<ab type="verse" n="42"><w>gebuþ</w></ab>
+</div>
+<div type="chapter" n="26">
+<ab type="verse" n="2"><w>dagans</w></ab>
+<ab type="verse" n="69"><w>qiþandei</w></ab>
+<ab type="verse" n="70"><w>qiþis</w></ab>
+<ab type="verse" n="75"><w>qiþanis</w></ab>
+</div>
+<div type="chapter" n="27">
+<ab type="verse" n="9"><w>qiþano</w> <w>sunum</w></ab>
+<ab type="verse" n="11"><w>iudaie</w></ab>
+<ab type="verse" n="17"><w>ƕana</w></ab>
+<ab type="verse" n="56"><w>suniwe</w></ab>
+<ab type="verse" n="58"><w>giban</w></ab>
+<ab type="verse" n="64"><w>qiþaina</w></ab>
+</div>
+</div>
+<div type="book" n="2">
+<div type="chapter" n="6">
+<ab type="verse" n="27"><w>gibiþ</w></ab>
+<ab type="verse" n="31"><w>gaf</w></ab>
+<ab type="verse" n="41"><w>iudaieis</w></ab>
+<ab type="verse" n="53"><w>sunaus</w></ab>
+<ab type="verse" n="68"><w>ƕamma</w></ab>
+</div>
+<div type="chapter" n="8">
+<ab type="verse" n="31"><w>iudaium</w></ab>
+<ab type="verse" n="48"><w>qiþam</w></ab>
+<ab type="verse" n="51"><w>dage</w></ab>
+<ab type="verse" n="55"><w>qeþjau</w></ab>
+</div>
+<div type="chapter" n="9">
+<ab type="verse" n="4"><w>dags</w></ab>
+<ab type="verse" n="22"><w>iudaiuns</w></ab>
+</div>
+<div type="chapter" n="10">
+<ab type="verse" n="12"><w>wulf</w> <w>wulfs</w></ab>
+</div>
+<div type="chapter" n="11">
+<ab type="verse" n="3"><w>qiþandeins</w></ab>
+<ab type="verse" n="9"><w>dagis</w></ab>
+<ab type="verse" n="13"><w>qeþi</w></ab>
+<ab type="verse" n="45"><w>judaiei</w></ab>
+</div>
+<div type="chapter" n="12">
+<ab type="verse" n="3"><w>gards</w></ab>
+<ab type="verse" n="11"><w>iudaiei</w></ab>
+<ab type="verse" n="27"><w>qiþau</w></ab>
+</div>
+<div type="chapter" n="13">
+<ab type="verse" n="29"><w>gibau</w></ab>
+</div>
+<div type="chapter" n="14">
+<ab type="verse" n="14"><w>ƕis</w></ab>
+</div>
+<div type="chapter" n="17">
+<ab type="verse" n="22"><w>gaft</w></ab>
+</div>
+<div type="chapter" n="18">
+<ab type="verse" n="22"><w>qiþandin</w></ab>
+<ab type="verse" n="35"><w>iudaius</w></ab>
+</div>
+<div type="chapter" n="19">
+<ab type="verse" n="3"><w>gebun</w></ab>
+</div>
+</div>
+<div type="book" n="3">
+<div type="chapter" n="1">
+<ab type="verse" n="32"><w>gibid</w></ab>
+<ab type="verse" n="73"><w>gebi</w></ab>
+</div>
+<div type="chapter" n="2">
+<ab type="verse" n="13"><w>qiþandane</w></ab>
+<ab type="verse" n="24"><w>gebeina</w></ab>
+<ab type="verse" n="35"><w>hairus</w></ab>
+</div>
+<div type="chapter" n="3">
+<ab type="verse" n="4"><w>qiþandins</w></ab>
+</div>
+<div type="chapter" n="5">
+<ab type="verse" n="10"><w>sununs</w></ab>
+</div>
+<div type="chapter" n="6">
+<ab type="verse" n="38"><w>gibada</w> <w>gibaid</w></ab>
+</div>
+<div type="chapter" n="7">
+<ab type="verse" n="32"><w>qiþandam</w></ab>
+</div>
+<div type="chapter" n="8">
+<ab type="verse" n="56"><w>qiþeina</w></ab>
+</div>
+<div type="chapter" n="9">
+<ab type="verse" n="54"><w>qiþaima</w></ab>
+</div>
+<div type="chapter" n="10">
+<ab type="verse" n="3"><w>wulfe</w></ab>
+</div>
+<div type="chapter" n="14">
+<ab type="verse" n="10"><w>qiþai</w></ab>
+</div>
+<div type="chapter" n="16">
+<ab type="verse" n="4"><w>gardins</w></ab>
+</div>
+<div type="chapter" n="17">
+<ab type="verse" n="6"><w>qiþeiþ</w></ab>
+</div>
+<div type="chapter" n="18">
+<ab type="verse" n="34"><w>qiþanona</w></ab>
+</div>
+<div type="chapter" n="19">
+<ab type="verse" n="31"><w>qiþaits</w></ab>
+</div>
+<div type="chapter" n="20">
+<ab type="verse" n="39"><w>qast</w></ab>
+</div>
+</div>
+<div type="book" n="4">
+<div type="chapter" n="6">
+<ab type="verse" n="2"><w>gibano</w></ab>
+</div>
+<div type="chapter" n="7">
+<ab type="verse" n="36"><w>qeþeina</w></ab>
+</div>
+<div type="chapter" n="8">
+<ab type="verse" n="12"><w>gibaidau</w></ab>
+</div>
+<div type="chapter" n="10">
+<ab type="verse" n="35"><w>athabaidedun</w></ab>
+</div>
+<div type="chapter" n="12">
+<ab type="verse" n="14"><w>gibaima</w></ab>
+</div>
+<div type="chapter" n="13">
+<ab type="verse" n="22"><w>giband</w></ab>
+</div>
+<div type="chapter" n="14">
+<ab type="verse" n="43"><w>hairum</w></ab>
+</div>
+<div type="chapter" n="15">
+<ab type="verse" n="16"><w>gardis</w></ab>
+<ab type="verse" n="28"><w>qiþando</w></ab>
+</div>
+</div>
+<div type="book" n="5">
+<div type="chapter" n="9">
+<ab type="verse" n="26"><w>qiþada</w></ab>
+</div>
+<div type="chapter" n="10">
+<ab type="verse" n="12"><w>iudaiaus</w></ab>
+</div>
+<div type="chapter" n="11">
+<ab type="verse" n="29"><w>gibos</w></ab>
+</div>
+<div type="chapter" n="12">
+<ab type="verse" n="3"><w>gibana</w></ab>
+</div>
+<div type="chapter" n="13">
+<ab type="verse" n="4"><w>hairau</w></ab>
+</div>
+</div>
+<div type="book" n="6">
+<div type="chapter" n="9">
+<ab type="verse" n="20"><w>judaiuns</w></ab>
+</div>
+<div type="chapter" n="12">
+<ab type="verse" n="13"><w>judaieis</w></ab>
+</div>
+</div>
+<div type="book" n="7">
+<div type="chapter" n="1">
+<ab type="verse" n="22"><w>gibands</w></ab>
+</div>
+<div type="chapter" n="5">
+<ab type="verse" n="12"><w>gibandans</w></ab>
+<ab type="verse" n="18"><w>gibandin</w></ab>
+</div>
+<div type="chapter" n="8">
+<ab type="verse" n="1"><w>gibanon</w></ab>
+</div>
+</div>
+<div type="book" n="8">
+<div type="chapter" n="4">
+<ab type="verse" n="27"><w>gibaiþ</w></ab>
+</div>
+<div type="chapter" n="6">
+<ab type="verse" n="17"><w>meki</w></ab>
+</div>
+</div>
+<div type="book" n="9">
+<div type="chapter" n="6">
+<ab type="verse" n="1"><w>ƕizai</w></ab>
+</div>
+</div>
+<div type="book" n="13">
+<div type="chapter" n="3">
+<ab type="verse" n="9"><w>gebeima</w></ab>
+</div>
+</div>
+</body></text></TEI>

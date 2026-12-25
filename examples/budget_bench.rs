@@ -25,8 +25,8 @@ use wurda_lexicon_builder::{
 };
 use wurda_morphology::{AnalyseRequest as MorphAnalyseRequest, MAX_ANALYSES, Morphology};
 
-// Spec and architecture budgets (decimal units: 530 KB = 530,000 B, 5 MB = 5,000,000 B).
-const MAX_WASM_GZIP_BYTES: usize = 530_000;
+// Spec and architecture budgets (decimal units: 545 KB = 545,000 B, 5 MB = 5,000,000 B).
+const MAX_WASM_GZIP_BYTES: usize = 545_000;
 const FULL_PACK_TARGET_BYTES: u64 = 5_000_000;
 // Regression cap for the 29-entry / 644-form fixture pack (binary 8 MiB = 8,388,608 B).
 const MAX_FIXTURE_PACK_BYTES: usize = 8_388_608;

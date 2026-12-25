@@ -490,3 +490,14 @@ Component-specific implementation and data decisions live in each engine reposit
   2. Raise `examples/budget_bench.rs` gate on `wurda-wasm-probe.wasm` from `500,000 B` to `530,000 B` (measured `1,407,056 B` raw / `510,527 B` `gzip -9` locally; `1,412,493 B` raw / `512,039 B` `gzip -9` on Linux CI; `+30,871 B` local / `+32,380 B` Linux CI over Stage 1 `479,656 B` / `479,659 B`). Leaves `70,000 B` below the `600,000 B` ceiling.
 - **Reason:** The Old Norse tables remain compiled into the engine in one file without splitting or omitting features, both stepped CI gates leave room for medieval runes, and [docs/architecture.md](architecture.md) and [docs/budgets.md](budgets.md) are updated to match.
 - **Spec section:** [docs/architecture.md](architecture.md) (Non-functional), [docs/budgets.md](budgets.md), [docs/book/src/cli-guide.md](book/src/cli-guide.md), [docs/book/src/sdk.md](book/src/sdk.md)
+
+## 2026-12-25: Gothic, verses that attest forms, and the wasm gates
+
+- **Question:** Gothic has a script of its own and a long text. How do people type it, when is a form in a table attested, and how much may the browser engine grow?
+- **Choice:**
+  1. The Gothic alphabet is the default script. `entry` shows the Elder Futhark spelling beside it and names it a convention.
+  2. A form in a table is attested when the Gothic Bible has its spelling and no other word of the pack shares it (maintainer decision). The rule holds for packs with a text, so Proto-Germanic and Old Norse keep theirs. The rendering of a headword is attested in the Gothic alphabet only, never in runes.
+  3. `th` and `hw` are read as one letter only where a word is written, and the dictionary decides first. Search already treats them alike.
+  4. All of this comes from `languages.rs` and the pack. No operation asks for a language code.
+  5. The gate for `wurda_wasm_bg.wasm` rises from `630,000 B` to `644,500 B` (measured `643,546 B` `gzip -9` on Linux, `+24,032 B` of the `25,000 B` agreed for Gothic). The gate for `wurda-wasm-probe.wasm` rises from `530,000 B` to `545,000 B` (measured `540,698 B`), under its ceiling of `600,000 B`.
+- **Spec section:** [docs/budgets.md](budgets.md), [docs/book/src/cli-guide.md](book/src/cli-guide.md), [docs/book/src/sdk.md](book/src/sdk.md)

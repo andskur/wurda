@@ -24,6 +24,7 @@ mod prosody_ops;
 pub mod release;
 #[doc(hidden)]
 pub mod rundata_fmt;
+mod text_ops;
 pub mod types;
 
 pub use crate::core::Core;
@@ -64,8 +65,9 @@ pub use crate::types::{
     ProfilesResponse, ProsodyHit, ReadCandidate, ReadRequest, ReadResponse, ReadWord, ReviewInfo,
     ReviewStatus, RhymeKindInfo, RhymeRequest, RhymeResponse, RimeInfo, RuleToggleInfo,
     ScriptSummary, SearchHit, SearchMatchKind, SearchMode, SearchRequest, SearchResponse,
-    Separator, SourceInfo, StaveInfo, TraceStage, TraceStepInfo, TranslitRequest, TranslitResponse,
-    UpdatePlan, VariantRendering, WarningInfo, WarningKind, WriteRequest, WriteResponse,
+    Separator, SourceInfo, StaveInfo, TextFit, TextOccurrence, TextSource, TraceStage,
+    TraceStepInfo, TranslitRequest, TranslitResponse, UpdatePlan, VariantRendering, WarningInfo,
+    WarningKind, WriteRequest, WriteResponse,
 };
 
 /// Returns the crate version string.

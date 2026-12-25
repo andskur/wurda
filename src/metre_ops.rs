@@ -58,6 +58,7 @@ pub(crate) fn check_metre(
         ));
     }
 
+    crate::prosody_ops::require_prosody(req.language.as_deref())?;
     let language = req.language.as_deref().unwrap_or(DEFAULT_LANGUAGE);
     let mut not_found_words: Vec<String> = Vec::new();
     let mut seen_not_found = BTreeSet::new();
