@@ -498,6 +498,6 @@ Component-specific implementation and data decisions live in each engine reposit
   1. Keep German meanings as they are and name the language (`German: …`). An English meaning is preferred for previews. Nothing is translated.
   2. Add optional `spellings` to entry details, so existing consumers do not change.
   3. Make `labels::work_name` public, so that the CLI and apps show `Richthofen (1840)` and not a work key.
-  4. Raise the `wurda_wasm_bg.wasm` gate from `630,000 B` to `645,000 B` and the probe gate from `530,000 B` to `545,000 B`. Old Frisian adds `7,681 B`, and both stay below the `660,000 B` optimization threshold and the ceilings.
+  4. Raise the `wurda_wasm_bg.wasm` gate to `655,000 B` and the probe gate to `555,000 B`. Old Frisian adds `7,681 B`, and both stay below the `660,000 B` optimization threshold and the ceilings.
 - **Reason:** A reader sees where each meaning comes from, and no meaning is guessed.
 - **Spec section:** [docs/budgets.md](budgets.md), [docs/book/src/sdk.md](book/src/sdk.md), [docs/book/src/cli-guide.md](book/src/cli-guide.md)

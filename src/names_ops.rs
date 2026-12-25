@@ -129,10 +129,8 @@ fn map_evidence(inner: &CoreInner, evs: &[NameEvidence]) -> Vec<NameEvidenceInfo
             } => NameEvidenceInfo::Inscription {
                 inscription_id: inscription.clone(),
                 signum: inner
-                    .inscriptions
-                    .as_ref()
-                    .and_then(|ip| ip.find(inscription))
-                    .map(|ins| ins.signum.clone()),
+                    .find_inscription_first(inscription)
+                    .map(|(_, ins)| ins.signum.clone()),
                 token_index: *token_index,
             },
         })
@@ -455,6 +453,15 @@ fn format_place_short(signum: &str, ins: &PackedInscription) -> Option<String> {
         district: ins.object.find_place.district.clone(),
         municipality: ins.object.find_place.municipality.clone(),
         country: ins.object.find_place.country.clone(),
+        coordinates: ins
+            .object
+            .find_place
+            .coordinates
+            .map(|c| crate::types::Coordinates {
+                lat: c.lat(),
+                lon: c.lon(),
+            }),
+        unknown_provenance: ins.object.find_place.unknown_provenance.then_some(true),
     };
     format_compact_find_place(signum, &fp)
         .or_else(|| ins.object.find_place.parish.clone())
@@ -586,9 +593,8 @@ pub(crate) fn build_name(inner: &CoreInner, req: &NameRequest) -> Result<NameRes
                     wiktionary_entry_id = att.wiktionary_entry_id.clone();
                 }
                 let packed_ins = inner
-                    .inscriptions
-                    .as_ref()
-                    .and_then(|ip| ip.find(&att.inscription_id));
+                    .find_inscription_first(&att.inscription_id)
+                    .map(|(_, ins)| ins);
                 let tok = packed_ins
                     .and_then(|ins| ins.tokens.iter().find(|t| t.index == att.token_index));
                 let carved_form = tok
@@ -639,14 +645,16 @@ pub(crate) fn build_name(inner: &CoreInner, req: &NameRequest) -> Result<NameRes
 
     let carved_form = inscriptions.first().map(|c| c.carved_form.clone());
     let carved_runes = inscriptions.first().map(|c| c.carved_runes.clone());
-    let inscriptions_attribution = if !inscriptions.is_empty() {
-        inner
-            .inscriptions
-            .as_ref()
-            .map(|ip| ip.meta().source.attribution.clone())
-    } else {
-        None
-    };
+    let mut attr_parts: Vec<String> = Vec::new();
+    for c in &inscriptions {
+        if let Some((ip, _)) = inner.find_inscription_first(&c.inscription_id) {
+            let a = &ip.meta().source.attribution;
+            if !a.is_empty() && !attr_parts.contains(a) {
+                attr_parts.push(a.clone());
+            }
+        }
+    }
+    let inscriptions_attribution = (!attr_parts.is_empty()).then(|| attr_parts.join("; "));
 
     let pairing_id = match req.pairing.as_deref() {
         Some(p) => p,
@@ -849,19 +857,22 @@ pub(crate) fn name_elements(
             .then_with(|| a.entry_id.cmp(&b.entry_id))
     });
 
-    let has_ins_ev = first_elements
+    let mut attr_parts: Vec<String> = Vec::new();
+    for ev in first_elements
         .iter()
         .flat_map(|e| e.evidence.iter())
         .chain(second_elements.iter().flat_map(|e| e.evidence.iter()))
-        .any(|ev| matches!(ev, NameEvidenceInfo::Inscription { .. }));
-    let inscriptions_attribution = if has_ins_ev {
-        inner
-            .inscriptions
-            .as_ref()
-            .map(|ip| ip.meta().source.attribution.clone())
-    } else {
-        None
-    };
+    {
+        if let NameEvidenceInfo::Inscription { inscription_id, .. } = ev
+            && let Some((ip, _)) = inner.find_inscription_first(inscription_id)
+        {
+            let a = &ip.meta().source.attribution;
+            if !a.is_empty() && !attr_parts.contains(a) {
+                attr_parts.push(a.clone());
+            }
+        }
+    }
+    let inscriptions_attribution = (!attr_parts.is_empty()).then(|| attr_parts.join("; "));
 
     Ok(NameElementsResponse {
         language: lang,
