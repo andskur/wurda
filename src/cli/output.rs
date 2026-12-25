@@ -824,11 +824,16 @@ fn print_single_inscription(
         write_stdout_line(&format!("Location: {loc}"))?;
     }
     let dating_words = format_dating_en(&d.dating.text);
-    let is_proto_norse = matches!(
+    let show_years = matches!(
         d.dating.period.as_str(),
-        "proto_norse" | "proto_norse_uncertain"
-    ) || dating_words.starts_with("Proto-Norse");
-    let dating_line = if is_proto_norse {
+        "viking"
+            | "viking_uncertain"
+            | "viking_and_medieval"
+            | "proto_norse_and_viking"
+            | "medieval"
+            | "medieval_uncertain"
+    );
+    let dating_line = if !show_years {
         dating_words
     } else {
         match (d.dating.year_from, d.dating.year_to) {
