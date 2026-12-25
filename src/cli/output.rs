@@ -2949,6 +2949,7 @@ mod tests {
         ParadigmForm {
             in_text: None,
             form: form.to_owned(),
+            runic_text: None,
             origin: FormOrigin::Generated,
             rune_keys: vec![],
             label: Label::reconstructed(),

@@ -814,30 +814,7 @@ Genitive     cyninges   cyninga
 Dative       cyninge    cyningum
 ```
 
-```txt
-$ wurda --lang ang forms ang/helpan-1
-helpan, verb, strong class 3 (ang/helpan-1)
-
-Infinitive helpan   Present participle helpende
-Past participle holpen, ġeholpen   Inflected infinitive helpenne
-
-Present active
-          Indicative  Subjunctive  Imperative
-1st sg    helpe       –            –
-2nd sg    hilpst      –            help
-3rd sg    hilpþ       –            –
-2nd pl    –           –            helpaþ
-singular  –           helpe        –
-plural    helpaþ      helpen       –
-
-Past active
-          Indicative  Subjunctive
-1st sg    healp       –
-2nd sg    hulpe       –
-3rd sg    healp       –
-singular  –           hulpe
-plural    hulpon      hulpen
-```
+Verb tables have the rows `singular` and `plural` where Old English uses one form for all persons, and the inflected infinitive (`helpenne`, `wurda --lang ang forms ang/helpan-1`) stands beside the infinitive.
 
 ```txt
 $ wurda --lang ang read ᛒᚢᚱᚻᚹᛁᛏᚪᚾ

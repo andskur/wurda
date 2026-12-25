@@ -269,6 +269,7 @@ fn typed_letter_pairs_follow_the_dictionary() {
                 direction: None,
                 max_alternatives: 0,
                 trace: false,
+                slot: None,
             })
             .expect(text)
             .text

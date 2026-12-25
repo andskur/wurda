@@ -297,6 +297,7 @@ fn writes_and_reads_the_futhorc() {
             direction: None,
             max_alternatives: 0,
             trace: false,
+            slot: None,
         };
         core.write(&request).expect("write").text
     };

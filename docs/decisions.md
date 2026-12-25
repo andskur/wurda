@@ -511,5 +511,5 @@ Component-specific implementation and data decisions live in each engine reposit
   3. `ð` and `ƿ` are read as `þ` and `w` by a setting in `languages.rs`. A hit for the respelled query comes first on equal scores, because `ðing` would otherwise find *dung* (also spelled *ding*) before *þing*.
   4. A word that only Clark Hall has gets a table when its last part or its ending gives a safe class. The forms are made on demand and not stored.
   5. In verse, the dictionary tells which words begin with an unstressed prefix. This is on for Old English only, so Proto-Germanic results do not change.
-  6. The gate for `wurda_wasm_bg.wasm` rises to `675,000 B` (measured `670,734 B` `gzip -9`) and the gate for `wurda-wasm-probe.wasm` to `570,000 B` (measured `563,730 B`). Most of the growth is multi-pack inscriptions and Gothic, which were merged in.
+  6. The gate for `wurda_wasm_bg.wasm` rises to `690,000 B` (measured `673,122 B` `gzip -9`) and the gate for `wurda-wasm-probe.wasm` to `585,000 B` (measured `568,348 B`). Most of the growth is multi-pack inscriptions and Gothic, which were merged in.
 - **Spec section:** [docs/budgets.md](budgets.md), [docs/book/src/cli-guide.md](book/src/cli-guide.md), [docs/book/src/sdk.md](book/src/sdk.md)

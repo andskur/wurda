@@ -179,7 +179,7 @@ fn cli_runes_human_and_json_commands() {
     assert_eq!(profiles_out.status.code(), Some(0));
     let profiles_stdout = String::from_utf8_lossy(&profiles_out.stdout);
     assert!(
-        profiles_stdout.starts_with("Rule pack: 2026.12.10\n\nPairings\n  gem-pro.elder-futhark")
+        profiles_stdout.starts_with("Rule pack: 2026.12.11\n\nPairings\n  gem-pro.elder-futhark")
     );
     for needle in [
         "got.gothic",
@@ -210,7 +210,7 @@ fn cli_runes_human_and_json_commands() {
         String::from_utf8_lossy(&info_out.stdout),
         format!(
             "wurda {} (alphabet 0.1.0, morphology 0.2.0, lexicon 0.3.0)\n\
-             Rule/table packs: alphabet rules 2026.12.10, morphology tables 2026.12.10\n\
+             Rule/table packs: alphabet rules 2026.12.11, morphology tables 2026.12.11\n\
              Packs\n  \
                2026.12.17-1   gem-pro   5 entries, 5 senses, 40 forms   CC BY-SA 4.0\n\
              Licences: CC BY-SA 4.0\n\

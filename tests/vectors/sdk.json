@@ -9553,7 +9553,7 @@
               ]
             }
           ],
-          "prosody_rule_pack_version": "2026.12.5",
+          "prosody_rule_pack_version": "2026.12.6",
           "prosody_version": "0.2.0",
           "sdk_version": "0.7.0",
           "warnings": []
@@ -9917,6 +9917,7 @@
               "id": "germanic_long_line",
               "name": "Germanic long line",
               "native_languages": [
+                "ang",
                 "gem-pro",
                 "non"
               ],
@@ -9924,7 +9925,8 @@
               "sources": [
                 "Sievers 1893, §18.1, p. 36",
                 "Marold 2011, pp. 74-75, 86",
-                "Pettit 2023, p. 20 n. 26"
+                "Pettit 2023, p. 20 n. 26",
+                "Schipper 1910, §§21-23, 33-35, pp. 30-35, 46-54 (Old English)"
               ],
               "stanza_lines": 2
             },
@@ -9962,7 +9964,7 @@
               "stanza_lines": 8
             }
           ],
-          "rule_pack_version": "2026.12.5"
+          "rule_pack_version": "2026.12.6"
         }
       }
     },
@@ -10115,7 +10117,7 @@
             "horna",
             "tawido"
           ],
-          "rule_pack_version": "2026.12.5",
+          "rule_pack_version": "2026.12.6",
           "source": {
             "inscription": null,
             "kind": "composition",
@@ -10506,7 +10508,7 @@
             }
           ],
           "not_found_words": [],
-          "rule_pack_version": "2026.12.5",
+          "rule_pack_version": "2026.12.6",
           "source": {
             "inscription": null,
             "kind": "composition",
@@ -10636,7 +10638,7 @@
             "wilagaz",
             "hateka"
           ],
-          "rule_pack_version": "2026.12.5",
+          "rule_pack_version": "2026.12.6",
           "source": {
             "inscription": null,
             "kind": "composition",
