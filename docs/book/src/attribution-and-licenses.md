@@ -21,7 +21,7 @@ Because Wiktionary material is licensed under **CC BY-SA 4.0**, modified or redi
 Old Norse (`non`) lexicon packs combine:
 
 - **English Wiktionary** (`https://en.wiktionary.org/`) via pinned `kaikki.org` extracts (`wiktextract`), licensed under **CC BY-SA 4.0**. The built Old Norse pack carries `CC BY-SA 4.0`.
-- **Geir T. Zoega**, *A Concise Dictionary of Old Icelandic* (Oxford: Clarendon Press, 1910), public domain text via `old-icelandic-zoega` 1.2.5 (`https://github.com/stscoundrel/old-icelandic-zoega`, code under MIT).
+- **Geir T. Zoëga**, *A Concise Dictionary of Old Icelandic* (Oxford: Clarendon Press, 1910): the 1910 book is in the public domain. Scans by **Sean Crist** and the **Germanic Lexicon Project**; digital text via **Northvegr**, **Tim Stridmann**, and the npm package `old-icelandic-zoega` 1.2.5 (`https://github.com/stscoundrel/old-icelandic-zoega`, code under MIT). No licence is stated for the digital text.
 - No Rundata content is included in the Old Norse lexicon pack.
 
 ## Old Gutnish Word List
