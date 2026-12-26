@@ -36,6 +36,9 @@ pub struct LanguageSettings {
     /// Letters that were written for each other. A query with the first one is also tried with the
     /// second (Old English manuscripts use `ð` and `þ` for the same sounds, packs have `þ`).
     pub letter_variants: &'static [(char, char)],
+    /// `entry` lists the search spellings of the pack as other spellings of the word. Off where the
+    /// packs also keep abbreviations and inflected forms there (Gothic `gþ` for `guþ`).
+    pub other_spellings: bool,
     /// Alliteration, rhyme and metre say that they do not support the language.
     pub no_prosody: bool,
 }
@@ -56,6 +59,7 @@ const PLAIN: LanguageSettings = LanguageSettings {
     verse_prefixes: false,
     names: false,
     letter_variants: &[],
+    other_spellings: false,
     no_prosody: false,
 };
 
@@ -93,6 +97,7 @@ const LANGUAGES: &[LanguageSettings] = &[
         verse_rules: true,
         verse_prefixes: true,
         letter_variants: &[('ð', 'þ'), ('Ð', 'Þ'), ('ƿ', 'w'), ('Ƿ', 'W')],
+        other_spellings: true,
         ..PLAIN
     },
     LanguageSettings {
@@ -134,6 +139,13 @@ pub(crate) fn languages_with_input_script()
 #[cfg(test)]
 mod tests {
     use super::{language_settings, with_pack_letters};
+
+    #[test]
+    fn only_old_english_shows_other_spellings() {
+        for language in LANGUAGES {
+            assert_eq!(language.other_spellings, language.code == "ang");
+        }
+    }
 
     #[test]
     fn eth_counts_as_thorn_in_old_english_only() {

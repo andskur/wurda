@@ -507,7 +507,7 @@ Component-specific implementation and data decisions live in each engine reposit
 - **Question:** How Old English words from two dictionaries are shown, how people type them, where tables come from, and how much the browser engine may grow.
 - **Choice:**
   1. One pack holds Wiktionary and Clark Hall (1916), with a limit of 7 MB for Old English only (maintainer decision). Every word and sense names its source.
-  2. Spellings that a dictionary gives for the same word are not entries. They lead to the entry, which lists them in `other_spellings`.
+  2. Spellings that a dictionary gives for the same word are not entries. They lead to the entry, which lists them in `other_spellings`. Only Old English shows them: Gothic packs also keep abbreviations (`gþ` for `guþ`) and inflected forms as search spellings.
   3. `ð` and `ƿ` are read as `þ` and `w` by a setting in `languages.rs`. A hit for the respelled query comes first on equal scores, because `ðing` would otherwise find *dung* (also spelled *ding*) before *þing*.
   4. A word that only Clark Hall has gets a table when its last part or its ending gives a safe class. The forms are made on demand and not stored.
   5. In verse, the dictionary tells which words begin with an unstressed prefix. This is on for Old English only, so Proto-Germanic results do not change.

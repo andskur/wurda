@@ -11,7 +11,7 @@ Engine crates are updated to `wurda-alphabet 0.4.0`, `wurda-morphology 0.5.0`, `
 ### Added
 
 - Old English (`ang`) in the Anglo-Saxon futhorc: `search`, `entry`, `forms`, `analyse`, `write`, `read`, `translit`, `alliterate`, `rhyme`, `metre`, and `compare`. Packs combine Wiktionary with Clark Hall's dictionary of 1916 (`wurda build lexicon --clark-hall`).
-- `other_spellings` on entries, `ð` and `ƿ` as input for `þ` and `w`, and verb table rows without a person.
+- `other_spellings` on Old English entries, `ð` and `ƿ` as input for `þ` and `w`, and verb table rows without a person.
 - `metre` takes the stave of a word with an unstressed prefix from the syllable after it when the dictionary knows the parts (Old English only), and its suggested commands name the language.
 - `wurda build inscriptions` reads `script`, `orthography`, and `letters` from the `config/source.json` of a corpus, so a corpus can be in the Anglo-Saxon futhorc. Without them it stays with the Elder Futhark.
 

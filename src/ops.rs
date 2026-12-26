@@ -1205,6 +1205,7 @@ fn build_entry_detail(
 
     let cross_links = build_cross_links(inner, pack, &id, &etymology.links);
     let other_spellings = entry_index_for_id(pack, &id)
+        .filter(|_| language_settings(&language).other_spellings)
         .map(|idx| pack.other_spellings(idx).to_vec())
         .unwrap_or_default();
     let text_evidence = regional::text_evidence(pack, view)?;

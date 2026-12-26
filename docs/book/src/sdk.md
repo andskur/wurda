@@ -88,7 +88,7 @@ When no inscriptions pack is loaded, every `Label` stays `reconstructed` with `c
 
 - Old English (`ang`) adds the script `anglo-frisian-futhorc` and the pairing `ang.futhorc`.
 - `search`, `entry`, and `analyse` take `ð` for `þ` and `ƿ` for `w`. Hits for the respelled query come first when scores are equal.
-- `EntryDetail` and `EntryDetailWithContext` carry an optional `other_spellings: Vec<String>` with the spellings that the sources give for the same word. It is left out when empty.
+- `EntryDetail` and `EntryDetailWithContext` carry an optional `other_spellings: Vec<String>` with the spellings that the sources give for the same Old English word. It is left out when empty.
 - `Label.dictionary_sources` may hold `"English Wiktionary"` and `"Clark Hall (1916)"`.
 - A compound without a stored table gets its forms on demand from the class of its last part or its ending. `paradigm`, `search`, `analyse`, and `read` find these forms. Entries without a safe class carry `no_table_reason`.
 - Verb slots can have a number without a person (`Number=Sing` or `Number=Plur` with `VerbForm=Fin`), because the subjunctive and the plural have one form for all persons.
