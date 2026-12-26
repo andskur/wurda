@@ -307,7 +307,25 @@ fn reading_and_analysing_take_both_scripts() {
 }
 
 #[test]
+fn old_norse_text_keeps_the_default_script() {
+    // Short-twig runes share letters with medieval runes, so the letters do not name the script.
+    let core = &packs().core;
+    for runes in ["ᚿᛆᛌ", "ᛋᛏᛅᛁᚾ", "ᛋᛐᛂᛁᚿ"] {
+        assert_eq!(
+            core.pairing_for_text("non", runes).as_deref(),
+            Some("non.younger-futhark.long-branch"),
+            "{runes}"
+        );
+    }
+}
+
+#[test]
 fn cli_shows_verses_and_matches_the_schema() {
+    let written = cli(&["--lang", "got", "write", "got/hairus-1"]);
+    assert!(
+        written.contains("ᚺᚨᛁᚱᚢᛊ   hairus  a convention of Wurda\n"),
+        "{written}"
+    );
     let entry = cli(&["--lang", "got", "entry", "hairus"]);
     assert!(
         entry.contains("Gothic alphabet: 𐌷𐌰𐌹𐍂𐌿𐍃 (hairus)  attested\n"),

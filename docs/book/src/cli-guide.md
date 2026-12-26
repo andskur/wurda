@@ -898,9 +898,10 @@ Pass `--lang got` to `search`, `entry`, `forms`, `analyse`, `write`, `read`, `tr
 
 - **Input:** every command takes Gothic letters (`𐍅𐌿𐌻𐍆𐍃`), the Latin spelling with or without the length marks (`mēkeis`, `mekeis`), and `th` and `hw` for `þ` and `ƕ`. When a dictionary word has `t` and `h` side by side, such as *athaban*, both letters stay.
 - **Script:** the Gothic alphabet is the default. Its letters need a font such as Noto Sans Gothic. The Elder Futhark spelling (`--pairing got.elder-futhark`) is a convention of Wurda, because only three runic finds are widely accepted as Gothic or East Germanic.
-- **Labels:** a word is attested when Wiktionary does not mark it as reconstructed. A form in a table is attested when the Gothic Bible has its spelling. The first verse stands beside it. If the spelling fits several places in the table, the text does not show which one is meant. If other words are spelled the same, the form is not counted as attested. The comparison ignores vowel length and capitals, and leaves out words that the edition marks as restored, deleted, or unclear.
+- **Labels:** a word is attested when Wiktionary does not mark it as reconstructed. A form in a table is reconstructed, unless the pack has verses of the Gothic Bible. The first published pack has none.
+- **Verses:** with a pack that has them, a form in a table is attested when the Gothic Bible has its spelling. The first verse stands beside it. If the spelling fits several places in the table, the text does not show which one is meant. If other words are spelled the same, the form is not counted as attested. The comparison ignores vowel length and capitals, and leaves out words that the edition marks as restored, deleted, or unclear.
 
-The examples below use a preview pack of Gothic and the released Proto-Germanic pack.
+The examples below use a preview pack of Gothic with verses and the released Proto-Germanic pack.
 
 ```txt
 hairus (got/hairus-1)  noun, masculine, u-stem  attested (English Wiktionary)

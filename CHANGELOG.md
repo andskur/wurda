@@ -23,12 +23,14 @@ Engine crates are updated to `wurda-alphabet 0.3.0`, `wurda-morphology 0.4.0`, `
 
 ### Added
 
-- Gothic (`got`): the Gothic alphabet and an Elder Futhark convention, input in Gothic letters or with `th` and `hw`, and forms marked as attested with their verse in the Gothic Bible (`in_text`, `other_forms`, `text`).
+- Gothic (`got`): the Gothic alphabet and an Elder Futhark convention, input in Gothic letters or with `th` and `hw`, and forms that the source has outside the table (`other_forms`).
+- Verses for Gothic packs that have them: a form is marked as attested with its verse in the Gothic Bible (`in_text`, `text`). The first published Gothic pack has no verses, so its table forms are reconstructed.
 - `Core::pairing_for_text`, and the options `--text` and `--cross-pack` of `wurda build lexicon`.
 
 ### Changed
 
-- `entry` and `write` take their scripts, labels and other rules for each language from one settings table (`src/languages.rs`). Results for Proto-Germanic, Old Norse and Old Gutnish do not change.
+- The operations (`entry`, `write`, `search`, `analyse`, `read` and others) and the choice of a script in the command line take their rules for each language from one settings table (`src/languages.rs`). Results for Proto-Germanic, Old Norse and Old Gutnish do not change.
+- `name`, `alliterate`, `rhyme` and `metre` answer `not_available` for Gothic, which has no verse rules or name elements.
 
 ## [0.8.0] - 2026-12-25
 

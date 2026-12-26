@@ -493,7 +493,8 @@ impl Core {
     }
 
     /// Returns the pairing of `language` whose script `text` is written in. Text in no script of the
-    /// language gets the default pairing.
+    /// language gets the default pairing, and so does any text of a language without letters of its
+    /// own as input, such as Old Norse.
     pub fn pairing_for_text(&self, language: &str, text: &str) -> Option<String> {
         pairing_for_text(&self.inner.alphabet, language, text)
     }
@@ -664,8 +665,14 @@ impl Core {
 }
 
 /// Returns the pairing of `language` whose script `text` is written in, or the default pairing.
+///
+/// Only a language with an `input_script` has its script detected. The scripts of other languages
+/// share letters (short-twig and medieval runes), so one letter does not tell them apart.
 pub(crate) fn pairing_for_text(alphabet: &Alphabet, language: &str, text: &str) -> Option<String> {
     let default = default_pairing_for_language(alphabet, language)?;
+    if language_settings(language).input_script.is_none() {
+        return Some(default.to_owned());
+    }
     let writes_text = |pairing: &PairingInfo| {
         let script = pairing.id.split_once('.').map(|(_, s)| s);
         alphabet
