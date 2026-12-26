@@ -4,8 +4,6 @@ All notable changes to `wurda` are documented in this file.
 
 The format follows Keep a Changelog (`https://keepachangelog.com/en/1.1.0/`), and this project adheres to Semantic Versioning (`https://semver.org/spec/v2.0.0.html`).
 
-## [Unreleased]
-
 ## [0.9.0] - Unreleased
 
 Engine crates are updated to `wurda-alphabet 0.3.0`, `wurda-morphology 0.4.0`, `wurda-lexicon 0.5.0`, and `wurda-lexicon-builder 0.5.0`. `wurda-prosody` remains at `0.2.0`.
@@ -17,7 +15,8 @@ Engine crates are updated to `wurda-alphabet 0.3.0`, `wurda-morphology 0.4.0`, `
 
 ### Changed
 
-- `entry` and `write` take their scripts, labels and other rules for each language from one settings table (`src/languages.rs`). Results for Proto-Germanic, Old Norse and Old Gutnish do not change.
+- The operations (`entry`, `write`, `search`, `analyse`, `read` and others) and the choice of a script in the command line take their rules for each language from one settings table (`src/languages.rs`). Results for Proto-Germanic, Old Norse and Old Gutnish do not change.
+- `name`, `alliterate`, `rhyme` and `metre` answer `not_available` for Gothic, which has no verse rules or name elements.
 
 ## [0.8.0] - 2026-12-25
 

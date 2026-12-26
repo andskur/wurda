@@ -1,4 +1,5 @@
-//! Per-language settings used by the operations, so that no operation tests for a language code.
+//! Per-language settings used by the operations. A new language gets a row here instead of a test for
+//! its code. A few older checks for Old Norse pairings and inscriptions are still in the operations.
 
 /// Behaviour of one language that its packs and rule data do not already carry.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
