@@ -1,10 +1,10 @@
 {
   "vector_format": 1,
   "suite": "morphology",
-  "wurda": "0.7.0",
+  "wurda": "0.9.0",
   "inputs": {
     "alphabet_rules": "2026.12.11",
-    "morphology_tables": "2026.12.11",
+    "morphology_tables": "2026.12.12",
     "packs": []
   },
   "cases": [
@@ -44744,7 +44744,7 @@
               }
             }
           ],
-          "table_version": "2026.12.11"
+          "table_version": "2026.12.12"
         }
       }
     },
@@ -45028,7 +45028,7 @@
               }
             }
           ],
-          "table_version": "2026.12.11"
+          "table_version": "2026.12.12"
         }
       }
     },
@@ -46991,7 +46991,7 @@
               }
             }
           ],
-          "table_version": "2026.12.11"
+          "table_version": "2026.12.12"
         }
       }
     },
@@ -48941,7 +48941,7 @@
               }
             }
           ],
-          "table_version": "2026.12.11"
+          "table_version": "2026.12.12"
         }
       }
     },
@@ -50833,7 +50833,7 @@
               }
             }
           ],
-          "table_version": "2026.12.11"
+          "table_version": "2026.12.12"
         }
       }
     },
@@ -51473,7 +51473,7 @@
                 }
               }
             ],
-            "table_version": "2026.12.11"
+            "table_version": "2026.12.12"
           },
           "second_lemma": "gastiz",
           "second_origin": "Attested",
@@ -51781,7 +51781,7 @@
                 }
               }
             ],
-            "table_version": "2026.12.11"
+            "table_version": "2026.12.12"
           },
           "second_lemma": "gastiz",
           "second_origin": "Attested",
@@ -52091,7 +52091,7 @@
                 }
               }
             ],
-            "table_version": "2026.12.11"
+            "table_version": "2026.12.12"
           },
           "second_lemma": "wulfō",
           "second_origin": {
@@ -52406,7 +52406,7 @@
                 }
               }
             ],
-            "table_version": "2026.12.11"
+            "table_version": "2026.12.12"
           },
           "second_lemma": "munduz",
           "second_origin": {
@@ -92204,7 +92204,7 @@
               }
             }
           ],
-          "table_version": "2026.12.11"
+          "table_version": "2026.12.12"
         }
       }
     },
@@ -94454,7 +94454,7 @@
               }
             }
           ],
-          "table_version": "2026.12.11"
+          "table_version": "2026.12.12"
         }
       }
     },
@@ -94780,7 +94780,7 @@
               }
             }
           ],
-          "table_version": "2026.12.11"
+          "table_version": "2026.12.12"
         }
       }
     },
@@ -96732,7 +96732,7 @@
               }
             }
           ],
-          "table_version": "2026.12.11"
+          "table_version": "2026.12.12"
         }
       }
     },

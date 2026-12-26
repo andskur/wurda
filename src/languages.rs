@@ -19,6 +19,8 @@ pub struct LanguageSettings {
     pub rune_key_family: Option<&'static str>,
     /// Headwords take their final rune from the inflection class (Old Norse `r` or `ʀ`).
     pub class_rune_endings: bool,
+    /// Inscriptions of a word are counted by period (Viking Age, medieval).
+    pub period_counts: bool,
     /// Entries may have a class but no stored forms, so their forms are matched on demand.
     pub forms_on_demand: bool,
     /// `read` works without a pack and notes that no words are installed.
@@ -46,6 +48,7 @@ const PLAIN: LanguageSettings = LanguageSettings {
     typed_letters: &[],
     rune_key_family: None,
     class_rune_endings: false,
+    period_counts: false,
     forms_on_demand: false,
     reads_without_words: false,
     verse_rules: false,
@@ -59,25 +62,30 @@ const PLAIN: LanguageSettings = LanguageSettings {
 const LANGUAGES: &[LanguageSettings] = &[
     LanguageSettings {
         code: "gem-pro",
+        default_pairing: Some("gem-pro.elder-futhark"),
         verse_rules: true,
         names: true,
         ..PLAIN
     },
     LanguageSettings {
         code: "non",
+        default_pairing: Some("non.younger-futhark.long-branch"),
         write_variants: &[
             "non.younger-futhark.long-branch",
             "non.younger-futhark.short-twig",
             "non.younger-futhark.staveless",
+            "non.medieval-runes",
         ],
         rune_key_family: Some("younger-futhark"),
         class_rune_endings: true,
+        period_counts: true,
         forms_on_demand: true,
         reads_without_words: true,
         ..PLAIN
     },
     LanguageSettings {
         code: "ang",
+        default_pairing: Some("ang.futhorc"),
         forms_on_demand: true,
         reads_without_words: true,
         typed_letters: &[("th", "þ")],

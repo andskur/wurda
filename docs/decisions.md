@@ -491,7 +491,7 @@ Component-specific implementation and data decisions live in each engine reposit
 - **Reason:** The Old Norse tables remain compiled into the engine in one file without splitting or omitting features, both stepped CI gates leave room for medieval runes, and [docs/architecture.md](architecture.md) and [docs/budgets.md](budgets.md) are updated to match.
 - **Spec section:** [docs/architecture.md](architecture.md) (Non-functional), [docs/budgets.md](budgets.md), [docs/book/src/cli-guide.md](book/src/cli-guide.md), [docs/book/src/sdk.md](book/src/sdk.md)
 
-## 2026-12-25: Gothic, verses that attest forms, and the wasm gates
+## 2026-12-25: Gothic, and verses that attest forms
 
 - **Question:** Gothic has a script of its own and a long text. How do people type it, when is a form in a table attested, and how much may the browser engine grow?
 - **Choice:**
@@ -499,7 +499,7 @@ Component-specific implementation and data decisions live in each engine reposit
   2. A form in a table is attested when the Gothic Bible has its spelling and no other word of the pack shares it (maintainer decision). The rule holds for packs with a text, so Proto-Germanic and Old Norse keep theirs. The rendering of a headword is attested in the Gothic alphabet only, never in runes.
   3. `th` and `hw` are read as one letter only where a word is written, and the dictionary decides first. Search already treats them alike.
   4. All of this comes from `languages.rs` and the pack. No operation asks for a language code.
-  5. The gate for `wurda_wasm_bg.wasm` rises from `655,000 B` to `659,500 B` (measured `658,407 B` `gzip -9` on Linux, `+12,358 B` of the `25,000 B` agreed for Gothic, and still under the `660,000 B` line past which the engine must be optimized first). The gate for `wurda-wasm-probe.wasm` rises from `550,000 B` to `555,000 B` (measured `549,362 B`), under its ceiling of `600,000 B`.
+  5. The gates stay as they were in `0.8.0`. Gothic adds `17,199 B` to `wurda_wasm_bg.wasm` (`658,919 B` `gzip -9` on Linux after `wasm-opt`), of the `25,000 B` agreed for it.
 - **Spec section:** [docs/budgets.md](budgets.md), [docs/book/src/cli-guide.md](book/src/cli-guide.md), [docs/book/src/sdk.md](book/src/sdk.md)
 
 ## 2026-12-25: Old English, two dictionaries in one pack, and the wasm gates
@@ -511,5 +511,18 @@ Component-specific implementation and data decisions live in each engine reposit
   3. `ð` and `ƿ` are read as `þ` and `w` by a setting in `languages.rs`. A hit for the respelled query comes first on equal scores, because `ðing` would otherwise find *dung* (also spelled *ding*) before *þing*.
   4. A word that only Clark Hall has gets a table when its last part or its ending gives a safe class. The forms are made on demand and not stored.
   5. In verse, the dictionary tells which words begin with an unstressed prefix. This is on for Old English only, so Proto-Germanic results do not change.
-  6. The browser engine would have passed `660,000 B`, the mark at which it must be made smaller first. The browser and Swift builds now use a copy of `unicode-normalization` without its compatibility tables, which takes away `28,452 B`. The gate for `wurda_wasm_bg.wasm` is `655,000 B` (measured `643,360 B` `gzip -9`) and the gate for `wurda-wasm-probe.wasm` is `545,000 B` (measured `531,901 B`).
+  6. The browser engine is `671,495 B` `gzip -9` with Old English, `12,576 B` more than with Gothic. It already uses the copy of `unicode-normalization` without compatibility tables and `wasm-opt`, so the gate rises from `660,000 B` to `675,000 B`. The ceiling stays `700,000 B` (maintainer decision of 2026-12-24).
 - **Spec section:** [docs/budgets.md](budgets.md), [docs/book/src/cli-guide.md](book/src/cli-guide.md), [docs/book/src/sdk.md](book/src/sdk.md)
+
+## 2026-12-25: Old Gutnish as a companion pack of Old Norse
+
+- **Question:** How should words from Gotland's medieval law and saga appear, when Old Gutnish is close to Old Norse but not the same, and the Old Norse pack is almost at its size limit?
+- **Options:**
+  1. Add a separate language that the user has to choose.
+  2. Merge the words into the Old Norse entries.
+  3. Keep a small pack of its own that names the language it belongs beside, and show its words inside that language.
+- **Choice:** Option 3. The pack's `TEXT_FORMS` section names the related language, the display names, and the inscription numbers of the same place, so the code has no rule for one particular language. A lookup in the related language answers with that language's own headwords first. Linked words are listed once, in `regional`, and not again in `cross_links`.
+- **Reason:** The words stay visibly Gutnish, with their own meanings (*lamb* means a sheep) and their places, and no form is worked out by rule. An app can load the pack only when Old Norse is open, and everything works as before without it.
+- **Runes:** Headwords are written with the Old Norse rules after a few sourced spelling changes. A headword with a sound that has no sourced rule is not written. The label is `attested` when an inscription of the same place carries a linked word in the same spelling, otherwise `reconstructed`.
+- **Medieval runes:** The rule pack takes its defaults for *s* and *y* from Norway (ᛌ, ᛦ). The transliterations of Gotland's medieval inscriptions in Rundata have `s` (ᛋ) 832 times, `c` (ᛌ) 9 times, and `y` (ᚤ) 159 times, so Gutnish headwords get ᛋ and ᚤ. Which regional convention applies follows from the inscription numbers that the pack names.
+- **Spec section:** [docs/book/src/sdk.md](book/src/sdk.md), [docs/book/src/cli-guide.md](book/src/cli-guide.md)

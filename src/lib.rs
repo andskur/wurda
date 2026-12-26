@@ -21,6 +21,7 @@ mod metre_ops;
 mod names_ops;
 mod ops;
 mod prosody_ops;
+mod regional;
 pub mod release;
 #[doc(hidden)]
 pub mod rundata_fmt;
@@ -42,32 +43,33 @@ pub use crate::release::{
 pub use crate::types::{
     AlliterateRequest, AlliterateResponse, AlternativeInfo, AnalyseRequest, AnalyseResponse,
     AnalysisHit, AnalysisSource, Attestation, AttestationContext, AttestationKind,
-    AttestationSource, AttestsDetailResponse, AttestsResponse, BasisInfo, BasisKind,
-    CandidateSourceKind, CompareAlliterationGroup, CompareAmbiguous, CompareAttestation,
-    CompareCaseScope, CompareCases, CompareRequest, CompareResponse, CompareResult,
-    CompareRhymeGroup, CompareRime, CompareWord, CoreConfig, CoreInfo, CrossLinkDirection,
-    CrossLinkInfo, DescendantInfo, Direction, EntryDetail, EntryDetailWithContext,
-    EntryEtymologySummary, EntryGloss, EntryRequest, EntryResponse, EntryResponseWithContext,
-    EntrySense, EntrySummary, EtymologyLinkInfo, EtymologyRelation, EtymologyResponse,
-    EtymologyStepInfo, FormOrigin, Gender, GlyphInfo, InscriptionDatingInfo, InscriptionDetail,
-    InscriptionDetailWithSpans, InscriptionFindPlace, InscriptionObjectInfo,
-    InscriptionReadingInfo, InscriptionSourceInfo, InscriptionSummary, InscriptionTokenInfo,
-    InscriptionTokenLinkInfo, InscriptionTokenWithSpan, InscriptionsCountsSummary,
-    InscriptionsListResponse, InscriptionsPackSummary, InstalledPack, LetterSummary,
-    MetreAssumption, MetreCheckItem, MetreDivision, MetreInscriptionCitation, MetreLine,
-    MetreLineRole, MetreListItem, MetreListResponse, MetreRequest, MetreResponse, MetreRhyme,
-    MetreRuleOutcome, MetreRuleStatus, MetreSource, MetreSourceKind, MetreStave, MetreStressMark,
-    MetreSuggestion, MetreUsage, MetreVerdict, MetreWordInput, NameElementListItem,
-    NameElementPartInfo, NameElementsResponse, NameEvidenceInfo, NameLabelKind, NamePartOrigin,
-    NameRequest, NameResponse, NameRunesInfo, NameSecondElementListItem, NameWarningInfo,
-    PackCountsSummary, PackSourceSummary, PackSummary, PairingRefInfo, PairingSummary,
-    ParadigmForm, ParadigmResponse, ParadigmRow, Pos, ProfileRefInfo, ProfileSummary,
-    ProfilesResponse, ProsodyHit, ReadCandidate, ReadRequest, ReadResponse, ReadWord, ReviewInfo,
-    ReviewStatus, RhymeKindInfo, RhymeRequest, RhymeResponse, RimeInfo, RuleToggleInfo,
+    AttestationSource, AttestsDetailResponse, AttestsQuery, AttestsResponse, BasisInfo, BasisKind,
+    CandidateSourceKind, CarvedOnSample, CarvedOnSummary, CarvedSpellingCount,
+    CompareAlliterationGroup, CompareAmbiguous, CompareAttestation, CompareCaseScope, CompareCases,
+    CompareRequest, CompareResponse, CompareResult, CompareRhymeGroup, CompareRime, CompareWord,
+    ComputedSpelling, CoreConfig, CoreInfo, CrossLinkDirection, CrossLinkInfo, DescendantInfo,
+    Direction, EntryDetail, EntryDetailWithContext, EntryEtymologySummary, EntryGloss,
+    EntryRequest, EntryResponse, EntryResponseWithContext, EntrySense, EntrySummary,
+    EtymologyLinkInfo, EtymologyRelation, EtymologyResponse, EtymologyStepInfo, FormOrigin, Gender,
+    GlyphInfo, InscriptionDatingInfo, InscriptionDetail, InscriptionDetailWithSpans,
+    InscriptionFindPlace, InscriptionObjectInfo, InscriptionReadingInfo, InscriptionSourceInfo,
+    InscriptionSummary, InscriptionTokenInfo, InscriptionTokenLinkInfo, InscriptionTokenWithSpan,
+    InscriptionsCountsSummary, InscriptionsListResponse, InscriptionsPackSummary, InstalledPack,
+    LetterSummary, MetreAssumption, MetreCheckItem, MetreDivision, MetreInscriptionCitation,
+    MetreLine, MetreLineRole, MetreListItem, MetreListResponse, MetreRequest, MetreResponse,
+    MetreRhyme, MetreRuleOutcome, MetreRuleStatus, MetreSource, MetreSourceKind, MetreStave,
+    MetreStressMark, MetreSuggestion, MetreUsage, MetreVerdict, MetreWordInput,
+    NameElementListItem, NameElementPartInfo, NameElementsResponse, NameEvidenceInfo,
+    NameLabelKind, NamePartOrigin, NameRequest, NameResponse, NameRunesInfo,
+    NameSecondElementListItem, NameWarningInfo, PackCountsSummary, PackSourceSummary, PackSummary,
+    PairingRefInfo, PairingSummary, ParadigmForm, ParadigmResponse, ParadigmRow, Pos,
+    ProfileRefInfo, ProfileSummary, ProfilesResponse, ProsodyHit, ReadCandidate, ReadRequest,
+    ReadResponse, ReadWord, RegionalEvidence, RegionalWord, ReviewInfo, ReviewStatus,
+    RhymeKindInfo, RhymeRequest, RhymeResponse, RimeInfo, RuleToggleInfo, RunicSpellingInfo,
     ScriptSummary, SearchHit, SearchMatchKind, SearchMode, SearchRequest, SearchResponse,
-    Separator, SourceInfo, StaveInfo, TextFit, TextOccurrence, TextSource, TraceStage,
-    TraceStepInfo, TranslitRequest, TranslitResponse, UpdatePlan, VariantRendering, WarningInfo,
-    WarningKind, WriteRequest, WriteResponse,
+    Separator, SourceInfo, StaveInfo, TextEvidence, TextFit, TextForm, TextInfo, TextOccurrence,
+    TextSource, TextWordRef, TraceStage, TraceStepInfo, TranslitRequest, TranslitResponse,
+    UpdatePlan, VariantRendering, WarningInfo, WarningKind, WriteRequest, WriteResponse,
 };
 
 /// Returns the crate version string.

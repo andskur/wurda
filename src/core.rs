@@ -22,9 +22,9 @@ use crate::ops;
 use crate::prosody_ops;
 use crate::types::{
     AlliterateRequest, AlliterateResponse, AnalyseRequest, AnalyseResponse, Attestation,
-    AttestsDetailResponse, AttestsResponse, BasisInfo, CompareRequest, CompareResponse, CoreConfig,
-    CoreInfo, EntryRequest, EntryResponse, EntryResponseWithContext, EtymologyResponse,
-    InscriptionDetail, InscriptionDetailWithSpans, InscriptionSourceInfo,
+    AttestsDetailResponse, AttestsQuery, AttestsResponse, BasisInfo, CompareRequest,
+    CompareResponse, CoreConfig, CoreInfo, EntryRequest, EntryResponse, EntryResponseWithContext,
+    EtymologyResponse, InscriptionDetail, InscriptionDetailWithSpans, InscriptionSourceInfo,
     InscriptionsCountsSummary, InscriptionsListResponse, InscriptionsPackSummary, InstalledPack,
     LetterSummary, MetreListResponse, MetreRequest, MetreResponse, NameElementsResponse,
     NameRequest, NameResponse, PackCountsSummary, PackSourceSummary, PackSummary, PairingRefInfo,
@@ -594,6 +594,16 @@ impl Core {
         ops::attests_full(&self.inner, id_or_lemma, language)
     }
 
+    /// Resolves an entry ID or headword lemma with optional country/region filters and pagination.
+    pub fn attests_full_query(
+        &self,
+        id_or_lemma: &str,
+        language: Option<&str>,
+        query: &AttestsQuery,
+    ) -> Result<AttestsDetailResponse, WurdaError> {
+        ops::attests_full_query(&self.inner, id_or_lemma, language, query)
+    }
+
     /// Returns a full inscription record with exact UTF-8 byte spans for every token.
     ///
     /// Returns [`ErrorCode::NotAvailable`](crate::ErrorCode::NotAvailable) when no inscriptions pack is loaded.
@@ -693,12 +703,15 @@ pub(crate) fn default_pairing_for_language<'a>(
     alphabet: &'a Alphabet,
     language: &str,
 ) -> Option<&'a str> {
-    if let Some(chosen) = language_settings(language).default_pairing {
-        return alphabet
+    let preferred = language_settings(language).default_pairing;
+    if let Some(pref) = preferred
+        && let Some(found) = alphabet
             .pairings()
             .iter()
-            .find(|p| p.id == chosen)
-            .map(|p| p.id.as_str());
+            .find(|p| p.id == pref)
+            .map(|p| p.id.as_str())
+    {
+        return Some(found);
     }
     let phon_ids: BTreeSet<&str> = alphabet
         .phonology_profiles()

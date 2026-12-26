@@ -1,6 +1,6 @@
 # wurda
 
-Wurda is the Rust SDK facade and command-line tool for old Germanic languages and their historical scripts. It combines Elder Futhark and Younger Futhark (long-branch, short-twig, and staveless) runic writing, reading, and transliteration with Proto-Germanic morphological inflection, analysis, and signed lexicon search in one pure-Rust core that runs natively, in WebAssembly, and across mobile bindings.
+Wurda is the Rust SDK facade and command-line tool for old Germanic languages and their historical scripts. It combines Elder Futhark, Younger Futhark (long-branch, short-twig, and staveless), and medieval runes with Proto-Germanic, Old Norse, and Old Gutnish inflection, analysis, and signed lexicon and inscription search in one pure-Rust core that runs natively, in WebAssembly, and across mobile bindings.
 
 The name comes from Proto-Germanic *wurdą* ("word").
 
@@ -26,30 +26,62 @@ Alternative
 Basis: Proto-Germanic in Elder Futhark, a convention based on inscriptions of the 2nd to 5th century. Pairing gem-pro.elder-futhark, profiles 1.0.0.
 ```
 
+Old Norse example captured with the released `wurda 0.8.0` CLI and signed `wurda-lexicon-non-2026.12.25-4.wpk`:
+
+```sh
+$ wurda write non/konungr-1
+ᚴᚢᚾᚢᚴᛦ (non/konungr-1)   kunukR   reconstructed, no inscriptions checked yet
+
+Variants
+  Younger Futhark, long-branch                  ᚴᚢᚾᚢᚴᛦ    kunukR
+  Younger Futhark, short-twig                   ᚴᚢᚿᚢᚴᛧ    kunukR
+  Younger Futhark, staveless (Hälsinge runes)   ᚴᚢᚿᚢᚴᛦ    kunukR
+  Medieval runes                                ᚴᚮᚿᚢᚿᚵᚱ   konungr
+```
+
 ## Status and Licence
 
-- **Status:** `0.4.2` published on crates.io and GitHub Releases; signed Proto-Germanic lexicon pack `2026.10.01-2` (format `2.1`) and Proto-Norse inscriptions pack `2026.12.20-1` are live.
-- **Licence:** Source code in `wurda` is licensed under the Mozilla Public License, version 2.0 ([LICENSE](LICENSE)). Wiktionary-derived lexicon fixtures and data packs are licensed under CC BY-SA 4.0 (see [tests/fixture/LICENSE](tests/fixture/LICENSE) and [tests/fixture/ATTRIBUTION.md](tests/fixture/ATTRIBUTION.md)).
+- **Next:** `0.9.0` adds Gothic (`--lang got`) in the Gothic alphabet and, as a convention, in Elder Futhark. It is ready on the `gothic` branch and not published yet.
+- **Status:** `0.8.0` published on crates.io and GitHub Releases (`wurda-alphabet 0.2.0`, `wurda-morphology 0.3.0`, `wurda-lexicon 0.4.0`, `wurda-lexicon-builder 0.4.0`, `wurda-prosody 0.2.0`). Signed releases are live for Proto-Germanic (`2026.10.01-3`), Proto-Norse (`2026.12.20-1`), continental inscriptions (`2026.12.25-1`), Old Norse (`non-2026.12.25-4`), Old Gutnish (`gmq-ogt-2026.12.25-4`), Viking Age (`viking-age-2026.12.25-4`), medieval (`medieval-2026.12.25-4`), and Gotland medieval (`gotland-medieval-2026.12.25-4`).
+- **Licence:** Source code in `wurda` is licensed under the Mozilla Public License, version 2.0 ([LICENSE](LICENSE)). Wiktionary-derived lexicon data is under CC BY-SA 4.0; Zoëga's *A Concise Dictionary of Old Icelandic* (1910 book) is in the public domain with no licence stated for the digital text; Old Gutnish text is from Hugo Pipping (1905-1907, public domain) with English meanings under CC BY-SA 4.0; inscription packs are under ODbL 1.0 and DbCL 1.0.
 
 ## Install
 
-Install the CLI from crates.io, download both signed data packs with their `.minisig` files, and install them with `wurda data install`:
+Install the CLI from crates.io, download signed data packs with their `.minisig` files, and install them with `wurda data install`:
 
 ```sh
 cargo install wurda --features cli --locked
 
-curl -fLO https://github.com/andskur/wurda-lexicon-data/releases/download/2026.10.01-2/wurda-lexicon-gem-pro-2026.10.01-2.wpk
-curl -fLO https://github.com/andskur/wurda-lexicon-data/releases/download/2026.10.01-2/wurda-lexicon-gem-pro-2026.10.01-2.wpk.minisig
+# Proto-Germanic lexicon and Proto-Norse inscriptions
+curl -fLO https://github.com/andskur/wurda-lexicon-data/releases/download/2026.10.01-3/wurda-lexicon-gem-pro-2026.10.01-3.wpk
+curl -fLO https://github.com/andskur/wurda-lexicon-data/releases/download/2026.10.01-3/wurda-lexicon-gem-pro-2026.10.01-3.wpk.minisig
 curl -fLO https://github.com/andskur/wurda-inscriptions/releases/download/2026.12.20-1/wurda-inscriptions-2026.12.20-1.wpk
 curl -fLO https://github.com/andskur/wurda-inscriptions/releases/download/2026.12.20-1/wurda-inscriptions-2026.12.20-1.wpk.minisig
 
-wurda data install wurda-lexicon-gem-pro-2026.10.01-2.wpk
+# Old Norse lexicon, Old Gutnish word list, and Viking Age / medieval / Gotland inscriptions
+curl -fLO https://github.com/andskur/wurda-lexicon-data/releases/download/non-2026.12.25-4/wurda-lexicon-non-2026.12.25-4.wpk
+curl -fLO https://github.com/andskur/wurda-lexicon-data/releases/download/non-2026.12.25-4/wurda-lexicon-non-2026.12.25-4.wpk.minisig
+curl -fLO https://github.com/andskur/wurda-lexicon-data/releases/download/gmq-ogt-2026.12.25-4/wurda-lexicon-gmq-ogt-2026.12.25-4.wpk
+curl -fLO https://github.com/andskur/wurda-lexicon-data/releases/download/gmq-ogt-2026.12.25-4/wurda-lexicon-gmq-ogt-2026.12.25-4.wpk.minisig
+curl -fLO https://github.com/andskur/wurda-inscriptions/releases/download/viking-age-2026.12.25-4/wurda-inscriptions-viking-age-2026.12.25-4.wpk
+curl -fLO https://github.com/andskur/wurda-inscriptions/releases/download/viking-age-2026.12.25-4/wurda-inscriptions-viking-age-2026.12.25-4.wpk.minisig
+curl -fLO https://github.com/andskur/wurda-inscriptions/releases/download/medieval-2026.12.25-4/wurda-inscriptions-medieval-2026.12.25-4.wpk
+curl -fLO https://github.com/andskur/wurda-inscriptions/releases/download/medieval-2026.12.25-4/wurda-inscriptions-medieval-2026.12.25-4.wpk.minisig
+curl -fLO https://github.com/andskur/wurda-inscriptions/releases/download/gotland-medieval-2026.12.25-4/wurda-inscriptions-gotland-medieval-2026.12.25-4.wpk
+curl -fLO https://github.com/andskur/wurda-inscriptions/releases/download/gotland-medieval-2026.12.25-4/wurda-inscriptions-gotland-medieval-2026.12.25-4.wpk.minisig
+
+wurda data install wurda-lexicon-gem-pro-2026.10.01-3.wpk
 wurda data install wurda-inscriptions-2026.12.20-1.wpk
+wurda data install wurda-lexicon-non-2026.12.25-4.wpk
+wurda data install wurda-lexicon-gmq-ogt-2026.12.25-4.wpk
+wurda data install wurda-inscriptions-viking-age-2026.12.25-4.wpk
+wurda data install wurda-inscriptions-medieval-2026.12.25-4.wpk
+wurda data install wurda-inscriptions-gotland-medieval-2026.12.25-4.wpk
 ```
 
 As a manual fallback, copy each `.wpk` file and its `.minisig` file directly into the platform data directory (`~/.local/share/wurda` on Linux, `~/Library/Application Support/wurda` on macOS, `%APPDATA%\wurda` on Windows), or into `WURDA_DATA`.
 
-You can also run packless runic and metadata commands (`write`, `translit`, `scripts`, `profiles`, `info`, `read --pairing none`, and `read --lang non`) without installing a data pack. See [Installation and Data Packs](docs/book/src/install.md) for pack discovery paths and signature verification details.
+You can also run packless runic and metadata commands (`write`, `translit`, `scripts`, `profiles`, `info`, `read --pairing none`, and `read --lang non`) without installing a data pack. See [Get the data](https://wurda.net/docs/start/data/) for pack discovery paths and signature verification details.
 
 ## Building from source
 
@@ -82,7 +114,7 @@ Wurda is organized across seven repositories:
 
 | Repository | Role | Licence |
 | --- | --- | --- |
-| `wurda` (this repo) | Core SDK facade, CLI, JSON Schemas, conformance suite, mdBook docs | MPL-2.0 |
+| `wurda` (this repo) | Core SDK facade, CLI, JSON Schemas, conformance suite | MPL-2.0 |
 | `wurda-alphabet` | Historical script, phonology, orthography, transliteration, and runic reading engine | MPL-2.0 |
 | `wurda-morphology` | Paradigm generation and morphological analysis engine | MPL-2.0 |
 | `wurda-lexicon` | Binary `.wpk` pack reader, release manifest verifier, and pack builder | MPL-2.0 |
@@ -99,14 +131,8 @@ Crate features:
 ## Documentation
 
 - Web app: [app.wurda.net](https://app.wurda.net)
-- Documentation book: [docs/book/src/SUMMARY.md](docs/book/src/SUMMARY.md)
-- CLI guide (all 26 commands): [docs/book/src/cli-guide.md](docs/book/src/cli-guide.md)
-- Verse metre checker: [docs/book/src/metre.md](docs/book/src/metre.md)
-- Name builder: [docs/book/src/names.md](docs/book/src/names.md)
-- SDK guide: [docs/book/src/sdk.md](docs/book/src/sdk.md)
-- Swift package: [docs/book/src/swift.md](docs/book/src/swift.md)
-- Installation and data packs: [docs/book/src/install.md](docs/book/src/install.md)
-- Attribution and licences: [docs/book/src/attribution-and-licenses.md](docs/book/src/attribution-and-licenses.md)
+- Documentation: [wurda.net/docs](https://wurda.net/docs/)
+- Attribution and licences: [wurda.net/docs/about/licences](https://wurda.net/docs/about/licences/)
 - Architecture, specs, decisions, and budgets: [docs/architecture.md](docs/architecture.md), [docs/spec.md](docs/spec.md), [docs/decisions.md](docs/decisions.md), [docs/budgets.md](docs/budgets.md)
 - Release preparation: [CHANGELOG.md](CHANGELOG.md), [docs/release-checklist.md](docs/release-checklist.md), [docs/release-notes-v0.4.2.md](docs/release-notes-v0.4.2.md)
 - CLI JSON envelope schema: [schemas/cli/envelope.schema.json](schemas/cli/envelope.schema.json)
