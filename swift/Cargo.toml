@@ -25,8 +25,8 @@ serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 thiserror = "2.0"
 uniffi = { version = "0.33.0", default-features = false, features = ["macro-scaffolding"] }
-wurda = { version = "0.7.0", path = "..", default-features = false, features = ["bindings"] }
-wurda-morphology = "0.2.0"
+wurda = { version = "0.8.0", path = "..", default-features = false, features = ["bindings"] }
+wurda-morphology = "0.3.0"
 
 [profile.release]
 opt-level = "z"
@@ -34,3 +34,7 @@ lto = true
 codegen-units = 1
 panic = "abort"
 strip = "symbols"
+
+[patch.crates-io]
+# Without the compatibility tables, which no engine uses (see its README).
+unicode-normalization = { path = "../vendor/unicode-normalization" }

@@ -54,6 +54,9 @@ impl From<CliDirection> for Direction {
 pub struct WriteArgs {
     /// Text in phonological notation or a stable entry ID (<lang>/<slug>-<n>).
     pub text_or_id: String,
+    /// Optional morphological slot tag when `text_or_id` is an entry ID.
+    #[arg(long, value_name = "SLOT")]
+    pub slot: Option<String>,
     /// Word separator override.
     #[arg(long, value_enum)]
     pub separator: Option<CliSeparator>,
@@ -98,6 +101,7 @@ pub fn run_write(core: &Core, cli: &Cli, args: &WriteArgs) -> Result<(), CliErro
     let pairing = cli.pairing.clone().or(lang_pairing);
     let req = WriteRequest {
         text_or_id: args.text_or_id.clone(),
+        slot: args.slot.clone(),
         pairing,
         separator: args.separator.map(Into::into),
         direction: args.direction.map(Into::into),
@@ -189,7 +193,11 @@ pub fn run_info(core: &Core, cli: &Cli) -> Result<(), CliError> {
 
 fn resolve_pairing_for_lang(core: &Core, lang: &str) -> Result<String, CliError> {
     let pairings = core.pairings();
-    let preferred = format!("{lang}.elder-futhark");
+    let preferred = if lang == "non" {
+        "non.younger-futhark.long-branch".to_owned()
+    } else {
+        format!("{lang}.elder-futhark")
+    };
     if pairings.iter().any(|p| p.id == preferred) {
         return Ok(preferred);
     }

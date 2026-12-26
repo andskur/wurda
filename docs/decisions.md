@@ -466,3 +466,40 @@ Component-specific implementation and data decisions live in each engine reposit
   - `wurda_wasm_bg.wasm`: `1,886,201 B` raw / `588,263 B` gzip `-9` (`+10,086 B` gzip over the `578,177 B` baseline; removing `OnceLock` measured larger at `589,240 B` gzip).
   - Even without `wasm` wrapper exports, `wurda-lexicon 0.3.0` plus `language-names.tsv` puts Linux CI above `585,000 B`, so `595,000 B` is the tightest `5,000 B`-rounded gate that ships full library parity within the `600,000 B` ceiling.
 - **Spec section:** [docs/budgets.md](budgets.md), [docs/spec.md](spec.md)
+
+## 2026-12-24: Younger Futhark variants, shared rune keys, packless Old Norse reading, and `599,000 B` wasm gate
+
+- **Question:** Adding Old Norse (`non`) and three Younger Futhark variants (`long-branch`, `short-twig`, and `staveless`) to `wurda` requires decisions on the default variant, staveless Unicode code points, shared rune-key storage, packless Old Norse reading behavior, and the `wurda_wasm_bg.wasm` gzip gate.
+- **Options:**
+  1. Treat staveless as a separate Unicode script or omit it; give each variant its own rune-key namespace; return an error on packless `read --lang non`; keep the `595,000 B` wasm gate.
+  2. Default Old Norse to long-branch, use BabelStone Runic Staveless code points with a `font_required` warning, share one `key_family` across all three variants, allow packless `read` for Old Norse with a `rule_note` warning, and raise the `wurda_wasm_bg.wasm` gate to `599,000 B` (strictly under the approved `600,000 B` ceiling).
+- **Choice:** Option 2.
+  1. **Default variant:** Keep `elder-futhark` and `gem-pro.elder-futhark` first in every list so existing consumers (`wurda-web`, `wurda-swift`) do not change behavior. For Old Norse (`non`), `non.younger-futhark.long-branch` is the default solely as a display choice because it needs no special font, not as a claim about historical prevalence.
+  2. **Staveless code points:** Unicode has no separate code points for staveless (Hälsinge) runes (L2/24-129). `younger-futhark.staveless` uses Younger Futhark code points matching BabelStone Runic Staveless v. 3.002 (SIL OFL 1.1), mapping `m` to `U+16D8` and `R` to `U+16E6`, and attaches `font_note` on `ScriptSummary` plus a `WarningKind::FontRequired` warning on write output. Bare runes matching short-twig read as short-twig unless staveless is requested explicitly.
+  3. **Shared rune keys:** All three Younger Futhark orthographies declare `key_family = "younger-futhark"` (surfaced as optional `key_family` on `ProfileSummary`), so all three share one rune-key namespace (`younger-futhark@1:<transliteration>`) and future Old Norse lexicon packs do not duplicate keys per variant. Proto-Germanic keys remain byte-for-byte unchanged (`elder-futhark.early@1:<transliteration>`). `Core::open` checks orthography major-version disabling against `key_namespace()`.
+  4. **Packless Old Norse `read`:** Allow `wurda read` without a pack for `--lang non` or `--pairing non.*`, and emit `WarningKind::RuleNote` (`"No Old Norse words are installed; showing transliteration and unverified expansions."`) whenever no `non` pack is loaded.
+  5. **Wasm size gate:** After optimizing `wurda-alphabet`'s reader and deduplicating optional metadata across variant TOMLs, local Apple Silicon sizes are `1,311,381 B` raw / `479,656 B` gzip `-9` for `wurda-wasm-probe.wasm` (`+7,440 B` vs v0.6.0 `472,216 B`) and `1,917,488 B` raw / `596,375 B` gzip `-9` for `wurda_wasm_bg.wasm` (`+8,112 B` vs v0.6.0 `588,263 B`). Raise the `wurda_wasm_bg.wasm` CI gate in `.github/workflows/budgets.yml` from `595,000 B` to `599,000 B`, within the `600,000 B` ceiling approved by the maintainer on 22 December 2026. Keep the `wurda-wasm-probe` gate unchanged at `500,000 B`.
+- **Reason:** Delivers all three Younger Futhark variants with one shared rune-key namespace, transparent font/dictionary warnings, and unchanged Proto-Germanic behavior while remaining inside the approved `600,000 B` ceiling.
+- **Spec section:** [docs/budgets.md](budgets.md), [docs/book/src/cli-guide.md](book/src/cli-guide.md), [docs/book/src/sdk.md](book/src/sdk.md)
+
+## 2026-12-24: Raise `wurda-wasm` ceiling to 700,000 B gzip and `wurda-wasm-probe` ceiling to 600,000 B gzip for Old Norse support
+
+- **Question:** Adding Old Norse morphology tables, Format 2.3 (`ENTRY_META` / `CROSS_LINKS`) reading, on-demand Zoega inflection, bidirectional cross-links, and the Stage 0 Younger Futhark rule corrections pushes `wurda_wasm_bg.wasm` above the previous `600,000 B` ceiling and `wurda-wasm-probe.wasm` above `500,000 B`.
+- **Choice:** Per the maintainer's 24 December 2026 Stage 2 decision: `wurda_wasm_bg.wasm` ceiling rises from `600,000 B` to `700,000 B` `gzip -9` (with optimization required before raising past `660,000 B`), and `wurda-wasm-probe.wasm` (which bundles the same engines) may rise by the same `+100,000 B` delta from `500,000 B` to `600,000 B` `gzip -9`.
+  1. Raise `.github/workflows/budgets.yml` gate on `wurda_wasm_bg.wasm` from `599,000 B` to `630,000 B` (measured `2,014,570 B` raw / `619,266 B` `gzip -9` locally on Apple Silicon; `2,003,071 B` raw / `619,514 B` `gzip -9` on Linux CI; `+22,891 B` local / `+21,691 B` Linux CI over Stage 1 `596,375 B` / `597,823 B`). Leaves `30,000 B` below the `660,000 B` optimization threshold and `70,000 B` below the `700,000 B` ceiling for medieval runes.
+  2. Raise `examples/budget_bench.rs` gate on `wurda-wasm-probe.wasm` from `500,000 B` to `530,000 B` (measured `1,407,056 B` raw / `510,527 B` `gzip -9` locally; `1,412,493 B` raw / `512,039 B` `gzip -9` on Linux CI; `+30,871 B` local / `+32,380 B` Linux CI over Stage 1 `479,656 B` / `479,659 B`). Leaves `70,000 B` below the `600,000 B` ceiling.
+- **Reason:** The Old Norse tables remain compiled into the engine in one file without splitting or omitting features, both stepped CI gates leave room for medieval runes, and [docs/architecture.md](architecture.md) and [docs/budgets.md](budgets.md) are updated to match.
+- **Spec section:** [docs/architecture.md](architecture.md) (Non-functional), [docs/budgets.md](budgets.md), [docs/book/src/cli-guide.md](book/src/cli-guide.md), [docs/book/src/sdk.md](book/src/sdk.md)
+
+## 2026-12-25: Old Gutnish as a companion pack of Old Norse
+
+- **Question:** How should words from Gotland's medieval law and saga appear, when Old Gutnish is close to Old Norse but not the same, and the Old Norse pack is almost at its size limit?
+- **Options:**
+  1. Add a separate language that the user has to choose.
+  2. Merge the words into the Old Norse entries.
+  3. Keep a small pack of its own that names the language it belongs beside, and show its words inside that language.
+- **Choice:** Option 3. The pack's `TEXT_FORMS` section names the related language, the display names, and the inscription numbers of the same place, so the code has no rule for one particular language. A lookup in the related language answers with that language's own headwords first. Linked words are listed once, in `regional`, and not again in `cross_links`.
+- **Reason:** The words stay visibly Gutnish, with their own meanings (*lamb* means a sheep) and their places, and no form is worked out by rule. An app can load the pack only when Old Norse is open, and everything works as before without it.
+- **Runes:** Headwords are written with the Old Norse rules after a few sourced spelling changes. A headword with a sound that has no sourced rule is not written. The label is `attested` when an inscription of the same place carries a linked word in the same spelling, otherwise `reconstructed`.
+- **Medieval runes:** The rule pack takes its defaults for *s* and *y* from Norway (ᛌ, ᛦ). The transliterations of Gotland's medieval inscriptions in Rundata have `s` (ᛋ) 832 times, `c` (ᛌ) 9 times, and `y` (ᚤ) 159 times, so Gutnish headwords get ᛋ and ᚤ. Which regional convention applies follows from the inscription numbers that the pack names.
+- **Spec section:** [docs/book/src/sdk.md](book/src/sdk.md), [docs/book/src/cli-guide.md](book/src/cli-guide.md)

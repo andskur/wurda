@@ -28,9 +28,12 @@ TARGETS=(
 
 MANIFEST="${SWIFT_DIR}/Cargo.toml"
 
+# Cargo skips link-time optimisation when a crate is built as a static library and
+# a Rust library together, so only the static library is asked for here.
 for target in "${TARGETS[@]}"; do
   echo "==> Building wurda-ffi (${target})"
-  cargo build --manifest-path "${MANIFEST}" --target-dir "${TARGET_DIR}" --locked --release --target "${target}"
+  cargo rustc --manifest-path "${MANIFEST}" --target-dir "${TARGET_DIR}" --locked --release \
+    --target "${target}" --lib --crate-type staticlib
 done
 
 rm -rf "${OUT_DIR}"

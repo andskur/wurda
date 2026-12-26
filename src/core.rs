@@ -21,9 +21,9 @@ use crate::ops;
 use crate::prosody_ops;
 use crate::types::{
     AlliterateRequest, AlliterateResponse, AnalyseRequest, AnalyseResponse, Attestation,
-    AttestsDetailResponse, AttestsResponse, BasisInfo, CompareRequest, CompareResponse, CoreConfig,
-    CoreInfo, EntryRequest, EntryResponse, EntryResponseWithContext, EtymologyResponse,
-    InscriptionDetail, InscriptionDetailWithSpans, InscriptionSourceInfo,
+    AttestsDetailResponse, AttestsQuery, AttestsResponse, BasisInfo, CompareRequest,
+    CompareResponse, CoreConfig, CoreInfo, EntryRequest, EntryResponse, EntryResponseWithContext,
+    EtymologyResponse, InscriptionDetail, InscriptionDetailWithSpans, InscriptionSourceInfo,
     InscriptionsCountsSummary, InscriptionsListResponse, InscriptionsPackSummary, InstalledPack,
     LetterSummary, MetreListResponse, MetreRequest, MetreResponse, NameElementsResponse,
     NameRequest, NameResponse, PackCountsSummary, PackSourceSummary, PackSummary, PairingRefInfo,
@@ -232,7 +232,12 @@ impl Core {
                         "pack '{}' rune keys for '{}' used orthography major {}, but loaded rule pack has {}; reading will fall back to expansion",
                         meta.data_version, pairing_id, pack_major, loaded_str
                     ));
-                    disabled_runekeys.insert((pairing.orthography.id.clone(), loaded_str));
+                    let key_ns = alphabet
+                        .orthography_profiles()
+                        .iter()
+                        .find(|o| o.id == pairing.orthography.id)
+                        .map_or(pairing.orthography.id.as_str(), |o| o.key_namespace());
+                    disabled_runekeys.insert((key_ns.to_owned(), loaded_str));
                 }
             }
 
@@ -510,6 +515,7 @@ impl Core {
                     version: p.version.clone(),
                     target: p.language.clone(),
                     sources: p.sources.clone(),
+                    key_family: None,
                 })
                 .collect(),
             orthography: alpha
@@ -520,6 +526,7 @@ impl Core {
                     version: o.version.clone(),
                     target: o.script.clone(),
                     sources: o.sources.clone(),
+                    key_family: o.key_family.clone(),
                 })
                 .collect(),
             transliteration: alpha
@@ -530,6 +537,7 @@ impl Core {
                     version: t.version.clone(),
                     target: t.script.clone(),
                     sources: Vec::new(),
+                    key_family: None,
                 })
                 .collect(),
         }
@@ -577,6 +585,16 @@ impl Core {
         language: Option<&str>,
     ) -> Result<AttestsDetailResponse, WurdaError> {
         ops::attests_full(&self.inner, id_or_lemma, language)
+    }
+
+    /// Resolves an entry ID or headword lemma with optional country/region filters and pagination.
+    pub fn attests_full_query(
+        &self,
+        id_or_lemma: &str,
+        language: Option<&str>,
+        query: &AttestsQuery,
+    ) -> Result<AttestsDetailResponse, WurdaError> {
+        ops::attests_full_query(&self.inner, id_or_lemma, language, query)
     }
 
     /// Returns a full inscription record with exact UTF-8 byte spans for every token.
@@ -642,6 +660,20 @@ pub(crate) fn default_pairing_for_language<'a>(
     alphabet: &'a Alphabet,
     language: &str,
 ) -> Option<&'a str> {
+    let preferred = match language {
+        "non" => Some("non.younger-futhark.long-branch"),
+        "gem-pro" => Some(DEFAULT_PAIRING),
+        _ => None,
+    };
+    if let Some(pref) = preferred
+        && let Some(found) = alphabet
+            .pairings()
+            .iter()
+            .find(|p| p.id == pref)
+            .map(|p| p.id.as_str())
+    {
+        return Some(found);
+    }
     let phon_ids: BTreeSet<&str> = alphabet
         .phonology_profiles()
         .iter()
@@ -730,6 +762,7 @@ fn map_script_summary(s: &ScriptInfo, rule_pack_version: &str) -> ScriptSummary 
             .collect(),
         row_orders: s.row_orders.clone(),
         rule_pack_version: rule_pack_version.to_owned(),
+        font_note: s.font_note.clone(),
     }
 }
 

@@ -503,6 +503,10 @@ pub struct EntrySense {
     pub glosses: Vec<EntryGloss>,
     /// Usage or semantic tags.
     pub tags: Vec<String>,
+    /// Optional sense-level epistemic label when it differs from the entry label
+    /// (for example a reconstructed sense inside a dictionary-attested entry).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub label: Option<Label>,
 }
 
 /// Etymological relationship kind.
@@ -606,6 +610,146 @@ pub struct EntryEtymologySummary {
     pub descendants: Vec<DescendantInfo>,
 }
 
+/// Direction of a resolved cross-language link relative to the current entry.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CrossLinkDirection {
+    /// Link from the current entry to an entry in another loaded pack.
+    Outgoing,
+    /// Reverse link from an entry in another loaded pack to the current entry.
+    Incoming,
+}
+
+/// Bidirectional cross-language link resolved across loaded packs.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CrossLinkInfo {
+    /// Linked entry identifier.
+    pub entry_id: String,
+    /// Linked entry language code.
+    pub language: String,
+    /// Linked entry lemma.
+    pub lemma: String,
+    /// Linked entry part of speech.
+    pub pos: Pos,
+    /// Short English gloss preview for the linked entry.
+    pub gloss_preview: String,
+    /// Direction relative to the current entry.
+    pub direction: CrossLinkDirection,
+    /// Etymological relationship kind when available.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub relation: Option<EtymologyRelation>,
+}
+
+/// One text or manuscript that word forms are cited from.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TextInfo {
+    /// Stable identifier, used by [`TextForm::text`].
+    pub id: String,
+    /// Short display name (for example `Guta lag`).
+    pub name: String,
+    /// Description naming the manuscript.
+    pub description: String,
+    /// Edition whose page and line the places use.
+    pub source: String,
+}
+
+/// A word form as it stands in a text, with its places.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TextForm {
+    /// Form in the spelling of the edition.
+    pub form: String,
+    /// Slot tag string, when the edition gives the grammar of the form.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub slot: Option<String>,
+    /// Identifier of the text ([`TextInfo::id`]).
+    pub text: String,
+    /// Places as `page:line` of the edition. Empty when it gives only a number.
+    pub places: Vec<String>,
+    /// Number of occurrences the edition gives.
+    pub count: u32,
+    /// Optional remark (for example a correction made by the edition).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub note: Option<String>,
+}
+
+/// Reference to another word of the same pack.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TextWordRef {
+    /// Stable entry identifier.
+    pub entry_id: String,
+    /// Headword lemma.
+    pub lemma: String,
+}
+
+/// Where a word stands in edited texts.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TextEvidence {
+    /// Display name of the word's language (for example `Old Gutnish`).
+    pub language_name: String,
+    /// `false` when only other forms of the word stand in a text, not the headword itself.
+    pub headword_attested: bool,
+    /// `true` when the edition marks the headword as uncertain.
+    pub uncertain: bool,
+    /// Headword as printed, when it differs from the lemma.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub printed: Option<String>,
+    /// Further headwords printed beside the first one.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub other_headwords: Vec<String>,
+    /// Grammar note as printed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub grammar: Option<String>,
+    /// Words under which the edition lists the places, for words without forms here.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub places_under: Vec<TextWordRef>,
+    /// Forms with their places, in the order of the edition.
+    pub forms: Vec<TextForm>,
+    /// Texts cited by the forms.
+    pub texts: Vec<TextInfo>,
+}
+
+/// A word of a related language or dialect that is linked to an entry.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RegionalWord {
+    /// Summary of the word's own entry.
+    pub entry: EntrySummary,
+    /// Meanings of the word itself. They can differ from those of the linked entry.
+    pub senses: Vec<EntrySense>,
+    /// Why the two words were linked.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
+    /// Runes of the headword, when a sourced rule covers all of its sounds.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub runes: Option<WriteResponse>,
+    /// Where the word stands.
+    pub evidence: TextEvidence,
+}
+
+/// Evidence for an entry from one place, such as Gotland.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RegionalEvidence {
+    /// Language code of the words.
+    pub language: String,
+    /// Display name of the language (for example `Old Gutnish`).
+    pub language_name: String,
+    /// Heading (for example `On Gotland`).
+    pub place_label: String,
+    /// Words from the place's texts.
+    pub words: Vec<RegionalWord>,
+    /// Inscriptions from the same place that carry the entry's word, with the carved spellings.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub carved_on: Option<CarvedOnSummary>,
+}
+
+/// A runic spelling attested as a separate Wiktionary headword and folded onto this entry.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RunicSpellingInfo {
+    /// Runic spelling text (for example `"ᛋᛏᛅᛁᚾ"`).
+    pub runes: String,
+    /// Source attribution for this runic spelling.
+    pub source: SourceInfo,
+}
+
 /// Full entry record returned by [`crate::Core::entry`].
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct EntryDetail {
@@ -623,12 +767,27 @@ pub struct EntryDetail {
     pub gender: Option<Gender>,
     /// Optional inflection class identifier.
     pub class: Option<String>,
+    /// Optional plain-English reason when no safe inflection table can be generated.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub no_table_reason: Option<String>,
     /// Ordered senses.
     pub senses: Vec<EntrySense>,
     /// Etymology summary.
     pub etymology: EntryEtymologySummary,
+    /// Resolved bidirectional links to entries in other loaded language packs.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub cross_links: Vec<CrossLinkInfo>,
+    /// Evidence from a place with its own texts, such as Gotland, when such a pack is loaded.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub regional: Vec<RegionalEvidence>,
+    /// Where the word stands, for entries from edited texts.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub text_evidence: Option<TextEvidence>,
     /// Optional main rune rendering when `with_runes` is true.
     pub runes: Option<WriteResponse>,
+    /// Runic spellings folded from separate Wiktionary entries.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub runic_spellings: Vec<RunicSpellingInfo>,
     /// Entry-level sources.
     pub sources: Vec<SourceInfo>,
     /// Entry-level review metadata.
@@ -638,6 +797,9 @@ pub struct EntryDetail {
     /// Accepted inscription attestations when an inscriptions pack is loaded.
     #[serde(default)]
     pub attestations: Vec<Attestation>,
+    /// Summary of carved Viking Age inscriptions for dictionary-attested entries.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub carved_on: Option<CarvedOnSummary>,
 }
 
 /// Response returned by [`crate::Core::entry`].
@@ -706,6 +868,9 @@ map_enum!(LexFormOrigin => FormOrigin { Generated, Overridden, Wiktionary, Curat
 pub struct ParadigmForm {
     /// Inflected form text.
     pub form: String,
+    /// Optional spelling to write runes from when it differs from `form` (for example `ulfʀ`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub runic_text: Option<String>,
     /// Origin of this form row.
     pub origin: FormOrigin,
     /// Precomputed rune keys for this form.
@@ -738,8 +903,14 @@ pub struct ParadigmResponse {
     pub gender: Option<Gender>,
     /// Optional inflection class identifier.
     pub class: Option<String>,
+    /// Optional plain-English reason when no safe inflection table can be generated.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub no_table_reason: Option<String>,
     /// Paradigm rows in canonical slot order.
     pub rows: Vec<ParadigmRow>,
+    /// Where the forms stand, for entries from edited texts.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub text_evidence: Option<TextEvidence>,
     /// Epistemic status label.
     pub label: Label,
 }
@@ -800,6 +971,9 @@ pub struct AnalyseResponse {
 pub struct WriteRequest {
     /// Input text or stable entry ID (`lang/slug-n`).
     pub text_or_id: String,
+    /// Optional morphological slot tag when `text_or_id` is an entry ID.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub slot: Option<String>,
     /// Optional pairing identifier.
     pub pairing: Option<String>,
     /// Optional word separator override.
@@ -893,8 +1067,12 @@ pub enum WarningKind {
     DisputedSoundValue,
     /// Input triggered a normalisation substitution.
     InputSubstitution,
+    /// Rendered script shares Unicode code points with another variant and needs a font.
+    FontRequired,
+    /// Orthography rule fired with an explanatory note.
+    RuleNote,
 }
-map_enum!(AlphaWarningKind => WarningKind { UnattestedInPeriod, DisputedSoundValue, InputSubstitution });
+map_enum!(AlphaWarningKind => WarningKind { UnattestedInPeriod, DisputedSoundValue, InputSubstitution, FontRequired, RuleNote });
 
 /// Non-fatal diagnostic warning.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -942,6 +1120,21 @@ pub struct BasisInfo {
     pub text: String,
 }
 
+/// Additional runic script variant rendering (for example Younger Futhark variants).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct VariantRendering {
+    /// Pairing identifier (for example `non.younger-futhark.short-twig`).
+    pub pairing_id: String,
+    /// Script identifier (for example `younger-futhark.short-twig`).
+    pub script_id: String,
+    /// Display name of the script variant.
+    pub script_name: String,
+    /// Rendered Unicode runes.
+    pub text: String,
+    /// Standard Latin transliteration.
+    pub transliteration: String,
+}
+
 /// Complete rune rendering response returned by [`crate::Core::write`].
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct WriteResponse {
@@ -955,6 +1148,9 @@ pub struct WriteResponse {
     pub glyphs: Vec<GlyphInfo>,
     /// Alternative spellings.
     pub alternatives: Vec<AlternativeInfo>,
+    /// Script variants when writing an Old Norse entry ID without an explicit pairing override.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub variants: Vec<VariantRendering>,
     /// Trace steps when requested.
     pub trace: Vec<TraceStepInfo>,
     /// Non-fatal warnings.
@@ -1103,6 +1299,9 @@ pub struct ScriptSummary {
     pub row_orders: BTreeMap<String, Vec<String>>,
     /// Rule pack content version.
     pub rule_pack_version: String,
+    /// Optional font notice for scripts without dedicated Unicode code points.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub font_note: Option<String>,
 }
 
 /// Summary of a language-to-script pairing.
@@ -1137,6 +1336,9 @@ pub struct ProfileSummary {
     pub target: String,
     /// Cited source keys.
     pub sources: Vec<String>,
+    /// Optional shared rune-key namespace across orthography variants.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub key_family: Option<String>,
 }
 
 /// Combined pairings and profile summaries returned by [`crate::Core::profiles`].
@@ -1334,6 +1536,9 @@ pub struct Attestation {
     /// Optional upstream record URL.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub source_url: Option<String>,
+    /// Optional coarse period (`proto-norse`, `viking-age`, or `medieval`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub period: Option<String>,
     /// Source and licence attribution of the pack owning this inscription.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub source: Option<InscriptionSourceInfo>,
@@ -1359,6 +1564,117 @@ pub struct AttestsResponse {
     /// All loaded inscriptions sources in deterministic order.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub sources: Vec<InscriptionSourceInfo>,
+    /// Total distinct matching inscriptions (after filtering, before pagination).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub total_inscriptions: Option<u32>,
+    /// Distinct matching Viking Age inscriptions.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub viking_age_inscriptions: Option<u32>,
+    /// Distinct matching medieval inscriptions (including Gotland medieval when loaded).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub medieval_inscriptions: Option<u32>,
+    /// Whether more inscriptions remain after this page.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub has_more: Option<bool>,
+    /// Offset to pass for the next page when `has_more` is true.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub next_offset: Option<usize>,
+    /// Plain-English note clarifying that counts reflect linked inscriptions.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub count_note: Option<String>,
+    /// Carved transliteration spellings with counts (`origin = "carved"`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub carved_spellings: Vec<CarvedSpellingCount>,
+    /// Rule-computed spelling and runes (`origin = "computed"`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub computed_spelling: Option<ComputedSpelling>,
+}
+
+/// Optional filter and pagination parameters for `attests`.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AttestsQuery {
+    /// Optional ISO-like country code filter (for example `SE`, `DK`, `NO`).
+    #[serde(default)]
+    pub country: Option<String>,
+    /// Optional case-insensitive substring filter on district, municipality, parish, place, or region label.
+    #[serde(default)]
+    pub region: Option<String>,
+    /// Optional period filter (`viking-age`, `medieval`, or exact corpus ID).
+    #[serde(default)]
+    pub period: Option<String>,
+    /// Maximum number of distinct inscriptions to return.
+    #[serde(default)]
+    pub limit: Option<usize>,
+    /// Zero-based offset into the deterministically sorted inscription list.
+    #[serde(default)]
+    pub offset: Option<usize>,
+}
+
+/// Frequency of one carved transliteration spelling in linked inscriptions.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CarvedSpellingCount {
+    /// Lowercased carved spelling (normalised transliteration, falling back to raw token).
+    pub spelling: String,
+    /// Number of linked token occurrences with this carved spelling.
+    pub count: u32,
+    /// Always `"carved"`.
+    pub origin: String,
+}
+
+/// Rule-computed spelling and runes for comparison against carved spellings.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ComputedSpelling {
+    /// Dictionary headword or runic-key spelling used for rendering.
+    pub text: String,
+    /// Runes produced by the default pairing rules.
+    pub runes: String,
+    /// Pairing identifier used to compute `runes`.
+    pub pairing: String,
+    /// Always `"computed"`.
+    pub origin: String,
+}
+
+/// Compact preview of one inscription linked to a dictionary-attested entry.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CarvedOnSample {
+    /// Stable inscription identifier.
+    pub inscription_id: String,
+    /// Display signum.
+    pub signum: String,
+    /// Compact find place label, if present.
+    pub find_place: Option<String>,
+    /// Country code, if present.
+    pub country: Option<String>,
+    /// Source dating string.
+    pub dating: String,
+    /// Carved token text.
+    pub token_raw: String,
+    /// Coarse historical period (`proto-norse`, `viking-age`, or `medieval`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub period: Option<String>,
+}
+
+/// Summary of carved inscriptions shown on dictionary-attested entries, separate from the dictionary label.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CarvedOnSummary {
+    /// Count of distinct linked inscriptions.
+    pub count: u32,
+    /// Distinct linked Viking Age inscriptions.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub viking_age_count: Option<u32>,
+    /// Distinct linked medieval inscriptions (including Gotland medieval when loaded).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub medieval_count: Option<u32>,
+    /// Plain-English note stating that the count reflects our links.
+    pub count_note: String,
+    /// First few linked inscriptions in deterministic order.
+    pub sample: Vec<CarvedOnSample>,
+    /// Top carved spellings with counts (`origin = "carved"`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub carved_spellings: Vec<CarvedSpellingCount>,
+    /// Rule-computed spelling and runes (`origin = "computed"`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub computed_spelling: Option<ComputedSpelling>,
 }
 
 /// Find-place metadata for an inscription detail response.
@@ -1526,6 +1842,15 @@ pub struct InscriptionDetail {
     /// Additional objects sharing the queried scholarly signum.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub additional_matches: Vec<InscriptionDetail>,
+    /// Explicit rune variants named by the source (empty when unnamed; never inferred).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub rune_variant: Vec<String>,
+    /// Raw source rune-type text verbatim, if present.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rune_types_raw: Option<String>,
+    /// Note explaining when runes are rendered from transliteration in default long-branch.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub runes_note: Option<String>,
 }
 
 /// One accepted runic attestation paired with full inscription context and highlight spans.
@@ -1566,6 +1891,30 @@ pub struct AttestsDetailResponse {
     /// All loaded inscriptions sources in deterministic order.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub sources: Vec<InscriptionSourceInfo>,
+    /// Total distinct matching inscriptions (after filtering, before pagination).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub total_inscriptions: Option<u32>,
+    /// Distinct matching Viking Age inscriptions.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub viking_age_inscriptions: Option<u32>,
+    /// Distinct matching medieval inscriptions (including Gotland medieval when loaded).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub medieval_inscriptions: Option<u32>,
+    /// Whether more inscriptions remain after this page.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub has_more: Option<bool>,
+    /// Offset to pass for the next page when `has_more` is true.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub next_offset: Option<usize>,
+    /// Plain-English note clarifying that counts reflect linked inscriptions.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub count_note: Option<String>,
+    /// Carved transliteration spellings with counts (`origin = "carved"`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub carved_spellings: Vec<CarvedSpellingCount>,
+    /// Rule-computed spelling and runes (`origin = "computed"`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub computed_spelling: Option<ComputedSpelling>,
 }
 
 /// Full entry record with inscription context on each attestation, returned by [`crate::Core::entry_full`].
@@ -1586,12 +1935,27 @@ pub struct EntryDetailWithContext {
     pub gender: Option<Gender>,
     /// Optional inflection class identifier.
     pub class: Option<String>,
+    /// Optional plain-English reason when no safe inflection table can be generated.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub no_table_reason: Option<String>,
     /// Ordered senses.
     pub senses: Vec<EntrySense>,
     /// Etymology summary.
     pub etymology: EntryEtymologySummary,
+    /// Resolved bidirectional links to entries in other loaded language packs.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub cross_links: Vec<CrossLinkInfo>,
+    /// Evidence from a place with its own texts, such as Gotland, when such a pack is loaded.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub regional: Vec<RegionalEvidence>,
+    /// Where the word stands, for entries from edited texts.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub text_evidence: Option<TextEvidence>,
     /// Optional main rune rendering when `with_runes` is true.
     pub runes: Option<WriteResponse>,
+    /// Runic spellings folded from separate Wiktionary entries.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub runic_spellings: Vec<RunicSpellingInfo>,
     /// Entry-level sources.
     pub sources: Vec<SourceInfo>,
     /// Entry-level review metadata.
@@ -1601,6 +1965,9 @@ pub struct EntryDetailWithContext {
     /// Accepted inscription attestations with full inscription context.
     #[serde(default)]
     pub attestations: Vec<AttestationContext>,
+    /// Summary of carved Viking Age inscriptions for dictionary-attested entries.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub carved_on: Option<CarvedOnSummary>,
 }
 
 /// Response returned by [`crate::Core::entry_full`].
@@ -1683,6 +2050,15 @@ pub struct InscriptionDetailWithSpans {
     /// Additional objects sharing the queried scholarly signum.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub additional_matches: Vec<InscriptionDetailWithSpans>,
+    /// Explicit rune variants named by the source (empty when unnamed; never inferred).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub rune_variant: Vec<String>,
+    /// Raw source rune-type text verbatim, if present.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rune_types_raw: Option<String>,
+    /// Note explaining when runes are rendered from transliteration in default long-branch.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub runes_note: Option<String>,
 }
 
 /// Summary row for one inscription returned by [`crate::Core::inscriptions`].
@@ -1707,6 +2083,9 @@ pub struct InscriptionSummary {
     pub runes: Option<String>,
     /// Number of distinct dictionary entries linked by accepted token links.
     pub attests_count: u32,
+    /// Explicit rune variants named by the source (empty when unnamed; never inferred).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub rune_variant: Vec<String>,
     /// Corpus identifier of the pack owning this inscription.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub corpus: Option<String>,

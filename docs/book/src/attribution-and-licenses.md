@@ -16,6 +16,22 @@ Lexicon packs built from `wurda-lexicon-data` and the verification fixture in `t
 
 Because Wiktionary material is licensed under **CC BY-SA 4.0**, modified or redistributed lexicon packs and derived dataset files must retain attribution and ShareAlike terms under CC BY-SA 4.0, while the surrounding `wurda` code remains `MPL-2.0`.
 
+## Old Norse Dictionary Sources
+
+Old Norse (`non`) lexicon packs combine:
+
+- **English Wiktionary** (`https://en.wiktionary.org/`) via pinned `kaikki.org` extracts (`wiktextract`), licensed under **CC BY-SA 4.0**. The built Old Norse pack carries `CC BY-SA 4.0`.
+- **Geir T. Zoega**, *A Concise Dictionary of Old Icelandic* (Oxford: Clarendon Press, 1910), public domain text via `old-icelandic-zoega` 1.2.5 (`https://github.com/stscoundrel/old-icelandic-zoega`, code under MIT).
+- No Rundata content is included in the Old Norse lexicon pack.
+
+## Old Gutnish Word List
+
+The Old Gutnish (`gmq-ogt`) lexicon pack is built from a word list in `wurda-lexicon-data` and combines:
+
+- **Hugo Pipping**, *Guta lag och Guta saga jämte ordbok* (Copenhagen, 1905-1907), public domain text ([scan](https://archive.org/details/gutalagochgutas00pippgoog)): headwords, forms, places, and Swedish meanings.
+- English meanings translated from Pipping's Swedish by Wurda contributors, licensed under **CC BY-SA 4.0**.
+- **Adolf Noreen**, *Altschwedische Grammatik* (Halle, 1904), public domain text ([scan](https://archive.org/details/altschwedischegr00noreuoft)), cited for the sound rules that link the words to Old Norse.
+
 ## Morphological Reference Material (`MIT`)
 
 Morphological tables and curated lexicon entries incorporate forms and paradigm logic from **ProtoGermanicDictionary** by Andrey Skurlatov ([commit `6879580`](https://github.com/andskur/ProtoGermanicDictionary/tree/6879580a97fd882f0593ff50e8986458472231ce), `MIT` License, [LICENSE](https://github.com/andskur/ProtoGermanicDictionary/blob/6879580a97fd882f0593ff50e8986458472231ce/LICENSE)):
@@ -57,6 +73,7 @@ Optional inscriptions packs (`WURDAIP\0`) built from `wurda-inscriptions` are ba
 - Required attribution line emitted by every human CLI output displaying inscription data:
   `Based on the Scandinavian Runic-text Database, Uppsala University (ODbL), https://www.uu.se/institution/nordiska-sprak/forskning/projekt/samnordisk-runtextdatabas`.
 - The corpus data remains separate from the `MPL-2.0` Rust code and the `CC BY-SA 4.0` Wiktionary lexicon packs.
+- Viking Age inscriptions packs follow the same separation and attribution rules under **ODbL 1.0** and **DbCL 1.0**. No corpus data is placed inside the Old Norse lexicon pack; links between dictionary headwords and stones are resolved only when both packs are open together. Always refer to the derived output as based on the Scandinavian Runic-text Database, never as Rundata itself.
 
 ## Runic Rule and Corpus Editions (`wurda-alphabet`)
 

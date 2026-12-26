@@ -117,6 +117,8 @@ fn build_inscriptions_pack(data_version: &str) -> Vec<u8> {
         title_en: None,
         title_de: None,
         certainty_note: None,
+        rune_variant: Vec::new(),
+        rune_types_raw: None,
         other_signa: vec!["KJ 26".to_owned()],
         object: PackedObject {
             object_type: Some("kam".to_owned()),
@@ -173,6 +175,8 @@ fn build_inscriptions_pack(data_version: &str) -> Vec<u8> {
             span_end: 5,
             normalised: Some("harja".to_owned()),
             rune_key: None,
+            fvn: None,
+            is_name: false,
             links: vec![PackedTokenLink {
                 entry: "gem-pro/harjaz-1".to_owned(),
                 kind: "direct".to_owned(),
@@ -207,7 +211,86 @@ fn build_inscriptions_pack(data_version: &str) -> Vec<u8> {
         },
         inscriptions: vec![dr207],
     };
-    let payload_bytes = postcard::to_allocvec(&payload).expect("encode payload");
+    // Encode true v2.0 wire layout (without v2.1 Viking Age fields) so this test also covers
+    // v2.0 backward compatibility under `--features cli`.
+    #[derive(serde::Serialize)]
+    struct V2Token<'a> {
+        index: u32,
+        section: &'a str,
+        raw: &'a str,
+        span_start: u32,
+        span_end: u32,
+        normalised: &'a Option<String>,
+        rune_key: &'a Option<String>,
+        links: &'a Vec<PackedTokenLink>,
+    }
+    #[derive(serde::Serialize)]
+    struct V2Inscription<'a> {
+        id: &'a str,
+        corpus: &'a str,
+        corpus_label: &'a str,
+        region_label: &'a Option<String>,
+        signum: &'a str,
+        rundata_signum: &'a str,
+        source_id: &'a Option<String>,
+        source_url: &'a Option<String>,
+        title_en: &'a Option<String>,
+        title_de: &'a Option<String>,
+        certainty_note: &'a Option<String>,
+        other_signa: &'a Vec<String>,
+        object: &'a PackedObject,
+        dating: &'a PackedDating,
+        transliteration: &'a str,
+        sections: &'a Vec<PackedSection>,
+        readings: &'a Vec<PackedReading>,
+        tokens: Vec<V2Token<'a>>,
+    }
+    #[derive(serde::Serialize)]
+    struct V2Payload<'a> {
+        meta: &'a InscriptionsPackMeta,
+        inscriptions: Vec<V2Inscription<'a>>,
+    }
+    let v2_payload = V2Payload {
+        meta: &payload.meta,
+        inscriptions: payload
+            .inscriptions
+            .iter()
+            .map(|ins| V2Inscription {
+                id: &ins.id,
+                corpus: &ins.corpus,
+                corpus_label: &ins.corpus_label,
+                region_label: &ins.region_label,
+                signum: &ins.signum,
+                rundata_signum: &ins.rundata_signum,
+                source_id: &ins.source_id,
+                source_url: &ins.source_url,
+                title_en: &ins.title_en,
+                title_de: &ins.title_de,
+                certainty_note: &ins.certainty_note,
+                other_signa: &ins.other_signa,
+                object: &ins.object,
+                dating: &ins.dating,
+                transliteration: &ins.transliteration,
+                sections: &ins.sections,
+                readings: &ins.readings,
+                tokens: ins
+                    .tokens
+                    .iter()
+                    .map(|t| V2Token {
+                        index: t.index,
+                        section: &t.section,
+                        raw: &t.raw,
+                        span_start: t.span_start,
+                        span_end: t.span_end,
+                        normalised: &t.normalised,
+                        rune_key: &t.rune_key,
+                        links: &t.links,
+                    })
+                    .collect(),
+            })
+            .collect(),
+    };
+    let payload_bytes = postcard::to_allocvec(&v2_payload).expect("encode payload");
     let hash = Sha256::digest(&payload_bytes);
     let version_bytes = data_version.as_bytes();
     let mut out =
@@ -487,4 +570,113 @@ fn cli_only_installs_real_signed_packs_when_available() {
     assert_eq!(srch.status.code(), Some(0));
     let srch_txt = String::from_utf8_lossy(&srch.stdout);
     assert!(srch_txt.contains("75 results."), "{srch_txt}");
+}
+
+#[test]
+fn data_install_keeps_gem_pro_and_non_packs_side_by_side() {
+    let tmp = TempDir::new("data-install-side-by-side");
+    let data_dir = tmp.path().join("data");
+    let data_str = data_dir.to_str().expect("utf8");
+
+    let gem_path = tmp.path().join("wurda-lexicon-gem-pro-2026.10.01-3.wpk");
+    fs::write(&gem_path, build_lexicon_pack("2026.10.01-3")).expect("write gem-pro pack");
+
+    let non_src = SourceInput::Work {
+        work: "zoega-1910".to_owned(),
+        locator: "1910".to_owned(),
+    };
+    let rev = ReviewInput {
+        status: wurda_lexicon::ReviewStatus::Imported,
+        by: None,
+        date: None,
+    };
+    let non_bytes = PackWriter::write(&PackInput {
+        meta: PackMetaInput {
+            data_version: "2026.12.24-1".to_owned(),
+            languages: vec!["non".to_owned()],
+            sources: vec![],
+            licence: "CC BY-SA 4.0".to_owned(),
+            attribution: "Test Old Norse fixture".to_owned(),
+            builder_version: "0.3.0".to_owned(),
+            alphabet_rule_pack: None,
+            morphology_table_pack: None,
+            orthography_majors: BTreeMap::new(),
+        },
+        entries: vec![EntryInput {
+            id: "non/lurkr-1".to_owned(),
+            lang: "non".to_owned(),
+            lemma: "lurkr".to_owned(),
+            pos: wurda_lexicon::Pos::Noun,
+            affix: None,
+            gender: Some(wurda_lexicon_builder::FactInput {
+                value: wurda_lexicon::Gender::Masc,
+                source: non_src.clone(),
+                review: rev.clone(),
+            }),
+            class: Some(wurda_lexicon_builder::FactInput {
+                value: "noun.a.m".to_owned(),
+                source: non_src.clone(),
+                review: rev.clone(),
+            }),
+            stems: None,
+            overrides: vec![],
+            senses: vec![SenseInput {
+                id: "s1".to_owned(),
+                glosses: vec![GlossInput {
+                    lang: "en".to_owned(),
+                    text: "cudgel".to_owned(),
+                    source: non_src.clone(),
+                    review: rev.clone(),
+                }],
+                tags: vec![],
+            }],
+            name: None,
+            wiktionary_forms: vec![],
+            rune_keys: vec![],
+            sources: vec![non_src],
+            review: rev,
+            forms: vec![],
+            etymology: EtymologyInput::default(),
+        }],
+        redirects: vec![],
+    })
+    .expect("build non pack");
+    let non_path = tmp.path().join("wurda-lexicon-non-2026.12.24-1.wpk");
+    fs::write(&non_path, non_bytes).expect("write non pack");
+
+    let out_gem = run_cli(
+        &[
+            "--json",
+            "data",
+            "install",
+            gem_path.to_str().expect("utf8"),
+        ],
+        &[("WURDA_DATA", data_str)],
+    );
+    assert_eq!(out_gem.status.code(), Some(0));
+
+    let out_non = run_cli(
+        &[
+            "--json",
+            "data",
+            "install",
+            non_path.to_str().expect("utf8"),
+        ],
+        &[("WURDA_DATA", data_str)],
+    );
+    assert_eq!(out_non.status.code(), Some(0));
+    let j_non = parse_json(&out_non);
+    assert_eq!(j_non["result"]["replaced"], serde_json::json!([]));
+
+    assert!(
+        data_dir
+            .join("wurda-lexicon-gem-pro-2026.10.01-3.wpk")
+            .exists()
+    );
+    assert!(data_dir.join("wurda-lexicon-non-2026.12.24-1.wpk").exists());
+
+    let info = run_cli(&["--json", "info"], &[("WURDA_DATA", data_str)]);
+    assert_eq!(info.status.code(), Some(0));
+    let j_info = parse_json(&info);
+    assert_eq!(j_info["result"]["packs"].as_array().map(Vec::len), Some(2));
 }

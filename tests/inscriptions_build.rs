@@ -688,4 +688,37 @@ fn build_inscriptions_manifest_uses_corpus_source_metadata_and_format_min_sdk() 
             .contains("release_repo"),
         "expected release_repo in error message, got: {bad_err}"
     );
+
+    // Compressed v2.1 packs must require a newer SDK than released 0.7.0.
+    let out_compressed = tmp.path().join("out-continental-zstd");
+    let res_compressed = run_cli(
+        &[
+            "--json",
+            "build",
+            "inscriptions",
+            "--corpus",
+            corpus.to_str().expect("utf8"),
+            "--lexicon",
+            lex_wpk.to_str().expect("utf8"),
+            "--out",
+            out_compressed.to_str().expect("utf8"),
+            "--data-version",
+            "2026.12.24-3",
+            "--compress",
+        ],
+        &[],
+    );
+    assert_eq!(
+        res_compressed.status.code(),
+        Some(0),
+        "stdout: {}\nstderr: {}",
+        String::from_utf8_lossy(&res_compressed.stdout),
+        String::from_utf8_lossy(&res_compressed.stderr)
+    );
+    let manifest_v21: Value = serde_json::from_slice(
+        &fs::read(out_compressed.join("manifest.json")).expect("read v2.1 manifest"),
+    )
+    .expect("parse v2.1 manifest");
+    assert_eq!(manifest_v21["packs"][0]["format"], "2.1");
+    assert_eq!(manifest_v21["min_sdk"], "0.8.0");
 }

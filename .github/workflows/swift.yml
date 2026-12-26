@@ -70,7 +70,7 @@ jobs:
           ./swift/scripts/build-xcframework.sh "${{ github.workspace }}/target-swift/xcframework"
           diff -u swift/generated/wurda_ffi.swift "${{ github.workspace }}/target-swift/xcframework/bindings/wurda_ffi.swift"
           zip_bytes=$(stat -f%z "${{ github.workspace }}/target-swift/xcframework/WurdaFFI.xcframework.zip")
-          gate_bytes=16873117
+          gate_bytes=10500000
           echo "WurdaFFI.xcframework.zip: ${zip_bytes} B (gate <= ${gate_bytes} B)"
           test "${zip_bytes}" -le "${gate_bytes}"
 

@@ -62,6 +62,27 @@ When no inscriptions pack is loaded, every `Label` stays `reconstructed` with `c
 - **Paradigm forms** (including name builder tables): always return `kind: "reconstructed"` with `inscriptions: []` and `checked_against` set.
 - **`read` candidates**: inscription readings stay `attested`, lemma candidates follow the spelling rule, and form or unknown candidates stay `reconstructed`.
 
+## Old Norse and Younger Futhark
+
+- `elder-futhark` and `gem-pro.elder-futhark` remain first in `scripts()`, `pairings()`, and `profiles()`.
+- Old Norse (`non`) adds `non.younger-futhark.long-branch` (default display choice), `non.younger-futhark.short-twig`, and `non.younger-futhark.staveless`. All three orthographies share `key_family: "younger-futhark"` (optional on `ProfileSummary`), so rune keys use `younger-futhark@1:<transliteration>`.
+- `younger-futhark.staveless` sets optional `font_note` on `ScriptSummary` and emits a `font_required` warning because Unicode has no separate code points for staveless runes (L2/24-129).
+- Calling `read` with an Old Norse pairing when no `non` lexicon pack is loaded succeeds and adds a `rule_note` warning (`"No Old Norse words are installed; showing transliteration and unverified expansions."`).
+- **Dictionary-attested labels:** `Label` carries optional additive `dictionary_sources: Vec<String>` (omitted when empty). Old Norse words attested in a dictionary return `kind: "attested"` with `dictionary_sources` (for example `["English Wiktionary"]` or `["Zoega (1910)"]`), while table forms and Wiktionary senses marked as reconstructions remain `reconstructed`. Senses whose label differs from the entry carry optional additive `EntrySense.label`.
+- **On-demand forms and `no_table_reason`:** Entries without stored forms but with a safe `class` (such as Zoega-only nouns, verbs, and adjectives) are inflected on demand in `paradigm`, `search`, `analyse`, and `read`. Entries without a safe class carry optional additive `no_table_reason` on `EntryDetail`, `EntryDetailWithContext`, and `ParadigmResponse`.
+- **Bidirectional cross-language links:** When both `gem-pro` and `non` packs are open, `entry` populates optional additive `cross_links: Vec<CrossLinkInfo>` (`direction: "outgoing" | "incoming"`) using the Old Norse pack's `CROSS_LINKS` section (`20`), so Proto-Germanic packs need no new release to display incoming Old Norse links. With only one pack open, `cross_links` is omitted.
+- **Script variants on `write`:** Writing an Old Norse entry ID without an explicit `--pairing` carries etymological `ʀ` from morphology or rune keys and populates optional additive `variants: Vec<VariantRendering>` with `long-branch`, `short-twig`, and `staveless`.
+- **Words from Gotland:** The optional Old Gutnish pack (`gmq-ogt`) belongs beside Old Norse. When both are open, an Old Norse `EntryDetail` lists the linked Gutnish words in the optional additive field `regional: Vec<RegionalEvidence>`: the word, its own meanings, why it was linked, and every form with its places in *Guta lag* and *Guta saga*. With inscriptions packs open, `regional[].carved_on` counts the inscriptions from Gotland that carry the word and lists their carved spellings; the `carved_on` of a Gutnish entry shows the same. A medieval inscription has its `runes` in medieval runes, drawn from the transliteration, and `runes_note` says so. `attests` with the ID of a Gutnish word returns these inscriptions. A Gutnish word also has its own entry with `text_evidence: TextEvidence`. A lookup with `language: "non"` tries the Old Norse headwords first and then the Gutnish ones; `search` and `analyse` return both, with the Old Norse hit first when the scores are equal. Runes of a Gutnish headword follow the Old Norse rules. They are labelled `attested` when an inscription from Gotland carries the word in the same spelling, and `reconstructed` otherwise; in medieval runes *s* and *y* are ᛋ and ᚤ, as on Gotland. When a sound has no sourced rule (*oy*, *ie*, *z*), `runes` is omitted and `write` returns `invalid_input`. Without the pack nothing changes.
+- **`name` is Proto-Germanic only:** Calling `build_name` or `name_elements` with a language other than `gem-pro` returns `ErrorCode::NotAvailable`.
+
+## Viking Age Inscriptions Packs (`WURDAIP` v2.1)
+
+- `CoreConfig::with_inscriptions_packs` opens multiple inscriptions packs simultaneously (for example Proto-Norse, continental, and Viking Age corpora).
+- Format 2.1 adds optional zstd framing (`min_sdk: "0.8.0"`) while remaining compatible with format 1.x and format 2.0 packs.
+- For Old Norse entries, the word label stays dictionary-attested (`dictionary_sources`). Linked carvings appear separately on `EntryDetailWithContext.carved_on` (`CarvedOnSummary`: `count`, `count_note`, `sample`, `carved_spellings`, and `computed_spelling`).
+- `Core::attests_full_query(id_or_lemma, language, &AttestsQuery)` adds fixed-order pagination (`limit`, `offset`), `country` and `region` filters, and carved-vs-computed spelling summaries.
+- `InscriptionDetailWithSpans` carries optional `rune_variant`, `rune_types_raw`, and `runes_note`. When the source does not name a rune variant, `runes` is rendered from the transliteration in long-branch Younger Futhark and `runes_note` explains that it is not a drawing of the stone.
+
 ## Typed Error Codes (`ErrorCode`)
 
 Errors carry a snake_case `ErrorCode`, a plain-English `message`, and structured `ErrorDetails` (with explicit `null` for unused fields):

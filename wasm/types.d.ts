@@ -60,6 +60,7 @@ export interface Label {
   kind: "reconstructed" | "attested" | "mixed";
   inscriptions: (string | InscriptionRef)[];
   checked_against: string | null;
+  dictionary_sources?: string[];
 }
 
 export interface SourceInfo {
@@ -174,6 +175,7 @@ export interface SenseItem {
   id: string;
   glosses: GlossItem[];
   tags: string[];
+  label?: Label;
 }
 
 export interface EtymologyLink {
@@ -225,6 +227,60 @@ export interface EntryEtymology {
   descendants: DescendantNode[];
 }
 
+export interface TextInfo {
+  id: string;
+  name: string;
+  description: string;
+  source: string;
+}
+
+export interface TextForm {
+  form: string;
+  text: string;
+  places: string[];
+  count: number;
+  slot?: string | null;
+  note?: string | null;
+}
+
+export interface TextWordRef {
+  entry_id: string;
+  lemma: string;
+}
+
+export interface TextEvidence {
+  language_name: string;
+  headword_attested: boolean;
+  uncertain: boolean;
+  forms: TextForm[];
+  texts: TextInfo[];
+  printed?: string | null;
+  other_headwords?: string[];
+  grammar?: string | null;
+  places_under?: TextWordRef[];
+}
+
+export interface RegionalWord {
+  entry: EntrySummary;
+  senses: SenseItem[];
+  evidence: TextEvidence;
+  reason?: string | null;
+  runes?: null | WriteResult;
+}
+
+export interface RegionalEvidence {
+  language: string;
+  language_name: string;
+  place_label: string;
+  words: RegionalWord[];
+  carved_on?: null | CarvedOnSummary;
+}
+
+export interface RunicSpellingInfo {
+  runes: string;
+  source: SourceInfo;
+}
+
 export interface EntryDetail {
   id: string;
   language: string;
@@ -240,6 +296,12 @@ export interface EntryDetail {
   runes: null | WriteResult;
   label: Label;
   attestations?: Attestation[];
+  carved_on?: null | CarvedOnSummary;
+  no_table_reason?: string | null;
+  cross_links?: CrossLinkInfo[];
+  regional?: RegionalEvidence[];
+  text_evidence?: TextEvidence;
+  runic_spellings?: RunicSpellingInfo[];
 }
 
 export type EntryResult = {
@@ -253,6 +315,7 @@ export interface ParadigmForm {
   origin: string;
   rune_keys: string[];
   label: Label;
+  runic_text?: string | null;
 }
 
 export interface ParadigmRow {
@@ -269,6 +332,8 @@ export interface ParadigmResult {
   class: string | null;
   rows: ParadigmRow[];
   label: Label;
+  no_table_reason?: string | null;
+  text_evidence?: TextEvidence;
 }
 
 export interface AnalysisHit {
@@ -352,6 +417,7 @@ export interface WriteResult {
   rule_pack_version: string;
   entry_id: string | null;
   label: Label;
+  variants?: VariantRendering[];
 }
 
 export interface ReadCandidate {
@@ -403,6 +469,7 @@ export interface ScriptSummary {
   rule_pack_version: string;
   letters: ScriptLetter[];
   row_orders: Record<string, string[]>;
+  font_note?: string;
 }
 
 export interface ProfileSummary {
@@ -410,6 +477,7 @@ export interface ProfileSummary {
   version: string;
   target: string;
   sources: string[];
+  key_family?: string;
 }
 
 export interface PairingSummary {
@@ -450,8 +518,6 @@ export interface PackSourceSummary {
 }
 
 export interface PackSummary {
-  corpus_id?: string;
-  corpus_label?: string;
   data_version: string;
   format_major: number;
   format_minor: number;
@@ -464,6 +530,8 @@ export interface PackSummary {
   orthography_majors: Record<string, number>;
   counts: PackCountsSummary;
   sources: PackSourceSummary[];
+  corpus_id?: string;
+  corpus_label?: string;
 }
 
 export interface InfoResult {
@@ -477,10 +545,10 @@ export interface InfoResult {
   prosody_rule_pack_version: string;
   packs: PackSummary[];
   inscriptions_pack?: null | InscriptionsPackSummary;
-  inscriptions_packs?: InscriptionsPackSummary[];
   warnings: string[];
   licences: string[];
   attribution: string[];
+  inscriptions_packs?: InscriptionsPackSummary[];
 }
 
 export interface DataExtractResult {
@@ -493,14 +561,14 @@ export interface DataExtractResult {
 }
 
 export interface DataInstallResult {
-  corpus_id?: string;
-  corpus_label?: string;
   data_version: string;
   languages: string[];
   path: string;
   sha256: string;
   signed: boolean;
   replaced: string[];
+  corpus_id?: string;
+  corpus_label?: string;
 }
 
 export interface BuildLexiconResult {
@@ -526,8 +594,6 @@ export interface ValidateResult {
 }
 
 export interface BuildInscriptionsResult {
-  corpus_id?: string;
-  corpus_label?: string;
   data_version: string;
   lexicon_version: string;
   format: string;
@@ -545,6 +611,8 @@ export interface BuildInscriptionsResult {
   attested_entries: number;
   exempt_tokens_by_reason: Record<string, number>;
   unconvertible_tokens: number;
+  corpus_id?: string;
+  corpus_label?: string;
 }
 
 export interface DiffCounts {
@@ -559,8 +627,6 @@ export interface DiffCounts {
 }
 
 export interface DiffResult {
-  corpus_id?: string;
-  corpus_label?: string;
   data_version: string;
   previous_data_version?: string | null;
   alphabet_rule_pack?: string | null;
@@ -587,10 +653,22 @@ export interface DiffResult {
   diagnostic_counts?: Record<string, number>;
   errors?: Record<string, unknown>[];
   error_counts?: Record<string, number>;
+  skipped_wiktionary_cells?: {
+    entry_id: string;
+    form: string;
+    reason: string;
+  }[];
   source_date_updates?: Record<string, unknown>[];
   suffix_only_wiktionary_cells?: string[];
   uncompared_verb_slots?: string[];
   unmapped_wiktionary_tags?: Record<string, number>;
+  wiktionary_morphology_notes?: {
+    code: string;
+    entry_id: string;
+    detail: string;
+  }[];
+  corpus_id?: string;
+  corpus_label?: string;
 }
 
 export interface SignItem {
@@ -638,8 +716,6 @@ export interface EtymologyResult {
 }
 
 export interface VerifyReleaseResult {
-  corpus_id?: string;
-  corpus_label?: string;
   data_version: string;
   min_sdk: string;
   pack_name: string;
@@ -650,6 +726,8 @@ export interface VerifyReleaseResult {
   manifest_trusted_comment: string;
   pack_trusted_comment: string;
   public_key: string;
+  corpus_id?: string;
+  corpus_label?: string;
 }
 
 export interface VerifyPackResult {
@@ -681,8 +759,6 @@ export interface InscriptionsCountsSummary {
 }
 
 export interface InscriptionsPackSummary {
-  corpus_id?: string;
-  corpus_label?: string;
   data_version: string;
   format_major: number;
   format_minor: number;
@@ -691,6 +767,8 @@ export interface InscriptionsPackSummary {
   builder_version: string;
   source: InscriptionSourceInfo;
   counts: InscriptionsCountsSummary;
+  corpus_id?: string;
+  corpus_label?: string;
 }
 
 export type AttestationSource = {
@@ -714,34 +792,6 @@ export type AttestationSource = {
   url?: string | null;
 };
 
-export interface Coordinates {
-  lat: number;
-  lon: number;
-}
-
-export interface DamageSpan {
-  kind: string;
-  start: number;
-  end: number;
-}
-
-export interface InscriptionLineInfo {
-  index: number;
-  text: string;
-  cleaned?: string | null;
-  runes?: string | null;
-  runes_basis?: string | null;
-  runes_reason?: string | null;
-  damage?: DamageSpan[];
-}
-
-export interface InscriptionSectionInfo {
-  label: string;
-  variant_group?: string | null;
-  period: string;
-  lines: InscriptionLineInfo[];
-}
-
 export interface Attestation {
   inscription_id: string;
   signum: string;
@@ -758,15 +808,49 @@ export interface Attestation {
   translation: string | null;
   basis: string;
   sources: AttestationSource[];
+  transliteration?: string;
+  runes?: string | null;
+  token_span?: Span;
+  token_runes_span?: null | Span;
   corpus?: string | null;
   corpus_label?: string | null;
   region_label?: string | null;
   source_url?: string | null;
   source?: InscriptionSourceInfo;
-  transliteration?: string;
-  runes?: string | null;
-  token_span?: Span;
-  token_runes_span?: null | Span;
+  period?: string | null;
+}
+
+export interface CarvedSpellingCount {
+  spelling: string;
+  count: number;
+  origin: string;
+}
+
+export interface ComputedSpelling {
+  text: string;
+  runes: string;
+  pairing: string;
+  origin: string;
+}
+
+export interface CarvedOnSample {
+  inscription_id: string;
+  signum: string;
+  find_place: string | null;
+  country: string | null;
+  dating: string;
+  token_raw: string;
+  period?: string | null;
+}
+
+export interface CarvedOnSummary {
+  count: number;
+  count_note: string;
+  sample: CarvedOnSample[];
+  carved_spellings?: CarvedSpellingCount[];
+  computed_spelling?: null | ComputedSpelling;
+  viking_age_count?: number | null;
+  medieval_count?: number | null;
 }
 
 export interface AttestsResult {
@@ -778,6 +862,14 @@ export interface AttestsResult {
   attestations: Attestation[];
   source: InscriptionSourceInfo;
   sources?: InscriptionSourceInfo[];
+  total_inscriptions?: number | null;
+  has_more?: boolean | null;
+  next_offset?: number | null;
+  count_note?: string | null;
+  carved_spellings?: CarvedSpellingCount[];
+  computed_spelling?: null | ComputedSpelling;
+  viking_age_inscriptions?: number | null;
+  medieval_inscriptions?: number | null;
 }
 
 export interface InscriptionFindPlace {
@@ -861,6 +953,9 @@ export interface InscriptionResult {
   certainty_note?: string | null;
   sections?: InscriptionSectionInfo[];
   additional_matches?: InscriptionResult[];
+  rune_variant?: string[];
+  rune_types_raw?: string | null;
+  runes_note?: string | null;
 }
 
 export interface InscriptionSummary {
@@ -873,6 +968,7 @@ export interface InscriptionSummary {
   transliteration: string;
   runes: string | null;
   attests_count: number;
+  rune_variant?: string[];
   corpus?: string | null;
   corpus_label?: string | null;
   region_label?: string | null;
@@ -1188,6 +1284,54 @@ export interface MetreListResult {
   metres: MetreListItem[];
 }
 
+export type CrossLinkDirection = "outgoing" | "incoming";
+
+export interface CrossLinkInfo {
+  entry_id: string;
+  language: string;
+  lemma: string;
+  pos: string;
+  gloss_preview: string;
+  direction: CrossLinkDirection;
+  relation?: string | null;
+}
+
+export interface VariantRendering {
+  pairing_id: string;
+  script_id: string;
+  script_name: string;
+  text: string;
+  transliteration: string;
+}
+
+export interface Coordinates {
+  lat: number;
+  lon: number;
+}
+
+export interface DamageSpan {
+  kind: string;
+  start: number;
+  end: number;
+}
+
+export interface InscriptionLineInfo {
+  index: number;
+  text: string;
+  cleaned?: string | null;
+  runes?: string | null;
+  runes_basis?: string | null;
+  runes_reason?: string | null;
+  damage?: DamageSpan[];
+}
+
+export interface InscriptionSectionInfo {
+  label: string;
+  variant_group?: string | null;
+  period: string;
+  lines: InscriptionLineInfo[];
+}
+
 // --- Request types from schemas/cli/requests.schema.json ---
 
 export type SearchMode = "auto" | "headword" | "gloss";
@@ -1231,8 +1375,19 @@ export interface AnalyseRequest {
   language?: string | null;
 }
 
+export interface AttestsRequest {
+  id_or_lemma: string;
+  language?: string | null;
+  country?: string | null;
+  region?: string | null;
+  period?: string | null;
+  limit?: number | null;
+  offset?: number | null;
+}
+
 export interface WriteRequest {
   text_or_id: string;
+  slot?: string | null;
   pairing?: string | null;
   separator?: null | Separator;
   direction?: null | Direction;

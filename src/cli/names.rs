@@ -65,7 +65,7 @@ pub fn run_name(core: &Core, cli: &Cli, args: &NameArgs) -> Result<(), CliError>
 }
 
 fn map_name_error(cli: &Cli, err: wurda::WurdaError) -> CliError {
-    if !cli.json && err.code == ErrorCode::NotAvailable {
+    if !cli.json && err.code == ErrorCode::NotAvailable && err.message.contains("NAME_ELEMENTS") {
         return CliError::Sdk {
             exit: 4,
             err: super::sdk_error(
@@ -207,7 +207,7 @@ fn print_name_result(res: &NameResponse, styler: &Styler) -> Result<(), CliError
 
     if !res.runes.trace.is_empty() {
         let letters: Vec<String> = res.runes.text.chars().map(|c| c.to_string()).collect();
-        print_write_trace(&res.runes.trace, &letters, styler)?;
+        print_write_trace(&res.runes.trace, &letters, None, styler)?;
     }
 
     if !res.paradigm.is_empty() {
@@ -221,7 +221,9 @@ fn print_name_result(res: &NameResponse, styler: &Styler) -> Result<(), CliError
             pos: Pos::Propn,
             gender: Some(res.gender),
             class: Some(res.class.clone()),
+            no_table_reason: None,
             rows: res.paradigm.clone(),
+            text_evidence: None,
             label: Label {
                 kind: if !res.inscriptions.is_empty() {
                     LabelKind::Attested
@@ -230,6 +232,7 @@ fn print_name_result(res: &NameResponse, styler: &Styler) -> Result<(), CliError
                 },
                 inscriptions: Vec::new(),
                 checked_against: None,
+                dictionary_sources: Vec::new(),
             },
         };
         let table_lines: Vec<String> = format_paradigm_lines(&pr, styler, false)

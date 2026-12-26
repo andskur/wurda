@@ -161,6 +161,18 @@ fn find_pack_with_name_elements<'a>(
     language: Option<&str>,
 ) -> Result<(&'a Pack, &'a NameElementsData, String), WurdaError> {
     let target_lang = language.unwrap_or(DEFAULT_LANGUAGE);
+    if target_lang != "gem-pro" {
+        return Err(WurdaError {
+            code: ErrorCode::NotAvailable,
+            message: format!(
+                "name generation is only available for Proto-Germanic (gem-pro), not '{target_lang}'"
+            ),
+            details: Box::new(ErrorDetails {
+                field: Some("language".to_owned()),
+                ..ErrorDetails::default()
+            }),
+        });
+    }
     let pack_indices = target_pack_indices(inner, Some(target_lang))?;
     let pack = &inner.packs[pack_indices[0]].pack;
     let Some(data) = pack.name_elements_data() else {
@@ -730,6 +742,7 @@ pub(crate) fn build_name(inner: &CoreInner, req: &NameRequest) -> Result<NameRes
                 .into_iter()
                 .map(|f| ParadigmForm {
                     form: f.text,
+                    runic_text: None,
                     origin: crate::types::FormOrigin::Generated,
                     rune_keys: Vec::new(),
                     label: form_label.clone(),

@@ -7,10 +7,15 @@ use wurda_alphabet::{
     WriteRequest as AlphaWriteRequest,
 };
 use wurda_lexicon::{
-    EntryRef, EntryView, HitKind as LexHitKind, MatchKind as LexMatchKind, Pack, PackError,
-    Pos as LexPos, SearchMode as LexSearchMode, SearchQuery,
+    EntryMetaRecord, EntryRef, EntryView, Gender as LexGender, HitKind as LexHitKind,
+    MatchKind as LexMatchKind, OverrideKind as LexOverrideKind, Pack, PackError, Pos as LexPos,
+    ResolvedSource as LexSource, SearchMode as LexSearchMode, SearchQuery, SectionKind,
+    TextFormsSection, fold_term, madr_compound_lemma_candidates, madr_compound_overrides,
 };
-use wurda_morphology::{AnalyseRequest as MorphAnalyseRequest, MAX_ANALYSES, tags};
+use wurda_morphology::{
+    AnalyseRequest as MorphAnalyseRequest, GenerateRequest as MorphGenerateRequest, MAX_ANALYSES,
+    Origin as MorphOrigin, Override as MorphOverride, PrincipalParts, Row as MorphRow, tags,
+};
 
 use crate::adapter::PackLexiconAdapter;
 use crate::core::{
@@ -26,19 +31,22 @@ use crate::limits::{
     MAX_TRANSLIT_CHARS, check_max_chars, check_read_limits, check_write_text_limits, is_entry_id,
     require_non_empty,
 };
+use crate::regional;
 use crate::types::{
     AlternativeInfo, AnalyseRequest, AnalyseResponse, AnalysisHit, AnalysisSource, Attestation,
-    AttestationContext, AttestationKind, AttestationSource, AttestsDetailResponse, AttestsResponse,
-    CandidateSourceKind, Coordinates, DamageSpan, EntryDetail, EntryDetailWithContext,
-    EntryEtymologySummary, EntryGloss, EntryRequest, EntryResponse, EntryResponseWithContext,
-    EntrySense, EntrySummary, EtymologyResponse, EtymologyStepInfo, Gender, GlyphInfo,
-    InscriptionDatingInfo, InscriptionDetail, InscriptionDetailWithSpans, InscriptionFindPlace,
-    InscriptionLineInfo, InscriptionObjectInfo, InscriptionReadingInfo, InscriptionSectionInfo,
-    InscriptionSummary, InscriptionTokenInfo, InscriptionTokenLinkInfo, InscriptionTokenWithSpan,
-    InscriptionsListResponse, ParadigmForm, ParadigmResponse, ParadigmRow, Pos, ReadCandidate,
-    ReadRequest, ReadResponse, ReadWord, RuleToggleInfo, SearchHit, SearchMatchKind, SearchMode,
-    SearchRequest, SearchResponse, TraceStepInfo, TranslitRequest, TranslitResponse, WarningInfo,
-    WriteRequest, WriteResponse,
+    AttestationContext, AttestationKind, AttestationSource, AttestsDetailResponse, AttestsQuery,
+    AttestsResponse, CandidateSourceKind, CarvedOnSample, CarvedOnSummary, CarvedSpellingCount,
+    ComputedSpelling, Coordinates, CrossLinkDirection, CrossLinkInfo, DamageSpan, EntryDetail,
+    EntryDetailWithContext, EntryEtymologySummary, EntryGloss, EntryRequest, EntryResponse,
+    EntryResponseWithContext, EntrySense, EntrySummary, EtymologyLinkInfo, EtymologyResponse,
+    EtymologyStepInfo, FormOrigin, Gender, GlyphInfo, InscriptionDatingInfo, InscriptionDetail,
+    InscriptionDetailWithSpans, InscriptionFindPlace, InscriptionLineInfo, InscriptionObjectInfo,
+    InscriptionReadingInfo, InscriptionSectionInfo, InscriptionSummary, InscriptionTokenInfo,
+    InscriptionTokenLinkInfo, InscriptionTokenWithSpan, InscriptionsListResponse, ParadigmForm,
+    ParadigmResponse, ParadigmRow, Pos, ReadCandidate, ReadRequest, ReadResponse, ReadWord,
+    RuleToggleInfo, RunicSpellingInfo, SearchHit, SearchMatchKind, SearchMode, SearchRequest,
+    SearchResponse, TraceStepInfo, TranslitRequest, TranslitResponse, VariantRendering,
+    WarningInfo, WriteRequest, WriteResponse,
 };
 
 pub(crate) fn search(inner: &CoreInner, req: &SearchRequest) -> Result<SearchResponse, WurdaError> {
@@ -141,10 +149,20 @@ pub(crate) fn search(inner: &CoreInner, req: &SearchRequest) -> Result<SearchRes
     };
 
     let mut hits = Vec::new();
+    let mut seen_ids = BTreeSet::new();
+    let mut companion_languages = BTreeSet::new();
     let mut truncated = false;
     for idx in pack_indices {
         let pack = &inner.packs[idx].pack;
-        let res = pack.search(&query)?;
+        let is_companion = regional::related_language(pack).is_some();
+        let pack_query = SearchQuery {
+            language: if is_companion { None } else { query.language },
+            ..query
+        };
+        if is_companion {
+            companion_languages.extend(pack.meta().languages.iter().cloned());
+        }
+        let res = pack.search(&pack_query)?;
         if res.truncated {
             truncated = true;
         }
@@ -152,8 +170,13 @@ pub(crate) fn search(inner: &CoreInner, req: &SearchRequest) -> Result<SearchRes
             if req.attested_only && !inner.is_entry_attested_any(&hit.entry.id) {
                 continue;
             }
-            let (gender, class) = entry_meta(pack, &hit.entry.id);
-            let label = label_for_entry(inner, &hit.entry.id);
+            let view = pack.entry(&hit.entry.id);
+            let (gender, class) = view.as_ref().map(view_meta).unwrap_or((None, None));
+            let label = match view.as_ref() {
+                Some(v) => label_for_entry_view(inner, pack, v),
+                None => label_for_entry(inner, &hit.entry.id),
+            };
+            seen_ids.insert(hit.entry.id.clone());
             hits.push(SearchHit {
                 entry_id: hit.entry.id,
                 language: hit.entry.lang,
@@ -163,15 +186,52 @@ pub(crate) fn search(inner: &CoreInner, req: &SearchRequest) -> Result<SearchRes
                 class,
                 matched: map_match_kind(hit.matched),
                 score: hit.score,
-                gloss_preview: hit.gloss_preview,
+                gloss_preview: view
+                    .as_ref()
+                    .and_then(|v| english_for_edition_gloss(pack, v, &hit.gloss_preview))
+                    .unwrap_or(hit.gloss_preview),
                 label,
             });
+        }
+
+        if !req.attested_only && req.mode == SearchMode::Auto {
+            for (view, slot) in ondemand_form_matches(inner, pack, trimmed) {
+                if !seen_ids.insert(view.id().to_owned()) {
+                    continue;
+                }
+                let (gender, class) = view_meta(&view);
+                let gloss_preview = view
+                    .record()
+                    .senses
+                    .first()
+                    .and_then(|s| s.glosses.first())
+                    .and_then(|g| pack.string(g.text))
+                    .unwrap_or_default();
+                let label = label_for_entry_view(inner, pack, &view);
+                hits.push(SearchHit {
+                    entry_id: view.id().to_owned(),
+                    language: view.lang().unwrap_or_default().to_owned(),
+                    lemma: view.lemma().to_owned(),
+                    pos: view.record().pos.into(),
+                    gender,
+                    class,
+                    matched: SearchMatchKind::Form { slot },
+                    score: 920,
+                    gloss_preview,
+                    label,
+                });
+            }
         }
     }
 
     hits.sort_by(|a, b| {
         b.score
             .cmp(&a.score)
+            .then_with(|| {
+                companion_languages
+                    .contains(&a.language)
+                    .cmp(&companion_languages.contains(&b.language))
+            })
             .then_with(|| a.lemma.chars().count().cmp(&b.lemma.chars().count()))
             .then_with(|| a.entry_id.cmp(&b.entry_id))
     });
@@ -194,12 +254,21 @@ pub(crate) fn entry(inner: &CoreInner, req: &EntryRequest) -> Result<EntryRespon
         return Ok(EntryResponse::Found(Box::new(detail)));
     }
 
+    // Words of a pack that belongs beside another language answer only when that language has no
+    // such headword, so a loaded companion pack never makes a known headword ambiguous.
     let mut matches: Vec<(&Pack, EntryRef)> = Vec::new();
+    let mut companion_matches: Vec<(&Pack, EntryRef)> = Vec::new();
     for idx in pack_indices {
         let pack = &inner.packs[idx].pack;
-        for entry_ref in pack.by_lemma(trimmed) {
-            matches.push((pack, entry_ref));
+        let found = pack.by_lemma(trimmed).into_iter().map(|r| (pack, r));
+        if regional::related_language(pack).is_some() {
+            companion_matches.extend(found);
+        } else {
+            matches.extend(found);
         }
+    }
+    if matches.is_empty() {
+        matches = companion_matches;
     }
     matches.sort_by(|a, b| {
         a.1.lemma
@@ -303,28 +372,54 @@ pub(crate) fn paradigm(inner: &CoreInner, id: &str) -> Result<ParadigmResponse, 
     let gender = record.gender.as_ref().map(|g| g.value.into());
     let pos: Pos = record.pos.into();
 
-    let entry_label = label_for_entry(inner, &entry_id);
-    let form_label = label_checked(inner);
+    let entry_label = label_for_entry_view(inner, pack, &view);
+    let no_table_reason =
+        entry_meta_for_id(pack, &entry_id).and_then(|m| m.no_table_reason.clone());
+    let text_evidence = regional::text_evidence(pack, &view)?;
+    let form_label = if text_evidence.is_some() {
+        entry_label.clone()
+    } else {
+        label_checked(inner)
+    };
     let mut grouped: BTreeMap<String, Vec<ParadigmForm>> = BTreeMap::new();
     let mut first_seen_order = Vec::new();
-    if let Some(forms_view) = pack.forms(view.id()) {
-        for row in &forms_view.forms().rows {
-            let slot = pack.string_result(row.slot)?;
-            let form = pack.string_result(row.form)?;
-            let rune_keys = row
-                .rune_keys
-                .iter()
-                .map(|&rk| pack.resolve_rune_key(rk))
-                .collect::<Result<Vec<_>, _>>()?;
+    let has_stored_forms = match pack.forms(view.id()) {
+        Some(forms_view) if !forms_view.forms().rows.is_empty() => {
+            for row in &forms_view.forms().rows {
+                let slot = pack.string_result(row.slot)?;
+                let form = pack.string_result(row.form)?;
+                let rune_keys = row
+                    .rune_keys
+                    .iter()
+                    .map(|&rk| pack.resolve_rune_key(rk))
+                    .collect::<Result<Vec<_>, _>>()?;
+                if !grouped.contains_key(&slot) {
+                    first_seen_order.push(slot.clone());
+                }
+                let runic_text = if language == "non" {
+                    old_norse_runic_text_from_rune_keys(&form, &rune_keys)
+                } else {
+                    None
+                };
+                grouped.entry(slot).or_default().push(ParadigmForm {
+                    form,
+                    runic_text,
+                    origin: row.origin.into(),
+                    rune_keys,
+                    label: form_label.clone(),
+                });
+            }
+            true
+        }
+        _ => false,
+    };
+
+    if !has_stored_forms {
+        for (slot, form) in generate_ondemand_forms(inner, pack, &view, &form_label) {
             if !grouped.contains_key(&slot) {
                 first_seen_order.push(slot.clone());
             }
-            grouped.entry(slot).or_default().push(ParadigmForm {
-                form,
-                origin: row.origin.into(),
-                rune_keys,
-                label: form_label.clone(),
-            });
+            grouped.entry(slot).or_default().push(form);
         }
     }
 
@@ -345,7 +440,9 @@ pub(crate) fn paradigm(inner: &CoreInner, id: &str) -> Result<ParadigmResponse, 
         pos,
         gender,
         class,
+        no_table_reason,
         rows,
+        text_evidence,
         label: entry_label,
     })
 }
@@ -380,14 +477,19 @@ pub(crate) fn analyse(
     if let Some(p) = pack {
         for hit in p.by_form(clean_form) {
             if let LexHitKind::Form { slot, .. } = hit.kind {
-                let class = p.entry(&hit.entry.id).and_then(|e| e.class());
+                let view = p.entry(&hit.entry.id);
+                let class = view.as_ref().and_then(|e| e.class());
+                let label = match view.as_ref() {
+                    Some(v) => label_for_entry_view(inner, p, v),
+                    None => label_for_entry(inner, &hit.entry.id),
+                };
                 if seen.insert((
                     Some(hit.entry.id.clone()),
                     hit.entry.lemma.clone(),
                     slot.clone(),
                 )) {
                     analyses.push(AnalysisHit {
-                        label: label_for_entry(inner, &hit.entry.id),
+                        label,
                         entry_id: Some(hit.entry.id),
                         lemma: hit.entry.lemma,
                         class,
@@ -397,6 +499,49 @@ pub(crate) fn analyse(
                         undone_rules: Vec::new(),
                     });
                 }
+            }
+        }
+        for hit in p.by_compound_form(clean_form) {
+            if let LexHitKind::Form { slot, .. } = hit.kind {
+                let view = p.entry(&hit.entry.id);
+                let class = view.as_ref().and_then(|e| e.class());
+                let label = match view.as_ref() {
+                    Some(v) => label_for_entry_view(inner, p, v),
+                    None => label_for_entry(inner, &hit.entry.id),
+                };
+                if seen.insert((
+                    Some(hit.entry.id.clone()),
+                    hit.entry.lemma.clone(),
+                    slot.clone(),
+                )) {
+                    analyses.push(AnalysisHit {
+                        label,
+                        entry_id: Some(hit.entry.id),
+                        lemma: hit.entry.lemma,
+                        class,
+                        slot,
+                        source: AnalysisSource::Pack,
+                        score: 950_000,
+                        undone_rules: Vec::new(),
+                    });
+                }
+            }
+        }
+        for (view, slot) in ondemand_form_matches(inner, p, clean_form) {
+            let class = view.class();
+            let id = view.id().to_owned();
+            let lemma = view.lemma().to_owned();
+            if seen.insert((Some(id.clone()), lemma.clone(), slot.clone())) {
+                analyses.push(AnalysisHit {
+                    label: label_for_entry_view(inner, p, &view),
+                    entry_id: Some(id),
+                    lemma,
+                    class,
+                    slot,
+                    source: AnalysisSource::Analyser,
+                    score: 900_000,
+                    undone_rules: Vec::new(),
+                });
             }
         }
     }
@@ -458,6 +603,36 @@ pub(crate) fn analyse(
         }
     }
 
+    let before_companions = analyses.len();
+    for idx in regional::companion_indices(inner, lang) {
+        let companion = &inner.packs[idx].pack;
+        for hit in companion.by_form(clean_form) {
+            if let LexHitKind::Form { slot, .. } = hit.kind
+                && let Some(view) = companion.entry(&hit.entry.id)
+                && seen.insert((
+                    Some(hit.entry.id.clone()),
+                    hit.entry.lemma.clone(),
+                    slot.clone(),
+                ))
+            {
+                analyses.push(AnalysisHit {
+                    label: label_for_entry_view(inner, companion, &view),
+                    entry_id: Some(hit.entry.id),
+                    lemma: hit.entry.lemma,
+                    class: view.class(),
+                    slot,
+                    source: AnalysisSource::Pack,
+                    score: 990_000,
+                    undone_rules: Vec::new(),
+                });
+            }
+        }
+    }
+    // Guesses are only for forms that no pack has.
+    if analyses.len() > before_companions {
+        analyses.retain(|a| a.source != AnalysisSource::Guess);
+    }
+
     analyses.sort_by(|a, b| {
         a.source
             .cmp(&b.source)
@@ -483,15 +658,84 @@ pub(crate) fn write(inner: &CoreInner, req: &WriteRequest) -> Result<WriteRespon
         ));
     }
 
-    let (text, entry_id, entry_lang) = if is_entry_id(trimmed) {
+    // Set for a word of a text-form pack: its place, and its entries in the related language.
+    let mut local: Option<(&TextFormsSection, BTreeSet<String>)> = None;
+    let (runic_text, plain_text, entry_id, entry_lang) = if is_entry_id(trimmed) {
         let all_indices: Vec<usize> = (0..inner.packs.len()).collect();
-        let (_pack, view) = lookup_by_id(inner, &all_indices, trimmed)?;
+        let (pack, view) = lookup_by_id(inner, &all_indices, trimmed)?;
         let lemma = view.lemma().to_owned();
         check_write_text_limits(&lemma)?;
-        let lang = view.lang().map(str::to_owned);
-        (lemma, Some(view.id().to_owned()), lang)
+        // Words of a companion pack follow the rune rules of the language they belong beside.
+        let lang = regional::related_language(pack)
+            .or_else(|| view.lang())
+            .map(str::to_owned);
+        let (r_text, p_text) = if let Some(section) = pack.text_forms() {
+            if req.slot.is_some() {
+                return Err(WurdaError::invalid_input(
+                    Some("slot"),
+                    format!(
+                        "{} words are written in runes only as headwords",
+                        section.language_name
+                    ),
+                ));
+            }
+            let runic = pack
+                .text_forms_for(view.id())
+                .and_then(|r| r.runic_text.clone())
+                .ok_or_else(|| {
+                    WurdaError::invalid_input(
+                        Some("text_or_id"),
+                        format!("no sourced rule writes all sounds of '{lemma}' in runes"),
+                    )
+                })?;
+            local = Some((section, regional::related_ids_of(pack, section, &view)?));
+            (runic.clone(), runic.replace('ʀ', "r"))
+        } else if let Some(slot_req) = req.slot.as_deref() {
+            let slot_trimmed = require_non_empty("slot", slot_req)?;
+            let par = paradigm(inner, view.id())?;
+            let row = par
+                .rows
+                .iter()
+                .find(|r| r.slot == slot_trimmed)
+                .ok_or_else(|| {
+                    WurdaError::invalid_input(
+                        Some("slot"),
+                        format!(
+                            "slot '{}' not found for entry '{}'",
+                            slot_trimmed,
+                            view.id()
+                        ),
+                    )
+                })?;
+            let first = row.forms.first().ok_or_else(|| {
+                WurdaError::invalid_input(
+                    Some("slot"),
+                    format!("slot '{}' is empty for entry '{}'", slot_trimmed, view.id()),
+                )
+            })?;
+            (
+                first
+                    .runic_text
+                    .clone()
+                    .unwrap_or_else(|| first.form.clone()),
+                first.form.clone(),
+            )
+        } else if lang.as_deref() == Some("non") {
+            let rt =
+                old_norse_runic_lemma_text(inner, pack, &view).unwrap_or_else(|| lemma.clone());
+            (rt, lemma)
+        } else {
+            (lemma.clone(), lemma)
+        };
+        (r_text, p_text, Some(view.id().to_owned()), lang)
     } else {
-        (trimmed.to_owned(), None, None)
+        if req.slot.is_some() {
+            return Err(WurdaError::invalid_input(
+                Some("slot"),
+                "field 'slot' requires an entry ID in 'text_or_id'",
+            ));
+        }
+        (trimmed.to_owned(), trimmed.to_owned(), None, None)
     };
 
     let pairing_id = match req.pairing.as_deref() {
@@ -502,18 +746,87 @@ pub(crate) fn write(inner: &CoreInner, req: &WriteRequest) -> Result<WriteRespon
             None => default_pairing(&inner.alphabet).unwrap_or(DEFAULT_PAIRING),
         },
     };
+    let text = if pairing_id == MEDIEVAL_PAIRING {
+        &plain_text
+    } else {
+        &runic_text
+    };
 
     let alpha_req = AlphaWriteRequest {
-        text: &text,
+        text,
         pairing: pairing_id,
         separator: req.separator,
         direction: req.direction,
         max_alternatives: req.max_alternatives,
         trace: req.trace,
     };
-    let rendered = inner.alphabet.write(&alpha_req)?;
-    let label = label_for_opt_spelling(inner, entry_id.as_deref(), &rendered.transliteration);
-    Ok(map_rendering(rendered, entry_id, label))
+    let mut rendered = inner.alphabet.write(&alpha_req)?;
+    if pairing_id == MEDIEVAL_PAIRING
+        && let Some((section, _)) = &local
+    {
+        regional::use_local_medieval_letters(section, &mut rendered);
+    }
+    let label = match entry_id.as_deref() {
+        Some(_) if let Some((section, related)) = &local => label_for_local_spelling(
+            inner,
+            section,
+            related,
+            pairing_id == MEDIEVAL_PAIRING,
+            &rendered.transliteration,
+        ),
+        Some(id) if pairing_id == MEDIEVAL_PAIRING => {
+            label_for_medieval_spelling(inner, id, &rendered.transliteration)
+        }
+        id => label_for_opt_spelling(inner, id, &rendered.transliteration),
+    };
+    let mut response = map_rendering(rendered, entry_id, label);
+    if req.pairing.is_none() && entry_lang.as_deref() == Some("non") {
+        let scripts = inner.alphabet.scripts();
+        for variant_pairing in [
+            "non.younger-futhark.long-branch",
+            "non.younger-futhark.short-twig",
+            "non.younger-futhark.staveless",
+            MEDIEVAL_PAIRING,
+        ] {
+            let var_text = if variant_pairing == MEDIEVAL_PAIRING {
+                &plain_text
+            } else {
+                &runic_text
+            };
+            if let Ok(mut var_rendered) = inner.alphabet.write(&AlphaWriteRequest {
+                text: var_text,
+                pairing: variant_pairing,
+                separator: req.separator,
+                direction: req.direction,
+                max_alternatives: 0,
+                trace: false,
+            }) {
+                if variant_pairing == MEDIEVAL_PAIRING
+                    && let Some((section, _)) = &local
+                {
+                    regional::use_local_medieval_letters(section, &mut var_rendered);
+                }
+                let script_id = variant_pairing
+                    .split_once('.')
+                    .map(|(_, s)| s)
+                    .unwrap_or(variant_pairing)
+                    .to_owned();
+                let script_name = scripts
+                    .iter()
+                    .find(|s| s.id == script_id)
+                    .map(|s| s.name.clone())
+                    .unwrap_or_else(|| script_id.clone());
+                response.variants.push(VariantRendering {
+                    pairing_id: variant_pairing.to_owned(),
+                    script_id,
+                    script_name,
+                    text: var_rendered.text,
+                    transliteration: var_rendered.transliteration,
+                });
+            }
+        }
+    }
+    Ok(response)
 }
 
 pub(crate) fn read(inner: &CoreInner, req: &ReadRequest) -> Result<ReadResponse, WurdaError> {
@@ -572,11 +885,11 @@ pub(crate) fn read(inner: &CoreInner, req: &ReadRequest) -> Result<ReadResponse,
                             label_for_rune_key_inscription(inner, &rk_str)
                         }
                         CandidateSourceKind::RuneKeyLemma => {
-                            label_for_opt_spelling(inner, c.entry_id.as_deref(), &w.transliteration)
+                            label_for_opt_lemma(inner, c.entry_id.as_deref(), &w.transliteration)
                         }
                         CandidateSourceKind::Known => {
                             if is_lemma_candidate(inner, c.entry_id.as_deref(), &c.text) {
-                                label_for_opt_spelling(
+                                label_for_opt_lemma(
                                     inner,
                                     c.entry_id.as_deref(),
                                     &w.transliteration,
@@ -610,10 +923,28 @@ pub(crate) fn read(inner: &CoreInner, req: &ReadRequest) -> Result<ReadResponse,
         })
         .collect();
 
+    let mut warnings = map_warnings(reading.warnings);
+    if let Some(pref) = reading.pairing.as_ref()
+        && let Some(phon) = inner
+            .alphabet
+            .phonology_profiles()
+            .iter()
+            .find(|p| p.id == pref.phonology.id)
+        && phon.language == "non"
+        && !inner.lang_to_pack.contains_key("non")
+    {
+        warnings.push(WarningInfo {
+            kind: crate::types::WarningKind::RuleNote,
+            message: "No Old Norse words are installed; showing transliteration and unverified expansions.".to_owned(),
+            subject: Some("non".to_owned()),
+            span: None,
+        });
+    }
+
     Ok(ReadResponse {
         transliteration: reading.transliteration,
         words,
-        warnings: map_warnings(reading.warnings),
+        warnings,
         pairing: reading.pairing.as_ref().map(map_pairing_ref),
         rule_pack_version: reading.rule_pack_version,
         label: label_checked(inner),
@@ -654,7 +985,11 @@ pub(crate) fn target_pack_indices(
             .lang_to_pack
             .get(lang)
             .copied()
-            .map(|idx| vec![idx])
+            .map(|idx| {
+                let mut indices = vec![idx];
+                indices.extend(regional::companion_indices(inner, lang));
+                indices
+            })
             .ok_or_else(|| WurdaError::unknown_language(lang)),
         None => Ok((0..inner.packs.len()).collect()),
     }
@@ -682,22 +1017,16 @@ fn lookup_by_id<'a>(
     }
 }
 
-fn build_entry_detail(
+/// Senses of an entry with their glosses, sources and reviews.
+pub(crate) fn entry_senses(
     inner: &CoreInner,
     pack: &Pack,
     view: &EntryView,
-    with_runes: bool,
-) -> Result<EntryDetail, WurdaError> {
+) -> Result<Vec<EntrySense>, WurdaError> {
     let record = view.record();
-    let id = view.id().to_owned();
-    let lemma = view.lemma().to_owned();
-    let language = view.lang().unwrap_or_default().to_owned();
-    let class = view.class();
-    let affix = record.affix.map(|a| format!("{a:?}").to_lowercase());
-    let gender = record.gender.as_ref().map(|g| g.value.into());
-
+    let meta = entry_meta_for_id(pack, view.id());
     let mut senses = Vec::with_capacity(record.senses.len());
-    for s in &record.senses {
+    for (s_idx, s) in record.senses.iter().enumerate() {
         let mut glosses = Vec::with_capacity(s.glosses.len());
         for g in &s.glosses {
             let glang = pack.string_result(g.lang)?;
@@ -713,12 +1042,36 @@ fn build_entry_detail(
         for &tid in &s.tags {
             tags_vec.push(pack.string_result(tid)?);
         }
+        let sense_label = meta
+            .is_some_and(|m| m.reconstructed_senses.contains(&(s_idx as u16)))
+            .then(|| label_checked(inner));
         senses.push(EntrySense {
             id: pack.string_result(s.id)?,
             glosses,
             tags: tags_vec,
+            label: sense_label,
         });
     }
+    Ok(senses)
+}
+
+fn build_entry_detail(
+    inner: &CoreInner,
+    pack: &Pack,
+    view: &EntryView,
+    with_runes: bool,
+) -> Result<EntryDetail, WurdaError> {
+    let record = view.record();
+    let id = view.id().to_owned();
+    let lemma = view.lemma().to_owned();
+    let language = view.lang().unwrap_or_default().to_owned();
+    let class = view.class();
+    let affix = record.affix.map(|a| format!("{a:?}").to_lowercase());
+    let gender = record.gender.as_ref().map(|g| g.value.into());
+
+    let meta = entry_meta_for_id(pack, &id);
+    let no_table_reason = meta.and_then(|m| m.no_table_reason.clone());
+    let senses = entry_senses(inner, pack, view)?;
 
     let etymology = match pack.etymology(view.id()) {
         Some(ev) => EntryEtymologySummary {
@@ -737,14 +1090,42 @@ fn build_entry_detail(
         },
     };
 
-    let label = label_for_entry(inner, &id);
-    let entry_attestations = attestations_for_entry_id(inner, &id);
+    let cross_links = build_cross_links(inner, pack, &id, &etymology.links);
+    let text_evidence = regional::text_evidence(pack, view)?;
+    let label = label_for_entry_view_with_meta(inner, pack, view, meta);
+    let raw_attestations = attestations_for_entry_id(inner, &id);
+    let is_dict_attested = meta.is_some_and(|m| m.dictionary_attested);
+    let carved_on = if is_dict_attested && !raw_attestations.is_empty() {
+        Some(build_carved_on_summary(
+            inner,
+            &id,
+            &lemma,
+            &language,
+            &raw_attestations,
+        ))
+    } else {
+        regional::carved_in_same_place(inner, pack, view, &etymology.links)
+    };
+    let regional =
+        regional::regional_evidence(inner, &language, &id, &lemma, &raw_attestations, with_runes)?;
+    let entry_attestations = if is_dict_attested {
+        dedupe_and_sort_attestations(raw_attestations)
+    } else {
+        raw_attestations
+    };
 
     let runes = if with_runes {
-        if let Some(pairing_id) = default_pairing_for_language(&inner.alphabet, &language) {
+        if let Some(section) = pack.text_forms() {
+            regional::lemma_runes(inner, pack, section, view)?
+        } else if let Some(pairing_id) = default_pairing_for_language(&inner.alphabet, &language) {
+            let write_text = if language == "non" {
+                old_norse_runic_lemma_text(inner, pack, view).unwrap_or_else(|| lemma.clone())
+            } else {
+                lemma.clone()
+            };
             let rendered = inner
                 .alphabet
-                .write(&AlphaWriteRequest::new(&lemma, pairing_id))?;
+                .write(&AlphaWriteRequest::new(&write_text, pairing_id))?;
             let rune_label = label_for_spelling(inner, &id, &rendered.transliteration);
             Some(map_rendering(rendered, Some(id.clone()), rune_label))
         } else {
@@ -753,6 +1134,14 @@ fn build_entry_detail(
     } else {
         None
     };
+
+    let mut runic_spellings = Vec::new();
+    for sp in pack.runic_spellings_for_id(&id) {
+        runic_spellings.push(RunicSpellingInfo {
+            runes: sp.runes.clone(),
+            source: pack.resolve_source_id(sp.source)?.into(),
+        });
+    }
 
     let mut sources = Vec::with_capacity(record.sources.len());
     for &src in &record.sources {
@@ -768,13 +1157,19 @@ fn build_entry_detail(
         affix,
         gender,
         class,
+        no_table_reason,
         senses,
         etymology,
+        cross_links,
+        regional,
+        text_evidence,
         runes,
+        runic_spellings,
         sources,
         review,
         label,
         attestations: entry_attestations,
+        carved_on,
     })
 }
 
@@ -829,7 +1224,7 @@ pub(crate) fn attests(
         .filter(|t| !t.is_empty())
         .collect::<Vec<_>>()
         .join("; ");
-    let attestations = attestations_for_entry_id(inner, &detail.id);
+    let attestations = regional::attestations_of_word(inner, &detail.id)?;
     let mut sources: Vec<crate::types::InscriptionSourceInfo> = Vec::new();
     for att in &attestations {
         if let Some(src) = &att.source
@@ -847,7 +1242,7 @@ pub(crate) fn attests(
         .first()
         .cloned()
         .unwrap_or_else(|| map_inscription_source(&first_ip.meta().source));
-    Ok(AttestsResponse {
+    let base_res = AttestsResponse {
         entry_id: detail.id,
         lemma: detail.lemma,
         pos: detail.pos,
@@ -856,7 +1251,16 @@ pub(crate) fn attests(
         attestations,
         source: primary_source,
         sources,
-    })
+        total_inscriptions: None,
+        viking_age_inscriptions: None,
+        medieval_inscriptions: None,
+        has_more: None,
+        next_offset: None,
+        count_note: None,
+        carved_spellings: Vec::new(),
+        computed_spelling: None,
+    };
+    Ok(base_res)
 }
 
 pub(crate) fn attestations(inner: &CoreInner, id: &str) -> Result<Vec<Attestation>, WurdaError> {
@@ -875,7 +1279,7 @@ pub(crate) fn attestations(inner: &CoreInner, id: &str) -> Result<Vec<Attestatio
     } else {
         trimmed.to_owned()
     };
-    Ok(attestations_for_entry_id(inner, &resolved_id))
+    regional::attestations_of_word(inner, &resolved_id)
 }
 
 fn build_inscription_detail(
@@ -919,6 +1323,7 @@ fn build_inscription_detail(
         })
         .collect();
     let runes = render_inscription_display_runes(inner, ins);
+    let runes_note = inscription_runes_note(ins, runes.as_deref());
 
     let sections = if ins.corpus == crate::inscriptions::DEFAULT_V1_CORPUS_ID {
         Vec::new()
@@ -967,6 +1372,9 @@ fn build_inscription_detail(
         certainty_note: ins.certainty_note.clone(),
         sections,
         additional_matches: Vec::new(),
+        rune_variant: ins.rune_variant.clone(),
+        rune_types_raw: ins.rune_types_raw.clone(),
+        runes_note,
     }
 }
 
@@ -1003,31 +1411,749 @@ pub(crate) fn label_checked(inner: &CoreInner) -> Label {
             kind: LabelKind::Reconstructed,
             inscriptions: Vec::new(),
             checked_against: Some(ver.to_owned()),
+            dictionary_sources: Vec::new(),
         },
         None => Label::reconstructed(),
     }
 }
 
+pub(crate) fn entry_meta_for_id<'a>(pack: &'a Pack, id: &str) -> Option<&'a EntryMetaRecord> {
+    if !pack
+        .sections()
+        .iter()
+        .any(|s| s.kind == Some(SectionKind::EntryMeta))
+    {
+        return None;
+    }
+    let mut lo = 0u32;
+    let mut hi = pack.entry_count();
+    while lo < hi {
+        let mid = lo + (hi - lo) / 2;
+        let view = pack.entry_by_index(mid)?;
+        match view.id().cmp(id) {
+            std::cmp::Ordering::Less => lo = mid + 1,
+            std::cmp::Ordering::Greater => hi = mid,
+            std::cmp::Ordering::Equal => return pack.entry_meta(mid),
+        }
+    }
+    None
+}
+
+fn dictionary_sources_for_view(pack: &Pack, view: &EntryView) -> Vec<String> {
+    let mut out = Vec::new();
+    for &src_id in &view.record().sources {
+        let Ok(src) = pack.resolve_source_id(src_id) else {
+            continue;
+        };
+        let label = match src {
+            LexSource::Wiktionary { .. } => "English Wiktionary".to_owned(),
+            LexSource::Work { work, .. } if work == "zoega-1910" => "Zoega (1910)".to_owned(),
+            LexSource::Work { work, .. } if work == "pipping-1905" => {
+                "Pipping (1905-1907)".to_owned()
+            }
+            LexSource::Work { work, .. } => work,
+            LexSource::Inscription { inscription } => inscription,
+        };
+        if !out.contains(&label) {
+            out.push(label);
+        }
+    }
+    out
+}
+
+pub(crate) fn label_for_entry_view(inner: &CoreInner, pack: &Pack, view: &EntryView) -> Label {
+    let meta = entry_meta_for_id(pack, view.id());
+    label_for_entry_view_with_meta(inner, pack, view, meta)
+}
+
+fn label_for_entry_view_with_meta(
+    inner: &CoreInner,
+    pack: &Pack,
+    view: &EntryView,
+    meta: Option<&EntryMetaRecord>,
+) -> Label {
+    let insc_label = label_for_entry(inner, view.id());
+    if let Some(m) = meta
+        && m.dictionary_attested
+    {
+        let sense_count = view.record().senses.len();
+        let all_reconstructed = sense_count > 0
+            && (0..sense_count).all(|i| m.reconstructed_senses.contains(&(i as u16)));
+        if !all_reconstructed {
+            let dictionary_sources = dictionary_sources_for_view(pack, view);
+            if !dictionary_sources.is_empty() {
+                return Label {
+                    kind: LabelKind::Attested,
+                    inscriptions: Vec::new(),
+                    checked_against: insc_label.checked_against,
+                    dictionary_sources,
+                };
+            }
+        }
+    }
+    insc_label
+}
+
+fn build_cross_links(
+    inner: &CoreInner,
+    current_pack: &Pack,
+    entry_id: &str,
+    outgoing_links: &[EtymologyLinkInfo],
+) -> Vec<CrossLinkInfo> {
+    if inner.packs.len() < 2 {
+        return Vec::new();
+    }
+    let mut out = Vec::new();
+    let mut seen = BTreeSet::new();
+
+    for link in outgoing_links {
+        let Some(target_id) = link.target_id.as_deref() else {
+            continue;
+        };
+        for loaded in &inner.packs {
+            if std::ptr::eq(&loaded.pack, current_pack) {
+                continue;
+            }
+            if let Some(target_view) = loaded.pack.entry(target_id)
+                && seen.insert((CrossLinkDirection::Outgoing, target_view.id().to_owned()))
+            {
+                let gloss_preview = first_gloss_preview(&loaded.pack, &target_view);
+                out.push(CrossLinkInfo {
+                    entry_id: target_view.id().to_owned(),
+                    language: target_view.lang().unwrap_or_default().to_owned(),
+                    lemma: target_view.lemma().to_owned(),
+                    pos: target_view.record().pos.into(),
+                    gloss_preview,
+                    direction: CrossLinkDirection::Outgoing,
+                    relation: Some(link.relation),
+                });
+            }
+        }
+    }
+
+    for loaded in &inner.packs {
+        // Words of a companion pack are listed with their places in `EntryDetail::regional`.
+        if std::ptr::eq(&loaded.pack, current_pack)
+            || regional::related_language(&loaded.pack).is_some()
+        {
+            continue;
+        }
+        for referrer in loaded.pack.cross_links_to(entry_id) {
+            if !seen.insert((CrossLinkDirection::Incoming, referrer.id.clone())) {
+                continue;
+            }
+            let Some(ref_view) = loaded.pack.entry(&referrer.id) else {
+                continue;
+            };
+            let gloss_preview = first_gloss_preview(&loaded.pack, &ref_view);
+            let relation = loaded.pack.etymology(&referrer.id).and_then(|ev| {
+                ev.resolved_links().ok().and_then(|links| {
+                    links
+                        .into_iter()
+                        .find(|l| l.target_id.as_deref() == Some(entry_id))
+                        .map(|l| l.relation.into())
+                })
+            });
+            out.push(CrossLinkInfo {
+                entry_id: referrer.id,
+                language: referrer.lang,
+                lemma: referrer.lemma,
+                pos: referrer.pos.into(),
+                gloss_preview,
+                direction: CrossLinkDirection::Incoming,
+                relation,
+            });
+        }
+    }
+
+    out.sort_by(|a, b| {
+        a.direction
+            .cmp(&b.direction)
+            .then_with(|| a.entry_id.cmp(&b.entry_id))
+    });
+    out
+}
+
+/// The English gloss of a sense whose matching gloss, `matched`, is in the language of the edition.
+fn english_for_edition_gloss(pack: &Pack, view: &EntryView, matched: &str) -> Option<String> {
+    pack.text_forms()?;
+    let is_english = |g: &wurda_lexicon::Gloss| pack.string(g.lang).as_deref() == Some("en");
+    let sense = view.record().senses.iter().find(|s| {
+        s.glosses
+            .iter()
+            .any(|g| !is_english(g) && pack.string(g.text).as_deref() == Some(matched))
+    })?;
+    let english = sense.glosses.iter().find(|g| is_english(g))?;
+    pack.string(english.text)
+}
+
+fn first_gloss_preview(pack: &Pack, view: &EntryView) -> String {
+    view.record()
+        .senses
+        .first()
+        .and_then(|s| s.glosses.first())
+        .and_then(|g| pack.string(g.text))
+        .unwrap_or_default()
+}
+
+fn build_morph_overrides(pack: &Pack, view: &EntryView) -> Vec<MorphOverride> {
+    let lemma = view.lemma();
+    if let Some(madr) = madr_compound_overrides(lemma) {
+        let mut by_slot: BTreeMap<String, Vec<wurda_morphology::Form>> = BTreeMap::new();
+        for (slot, form) in madr {
+            by_slot
+                .entry(slot.to_owned())
+                .or_default()
+                .push(wurda_morphology::Form {
+                    text: form,
+                    runic_text: None,
+                    origin: MorphOrigin::Override,
+                    rules: Vec::new(),
+                });
+        }
+        let rows: Vec<MorphRow> = by_slot
+            .into_iter()
+            .filter_map(|(slot_str, forms)| {
+                tags::Slot::parse(&slot_str)
+                    .ok()
+                    .map(|slot| MorphRow { slot, forms })
+            })
+            .collect();
+        if !rows.is_empty() {
+            return vec![MorphOverride::Full { rows }];
+        }
+    }
+
+    let mut grouped_replace: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    let mut full_rows: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    let mut out = Vec::new();
+    for ov in &view.record().overrides {
+        let Ok(slot_str) = pack.string_result(ov.slot) else {
+            continue;
+        };
+        let Ok(slot) = tags::Slot::parse(&slot_str) else {
+            continue;
+        };
+        match ov.kind {
+            LexOverrideKind::Form => {
+                if let Some(fid) = ov.form
+                    && let Ok(form) = pack.string_result(fid)
+                {
+                    grouped_replace.entry(slot_str).or_default().push(form);
+                }
+            }
+            LexOverrideKind::Addition => {
+                if let Some(fid) = ov.form
+                    && let Ok(form) = pack.string_result(fid)
+                {
+                    out.push(MorphOverride::Add { slot, form });
+                }
+            }
+            LexOverrideKind::FullTable => {
+                if let Some(fid) = ov.form
+                    && let Ok(form) = pack.string_result(fid)
+                {
+                    full_rows.entry(slot_str).or_default().push(form);
+                }
+            }
+            LexOverrideKind::Defective => {
+                out.push(MorphOverride::Defective { slot });
+            }
+        }
+    }
+    if !full_rows.is_empty() {
+        let rows: Vec<MorphRow> = full_rows
+            .into_iter()
+            .filter_map(|(slot_str, forms)| {
+                let slot = tags::Slot::parse(&slot_str).ok()?;
+                let forms = forms
+                    .into_iter()
+                    .map(|text| wurda_morphology::Form {
+                        text,
+                        runic_text: None,
+                        origin: MorphOrigin::Override,
+                        rules: Vec::new(),
+                    })
+                    .collect();
+                Some(MorphRow { slot, forms })
+            })
+            .collect();
+        if !rows.is_empty() {
+            out.push(MorphOverride::Full { rows });
+        }
+    }
+    for (slot_str, forms) in grouped_replace {
+        if let Ok(slot) = tags::Slot::parse(&slot_str) {
+            out.push(MorphOverride::Forms { slot, forms });
+        }
+    }
+    out
+}
+
+fn generate_morph_paradigm(
+    inner: &CoreInner,
+    pack: &Pack,
+    view: &EntryView,
+) -> Option<wurda_morphology::Paradigm> {
+    let class = view.class()?;
+    let lang = view.lang()?;
+    let gender = view.record().gender.as_ref().map(|g| match g.value {
+        LexGender::Masc => wurda_morphology::tags::Gender::Masc,
+        LexGender::Fem => wurda_morphology::tags::Gender::Fem,
+        LexGender::Neut => wurda_morphology::tags::Gender::Neut,
+    });
+    let stems_vec: Option<Vec<String>> = view.record().stems.as_ref().and_then(|s| {
+        s.value
+            .iter()
+            .map(|&sid| pack.string(sid))
+            .collect::<Option<Vec<_>>>()
+    });
+    let stems_pp = stems_vec.and_then(|v| match v.as_slice() {
+        [a, b, c, d] => Some(PrincipalParts {
+            present: a.clone(),
+            past_sing: b.clone(),
+            past_plur: c.clone(),
+            past_participle: d.clone(),
+        }),
+        [a, b, c] => Some(PrincipalParts {
+            present: a.clone(),
+            past_sing: b.clone(),
+            past_plur: c.clone(),
+            past_participle: String::new(),
+        }),
+        _ => None,
+    });
+    let overrides = build_morph_overrides(pack, view);
+    inner
+        .morphology
+        .generate(&MorphGenerateRequest {
+            language: lang,
+            lemma: view.lemma(),
+            class: &class,
+            gender,
+            stems: stems_pp.as_ref(),
+            overrides: &overrides,
+        })
+        .ok()
+}
+
+/// Resolves forms on demand when an entry stores no materialized rows in the pack.
+///
+/// Checks [`Pack::resolve_compound_forms`] first (inferred compound forms are computed on demand
+/// from the last part's stored table and are not indexed in `FST_FORM`, so `search` and `analyse`
+/// on an inflected compound form do not match the compound entry). Falls back to
+/// [`generate_morph_paradigm`] for classed entries without stored forms.
+fn generate_ondemand_forms(
+    inner: &CoreInner,
+    pack: &Pack,
+    view: &EntryView,
+    form_label: &Label,
+) -> Vec<(String, ParadigmForm)> {
+    let lang = view.lang().unwrap_or_default();
+    let pairing_id = default_pairing_for_language(&inner.alphabet, lang);
+    let compute_rune_keys = |spell: &str| -> Vec<String> {
+        let mut rune_keys = Vec::new();
+        if let Some(pid) = pairing_id
+            && let Ok(rendered) = inner.alphabet.write(&AlphaWriteRequest::new(spell, pid))
+        {
+            let key_family = if lang == "non" {
+                "younger-futhark"
+            } else {
+                rendered.pairing.orthography.id.as_str()
+            };
+            let major = rendered
+                .pairing
+                .orthography
+                .version
+                .split('.')
+                .next()
+                .unwrap_or("1");
+            rune_keys.push(format!("{key_family}@{major}:{}", rendered.transliteration));
+        }
+        rune_keys
+    };
+
+    let entry_rune_keys: Vec<String> = if lang == "non" {
+        view.record()
+            .rune_keys
+            .iter()
+            .filter_map(|rk| Some(format!(":{}", pack.string(rk.body)?)))
+            .collect()
+    } else {
+        Vec::new()
+    };
+
+    if let Ok(Some(compound_rows)) = pack.resolve_compound_forms(view)
+        && !compound_rows.is_empty()
+    {
+        return compound_rows
+            .into_iter()
+            .map(|row| {
+                // Younger Futhark transliterates the yr rune (ᛦ) as ASCII capital 'R'.
+                // Use the entry's own rune keys when the form matches the headword so
+                // headword and table form stay aligned even on geminate `rr -> R` stems.
+                let derived_rt = if lang == "non" {
+                    let base_keys: Vec<String> = row
+                        .base_rune_keys
+                        .iter()
+                        .map(|k| {
+                            if k.contains(':') {
+                                k.clone()
+                            } else {
+                                format!(":{k}")
+                            }
+                        })
+                        .collect();
+                    old_norse_runic_text_from_rune_keys(&row.form, &base_keys).or_else(|| {
+                        if row.form == view.lemma() {
+                            old_norse_runic_text_from_rune_keys(&row.form, &entry_rune_keys)
+                        } else {
+                            None
+                        }
+                    })
+                } else {
+                    None
+                };
+                let spell = derived_rt.as_deref().unwrap_or(row.form.as_str());
+                let rune_keys = compute_rune_keys(spell);
+                (
+                    row.slot,
+                    ParadigmForm {
+                        form: row.form,
+                        runic_text: derived_rt,
+                        origin: row.origin.into(),
+                        rune_keys,
+                        label: form_label.clone(),
+                    },
+                )
+            })
+            .collect();
+    }
+
+    let Some(paradigm) = generate_morph_paradigm(inner, pack, view) else {
+        return Vec::new();
+    };
+    let mut out = Vec::new();
+    for row in paradigm.rows {
+        let slot = row.slot.to_string();
+        for f in row.forms {
+            let runic_text = if lang == "non" {
+                let morph_rt = f.runic_text.filter(|rt| rt != &f.text);
+                if morph_rt.is_none() && f.text == view.lemma() {
+                    old_norse_runic_text_from_rune_keys(&f.text, &entry_rune_keys)
+                } else {
+                    morph_rt
+                }
+            } else {
+                None
+            };
+            let spell = runic_text.as_deref().unwrap_or(&f.text);
+            let rune_keys = compute_rune_keys(spell);
+            let origin = match f.origin {
+                MorphOrigin::Generated => FormOrigin::Generated,
+                MorphOrigin::Override => FormOrigin::Overridden,
+            };
+            out.push((
+                slot.clone(),
+                ParadigmForm {
+                    form: f.text,
+                    runic_text,
+                    origin,
+                    rune_keys,
+                    label: form_label.clone(),
+                },
+            ));
+        }
+    }
+    out
+}
+
+pub(crate) fn ondemand_form_matches(
+    inner: &CoreInner,
+    pack: &Pack,
+    query: &str,
+) -> Vec<(EntryView, String)> {
+    let lang = match pack.meta().languages.first() {
+        Some(l) if l == "non" => l.as_str(),
+        _ => return Vec::new(),
+    };
+    if inner.morphology.classes(lang).is_err() {
+        return Vec::new();
+    }
+    let clean = query.trim().trim_start_matches('*');
+    if clean.is_empty() {
+        return Vec::new();
+    }
+    let folded_query = fold_term(clean);
+    let mut candidate_lemmas: Vec<(String, Option<String>)> = Vec::new();
+    if let Ok(hits) = inner.morphology.analyse(&MorphAnalyseRequest {
+        language: lang,
+        form: clean,
+        max: MAX_ANALYSES,
+    }) {
+        for h in hits {
+            candidate_lemmas.push((h.lemma, Some(h.class)));
+        }
+    }
+    for cand in madr_compound_lemma_candidates(clean) {
+        candidate_lemmas.push((cand, Some("noun.c1.m".to_owned())));
+    }
+    let mut seen_entries = BTreeSet::new();
+    let mut out = Vec::new();
+    for (cand_lemma, want_class) in candidate_lemmas {
+        for entry_ref in pack.by_lemma(&cand_lemma) {
+            if !seen_entries.insert(entry_ref.id.clone()) {
+                continue;
+            }
+            if pack
+                .forms(&entry_ref.id)
+                .is_some_and(|fv| !fv.forms().rows.is_empty())
+            {
+                continue;
+            }
+            let Some(view) = pack.entry(&entry_ref.id) else {
+                continue;
+            };
+            let entry_class = view.class();
+            if want_class.is_some() && entry_class != want_class {
+                continue;
+            }
+            if let Some(p) = generate_morph_paradigm(inner, pack, &view) {
+                for row in p.rows {
+                    if row.forms.iter().any(|f| fold_term(&f.text) == folded_query) {
+                        out.push((view, row.slot.to_string()));
+                        break;
+                    }
+                }
+            }
+        }
+    }
+    out
+}
+
+/// Derives an Old Norse runic spelling (`ʀ` for the yr rune `ᛦ`) from a surface form and its
+/// stored `younger-futhark@1:...` rune keys, returning `None` when no `r` maps to `R`.
+fn old_norse_runic_text_from_rune_keys(form: &str, rune_keys: &[String]) -> Option<String> {
+    let body = rune_keys.iter().find_map(|k| {
+        let (_, b) = k.split_once(':')?;
+        b.contains('R').then_some(b)
+    })?;
+    let body_groups: Vec<&str> = body
+        .split(|c| c != 'r' && c != 'R')
+        .filter(|g| !g.is_empty())
+        .collect();
+    let is_r_char = |c: char| matches!(c, 'r' | 'R' | 'ʀ');
+    let form_groups: Vec<&str> = form
+        .split(|c| !is_r_char(c))
+        .filter(|g| !g.is_empty())
+        .collect();
+    if form_groups.len() != body_groups.len() {
+        return if body.ends_with('R') {
+            form.strip_suffix('r').map(|stem| {
+                let mut out = stem.to_owned();
+                out.push('ʀ');
+                out
+            })
+        } else {
+            None
+        };
+    }
+
+    let mut out = String::with_capacity(form.len() + 2);
+    let mut changed = false;
+    let mut group_idx = 0usize;
+    let mut chars = form.chars().peekable();
+    while let Some(c) = chars.next() {
+        if !is_r_char(c) {
+            out.push(c);
+            continue;
+        }
+        let mut fg = String::new();
+        fg.push(c);
+        while let Some(&next) = chars.peek() {
+            if is_r_char(next) {
+                fg.push(next);
+                chars.next();
+            } else {
+                break;
+            }
+        }
+        let bg = body_groups[group_idx];
+        group_idx += 1;
+        if !bg.contains('R') {
+            out.push_str(&fg);
+            continue;
+        }
+        let fchars: Vec<char> = fg.chars().collect();
+        let bchars: Vec<char> = bg.chars().collect();
+        if fchars.len() == bchars.len() {
+            for (fc, bc) in fchars.iter().zip(bchars.iter()) {
+                if *bc == 'R' && *fc != 'ʀ' {
+                    out.push('ʀ');
+                    changed = true;
+                } else {
+                    out.push(*fc);
+                }
+            }
+        } else if !bg.contains('r') {
+            for fc in fchars {
+                if fc != 'ʀ' {
+                    changed = true;
+                }
+                out.push('ʀ');
+            }
+        } else {
+            // e.g. `rr` -> `rR` (stem r + nom. sg. R)
+            let tail_r = bchars.iter().rev().take_while(|&&bc| bc == 'R').count();
+            let split_at = fchars.len().saturating_sub(tail_r);
+            for (i, fc) in fchars.iter().enumerate() {
+                if i >= split_at && *fc != 'ʀ' {
+                    out.push('ʀ');
+                    changed = true;
+                } else {
+                    out.push(*fc);
+                }
+            }
+        }
+    }
+    changed.then_some(out)
+}
+
+fn old_norse_runic_lemma_text(inner: &CoreInner, pack: &Pack, view: &EntryView) -> Option<String> {
+    let lemma = view.lemma();
+    if let Some(fv) = pack.forms(view.id()) {
+        for row in &fv.forms().rows {
+            if pack.string(row.form).as_deref() == Some(lemma) {
+                let rune_keys: Vec<String> = row
+                    .rune_keys
+                    .iter()
+                    .filter_map(|rk| Some(format!(":{}", pack.string(rk.body)?)))
+                    .collect();
+                if let Some(rt) = old_norse_runic_text_from_rune_keys(lemma, &rune_keys) {
+                    return Some(rt);
+                }
+            }
+        }
+    }
+    if let Ok(Some(compound_rows)) = pack.resolve_compound_forms(view) {
+        for row in compound_rows {
+            if row.form == lemma {
+                let base_keys: Vec<String> = row
+                    .base_rune_keys
+                    .iter()
+                    .map(|k| {
+                        if k.contains(':') {
+                            k.clone()
+                        } else {
+                            format!(":{k}")
+                        }
+                    })
+                    .collect();
+                if let Some(rt) = old_norse_runic_text_from_rune_keys(lemma, &base_keys) {
+                    return Some(rt);
+                }
+            }
+        }
+    }
+    if let Some(p) = generate_morph_paradigm(inner, pack, view) {
+        for row in p.rows {
+            for f in row.forms {
+                if f.text == lemma
+                    && let Some(rt) = f.runic_text
+                    && rt != lemma
+                {
+                    return Some(rt);
+                }
+            }
+        }
+    }
+    let entry_rune_keys: Vec<String> = view
+        .record()
+        .rune_keys
+        .iter()
+        .filter_map(|rk| Some(format!(":{}", pack.string(rk.body)?)))
+        .collect();
+    old_norse_runic_text_from_rune_keys(lemma, &entry_rune_keys)
+}
+
+/// Lowercases a transliteration, except `R`, which stands for another rune than `r`.
+fn fold_transliteration(text: &str) -> String {
+    text.chars()
+        .flat_map(|c| {
+            if c == 'R' {
+                vec![c]
+            } else {
+                c.to_lowercase().collect()
+            }
+        })
+        .collect()
+}
+
+/// Label of a spelling in the older runes. Medieval runes have signs of their own, so words carved
+/// in them do not attest it.
 pub(crate) fn label_for_spelling(
     inner: &CoreInner,
     entry_id: &str,
     transliteration: &str,
 ) -> Label {
+    let target = fold_transliteration(transliteration);
+    label_for_carved_word(inner, [entry_id], |ins, carved| {
+        !is_medieval_corpus(&ins.corpus) && fold_transliteration(carved) == target
+    })
+}
+
+/// Label of a word of a text-form pack: attested by the inscriptions of its own place where the
+/// linked words of the related language are carved in this spelling.
+pub(crate) fn label_for_local_spelling(
+    inner: &CoreInner,
+    section: &TextFormsSection,
+    related_ids: &BTreeSet<String>,
+    medieval: bool,
+    transliteration: &str,
+) -> Label {
+    let target = fold_transliteration(transliteration);
+    label_for_carved_word(
+        inner,
+        related_ids.iter().map(String::as_str),
+        |ins, carved| {
+            is_medieval_corpus(&ins.corpus) == medieval
+                && regional::is_same_place(section, &ins.signum)
+                && fold_transliteration(carved) == target
+        },
+    )
+}
+
+/// Label of a spelling in medieval runes. The regions are transliterated in different ways, so the
+/// letters of the source are first turned into those of the rune rules.
+fn label_for_medieval_spelling(inner: &CoreInner, entry_id: &str, transliteration: &str) -> Label {
+    label_for_carved_word(inner, [entry_id], |ins, carved| {
+        is_medieval_corpus(&ins.corpus)
+            && crate::rundata_fmt::normalise_medieval_translit_for_alphabet(&ins.signum, carved)
+                == transliteration
+    })
+}
+
+/// Attested by the inscriptions where a linked word fits, otherwise reconstructed.
+fn label_for_carved_word<'a>(
+    inner: &CoreInner,
+    entry_ids: impl IntoIterator<Item = &'a str>,
+    fits: impl Fn(&PackedInscription, &str) -> bool,
+) -> Label {
     let Some(ver) = inner.primary_inscriptions_version() else {
         return Label::reconstructed();
     };
     let ver = Some(ver.to_owned());
-    let target = transliteration.to_lowercase();
     let mut seen = BTreeSet::new();
     let mut refs = Vec::new();
-    for (_ip, ins, tok, link) in inner.links_for_entry_all(entry_id) {
-        if link.kind != "direct" {
-            continue;
-        }
-        let matches = tok
-            .normalised
-            .as_deref()
-            .is_some_and(|n| n.to_lowercase() == target);
+    let links = entry_ids
+        .into_iter()
+        .flat_map(|id| inner.links_for_entry_all(id));
+    for (_ip, ins, tok, link) in links {
+        let matches = link.kind == "direct"
+            && tok
+                .normalised
+                .as_deref()
+                .is_some_and(|carved| fits(ins, carved));
         if matches && seen.insert(ins.id.as_str()) {
             refs.push(InscriptionRef {
                 id: ins.id.clone(),
@@ -1040,12 +2166,14 @@ pub(crate) fn label_for_spelling(
             kind: LabelKind::Reconstructed,
             inscriptions: Vec::new(),
             checked_against: ver,
+            dictionary_sources: Vec::new(),
         }
     } else {
         Label {
             kind: LabelKind::Attested,
             inscriptions: refs,
             checked_against: ver,
+            dictionary_sources: Vec::new(),
         }
     }
 }
@@ -1059,6 +2187,25 @@ fn label_for_opt_spelling(
         Some(id) => label_for_spelling(inner, id, transliteration),
         None => label_checked(inner),
     }
+}
+
+fn label_for_opt_lemma(inner: &CoreInner, entry_id: Option<&str>, transliteration: &str) -> Label {
+    let Some(id) = entry_id else {
+        return label_checked(inner);
+    };
+    let spell_label = label_for_spelling(inner, id, transliteration);
+    if spell_label.kind == LabelKind::Attested {
+        return spell_label;
+    }
+    for loaded in &inner.packs {
+        if let Some(view) = loaded.pack.entry(id) {
+            let entry_label = label_for_entry_view(inner, &loaded.pack, &view);
+            if entry_label.kind == LabelKind::Attested {
+                return entry_label;
+            }
+        }
+    }
+    spell_label
 }
 
 fn is_lemma_candidate(inner: &CoreInner, entry_id: Option<&str>, candidate_text: &str) -> bool {
@@ -1084,6 +2231,7 @@ pub(crate) fn label_for_entry(inner: &CoreInner, entry_id: &str) -> Label {
             kind: LabelKind::Reconstructed,
             inscriptions: Vec::new(),
             checked_against: ver,
+            dictionary_sources: Vec::new(),
         };
     }
     let mut seen = BTreeSet::new();
@@ -1100,6 +2248,7 @@ pub(crate) fn label_for_entry(inner: &CoreInner, entry_id: &str) -> Label {
         kind: LabelKind::Attested,
         inscriptions: refs,
         checked_against: ver,
+        dictionary_sources: Vec::new(),
     }
 }
 
@@ -1114,6 +2263,7 @@ fn label_for_rune_key_inscription(inner: &CoreInner, rune_key: &str) -> Label {
             kind: LabelKind::Reconstructed,
             inscriptions: Vec::new(),
             checked_against: ver,
+            dictionary_sources: Vec::new(),
         };
     }
     let mut seen = BTreeSet::new();
@@ -1130,6 +2280,7 @@ fn label_for_rune_key_inscription(inner: &CoreInner, rune_key: &str) -> Label {
         kind: LabelKind::Attested,
         inscriptions: refs,
         checked_against: ver,
+        dictionary_sources: Vec::new(),
     }
 }
 
@@ -1141,7 +2292,12 @@ pub(crate) fn entry_full(
         EntryResponse::Ambiguous(choices) => Ok(EntryResponseWithContext::Ambiguous(choices)),
         EntryResponse::Found(d) => {
             let d = *d;
-            let attestations = attestations_context_for_entry_id(inner, &d.id);
+            let raw_ctx = regional::contexts_of_word(inner, &d.id)?;
+            let attestations = if d.carved_on.is_some() {
+                dedupe_and_sort_attestation_contexts(raw_ctx)
+            } else {
+                raw_ctx
+            };
             Ok(EntryResponseWithContext::Found(Box::new(
                 EntryDetailWithContext {
                     id: d.id,
@@ -1151,13 +2307,19 @@ pub(crate) fn entry_full(
                     affix: d.affix,
                     gender: d.gender,
                     class: d.class,
+                    no_table_reason: d.no_table_reason,
                     senses: d.senses,
                     etymology: d.etymology,
+                    cross_links: d.cross_links,
+                    regional: d.regional,
+                    text_evidence: d.text_evidence,
                     runes: d.runes,
+                    runic_spellings: d.runic_spellings,
                     sources: d.sources,
                     review: d.review,
                     label: d.label,
                     attestations,
+                    carved_on: d.carved_on,
                 },
             )))
         }
@@ -1169,17 +2331,187 @@ pub(crate) fn attests_full(
     id_or_lemma: &str,
     language: Option<&str>,
 ) -> Result<AttestsDetailResponse, WurdaError> {
+    attests_full_query(inner, id_or_lemma, language, &AttestsQuery::default())
+}
+
+pub(crate) fn attests_full_query(
+    inner: &CoreInner,
+    id_or_lemma: &str,
+    language: Option<&str>,
+    query: &AttestsQuery,
+) -> Result<AttestsDetailResponse, WurdaError> {
     let base = attests(inner, id_or_lemma, language)?;
-    let attestations = attestations_context_for_entry_id(inner, &base.entry_id);
+    let all_ctx = regional::contexts_of_word(inner, &base.entry_id)?;
+    let has_viking = all_ctx
+        .iter()
+        .any(|c| c.attestation.corpus.as_deref() == Some(VIKING_AGE_CORPUS_ID));
+    let has_medieval = all_ctx.iter().any(|c| {
+        c.attestation
+            .corpus
+            .as_deref()
+            .is_some_and(is_medieval_corpus)
+    });
+    let is_non = base.entry_id.starts_with("non/");
+    let period_filter = query
+        .period
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_owned);
+    let has_query = query.country.is_some()
+        || query.region.is_some()
+        || period_filter.is_some()
+        || query.limit.is_some()
+        || query.offset.is_some();
+
+    if !is_non && !has_viking && !has_medieval && !has_query {
+        return Ok(AttestsDetailResponse {
+            entry_id: base.entry_id,
+            lemma: base.lemma,
+            pos: base.pos,
+            gloss_preview: base.gloss_preview,
+            label: base.label,
+            attestations: all_ctx,
+            source: base.source,
+            sources: base.sources,
+            total_inscriptions: None,
+            viking_age_inscriptions: None,
+            medieval_inscriptions: None,
+            has_more: None,
+            next_offset: None,
+            count_note: None,
+            carved_spellings: Vec::new(),
+            computed_spelling: None,
+        });
+    }
+
+    let raw_atts: Vec<Attestation> = all_ctx.iter().map(|c| c.attestation.clone()).collect();
+    let lang_code = base.entry_id.split('/').next().unwrap_or("non");
+    let computed_spelling = compute_default_spelling(inner, &base.entry_id, &base.lemma, lang_code);
+
+    let country_filter = query
+        .country
+        .as_deref()
+        .map(|s| s.trim().to_ascii_lowercase())
+        .filter(|s| !s.is_empty());
+    let region_filter = query
+        .region
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_owned);
+    let is_geo_filtered = country_filter.is_some() || region_filter.is_some();
+    let is_filtered = is_geo_filtered || period_filter.is_some();
+
+    let mut deduped = dedupe_and_sort_attestation_contexts(all_ctx);
+    if is_geo_filtered {
+        deduped.retain(|ctx| {
+            let Some((_ip, ins)) = inner
+                .find_inscriptions_all(&ctx.attestation.inscription_id)
+                .into_iter()
+                .next()
+            else {
+                return false;
+            };
+            if let Some(ref c) = country_filter {
+                let matches_c = ins
+                    .object
+                    .find_place
+                    .country
+                    .as_deref()
+                    .is_some_and(|ic| ic.to_ascii_lowercase() == *c);
+                if !matches_c {
+                    return false;
+                }
+            }
+            if let Some(ref r) = region_filter
+                && !crate::rundata_fmt::matches_region_filter(
+                    &ins.signum,
+                    ins.object.find_place.district.as_deref(),
+                    ins.object.find_place.municipality.as_deref(),
+                    ins.object.find_place.parish.as_deref(),
+                    ins.object.find_place.place.as_deref(),
+                    ins.region_label.as_deref(),
+                    r,
+                )
+            {
+                return false;
+            }
+            true
+        });
+    }
+
+    // Compute dual period counts on the country/region-filtered set before applying `period`.
+    let viking_age_count = deduped
+        .iter()
+        .filter(|c| c.attestation.corpus.as_deref() == Some(VIKING_AGE_CORPUS_ID))
+        .count() as u32;
+    let medieval_count = deduped
+        .iter()
+        .filter(|c| {
+            c.attestation
+                .corpus
+                .as_deref()
+                .is_some_and(is_medieval_corpus)
+        })
+        .count() as u32;
+    let show_period_counts = is_non || has_viking || has_medieval;
+
+    if let Some(ref pf) = period_filter {
+        deduped.retain(|ctx| {
+            ctx.attestation
+                .corpus
+                .as_deref()
+                .is_some_and(|c| crate::rundata_fmt::period_filter_matches(c, pf))
+        });
+    }
+
+    let carved_spellings = if is_filtered {
+        let allowed_ids: BTreeSet<&str> = deduped
+            .iter()
+            .map(|c| c.attestation.inscription_id.as_str())
+            .collect();
+        let filtered_atts: Vec<Attestation> = raw_atts
+            .into_iter()
+            .filter(|a| allowed_ids.contains(a.inscription_id.as_str()))
+            .collect();
+        tally_carved_spellings(&filtered_atts, 20)
+    } else {
+        tally_carved_spellings(&raw_atts, 20)
+    };
+    let count_note = if is_filtered {
+        "Count of matching linked inscriptions in the loaded corpus (filtered)."
+    } else {
+        "Count of linked inscriptions in the loaded corpus."
+    };
+
+    let total = deduped.len();
+    let offset = query.offset.unwrap_or(0).min(total);
+    let page: Vec<AttestationContext> = match query.limit {
+        Some(lim) => deduped.into_iter().skip(offset).take(lim).collect(),
+        None => deduped.into_iter().skip(offset).collect(),
+    };
+    let end = offset + page.len();
+    let has_more = end < total;
+    let next_offset = has_more.then_some(end);
+
     Ok(AttestsDetailResponse {
         entry_id: base.entry_id,
         lemma: base.lemma,
         pos: base.pos,
         gloss_preview: base.gloss_preview,
         label: base.label,
-        attestations,
+        attestations: page,
         source: base.source,
         sources: base.sources,
+        total_inscriptions: Some(total as u32),
+        viking_age_inscriptions: show_period_counts.then_some(viking_age_count),
+        medieval_inscriptions: show_period_counts.then_some(medieval_count),
+        has_more: Some(has_more),
+        next_offset,
+        count_note: Some(count_note.to_owned()),
+        carved_spellings,
+        computed_spelling,
     })
 }
 
@@ -1236,6 +2568,7 @@ fn build_inscription_full(
     } else {
         map_inscription_sections(ins)
     };
+    let runes_note = inscription_runes_note(ins, rendered_runes.as_deref());
     let corpus = Some(ins.corpus.clone());
     let corpus_label = Some(ins.corpus_label.clone());
 
@@ -1276,6 +2609,9 @@ fn build_inscription_full(
         certainty_note: ins.certainty_note.clone(),
         sections,
         additional_matches: Vec::new(),
+        rune_variant: ins.rune_variant.clone(),
+        rune_types_raw: ins.rune_types_raw.clone(),
+        runes_note,
     }
 }
 
@@ -1339,6 +2675,7 @@ pub(crate) fn inscriptions(inner: &CoreInner) -> Result<InscriptionsListResponse
                 transliteration: ins.transliteration.clone(),
                 runes,
                 attests_count: linked_entries.len() as u32,
+                rune_variant: ins.rune_variant.clone(),
                 corpus: Some(ins.corpus.clone()),
                 corpus_label: Some(ins.corpus_label.clone()),
                 region_label: ins.region_label.clone(),
@@ -1388,10 +2725,227 @@ fn map_inscription_sections(ins: &PackedInscription) -> Vec<InscriptionSectionIn
         .collect()
 }
 
+const MEDIEVAL_PAIRING: &str = "non.medieval-runes";
+const VIKING_AGE_CORPUS_ID: &str = "viking-age";
+const MEDIEVAL_CORPUS_ID: &str = "medieval";
+const GOTLAND_MEDIEVAL_CORPUS_ID: &str = "gotland-medieval";
+
+fn is_medieval_corpus(corpus: &str) -> bool {
+    corpus == MEDIEVAL_CORPUS_ID || corpus == GOTLAND_MEDIEVAL_CORPUS_ID
+}
+
+fn viking_age_script_id(ins: &PackedInscription) -> &'static str {
+    if ins.rune_variant.iter().any(|v| v == "staveless") {
+        "younger-futhark.staveless"
+    } else if ins.rune_variant.iter().any(|v| v == "short-twig") {
+        "younger-futhark.short-twig"
+    } else {
+        "younger-futhark.long-branch"
+    }
+}
+
+fn inscription_runes_note(ins: &PackedInscription, rendered_runes: Option<&str>) -> Option<String> {
+    rendered_runes?;
+    let mut parts: Vec<String> = Vec::new();
+    if ins.corpus == VIKING_AGE_CORPUS_ID {
+        if ins.rune_variant.is_empty() {
+            parts.push(
+                "Rendered from the transliteration in long-branch Younger Futhark; this is not a drawing of the stone (the source does not name a rune variant).".to_owned(),
+            );
+        }
+    } else if is_medieval_corpus(&ins.corpus) {
+        let conv = crate::rundata_fmt::medieval_convention_from_signum(&ins.signum);
+        let variant_clause = if ins.rune_variant.is_empty() {
+            " (the source does not name a rune variant)"
+        } else {
+            ""
+        };
+        parts.push(format!(
+            "Rendered from the transliteration in medieval runes ({}); this is not a drawing of the inscription{variant_clause}.",
+            conv.label()
+        ));
+        if conv == crate::rundata_fmt::MedievalConvention::Maeshowe
+            && ins.transliteration.contains('ø')
+        {
+            parts.push(
+                "In Maeshowe inscriptions, the carved sign for ø is a special form of ᚯ with three strokes; Unicode has no separate character for it."
+                    .to_owned(),
+            );
+        }
+        if crate::rundata_fmt::medieval_convention_unsettled(&ins.signum) {
+            parts.push(
+                "The source does not state whether Norwegian or Danish/Swedish rune shapes were used for s and y in this region; Norwegian values are shown."
+                    .to_owned(),
+            );
+        }
+    } else {
+        return None;
+    }
+    if rendered_runes.is_some_and(|r| r.contains('(') || r.contains('[')) {
+        parts.push(
+            "Parentheses () mark uncertain runes and brackets [] mark restored readings."
+                .to_owned(),
+        );
+    }
+    (!parts.is_empty()).then(|| parts.join(" "))
+}
+
+/// Strips Latin-capital brace spans `{ ... }` from one token while updating `in_braces`
+/// across multi-word spans so no Latin capital is ever drawn as runes.
+fn strip_brace_spans(raw: &str, in_braces: &mut bool) -> String {
+    let mut out = String::with_capacity(raw.len());
+    for ch in raw.chars() {
+        match ch {
+            '{' => *in_braces = true,
+            '}' => *in_braces = false,
+            _ if !*in_braces => out.push(ch),
+            _ => {}
+        }
+    }
+    out
+}
+
+fn render_medieval_token_runes(
+    inner: &CoreInner,
+    signum: &str,
+    raw: &str,
+    in_braces: &mut bool,
+) -> Option<String> {
+    let stripped = strip_brace_spans(raw, in_braces);
+    let trimmed = stripped.trim();
+    if trimmed.is_empty()
+        || trimmed.contains("...")
+        || trimmed.contains("--")
+        || trimmed.contains('<')
+    {
+        return None;
+    }
+    let mut out = String::new();
+    let mut buf = String::new();
+    let flush = |buf: &mut String, out: &mut String| -> bool {
+        if buf.is_empty() {
+            return true;
+        }
+        let raw_seg = std::mem::take(buf);
+        let mapped = crate::rundata_fmt::normalise_medieval_translit_for_alphabet(signum, &raw_seg);
+        if let Ok(runes) = inner
+            .alphabet
+            .from_transliteration_lenient("medieval-runes", &mapped)
+            && !runes.is_empty()
+        {
+            out.push_str(&runes);
+            true
+        } else {
+            false
+        }
+    };
+    let mut saw_rune = false;
+    for ch in trimmed.chars() {
+        match ch {
+            '(' | ')' | '[' | ']' => {
+                if flush(&mut buf, &mut out) && !out.is_empty() {
+                    saw_rune = true;
+                }
+                out.push(ch);
+            }
+            '^' | '?' => {}
+            other => buf.push(other),
+        }
+    }
+    if flush(&mut buf, &mut out) && !out.is_empty() {
+        saw_rune = true;
+    }
+    while out.contains("()") || out.contains("[]") {
+        out = out.replace("()", "").replace("[]", "");
+    }
+    let has_rune = out.chars().any(|c| ('\u{16A0}'..='\u{16F8}').contains(&c));
+    (saw_rune && has_rune).then_some(out)
+}
+
+fn render_medieval_runes(inner: &CoreInner, ins: &PackedInscription) -> Option<String> {
+    let mut parts = Vec::new();
+    let mut in_braces = false;
+    for tok in &ins.tokens {
+        if let Some(runes) =
+            render_medieval_token_runes(inner, &ins.signum, &tok.raw, &mut in_braces)
+        {
+            parts.push(runes);
+        }
+    }
+    (!parts.is_empty()).then(|| parts.join(" "))
+}
+
+fn render_viking_age_token_runes(inner: &CoreInner, script_id: &str, raw: &str) -> Option<String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty()
+        || trimmed.contains("...")
+        || trimmed.contains("--")
+        || trimmed.contains('<')
+    {
+        return None;
+    }
+    let mut out = String::new();
+    let mut buf = String::new();
+    let flush = |buf: &mut String, out: &mut String| -> bool {
+        if buf.is_empty() {
+            return true;
+        }
+        let segment = std::mem::take(buf);
+        if let Ok(runes) = inner
+            .alphabet
+            .from_transliteration_lenient(script_id, &segment)
+            && !runes.is_empty()
+        {
+            out.push_str(&runes);
+            true
+        } else {
+            false
+        }
+    };
+    let mut saw_rune = false;
+    for ch in trimmed.chars() {
+        match ch {
+            '(' | ')' | '[' | ']' => {
+                if flush(&mut buf, &mut out) && !out.is_empty() {
+                    saw_rune = true;
+                }
+                out.push(ch);
+            }
+            '^' | '?' => {}
+            other => buf.push(other),
+        }
+    }
+    if flush(&mut buf, &mut out) && !out.is_empty() {
+        saw_rune = true;
+    }
+    while out.contains("()") || out.contains("[]") {
+        out = out.replace("()", "").replace("[]", "");
+    }
+    let has_rune = out.chars().any(|c| ('\u{16A0}'..='\u{16F8}').contains(&c));
+    (saw_rune && has_rune).then_some(out)
+}
+
+fn render_viking_age_runes(inner: &CoreInner, ins: &PackedInscription) -> Option<String> {
+    let script_id = viking_age_script_id(ins);
+    let mut parts = Vec::new();
+    for tok in &ins.tokens {
+        if let Some(runes) = render_viking_age_token_runes(inner, script_id, &tok.raw) {
+            parts.push(runes);
+        }
+    }
+    (!parts.is_empty()).then(|| parts.join(" "))
+}
+
 fn render_inscription_display_runes(inner: &CoreInner, ins: &PackedInscription) -> Option<String> {
     if ins.corpus == crate::inscriptions::DEFAULT_V1_CORPUS_ID {
         let (runes, _) = render_inscription_runes_and_spans(inner, ins);
         return runes;
+    }
+    if ins.corpus == VIKING_AGE_CORPUS_ID {
+        return render_viking_age_runes(inner, ins);
+    }
+    if is_medieval_corpus(&ins.corpus) {
+        return render_medieval_runes(inner, ins);
     }
     let parts: Vec<&str> = ins
         .sections
@@ -1401,6 +2955,142 @@ fn render_inscription_display_runes(inner: &CoreInner, ins: &PackedInscription) 
         .filter(|r| !r.is_empty())
         .collect();
     (!parts.is_empty()).then(|| parts.join(" / "))
+}
+
+fn attestation_sort_key(a: &Attestation) -> (u8, &str) {
+    let rank = if a.kind == AttestationKind::Direct {
+        0
+    } else {
+        1
+    };
+    (rank, a.inscription_id.as_str())
+}
+
+fn dedupe_and_sort_attestations(mut items: Vec<Attestation>) -> Vec<Attestation> {
+    items.sort_by(|a, b| attestation_sort_key(a).cmp(&attestation_sort_key(b)));
+    let mut seen = BTreeSet::new();
+    items.retain(|a| seen.insert(a.inscription_id.clone()));
+    items
+}
+
+fn dedupe_and_sort_attestation_contexts(
+    mut items: Vec<AttestationContext>,
+) -> Vec<AttestationContext> {
+    items.sort_by(|a, b| {
+        attestation_sort_key(&a.attestation).cmp(&attestation_sort_key(&b.attestation))
+    });
+    let mut seen = BTreeSet::new();
+    items.retain(|a| seen.insert(a.attestation.inscription_id.clone()));
+    items
+}
+
+fn tally_carved_spellings(items: &[Attestation], limit: usize) -> Vec<CarvedSpellingCount> {
+    let mut counts: BTreeMap<String, u32> = BTreeMap::new();
+    for a in items {
+        let key = a
+            .token_normalised
+            .as_deref()
+            .filter(|s| !s.is_empty())
+            .unwrap_or(&a.token_raw)
+            .to_lowercase();
+        if !key.is_empty() {
+            *counts.entry(key).or_insert(0) += 1;
+        }
+    }
+    let mut pairs: Vec<(String, u32)> = counts.into_iter().collect();
+    pairs.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+    pairs.truncate(limit);
+    pairs
+        .into_iter()
+        .map(|(spelling, count)| CarvedSpellingCount {
+            spelling,
+            count,
+            origin: "carved".to_owned(),
+        })
+        .collect()
+}
+
+fn compute_default_spelling(
+    inner: &CoreInner,
+    entry_id: &str,
+    lemma: &str,
+    language: &str,
+) -> Option<ComputedSpelling> {
+    let pairing_id = default_pairing_for_language(&inner.alphabet, language)?;
+    let write_text = if language == "non" {
+        inner
+            .packs
+            .iter()
+            .find_map(|lp| {
+                lp.pack
+                    .entry(entry_id)
+                    .and_then(|v| old_norse_runic_lemma_text(inner, &lp.pack, &v))
+            })
+            .unwrap_or_else(|| lemma.to_owned())
+    } else {
+        lemma.to_owned()
+    };
+    let rendered = inner
+        .alphabet
+        .write(&AlphaWriteRequest::new(&write_text, pairing_id))
+        .ok()?;
+    Some(ComputedSpelling {
+        text: write_text,
+        runes: rendered.text,
+        pairing: pairing_id.to_owned(),
+        origin: "computed".to_owned(),
+    })
+}
+
+pub(crate) fn build_carved_on_summary(
+    inner: &CoreInner,
+    entry_id: &str,
+    lemma: &str,
+    language: &str,
+    raw_attestations: &[Attestation],
+) -> CarvedOnSummary {
+    let carved_spellings = tally_carved_spellings(raw_attestations, 10);
+    let computed_spelling = compute_default_spelling(inner, entry_id, lemma, language);
+    let deduped = dedupe_and_sort_attestations(raw_attestations.to_vec());
+    let count = deduped.len() as u32;
+    let viking_age_count = deduped
+        .iter()
+        .filter(|a| a.corpus.as_deref() == Some(VIKING_AGE_CORPUS_ID))
+        .count() as u32;
+    let medieval_count = deduped
+        .iter()
+        .filter(|a| a.corpus.as_deref().is_some_and(is_medieval_corpus))
+        .count() as u32;
+    let show_period_counts = language == "non" || viking_age_count > 0 || medieval_count > 0;
+    let sample = deduped
+        .into_iter()
+        .take(5)
+        .map(|a| {
+            let country = inner
+                .find_inscriptions_all(&a.inscription_id)
+                .into_iter()
+                .next()
+                .and_then(|(_, ins)| ins.object.find_place.country.clone());
+            CarvedOnSample {
+                inscription_id: a.inscription_id,
+                signum: a.signum,
+                find_place: a.find_place,
+                country,
+                dating: a.dating,
+                token_raw: a.token_raw,
+                period: a.period,
+            }
+        })
+        .collect();
+    CarvedOnSummary {
+        count,
+        viking_age_count: show_period_counts.then_some(viking_age_count),
+        medieval_count: show_period_counts.then_some(medieval_count),
+        count_note: "Count of linked inscriptions in the loaded corpus.".to_owned(),
+        sample,
+        carved_spellings,
+        computed_spelling,
+    }
 }
 
 type RenderedTokenRunes = (Option<String>, Option<ErrorSpan>);
@@ -1467,7 +3157,10 @@ fn map_inscription_object(obj: &crate::inscriptions::PackedObject) -> Inscriptio
     }
 }
 
-fn attestations_context_for_entry_id(inner: &CoreInner, entry_id: &str) -> Vec<AttestationContext> {
+pub(crate) fn attestations_context_for_entry_id(
+    inner: &CoreInner,
+    entry_id: &str,
+) -> Vec<AttestationContext> {
     inner
         .links_for_entry_all(entry_id)
         .into_iter()
@@ -1505,7 +3198,7 @@ fn map_attestation_context(
     }
 }
 
-fn attestations_for_entry_id(inner: &CoreInner, entry_id: &str) -> Vec<Attestation> {
+pub(crate) fn attestations_for_entry_id(inner: &CoreInner, entry_id: &str) -> Vec<Attestation> {
     inner
         .links_for_entry_all(entry_id)
         .into_iter()
@@ -1561,6 +3254,7 @@ fn map_attestation(
         corpus_label: Some(ins.corpus_label.clone()),
         region_label: ins.region_label.clone(),
         source_url: ins.source_url.clone(),
+        period: crate::rundata_fmt::corpus_period(&ins.corpus).map(str::to_owned),
         source: Some(map_inscription_source(&ip.meta().source)),
     }
 }
@@ -1615,7 +3309,7 @@ fn map_attestation_source(src: &PackedLinkSource) -> AttestationSource {
 }
 
 fn summary_from_ref(inner: &CoreInner, pack: &Pack, r: EntryRef) -> EntrySummary {
-    let (gender, class, gloss_preview) = match pack.entry(&r.id) {
+    let (gender, class, gloss_preview, label) = match pack.entry(&r.id) {
         Some(view) => {
             let (gender, class) = view_meta(&view);
             let gloss = view
@@ -1625,11 +3319,11 @@ fn summary_from_ref(inner: &CoreInner, pack: &Pack, r: EntryRef) -> EntrySummary
                 .and_then(|s| s.glosses.first())
                 .and_then(|g| pack.string(g.text))
                 .unwrap_or_default();
-            (gender, class, gloss)
+            let label = label_for_entry_view(inner, pack, &view);
+            (gender, class, gloss, label)
         }
-        None => (None, None, String::new()),
+        None => (None, None, String::new(), label_for_entry(inner, &r.id)),
     };
-    let label = label_for_entry(inner, &r.id);
     EntrySummary {
         id: r.id,
         language: r.lang,
@@ -1642,10 +3336,19 @@ fn summary_from_ref(inner: &CoreInner, pack: &Pack, r: EntryRef) -> EntrySummary
     }
 }
 
-fn entry_meta(pack: &Pack, id: &str) -> (Option<Gender>, Option<String>) {
-    pack.entry(id)
-        .map(|v| view_meta(&v))
-        .unwrap_or((None, None))
+/// Summary of an entry that is already open.
+pub(crate) fn summary_for_view(inner: &CoreInner, pack: &Pack, view: &EntryView) -> EntrySummary {
+    let (gender, class) = view_meta(view);
+    EntrySummary {
+        id: view.id().to_owned(),
+        language: view.lang().unwrap_or_default().to_owned(),
+        lemma: view.lemma().to_owned(),
+        pos: view.record().pos.into(),
+        gender,
+        class,
+        gloss_preview: first_gloss_preview(pack, view),
+        label: label_for_entry_view(inner, pack, view),
+    }
 }
 
 pub(crate) fn view_meta(view: &EntryView) -> (Option<Gender>, Option<String>) {
@@ -1694,7 +3397,11 @@ fn map_match_kind(kind: LexMatchKind) -> SearchMatchKind {
     }
 }
 
-fn map_rendering(rendered: Rendering, entry_id: Option<String>, label: Label) -> WriteResponse {
+pub(crate) fn map_rendering(
+    rendered: Rendering,
+    entry_id: Option<String>,
+    label: Label,
+) -> WriteResponse {
     WriteResponse {
         text: rendered.text,
         transliteration: rendered.transliteration,
@@ -1749,6 +3456,7 @@ fn map_rendering(rendered: Rendering, entry_id: Option<String>, label: Label) ->
         basis: map_basis(&rendered.basis),
         direction: rendered.direction,
         label,
+        variants: Vec::new(),
     }
 }
 
@@ -1765,4 +3473,61 @@ fn map_warnings(warnings: Vec<wurda_alphabet::Warning>) -> Vec<WarningInfo> {
             }),
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::old_norse_runic_text_from_rune_keys;
+
+    #[test]
+    fn old_norse_runic_text_handles_final_medial_and_geminate_yr() {
+        assert_eq!(
+            old_norse_runic_text_from_rune_keys("ulfr", &["younger-futhark@1:ulfR".to_owned()]),
+            Some("ulfʀ".to_owned())
+        );
+        assert_eq!(
+            old_norse_runic_text_from_rune_keys(
+                "ulfrinn",
+                &["younger-futhark@1:ulfRin".to_owned()]
+            ),
+            Some("ulfʀinn".to_owned())
+        );
+        assert_eq!(
+            old_norse_runic_text_from_rune_keys("ulfar", &["younger-futhark@1:ulfaR".to_owned()]),
+            Some("ulfaʀ".to_owned())
+        );
+        assert_eq!(
+            old_norse_runic_text_from_rune_keys(
+                "ulfarnir",
+                &["younger-futhark@1:ulfaRniR".to_owned()]
+            ),
+            Some("ulfaʀniʀ".to_owned())
+        );
+        assert_eq!(
+            old_norse_runic_text_from_rune_keys("annarr", &["younger-futhark@1:anaR".to_owned()]),
+            Some("annaʀʀ".to_owned())
+        );
+        assert_eq!(
+            old_norse_runic_text_from_rune_keys(
+                "atgeirr",
+                &["younger-futhark@1:atkairR".to_owned()]
+            ),
+            Some("atgeirʀ".to_owned())
+        );
+        assert_eq!(
+            old_norse_runic_text_from_rune_keys(
+                "atgeirrinn",
+                &["younger-futhark@1:atkairRin".to_owned()]
+            ),
+            Some("atgeirʀinn".to_owned())
+        );
+        assert_eq!(
+            old_norse_runic_text_from_rune_keys("diūʀ", &["younger-futhark@1:tiuR".to_owned()]),
+            None
+        );
+        assert_eq!(
+            old_norse_runic_text_from_rune_keys("dagr", &["younger-futhark@1:takr".to_owned()]),
+            None
+        );
+    }
 }

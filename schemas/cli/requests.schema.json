@@ -77,12 +77,27 @@
         "language": { "type": ["string", "null"] }
       }
     },
+    "AttestsRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id_or_lemma"],
+      "properties": {
+        "id_or_lemma": { "type": "string" },
+        "language": { "type": ["string", "null"] },
+        "country": { "type": ["string", "null"] },
+        "region": { "type": ["string", "null"] },
+        "period": { "type": ["string", "null"] },
+        "limit": { "type": ["integer", "null"], "minimum": 0 },
+        "offset": { "type": ["integer", "null"], "minimum": 0 }
+      }
+    },
     "WriteRequest": {
       "type": "object",
       "additionalProperties": false,
       "required": ["text_or_id"],
       "properties": {
         "text_or_id": { "type": "string" },
+        "slot": { "type": ["string", "null"] },
         "pairing": { "type": ["string", "null"] },
         "separator": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/Separator" }] },
         "direction": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/Direction" }] },

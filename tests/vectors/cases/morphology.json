@@ -220,6 +220,48 @@
         },
         "female": false
       }
+    },
+    {
+      "id": "morphology.classes/non",
+      "op": "morphology.classes",
+      "request": {
+        "language": "non"
+      }
+    },
+    {
+      "id": "morphology.generate/non-sverd",
+      "op": "morphology.generate",
+      "request": {
+        "language": "non",
+        "lemma": "sverð",
+        "class": "noun.a.n",
+        "gender": "Neut"
+      }
+    },
+    {
+      "id": "morphology.generate/non-bera",
+      "op": "morphology.generate",
+      "request": {
+        "language": "non",
+        "lemma": "bera",
+        "class": "verb.st",
+        "gender": null,
+        "stems": {
+          "present": "ber",
+          "past_sing": "bar",
+          "past_plur": "bǫ́r",
+          "past_participle": "bor"
+        }
+      }
+    },
+    {
+      "id": "morphology.analyse/non-sverdit",
+      "op": "morphology.analyse",
+      "request": {
+        "language": "non",
+        "form": "sverðit",
+        "max": 10
+      }
     }
   ]
 }

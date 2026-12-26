@@ -2,7 +2,7 @@
 
 Wurda is an open-core toolkit for working with old Germanic languages and historical runic scripts. It combines four pure-Rust engines (`wurda-alphabet`, `wurda-morphology`, `wurda-lexicon`, and `wurda-prosody`) behind a single SDK facade (`Core`) and the `wurda` command-line tool.
 
-Wurda 0.5.0 supports Proto-Germanic (`gem-pro`) paired with Elder Futhark (`elder-futhark`), along with verse metre checking, side-by-side word comparison, a dithematic name builder, and optional Proto-Norse runic inscriptions packs based on the Scandinavian Runic-text Database (Rundata).
+Wurda supports Proto-Germanic (`gem-pro`) paired with Elder Futhark (`elder-futhark`) first, and normalised Old Norse (`non`) paired with Younger Futhark in three variants (`long-branch`, `short-twig`, and `staveless`, with no Old Norse dictionary required for packless writing and transliteration). It also provides verse metre checking, side-by-side word comparison, a dithematic name builder, and optional Proto-Norse runic inscriptions packs based on the Scandinavian Runic-text Database (Rundata).
 
 ## Attested vs. Reconstructed Labels
 

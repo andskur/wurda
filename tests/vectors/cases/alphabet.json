@@ -51,6 +51,60 @@
         "script": "elder-futhark",
         "reverse": true
       }
+    },
+    {
+      "id": "alphabet.write/non-konungr-long-branch",
+      "op": "alphabet.write",
+      "request": {
+        "text_or_id": "konungʀ",
+        "pairing": "non.younger-futhark.long-branch",
+        "separator": null,
+        "direction": null,
+        "max_alternatives": 4,
+        "trace": true
+      }
+    },
+    {
+      "id": "alphabet.write/non-konungr-short-twig",
+      "op": "alphabet.write",
+      "request": {
+        "text_or_id": "konungʀ",
+        "pairing": "non.younger-futhark.short-twig",
+        "separator": null,
+        "direction": null,
+        "max_alternatives": 4,
+        "trace": false
+      }
+    },
+    {
+      "id": "alphabet.write/non-konungr-staveless",
+      "op": "alphabet.write",
+      "request": {
+        "text_or_id": "konungʀ",
+        "pairing": "non.younger-futhark.staveless",
+        "separator": null,
+        "direction": null,
+        "max_alternatives": 4,
+        "trace": false
+      }
+    },
+    {
+      "id": "alphabet.read/non-haraltr-long-branch",
+      "op": "alphabet.read",
+      "request": {
+        "runes": "ᚼᛅᚱᛅᛚᛏᚱ",
+        "pairing": "non.younger-futhark.long-branch",
+        "max_candidates": 10
+      }
+    },
+    {
+      "id": "alphabet.transliterate/non-short-twig",
+      "op": "alphabet.transliterate",
+      "request": {
+        "text": "ᚴᚢᚿᚢᚴᛧ",
+        "script": "younger-futhark.short-twig",
+        "reverse": false
+      }
     }
   ]
 }

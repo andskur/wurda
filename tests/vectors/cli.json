@@ -1,9 +1,9 @@
 {
   "vector_format": 1,
   "suite": "cli",
-  "wurda": "0.7.0",
+  "wurda": "0.8.0",
   "inputs": {
-    "alphabet_rules": "2026.12.6",
+    "alphabet_rules": "2026.12.9",
     "morphology_tables": "2026.12.7",
     "packs": [
       "gem-pro 2026.10.01-1"
@@ -166,7 +166,7 @@
             ],
             "truncated": false
           },
-          "wurda": "0.7.0"
+          "wurda": "0.8.0"
         },
         "exit_code": 0
       }
@@ -941,7 +941,7 @@
                     "version": "1.0.0"
                   }
                 },
-                "rule_pack_version": "2026.12.6",
+                "rule_pack_version": "2026.12.9",
                 "text": "ᚺᛁᛚᛞᛁᛉ",
                 "trace": [],
                 "transliteration": "hildiz",
@@ -983,7 +983,7 @@
               ]
             }
           },
-          "wurda": "0.7.0"
+          "wurda": "0.8.0"
         },
         "exit_code": 0
       }
@@ -1022,7 +1022,7 @@
           "format": 1,
           "ok": false,
           "result": null,
-          "wurda": "0.7.0"
+          "wurda": "0.8.0"
         },
         "exit_code": 3
       }
@@ -1276,7 +1276,7 @@
               }
             ]
           },
-          "wurda": "0.7.0"
+          "wurda": "0.8.0"
         },
         "exit_code": 0
       }
@@ -1318,7 +1318,7 @@
           "format": 1,
           "ok": false,
           "result": null,
-          "wurda": "0.7.0"
+          "wurda": "0.8.0"
         },
         "exit_code": 3
       }
@@ -1360,7 +1360,7 @@
             ],
             "form": "swerdamaz"
           },
-          "wurda": "0.7.0"
+          "wurda": "0.8.0"
         },
         "exit_code": 0
       }
@@ -1442,7 +1442,7 @@
             "total": 3,
             "truncated": false
           },
-          "wurda": "0.7.0"
+          "wurda": "0.8.0"
         },
         "exit_code": 0
       }
@@ -1511,7 +1511,7 @@
             "total": 2,
             "truncated": false
           },
-          "wurda": "0.7.0"
+          "wurda": "0.8.0"
         },
         "exit_code": 0
       }
@@ -1581,7 +1581,7 @@
             "total": 2,
             "truncated": false
           },
-          "wurda": "0.7.0"
+          "wurda": "0.8.0"
         },
         "exit_code": 0
       }
@@ -1619,7 +1619,7 @@
             "total": 0,
             "truncated": false
           },
-          "wurda": "0.7.0"
+          "wurda": "0.8.0"
         },
         "exit_code": 0
       }
@@ -1674,7 +1674,7 @@
             "total": 1,
             "truncated": false
           },
-          "wurda": "0.7.0"
+          "wurda": "0.8.0"
         },
         "exit_code": 0
       }
@@ -1713,7 +1713,7 @@
           "format": 1,
           "ok": false,
           "result": null,
-          "wurda": "0.7.0"
+          "wurda": "0.8.0"
         },
         "exit_code": 3
       }
@@ -1821,7 +1821,7 @@
                 "version": "1.0.0"
               }
             },
-            "rule_pack_version": "2026.12.6",
+            "rule_pack_version": "2026.12.9",
             "text": "ᚺᛁᛚᛞᛁᛉ",
             "trace": [
               {
@@ -1905,7 +1905,7 @@
             "transliteration": "hildiz",
             "warnings": []
           },
-          "wurda": "0.7.0"
+          "wurda": "0.8.0"
         },
         "exit_code": 0
       }
@@ -1944,7 +1944,7 @@
           "format": 1,
           "ok": false,
           "result": null,
-          "wurda": "0.7.0"
+          "wurda": "0.8.0"
         },
         "exit_code": 2
       }
@@ -1988,7 +1988,7 @@
                 "version": "1.0.0"
               }
             },
-            "rule_pack_version": "2026.12.6",
+            "rule_pack_version": "2026.12.9",
             "transliteration": "hildiz",
             "warnings": [],
             "words": [
@@ -2322,7 +2322,7 @@
               }
             ]
           },
-          "wurda": "0.7.0"
+          "wurda": "0.8.0"
         },
         "exit_code": 0
       }
@@ -2346,10 +2346,10 @@
           "result": {
             "output": "hildiz",
             "reverse": false,
-            "rule_pack_version": "2026.12.6",
+            "rule_pack_version": "2026.12.9",
             "script": "elder-futhark"
           },
-          "wurda": "0.7.0"
+          "wurda": "0.8.0"
         },
         "exit_code": 0
       }
@@ -2668,10 +2668,916 @@
                   "elder.dagaz"
                 ]
               },
-              "rule_pack_version": "2026.12.6"
+              "rule_pack_version": "2026.12.9"
+            },
+            {
+              "id": "medieval-runes",
+              "letters": [
+                {
+                  "aett": 1,
+                  "char": "ᚠ",
+                  "disputed": false,
+                  "id": "med.fe",
+                  "sounds": [
+                    "f"
+                  ],
+                  "translit": "f"
+                },
+                {
+                  "aett": 1,
+                  "char": "ᚢ",
+                  "disputed": false,
+                  "id": "med.ur",
+                  "sounds": [
+                    "u",
+                    "w",
+                    "o"
+                  ],
+                  "translit": "u"
+                },
+                {
+                  "aett": 1,
+                  "char": "ᚦ",
+                  "disputed": false,
+                  "id": "med.thurs",
+                  "sounds": [
+                    "θ"
+                  ],
+                  "translit": "þ"
+                },
+                {
+                  "aett": 1,
+                  "char": "ᚮ",
+                  "disputed": false,
+                  "id": "med.os",
+                  "sounds": [
+                    "o",
+                    "ɔ"
+                  ],
+                  "translit": "o"
+                },
+                {
+                  "aett": 1,
+                  "char": "ᚱ",
+                  "disputed": false,
+                  "id": "med.reid",
+                  "sounds": [
+                    "r",
+                    "ʀ"
+                  ],
+                  "translit": "r"
+                },
+                {
+                  "aett": 1,
+                  "char": "ᚴ",
+                  "disputed": false,
+                  "id": "med.kaun",
+                  "sounds": [
+                    "k",
+                    "g"
+                  ],
+                  "translit": "k"
+                },
+                {
+                  "aett": 2,
+                  "char": "ᚼ",
+                  "disputed": false,
+                  "id": "med.hagall",
+                  "sounds": [
+                    "x"
+                  ],
+                  "translit": "h"
+                },
+                {
+                  "aett": 2,
+                  "char": "ᚿ",
+                  "disputed": false,
+                  "id": "med.naudr",
+                  "sounds": [
+                    "n"
+                  ],
+                  "translit": "n"
+                },
+                {
+                  "aett": 2,
+                  "char": "ᛁ",
+                  "disputed": false,
+                  "id": "med.iss",
+                  "sounds": [
+                    "i",
+                    "j",
+                    "e"
+                  ],
+                  "translit": "i"
+                },
+                {
+                  "aett": 2,
+                  "char": "ᛆ",
+                  "disputed": false,
+                  "id": "med.ar",
+                  "sounds": [
+                    "a"
+                  ],
+                  "translit": "a"
+                },
+                {
+                  "aett": 2,
+                  "char": "ᛌ",
+                  "disputed": false,
+                  "id": "med.sol",
+                  "sounds": [
+                    "s"
+                  ],
+                  "translit": "s"
+                },
+                {
+                  "aett": 3,
+                  "char": "ᛏ",
+                  "disputed": false,
+                  "id": "med.tyr",
+                  "sounds": [
+                    "t",
+                    "d"
+                  ],
+                  "translit": "t"
+                },
+                {
+                  "aett": 3,
+                  "char": "ᛒ",
+                  "disputed": false,
+                  "id": "med.bjork",
+                  "sounds": [
+                    "b",
+                    "p"
+                  ],
+                  "translit": "b"
+                },
+                {
+                  "aett": 3,
+                  "char": "ᛘ",
+                  "disputed": false,
+                  "id": "med.madr",
+                  "sounds": [
+                    "m"
+                  ],
+                  "translit": "m"
+                },
+                {
+                  "aett": 3,
+                  "char": "ᛚ",
+                  "disputed": false,
+                  "id": "med.logr",
+                  "sounds": [
+                    "l"
+                  ],
+                  "translit": "l"
+                },
+                {
+                  "aett": 3,
+                  "char": "ᛦ",
+                  "disputed": false,
+                  "id": "med.yr",
+                  "sounds": [
+                    "y",
+                    "ʀ"
+                  ],
+                  "translit": "y"
+                },
+                {
+                  "aett": 2,
+                  "char": "ᛂ",
+                  "disputed": false,
+                  "id": "med.e",
+                  "sounds": [
+                    "e"
+                  ],
+                  "translit": "e"
+                },
+                {
+                  "aett": 1,
+                  "char": "ᚵ",
+                  "disputed": false,
+                  "id": "med.g",
+                  "sounds": [
+                    "g"
+                  ],
+                  "translit": "g"
+                },
+                {
+                  "aett": 3,
+                  "char": "ᛑ",
+                  "disputed": false,
+                  "id": "med.d",
+                  "sounds": [
+                    "d"
+                  ],
+                  "translit": "d"
+                },
+                {
+                  "aett": 3,
+                  "char": "ᛔ",
+                  "disputed": false,
+                  "id": "med.p",
+                  "sounds": [
+                    "p"
+                  ],
+                  "translit": "p"
+                },
+                {
+                  "aett": 1,
+                  "char": "ᚤ",
+                  "disputed": false,
+                  "id": "med.y",
+                  "sounds": [
+                    "y"
+                  ],
+                  "translit": "Y"
+                },
+                {
+                  "aett": 2,
+                  "char": "ᛅ",
+                  "disputed": false,
+                  "id": "med.ae",
+                  "sounds": [
+                    "ɛ",
+                    "e",
+                    "a"
+                  ],
+                  "translit": "æ"
+                },
+                {
+                  "aett": 1,
+                  "char": "ᚯ",
+                  "disputed": false,
+                  "id": "med.oe",
+                  "sounds": [
+                    "ø",
+                    "ɔ"
+                  ],
+                  "translit": "ø"
+                },
+                {
+                  "aett": 1,
+                  "char": "ᚡ",
+                  "disputed": false,
+                  "id": "med.v",
+                  "sounds": [
+                    "w"
+                  ],
+                  "translit": "v"
+                },
+                {
+                  "aett": 1,
+                  "char": "ᚧ",
+                  "disputed": false,
+                  "id": "med.eth",
+                  "sounds": [
+                    "θ"
+                  ],
+                  "translit": "ð"
+                },
+                {
+                  "aett": 2,
+                  "char": "ᛋ",
+                  "disputed": false,
+                  "id": "med.s-long",
+                  "sounds": [
+                    "s"
+                  ],
+                  "translit": "c"
+                },
+                {
+                  "aett": 2,
+                  "char": "ᚾ",
+                  "disputed": false,
+                  "id": "med.n-long",
+                  "sounds": [
+                    "n"
+                  ],
+                  "translit": "N"
+                },
+                {
+                  "aett": 1,
+                  "char": "ᚶ",
+                  "disputed": false,
+                  "id": "med.eng",
+                  "sounds": [
+                    "g",
+                    "ŋ"
+                  ],
+                  "translit": "G"
+                },
+                {
+                  "aett": 3,
+                  "char": "ᛛ",
+                  "disputed": false,
+                  "id": "med.l-dotted",
+                  "sounds": [
+                    "l"
+                  ],
+                  "translit": "L"
+                }
+              ],
+              "name": "Medieval runes",
+              "row_orders": {
+                "standard": [
+                  "med.fe",
+                  "med.ur",
+                  "med.thurs",
+                  "med.os",
+                  "med.reid",
+                  "med.kaun",
+                  "med.hagall",
+                  "med.naudr",
+                  "med.iss",
+                  "med.ar",
+                  "med.sol",
+                  "med.tyr",
+                  "med.bjork",
+                  "med.madr",
+                  "med.logr",
+                  "med.yr",
+                  "med.e",
+                  "med.g",
+                  "med.d",
+                  "med.p",
+                  "med.y",
+                  "med.ae",
+                  "med.oe",
+                  "med.v",
+                  "med.eth",
+                  "med.s-long",
+                  "med.n-long",
+                  "med.eng",
+                  "med.l-dotted"
+                ]
+              },
+              "rule_pack_version": "2026.12.9"
+            },
+            {
+              "id": "younger-futhark.long-branch",
+              "letters": [
+                {
+                  "aett": 1,
+                  "char": "ᚠ",
+                  "disputed": false,
+                  "id": "yf-lb.fe",
+                  "sounds": [
+                    "f"
+                  ],
+                  "translit": "f"
+                },
+                {
+                  "aett": 1,
+                  "char": "ᚢ",
+                  "disputed": false,
+                  "id": "yf-lb.ur",
+                  "sounds": [
+                    "u"
+                  ],
+                  "translit": "u"
+                },
+                {
+                  "aett": 1,
+                  "char": "ᚦ",
+                  "disputed": false,
+                  "id": "yf-lb.thurs",
+                  "sounds": [
+                    "θ"
+                  ],
+                  "translit": "þ"
+                },
+                {
+                  "aett": 1,
+                  "char": "ᚬ",
+                  "disputed": false,
+                  "id": "yf-lb.ass",
+                  "sounds": [
+                    "o"
+                  ],
+                  "translit": "o"
+                },
+                {
+                  "aett": 1,
+                  "char": "ᚱ",
+                  "disputed": false,
+                  "id": "yf-lb.reid",
+                  "sounds": [
+                    "r"
+                  ],
+                  "translit": "r"
+                },
+                {
+                  "aett": 1,
+                  "char": "ᚴ",
+                  "disputed": false,
+                  "id": "yf-lb.kaun",
+                  "sounds": [
+                    "k"
+                  ],
+                  "translit": "k"
+                },
+                {
+                  "aett": 2,
+                  "char": "ᚼ",
+                  "disputed": false,
+                  "id": "yf-lb.hagall",
+                  "sounds": [
+                    "x"
+                  ],
+                  "translit": "h"
+                },
+                {
+                  "aett": 2,
+                  "char": "ᚾ",
+                  "disputed": false,
+                  "id": "yf-lb.naudr",
+                  "sounds": [
+                    "n"
+                  ],
+                  "translit": "n"
+                },
+                {
+                  "aett": 2,
+                  "char": "ᛁ",
+                  "disputed": false,
+                  "id": "yf-lb.iss",
+                  "sounds": [
+                    "i"
+                  ],
+                  "translit": "i"
+                },
+                {
+                  "aett": 2,
+                  "char": "ᛅ",
+                  "disputed": false,
+                  "id": "yf-lb.ar",
+                  "sounds": [
+                    "a"
+                  ],
+                  "translit": "a"
+                },
+                {
+                  "aett": 2,
+                  "char": "ᛋ",
+                  "disputed": false,
+                  "id": "yf-lb.sol",
+                  "sounds": [
+                    "s"
+                  ],
+                  "translit": "s"
+                },
+                {
+                  "aett": 3,
+                  "char": "ᛏ",
+                  "disputed": false,
+                  "id": "yf-lb.tyr",
+                  "sounds": [
+                    "t"
+                  ],
+                  "translit": "t"
+                },
+                {
+                  "aett": 3,
+                  "char": "ᛒ",
+                  "disputed": false,
+                  "id": "yf-lb.bjork",
+                  "sounds": [
+                    "b"
+                  ],
+                  "translit": "b"
+                },
+                {
+                  "aett": 3,
+                  "char": "ᛘ",
+                  "disputed": false,
+                  "id": "yf-lb.madr",
+                  "sounds": [
+                    "m"
+                  ],
+                  "translit": "m"
+                },
+                {
+                  "aett": 3,
+                  "char": "ᛚ",
+                  "disputed": false,
+                  "id": "yf-lb.logr",
+                  "sounds": [
+                    "l"
+                  ],
+                  "translit": "l"
+                },
+                {
+                  "aett": 3,
+                  "char": "ᛦ",
+                  "disputed": false,
+                  "id": "yf-lb.yr",
+                  "sounds": [
+                    "ʀ"
+                  ],
+                  "translit": "R"
+                }
+              ],
+              "name": "Younger Futhark, long-branch",
+              "row_orders": {
+                "standard": [
+                  "yf-lb.fe",
+                  "yf-lb.ur",
+                  "yf-lb.thurs",
+                  "yf-lb.ass",
+                  "yf-lb.reid",
+                  "yf-lb.kaun",
+                  "yf-lb.hagall",
+                  "yf-lb.naudr",
+                  "yf-lb.iss",
+                  "yf-lb.ar",
+                  "yf-lb.sol",
+                  "yf-lb.tyr",
+                  "yf-lb.bjork",
+                  "yf-lb.madr",
+                  "yf-lb.logr",
+                  "yf-lb.yr"
+                ]
+              },
+              "rule_pack_version": "2026.12.9"
+            },
+            {
+              "id": "younger-futhark.short-twig",
+              "letters": [
+                {
+                  "aett": 1,
+                  "char": "ᚠ",
+                  "disputed": false,
+                  "id": "yf-st.fe",
+                  "sounds": [
+                    "f"
+                  ],
+                  "translit": "f"
+                },
+                {
+                  "aett": 1,
+                  "char": "ᚢ",
+                  "disputed": false,
+                  "id": "yf-st.ur",
+                  "sounds": [
+                    "u"
+                  ],
+                  "translit": "u"
+                },
+                {
+                  "aett": 1,
+                  "char": "ᚦ",
+                  "disputed": false,
+                  "id": "yf-st.thurs",
+                  "sounds": [
+                    "θ"
+                  ],
+                  "translit": "þ"
+                },
+                {
+                  "aett": 1,
+                  "char": "ᚭ",
+                  "disputed": false,
+                  "id": "yf-st.ass",
+                  "sounds": [
+                    "o"
+                  ],
+                  "translit": "o"
+                },
+                {
+                  "aett": 1,
+                  "char": "ᚱ",
+                  "disputed": false,
+                  "id": "yf-st.reid",
+                  "sounds": [
+                    "r"
+                  ],
+                  "translit": "r"
+                },
+                {
+                  "aett": 1,
+                  "char": "ᚴ",
+                  "disputed": false,
+                  "id": "yf-st.kaun",
+                  "sounds": [
+                    "k"
+                  ],
+                  "translit": "k"
+                },
+                {
+                  "aett": 2,
+                  "char": "ᚽ",
+                  "disputed": false,
+                  "id": "yf-st.hagall",
+                  "sounds": [
+                    "x"
+                  ],
+                  "translit": "h"
+                },
+                {
+                  "aett": 2,
+                  "char": "ᚿ",
+                  "disputed": false,
+                  "id": "yf-st.naudr",
+                  "sounds": [
+                    "n"
+                  ],
+                  "translit": "n"
+                },
+                {
+                  "aett": 2,
+                  "char": "ᛁ",
+                  "disputed": false,
+                  "id": "yf-st.iss",
+                  "sounds": [
+                    "i"
+                  ],
+                  "translit": "i"
+                },
+                {
+                  "aett": 2,
+                  "char": "ᛆ",
+                  "disputed": false,
+                  "id": "yf-st.ar",
+                  "sounds": [
+                    "a"
+                  ],
+                  "translit": "a"
+                },
+                {
+                  "aett": 2,
+                  "char": "ᛌ",
+                  "disputed": false,
+                  "id": "yf-st.sol",
+                  "sounds": [
+                    "s"
+                  ],
+                  "translit": "s"
+                },
+                {
+                  "aett": 3,
+                  "char": "ᛐ",
+                  "disputed": false,
+                  "id": "yf-st.tyr",
+                  "sounds": [
+                    "t"
+                  ],
+                  "translit": "t"
+                },
+                {
+                  "aett": 3,
+                  "char": "ᛓ",
+                  "disputed": false,
+                  "id": "yf-st.bjork",
+                  "sounds": [
+                    "b"
+                  ],
+                  "translit": "b"
+                },
+                {
+                  "aett": 3,
+                  "char": "ᛙ",
+                  "disputed": false,
+                  "id": "yf-st.madr",
+                  "sounds": [
+                    "m"
+                  ],
+                  "translit": "m"
+                },
+                {
+                  "aett": 3,
+                  "char": "ᛚ",
+                  "disputed": false,
+                  "id": "yf-st.logr",
+                  "sounds": [
+                    "l"
+                  ],
+                  "translit": "l"
+                },
+                {
+                  "aett": 3,
+                  "char": "ᛧ",
+                  "disputed": false,
+                  "id": "yf-st.yr",
+                  "sounds": [
+                    "ʀ"
+                  ],
+                  "translit": "R"
+                }
+              ],
+              "name": "Younger Futhark, short-twig",
+              "row_orders": {
+                "standard": [
+                  "yf-st.fe",
+                  "yf-st.ur",
+                  "yf-st.thurs",
+                  "yf-st.ass",
+                  "yf-st.reid",
+                  "yf-st.kaun",
+                  "yf-st.hagall",
+                  "yf-st.naudr",
+                  "yf-st.iss",
+                  "yf-st.ar",
+                  "yf-st.sol",
+                  "yf-st.tyr",
+                  "yf-st.bjork",
+                  "yf-st.madr",
+                  "yf-st.logr",
+                  "yf-st.yr"
+                ]
+              },
+              "rule_pack_version": "2026.12.9"
+            },
+            {
+              "font_note": "Staveless runes have no separate Unicode code points (L2/24-129). Install BabelStone Runic Staveless (OFL 1.1, which maps m to U+16D8 and R to U+16E6) or another compatible staveless font to display staveless shapes.",
+              "id": "younger-futhark.staveless",
+              "letters": [
+                {
+                  "aett": 1,
+                  "char": "ᚠ",
+                  "disputed": false,
+                  "id": "yf-sl.fe",
+                  "sounds": [
+                    "f"
+                  ],
+                  "translit": "f"
+                },
+                {
+                  "aett": 1,
+                  "char": "ᚢ",
+                  "disputed": false,
+                  "id": "yf-sl.ur",
+                  "sounds": [
+                    "u"
+                  ],
+                  "translit": "u"
+                },
+                {
+                  "aett": 1,
+                  "char": "ᚦ",
+                  "disputed": false,
+                  "id": "yf-sl.thurs",
+                  "sounds": [
+                    "θ"
+                  ],
+                  "translit": "þ"
+                },
+                {
+                  "aett": 1,
+                  "char": "ᚭ",
+                  "disputed": false,
+                  "id": "yf-sl.ass",
+                  "sounds": [
+                    "o"
+                  ],
+                  "translit": "o"
+                },
+                {
+                  "aett": 1,
+                  "char": "ᚱ",
+                  "disputed": false,
+                  "id": "yf-sl.reid",
+                  "sounds": [
+                    "r"
+                  ],
+                  "translit": "r"
+                },
+                {
+                  "aett": 1,
+                  "char": "ᚴ",
+                  "disputed": false,
+                  "id": "yf-sl.kaun",
+                  "sounds": [
+                    "k"
+                  ],
+                  "translit": "k"
+                },
+                {
+                  "aett": 2,
+                  "char": "ᚽ",
+                  "disputed": false,
+                  "id": "yf-sl.hagall",
+                  "sounds": [
+                    "x"
+                  ],
+                  "translit": "h"
+                },
+                {
+                  "aett": 2,
+                  "char": "ᚿ",
+                  "disputed": false,
+                  "id": "yf-sl.naudr",
+                  "sounds": [
+                    "n"
+                  ],
+                  "translit": "n"
+                },
+                {
+                  "aett": 2,
+                  "char": "ᛁ",
+                  "disputed": false,
+                  "id": "yf-sl.iss",
+                  "sounds": [
+                    "i"
+                  ],
+                  "translit": "i"
+                },
+                {
+                  "aett": 2,
+                  "char": "ᛆ",
+                  "disputed": false,
+                  "id": "yf-sl.ar",
+                  "sounds": [
+                    "a"
+                  ],
+                  "translit": "a"
+                },
+                {
+                  "aett": 2,
+                  "char": "ᛌ",
+                  "disputed": false,
+                  "id": "yf-sl.sol",
+                  "sounds": [
+                    "s"
+                  ],
+                  "translit": "s"
+                },
+                {
+                  "aett": 3,
+                  "char": "ᛐ",
+                  "disputed": false,
+                  "id": "yf-sl.tyr",
+                  "sounds": [
+                    "t"
+                  ],
+                  "translit": "t"
+                },
+                {
+                  "aett": 3,
+                  "char": "ᛓ",
+                  "disputed": false,
+                  "id": "yf-sl.bjork",
+                  "sounds": [
+                    "b"
+                  ],
+                  "translit": "b"
+                },
+                {
+                  "aett": 3,
+                  "char": "ᛘ",
+                  "disputed": false,
+                  "id": "yf-sl.madr",
+                  "sounds": [
+                    "m"
+                  ],
+                  "translit": "m"
+                },
+                {
+                  "aett": 3,
+                  "char": "ᛚ",
+                  "disputed": false,
+                  "id": "yf-sl.logr",
+                  "sounds": [
+                    "l"
+                  ],
+                  "translit": "l"
+                },
+                {
+                  "aett": 3,
+                  "char": "ᛦ",
+                  "disputed": false,
+                  "id": "yf-sl.yr",
+                  "sounds": [
+                    "ʀ"
+                  ],
+                  "translit": "R"
+                }
+              ],
+              "name": "Younger Futhark, staveless (Hälsinge runes)",
+              "row_orders": {
+                "standard": [
+                  "yf-sl.fe",
+                  "yf-sl.ur",
+                  "yf-sl.thurs",
+                  "yf-sl.ass",
+                  "yf-sl.reid",
+                  "yf-sl.kaun",
+                  "yf-sl.hagall",
+                  "yf-sl.naudr",
+                  "yf-sl.iss",
+                  "yf-sl.ar",
+                  "yf-sl.sol",
+                  "yf-sl.tyr",
+                  "yf-sl.bjork",
+                  "yf-sl.madr",
+                  "yf-sl.logr",
+                  "yf-sl.yr"
+                ]
+              },
+              "rule_pack_version": "2026.12.9"
             }
           ],
-          "wurda": "0.7.0"
+          "wurda": "0.8.0"
         },
         "exit_code": 0
       }
@@ -2701,6 +3607,49 @@
                 ],
                 "target": "elder-futhark",
                 "version": "1.0.0"
+              },
+              {
+                "id": "medieval-runes",
+                "key_family": "medieval-runes",
+                "sources": [
+                  "rundata",
+                  "unicode-runic"
+                ],
+                "target": "medieval-runes",
+                "version": "1.0.0"
+              },
+              {
+                "id": "younger-futhark.long-branch",
+                "key_family": "younger-futhark",
+                "sources": [
+                  "rundata",
+                  "unicode-runic",
+                  "unicode-l2-24-129"
+                ],
+                "target": "younger-futhark.long-branch",
+                "version": "1.0.0"
+              },
+              {
+                "id": "younger-futhark.short-twig",
+                "key_family": "younger-futhark",
+                "sources": [
+                  "rundata",
+                  "unicode-runic",
+                  "unicode-l2-24-129"
+                ],
+                "target": "younger-futhark.short-twig",
+                "version": "1.0.0"
+              },
+              {
+                "id": "younger-futhark.staveless",
+                "key_family": "younger-futhark",
+                "sources": [
+                  "rundata",
+                  "babelstone-staveless",
+                  "unicode-l2-24-129"
+                ],
+                "target": "younger-futhark.staveless",
+                "version": "1.0.0"
               }
             ],
             "pairings": [
@@ -2726,6 +3675,98 @@
                   "id": "elder-futhark.standard",
                   "version": "1.0.0"
                 }
+              },
+              {
+                "basis": {
+                  "kind": "inscriptions",
+                  "text": "This rendering writes normalised Old Norse in medieval (dotted) runes (c. 1100 to 1500) using spelling habits measured on non-Gotland medieval inscriptions in Rundata (srd2014.zip, bskr_rdm.pdf pp. 4-5). Short-twig s (ᛌ) and ýr for y (ᛦ) are the defaults because they dominate the corpus overall (mostly Norway and the North Atlantic), with long-branch s (ᛋ, common in Denmark and Sweden) and dotted u (ᚤ) offered as alternatives. Spelling varied widely between regions and carvers, and East Norse (Danish and Swedish) carvings differ from West Norse normalised forms.",
+                  "text_id": "basis.non.medieval-runes"
+                },
+                "default_direction": "ltr",
+                "default_max_alternatives": 4,
+                "default_separator": "none",
+                "id": "non.medieval-runes",
+                "orthography": {
+                  "id": "medieval-runes",
+                  "version": "1.0.0"
+                },
+                "phonology": {
+                  "id": "non.wiktionary",
+                  "version": "1.0.0"
+                },
+                "transliteration": {
+                  "id": "medieval-runes.standard",
+                  "version": "1.0.0"
+                }
+              },
+              {
+                "basis": {
+                  "kind": "inscriptions",
+                  "text": "This rendering writes normalised Old Norse in the 16-rune long-branch Younger Futhark using Viking Age spelling habits attested in Rundata (srd2014.zip). Long-branch is the default for Old Norse as a display choice because it needs no special font; this is not a claim about historical frequency. Normalised r is written ᚱ with ᛦ as an alternative unless ʀ is typed.",
+                  "text_id": "basis.non.younger-futhark.long-branch"
+                },
+                "default_direction": "ltr",
+                "default_max_alternatives": 4,
+                "default_separator": "none",
+                "id": "non.younger-futhark.long-branch",
+                "orthography": {
+                  "id": "younger-futhark.long-branch",
+                  "version": "1.0.0"
+                },
+                "phonology": {
+                  "id": "non.wiktionary",
+                  "version": "1.0.0"
+                },
+                "transliteration": {
+                  "id": "younger-futhark.long-branch.standard",
+                  "version": "1.0.0"
+                }
+              },
+              {
+                "basis": {
+                  "kind": "inscriptions",
+                  "text": "This rendering writes normalised Old Norse in the 16-rune short-twig Younger Futhark using Viking Age spelling habits attested in Rundata (srd2014.zip). Normalised r is written ᚱ with ᛦ as an alternative unless ʀ is typed.",
+                  "text_id": "basis.non.younger-futhark.short-twig"
+                },
+                "default_direction": "ltr",
+                "default_max_alternatives": 4,
+                "default_separator": "none",
+                "id": "non.younger-futhark.short-twig",
+                "orthography": {
+                  "id": "younger-futhark.short-twig",
+                  "version": "1.0.0"
+                },
+                "phonology": {
+                  "id": "non.wiktionary",
+                  "version": "1.0.0"
+                },
+                "transliteration": {
+                  "id": "younger-futhark.short-twig.standard",
+                  "version": "1.0.0"
+                }
+              },
+              {
+                "basis": {
+                  "kind": "inscriptions",
+                  "text": "This rendering writes normalised Old Norse in staveless (Hälsinge) runes using Viking Age spelling habits attested in Rundata (srd2014.zip). Unicode has no separate code points for staveless runes (L2/24-129), so the output uses Younger Futhark code points matching BabelStone Runic Staveless (OFL 1.1, with U+16D8 for m and U+16E6 for R) and needs a staveless font to display staveless shapes. Normalised r is written ᚱ with ᛦ as an alternative unless ʀ is typed.",
+                  "text_id": "basis.non.younger-futhark.staveless"
+                },
+                "default_direction": "ltr",
+                "default_max_alternatives": 4,
+                "default_separator": "none",
+                "id": "non.younger-futhark.staveless",
+                "orthography": {
+                  "id": "younger-futhark.staveless",
+                  "version": "1.0.0"
+                },
+                "phonology": {
+                  "id": "non.wiktionary",
+                  "version": "1.0.0"
+                },
+                "transliteration": {
+                  "id": "younger-futhark.staveless.standard",
+                  "version": "1.0.0"
+                }
               }
             ],
             "phonology": [
@@ -2736,19 +3777,52 @@
                 ],
                 "target": "gem-pro",
                 "version": "1.0.0"
+              },
+              {
+                "id": "non.wiktionary",
+                "sources": [
+                  "wiktionary-non",
+                  "rundata"
+                ],
+                "target": "non",
+                "version": "1.0.0"
               }
             ],
-            "rule_pack_version": "2026.12.6",
+            "rule_pack_version": "2026.12.9",
             "transliteration": [
               {
                 "id": "elder-futhark.standard",
                 "sources": [],
                 "target": "elder-futhark",
                 "version": "1.0.0"
+              },
+              {
+                "id": "medieval-runes.standard",
+                "sources": [],
+                "target": "medieval-runes",
+                "version": "1.0.0"
+              },
+              {
+                "id": "younger-futhark.long-branch.standard",
+                "sources": [],
+                "target": "younger-futhark.long-branch",
+                "version": "1.0.0"
+              },
+              {
+                "id": "younger-futhark.short-twig.standard",
+                "sources": [],
+                "target": "younger-futhark.short-twig",
+                "version": "1.0.0"
+              },
+              {
+                "id": "younger-futhark.staveless.standard",
+                "sources": [],
+                "target": "younger-futhark.staveless",
+                "version": "1.0.0"
               }
             ]
           },
-          "wurda": "0.7.0"
+          "wurda": "0.8.0"
         },
         "exit_code": 0
       }
@@ -2771,22 +3845,22 @@
           "format": 1,
           "ok": true,
           "result": {
-            "alphabet_rule_pack_version": "2026.12.6",
-            "alphabet_version": "0.1.0",
+            "alphabet_rule_pack_version": "2026.12.9",
+            "alphabet_version": "0.2.0",
             "attribution": [
               "English Wiktionary contributors via kaikki.org (wiktextract; Tatu Ylonen, LREC 2022) and Wurda contributors, CC BY-SA 4.0"
             ],
-            "lexicon_version": "0.3.0",
+            "lexicon_version": "0.4.0",
             "licences": [
               "CC BY-SA 4.0"
             ],
             "morphology_table_pack_version": "2026.12.7",
-            "morphology_version": "0.2.0",
+            "morphology_version": "0.3.0",
             "packs": [
               {
-                "alphabet_rule_pack": "2026.12.6",
+                "alphabet_rule_pack": "2026.12.9",
                 "attribution": "English Wiktionary contributors via kaikki.org (wiktextract; Tatu Ylonen, LREC 2022) and Wurda contributors, CC BY-SA 4.0",
-                "builder_version": "0.3.0",
+                "builder_version": "0.4.0",
                 "counts": {
                   "descendants": 33930,
                   "entries": 29,
@@ -2820,10 +3894,10 @@
             ],
             "prosody_rule_pack_version": "2026.12.5",
             "prosody_version": "0.2.0",
-            "sdk_version": "0.7.0",
+            "sdk_version": "0.8.0",
             "warnings": []
           },
-          "wurda": "0.7.0"
+          "wurda": "0.8.0"
         },
         "exit_code": 0
       }
@@ -2856,7 +3930,7 @@
             "output": "out/extracted.jsonl.zst",
             "total_read": 29
           },
-          "wurda": "0.7.0"
+          "wurda": "0.8.0"
         },
         "exit_code": 0
       }
@@ -2887,10 +3961,10 @@
             ],
             "path": "out/data_dir/fixture.wpk",
             "replaced": [],
-            "sha256": "59951d5585d4fc99717e70bcb85ee99199a54a478a705c5863b1437c51217acf",
+            "sha256": "f48edc7a1bdb0050672660a2d66a92fba4b55ff51b7605eeb02c4c408970c958",
             "signed": false
           },
-          "wurda": "0.7.0"
+          "wurda": "0.8.0"
         },
         "exit_code": 0
       }
@@ -2930,13 +4004,13 @@
             "manifest_path": "out/build/manifest.json",
             "mode": "preview",
             "pack_path": "out/build/wurda-lexicon-gem-pro-2026.10.01-1.wpk",
-            "pack_sha256": "59951d5585d4fc99717e70bcb85ee99199a54a478a705c5863b1437c51217acf",
+            "pack_sha256": "f48edc7a1bdb0050672660a2d66a92fba4b55ff51b7605eeb02c4c408970c958",
             "report_json_path": "out/build/report.json",
             "report_md_path": "out/build/report.md",
             "senses": 40,
             "sha256sums_path": "out/build/SHA256SUMS"
           },
-          "wurda": "0.7.0"
+          "wurda": "0.8.0"
         },
         "exit_code": 0
       }
@@ -2965,7 +4039,7 @@
             ],
             "path": "fixture"
           },
-          "wurda": "0.7.0"
+          "wurda": "0.8.0"
         },
         "exit_code": 0
       }
@@ -2989,7 +4063,7 @@
           "ok": true,
           "result": {
             "accepted_form_differences": 0,
-            "alphabet_rule_pack": "2026.12.6",
+            "alphabet_rule_pack": "2026.12.9",
             "ambiguous_records": [],
             "changed_fields": [],
             "counts": {
@@ -3015,6 +4089,7 @@
             "redirected_ids": [],
             "removed_ids": [],
             "retired_ids": [],
+            "skipped_wiktionary_cells": [],
             "source_date_updates": [],
             "spelling_changes": [],
             "stale_changes": [],
@@ -3028,7 +4103,7 @@
             "unsourced_changes": [],
             "without_class": []
           },
-          "wurda": "0.7.0"
+          "wurda": "0.8.0"
         },
         "exit_code": 0
       }
@@ -3060,7 +4135,7 @@
               }
             ]
           },
-          "wurda": "0.7.0"
+          "wurda": "0.8.0"
         },
         "exit_code": 0
       }
@@ -3092,7 +4167,7 @@
             "unsigned": false,
             "verified_packs": []
           },
-          "wurda": "0.7.0"
+          "wurda": "0.8.0"
         },
         "exit_code": 0
       }
@@ -3124,7 +4199,7 @@
             "unsigned": false,
             "verified_packs": []
           },
-          "wurda": "0.7.0"
+          "wurda": "0.8.0"
         },
         "exit_code": 0
       }
@@ -3155,7 +4230,7 @@
             "unsigned": true,
             "verified_packs": []
           },
-          "wurda": "0.7.0"
+          "wurda": "0.8.0"
         },
         "exit_code": 0
       }
@@ -3186,7 +4261,7 @@
             ],
             "suites": 1
           },
-          "wurda": "0.7.0"
+          "wurda": "0.8.0"
         },
         "exit_code": 0
       }
@@ -3215,7 +4290,7 @@
             ],
             "suites": 1
           },
-          "wurda": "0.7.0"
+          "wurda": "0.8.0"
         },
         "exit_code": 0
       }
@@ -3255,7 +4330,7 @@
           "format": 1,
           "ok": false,
           "result": null,
-          "wurda": "0.7.0"
+          "wurda": "0.8.0"
         },
         "exit_code": 4
       }
@@ -3294,7 +4369,7 @@
           "format": 1,
           "ok": false,
           "result": null,
-          "wurda": "0.7.0"
+          "wurda": "0.8.0"
         },
         "exit_code": 4
       }
@@ -3497,7 +4572,7 @@
               ]
             }
           },
-          "wurda": "0.7.0"
+          "wurda": "0.8.0"
         },
         "exit_code": 0
       }
@@ -3622,7 +4697,7 @@
             ],
             "rule_pack_version": "2026.12.5"
           },
-          "wurda": "0.7.0"
+          "wurda": "0.8.0"
         },
         "exit_code": 0
       }
@@ -3794,7 +4869,7 @@
             },
             "suggestions": []
           },
-          "wurda": "0.7.0"
+          "wurda": "0.8.0"
         },
         "exit_code": 0
       }
@@ -4198,7 +5273,819 @@
             },
             "suggestions": []
           },
-          "wurda": "0.7.0"
+          "wurda": "0.8.0"
+        },
+        "exit_code": 0
+      }
+    },
+    {
+      "id": "cli/write-non-default",
+      "op": "cli.run",
+      "request": {
+        "argv": [
+          "--json",
+          "--lang",
+          "non",
+          "write",
+          "konungʀ"
+        ]
+      },
+      "response": {
+        "envelope": {
+          "command": "write",
+          "error": null,
+          "format": 1,
+          "ok": true,
+          "result": {
+            "alternatives": [
+              {
+                "text": "ᚴᚢᚾᚢᚾᚴᛦ",
+                "toggled": [
+                  {
+                    "active": true,
+                    "rule": "yf.nasal-velar-stop-written"
+                  }
+                ],
+                "transliteration": "kununkR"
+              },
+              {
+                "text": "ᚴᚬᚾᚢᚴᛦ",
+                "toggled": [
+                  {
+                    "active": true,
+                    "rule": "yf.o-ass"
+                  }
+                ],
+                "transliteration": "konukR"
+              },
+              {
+                "text": "ᚴᚬᚾᚢᚾᚴᛦ",
+                "toggled": [
+                  {
+                    "active": true,
+                    "rule": "yf.nasal-velar-stop-written"
+                  },
+                  {
+                    "active": true,
+                    "rule": "yf.o-ass"
+                  }
+                ],
+                "transliteration": "konunkR"
+              }
+            ],
+            "basis": {
+              "kind": "inscriptions",
+              "text": "This rendering writes normalised Old Norse in the 16-rune long-branch Younger Futhark using Viking Age spelling habits attested in Rundata (srd2014.zip). Long-branch is the default for Old Norse as a display choice because it needs no special font; this is not a claim about historical frequency. Normalised r is written ᚱ with ᛦ as an alternative unless ʀ is typed.",
+              "text_id": "basis.non.younger-futhark.long-branch"
+            },
+            "direction": "ltr",
+            "entry_id": null,
+            "glyphs": [
+              {
+                "char": "ᚴ",
+                "input_span": {
+                  "end": 1,
+                  "start": 0
+                },
+                "letter": "yf-lb.kaun",
+                "variant": null
+              },
+              {
+                "char": "ᚢ",
+                "input_span": {
+                  "end": 2,
+                  "start": 1
+                },
+                "letter": "yf-lb.ur",
+                "variant": null
+              },
+              {
+                "char": "ᚾ",
+                "input_span": {
+                  "end": 3,
+                  "start": 2
+                },
+                "letter": "yf-lb.naudr",
+                "variant": null
+              },
+              {
+                "char": "ᚢ",
+                "input_span": {
+                  "end": 4,
+                  "start": 3
+                },
+                "letter": "yf-lb.ur",
+                "variant": null
+              },
+              {
+                "char": "ᚴ",
+                "input_span": {
+                  "end": 6,
+                  "start": 5
+                },
+                "letter": "yf-lb.kaun",
+                "variant": null
+              },
+              {
+                "char": "ᛦ",
+                "input_span": {
+                  "end": 8,
+                  "start": 6
+                },
+                "letter": "yf-lb.yr",
+                "variant": null
+              }
+            ],
+            "label": {
+              "checked_against": null,
+              "inscriptions": [],
+              "kind": "reconstructed"
+            },
+            "pairing": {
+              "id": "non.younger-futhark.long-branch",
+              "orthography": {
+                "id": "younger-futhark.long-branch",
+                "version": "1.0.0"
+              },
+              "phonology": {
+                "id": "non.wiktionary",
+                "version": "1.0.0"
+              },
+              "transliteration": {
+                "id": "younger-futhark.long-branch.standard",
+                "version": "1.0.0"
+              }
+            },
+            "rule_pack_version": "2026.12.9",
+            "text": "ᚴᚢᚾᚢᚴᛦ",
+            "trace": [
+              {
+                "after": "k o n u n g ʀ",
+                "before": "konungʀ",
+                "note": "sounds from konungʀ",
+                "rule": "segment",
+                "span": {
+                  "end": 8,
+                  "start": 0
+                },
+                "stage": "segment"
+              },
+              {
+                "after": "",
+                "before": "n",
+                "note": "n before k or g is omitted.",
+                "rule": "yf.nasal-velar-stop",
+                "span": {
+                  "end": 5,
+                  "start": 4
+                },
+                "stage": "cluster"
+              },
+              {
+                "after": "yf-lb.ur",
+                "before": "o",
+                "note": "Oral o is written with the u rune (úr).",
+                "rule": "yf.o-u",
+                "span": {
+                  "end": 2,
+                  "start": 1
+                },
+                "stage": "letter"
+              },
+              {
+                "after": "yf-lb.kaun",
+                "before": "g",
+                "note": "g is written with the k rune (kaun).",
+                "rule": "yf.g-k",
+                "span": {
+                  "end": 6,
+                  "start": 5
+                },
+                "stage": "letter"
+              },
+              {
+                "after": "yf-lb.yr",
+                "before": "ʀ",
+                "note": "Typed ʀ is written with the yr rune (R).",
+                "rule": "yf.yr",
+                "span": {
+                  "end": 8,
+                  "start": 6
+                },
+                "stage": "letter"
+              },
+              {
+                "after": "yf-lb.kaun",
+                "before": "k",
+                "note": "Every remaining sound maps to its rune by the script letter table.",
+                "rule": "yf.letters",
+                "span": {
+                  "end": 1,
+                  "start": 0
+                },
+                "stage": "letter"
+              },
+              {
+                "after": "yf-lb.naudr",
+                "before": "n",
+                "note": "Every remaining sound maps to its rune by the script letter table.",
+                "rule": "yf.letters",
+                "span": {
+                  "end": 3,
+                  "start": 2
+                },
+                "stage": "letter"
+              },
+              {
+                "after": "yf-lb.ur",
+                "before": "u",
+                "note": "Every remaining sound maps to its rune by the script letter table.",
+                "rule": "yf.letters",
+                "span": {
+                  "end": 4,
+                  "start": 3
+                },
+                "stage": "letter"
+              }
+            ],
+            "transliteration": "kunukR",
+            "warnings": []
+          },
+          "wurda": "0.8.0"
+        },
+        "exit_code": 0
+      }
+    },
+    {
+      "id": "cli/write-non-short-twig",
+      "op": "cli.run",
+      "request": {
+        "argv": [
+          "--json",
+          "--pairing",
+          "non.younger-futhark.short-twig",
+          "write",
+          "Haraldr"
+        ]
+      },
+      "response": {
+        "envelope": {
+          "command": "write",
+          "error": null,
+          "format": 1,
+          "ok": true,
+          "result": {
+            "alternatives": [
+              {
+                "text": "ᚽᛆᚱᛆᛚᛐᛧ",
+                "toggled": [
+                  {
+                    "active": true,
+                    "rule": "yf.r-yr"
+                  }
+                ],
+                "transliteration": "haraltR"
+              }
+            ],
+            "basis": {
+              "kind": "inscriptions",
+              "text": "This rendering writes normalised Old Norse in the 16-rune short-twig Younger Futhark using Viking Age spelling habits attested in Rundata (srd2014.zip). Normalised r is written ᚱ with ᛦ as an alternative unless ʀ is typed.",
+              "text_id": "basis.non.younger-futhark.short-twig"
+            },
+            "direction": "ltr",
+            "entry_id": null,
+            "glyphs": [
+              {
+                "char": "ᚽ",
+                "input_span": {
+                  "end": 1,
+                  "start": 0
+                },
+                "letter": "yf-st.hagall",
+                "variant": null
+              },
+              {
+                "char": "ᛆ",
+                "input_span": {
+                  "end": 2,
+                  "start": 1
+                },
+                "letter": "yf-st.ar",
+                "variant": null
+              },
+              {
+                "char": "ᚱ",
+                "input_span": {
+                  "end": 3,
+                  "start": 2
+                },
+                "letter": "yf-st.reid",
+                "variant": null
+              },
+              {
+                "char": "ᛆ",
+                "input_span": {
+                  "end": 4,
+                  "start": 3
+                },
+                "letter": "yf-st.ar",
+                "variant": null
+              },
+              {
+                "char": "ᛚ",
+                "input_span": {
+                  "end": 5,
+                  "start": 4
+                },
+                "letter": "yf-st.logr",
+                "variant": null
+              },
+              {
+                "char": "ᛐ",
+                "input_span": {
+                  "end": 6,
+                  "start": 5
+                },
+                "letter": "yf-st.tyr",
+                "variant": null
+              },
+              {
+                "char": "ᚱ",
+                "input_span": {
+                  "end": 7,
+                  "start": 6
+                },
+                "letter": "yf-st.reid",
+                "variant": null
+              }
+            ],
+            "label": {
+              "checked_against": null,
+              "inscriptions": [],
+              "kind": "reconstructed"
+            },
+            "pairing": {
+              "id": "non.younger-futhark.short-twig",
+              "orthography": {
+                "id": "younger-futhark.short-twig",
+                "version": "1.0.0"
+              },
+              "phonology": {
+                "id": "non.wiktionary",
+                "version": "1.0.0"
+              },
+              "transliteration": {
+                "id": "younger-futhark.short-twig.standard",
+                "version": "1.0.0"
+              }
+            },
+            "rule_pack_version": "2026.12.9",
+            "text": "ᚽᛆᚱᛆᛚᛐᚱ",
+            "trace": [
+              {
+                "after": "x a r a l d r",
+                "before": "haraldr",
+                "note": "sounds from haraldr",
+                "rule": "segment",
+                "span": {
+                  "end": 7,
+                  "start": 0
+                },
+                "stage": "segment"
+              },
+              {
+                "after": "yf-st.reid",
+                "before": "r",
+                "note": "Word-final normalised r is written with the r rune (reið); type ʀ for the yr rune (R).",
+                "rule": "yf.r",
+                "span": {
+                  "end": 7,
+                  "start": 6
+                },
+                "stage": "cluster"
+              },
+              {
+                "after": "yf-st.tyr",
+                "before": "d",
+                "note": "d is written with the t rune (týr).",
+                "rule": "yf.d-t",
+                "span": {
+                  "end": 6,
+                  "start": 5
+                },
+                "stage": "letter"
+              },
+              {
+                "after": "yf-st.hagall",
+                "before": "x",
+                "note": "Every remaining sound maps to its rune by the script letter table.",
+                "rule": "yf.letters",
+                "span": {
+                  "end": 1,
+                  "start": 0
+                },
+                "stage": "letter"
+              },
+              {
+                "after": "yf-st.ar",
+                "before": "a",
+                "note": "Every remaining sound maps to its rune by the script letter table.",
+                "rule": "yf.letters",
+                "span": {
+                  "end": 2,
+                  "start": 1
+                },
+                "stage": "letter"
+              },
+              {
+                "after": "yf-st.reid",
+                "before": "r",
+                "note": "Every remaining sound maps to its rune by the script letter table.",
+                "rule": "yf.letters",
+                "span": {
+                  "end": 3,
+                  "start": 2
+                },
+                "stage": "letter"
+              },
+              {
+                "after": "yf-st.ar",
+                "before": "a",
+                "note": "Every remaining sound maps to its rune by the script letter table.",
+                "rule": "yf.letters",
+                "span": {
+                  "end": 4,
+                  "start": 3
+                },
+                "stage": "letter"
+              },
+              {
+                "after": "yf-st.logr",
+                "before": "l",
+                "note": "Every remaining sound maps to its rune by the script letter table.",
+                "rule": "yf.letters",
+                "span": {
+                  "end": 5,
+                  "start": 4
+                },
+                "stage": "letter"
+              }
+            ],
+            "transliteration": "haraltr",
+            "warnings": [
+              {
+                "kind": "rule_note",
+                "message": "Normalised Old Norse final r covers both the r rune and the palatal R (yr) rune. This uses r; type ʀ where the word had R.",
+                "span": {
+                  "end": 7,
+                  "start": 6
+                },
+                "subject": "yf.r"
+              }
+            ]
+          },
+          "wurda": "0.8.0"
+        },
+        "exit_code": 0
+      }
+    },
+    {
+      "id": "cli/write-non-staveless",
+      "op": "cli.run",
+      "request": {
+        "argv": [
+          "--json",
+          "--pairing",
+          "non.younger-futhark.staveless",
+          "write",
+          "steinn"
+        ]
+      },
+      "response": {
+        "envelope": {
+          "command": "write",
+          "error": null,
+          "format": 1,
+          "ok": true,
+          "result": {
+            "alternatives": [
+              {
+                "text": "ᛌᛐᛁᚿ",
+                "toggled": [
+                  {
+                    "active": true,
+                    "rule": "yf.ei-i"
+                  }
+                ],
+                "transliteration": "stin"
+              }
+            ],
+            "basis": {
+              "kind": "inscriptions",
+              "text": "This rendering writes normalised Old Norse in staveless (Hälsinge) runes using Viking Age spelling habits attested in Rundata (srd2014.zip). Unicode has no separate code points for staveless runes (L2/24-129), so the output uses Younger Futhark code points matching BabelStone Runic Staveless (OFL 1.1, with U+16D8 for m and U+16E6 for R) and needs a staveless font to display staveless shapes. Normalised r is written ᚱ with ᛦ as an alternative unless ʀ is typed.",
+              "text_id": "basis.non.younger-futhark.staveless"
+            },
+            "direction": "ltr",
+            "entry_id": null,
+            "glyphs": [
+              {
+                "char": "ᛌ",
+                "input_span": {
+                  "end": 1,
+                  "start": 0
+                },
+                "letter": "yf-sl.sol",
+                "variant": null
+              },
+              {
+                "char": "ᛐ",
+                "input_span": {
+                  "end": 2,
+                  "start": 1
+                },
+                "letter": "yf-sl.tyr",
+                "variant": null
+              },
+              {
+                "char": "ᛆ",
+                "input_span": {
+                  "end": 4,
+                  "start": 2
+                },
+                "letter": "yf-sl.ar",
+                "variant": null
+              },
+              {
+                "char": "ᛁ",
+                "input_span": {
+                  "end": 4,
+                  "start": 2
+                },
+                "letter": "yf-sl.iss",
+                "variant": null
+              },
+              {
+                "char": "ᚿ",
+                "input_span": {
+                  "end": 6,
+                  "start": 4
+                },
+                "letter": "yf-sl.naudr",
+                "variant": null
+              }
+            ],
+            "label": {
+              "checked_against": null,
+              "inscriptions": [],
+              "kind": "reconstructed"
+            },
+            "pairing": {
+              "id": "non.younger-futhark.staveless",
+              "orthography": {
+                "id": "younger-futhark.staveless",
+                "version": "1.0.0"
+              },
+              "phonology": {
+                "id": "non.wiktionary",
+                "version": "1.0.0"
+              },
+              "transliteration": {
+                "id": "younger-futhark.staveless.standard",
+                "version": "1.0.0"
+              }
+            },
+            "rule_pack_version": "2026.12.9",
+            "text": "ᛌᛐᛆᛁᚿ",
+            "trace": [
+              {
+                "after": "s t e i n n",
+                "before": "steinn",
+                "note": "sounds from steinn",
+                "rule": "segment",
+                "span": {
+                  "end": 6,
+                  "start": 0
+                },
+                "stage": "segment"
+              },
+              {
+                "after": "n:long",
+                "before": "n n",
+                "note": "Two identical consonants merge into one long consonant.",
+                "rule": "non.gemination",
+                "span": {
+                  "end": 6,
+                  "start": 4
+                },
+                "stage": "phonology"
+              },
+              {
+                "after": "n",
+                "before": "n:long",
+                "note": "A double consonant is written once.",
+                "rule": "yf.geminate",
+                "span": {
+                  "end": 6,
+                  "start": 4
+                },
+                "stage": "feature"
+              },
+              {
+                "after": "yf-sl.ar yf-sl.iss",
+                "before": "e i",
+                "note": "Diphthong ei is written ai.",
+                "rule": "yf.ei",
+                "span": {
+                  "end": 4,
+                  "start": 2
+                },
+                "stage": "cluster"
+              },
+              {
+                "after": "yf-sl.sol",
+                "before": "s",
+                "note": "Every remaining sound maps to its rune by the script letter table.",
+                "rule": "yf.letters",
+                "span": {
+                  "end": 1,
+                  "start": 0
+                },
+                "stage": "letter"
+              },
+              {
+                "after": "yf-sl.tyr",
+                "before": "t",
+                "note": "Every remaining sound maps to its rune by the script letter table.",
+                "rule": "yf.letters",
+                "span": {
+                  "end": 2,
+                  "start": 1
+                },
+                "stage": "letter"
+              },
+              {
+                "after": "yf-sl.naudr",
+                "before": "n",
+                "note": "Every remaining sound maps to its rune by the script letter table.",
+                "rule": "yf.letters",
+                "span": {
+                  "end": 6,
+                  "start": 4
+                },
+                "stage": "letter"
+              }
+            ],
+            "transliteration": "stain",
+            "warnings": [
+              {
+                "kind": "font_required",
+                "message": "Staveless runes have no separate Unicode code points (L2/24-129). Install BabelStone Runic Staveless (OFL 1.1, which maps m to U+16D8 and R to U+16E6) or another compatible staveless font to display staveless shapes.",
+                "span": null,
+                "subject": "younger-futhark.staveless"
+              }
+            ]
+          },
+          "wurda": "0.8.0"
+        },
+        "exit_code": 0
+      }
+    },
+    {
+      "id": "cli/read-non-no-pack",
+      "op": "cli.run",
+      "request": {
+        "argv": [
+          "--json",
+          "--lang",
+          "non",
+          "read",
+          "ᚴᚢᚾᚢᚴᛦ",
+          "--max",
+          "5"
+        ]
+      },
+      "response": {
+        "envelope": {
+          "command": "read",
+          "error": null,
+          "format": 1,
+          "ok": true,
+          "result": {
+            "label": {
+              "checked_against": null,
+              "inscriptions": [],
+              "kind": "reconstructed"
+            },
+            "pairing": {
+              "id": "non.younger-futhark.long-branch",
+              "orthography": {
+                "id": "younger-futhark.long-branch",
+                "version": "1.0.0"
+              },
+              "phonology": {
+                "id": "non.wiktionary",
+                "version": "1.0.0"
+              },
+              "transliteration": {
+                "id": "younger-futhark.long-branch.standard",
+                "version": "1.0.0"
+              }
+            },
+            "rule_pack_version": "2026.12.9",
+            "transliteration": "kunukR",
+            "warnings": [
+              {
+                "kind": "rule_note",
+                "message": "No Old Norse words are installed; showing transliteration and unverified expansions.",
+                "span": null,
+                "subject": "non"
+              }
+            ],
+            "words": [
+              {
+                "candidates": [
+                  {
+                    "assumptions": [],
+                    "detail": null,
+                    "entry_id": null,
+                    "label": {
+                      "checked_against": null,
+                      "inscriptions": [],
+                      "kind": "reconstructed"
+                    },
+                    "score": 100000,
+                    "source": "unknown",
+                    "text": "kunukʀ"
+                  },
+                  {
+                    "assumptions": [
+                      "yf.g-k"
+                    ],
+                    "detail": null,
+                    "entry_id": null,
+                    "label": {
+                      "checked_against": null,
+                      "inscriptions": [],
+                      "kind": "reconstructed"
+                    },
+                    "score": 99999,
+                    "source": "unknown",
+                    "text": "gunukʀ"
+                  },
+                  {
+                    "assumptions": [
+                      "yf.ey-u"
+                    ],
+                    "detail": null,
+                    "entry_id": null,
+                    "label": {
+                      "checked_against": null,
+                      "inscriptions": [],
+                      "kind": "reconstructed"
+                    },
+                    "score": 99999,
+                    "source": "unknown",
+                    "text": "keynukʀ"
+                  },
+                  {
+                    "assumptions": [
+                      "yf.o-u"
+                    ],
+                    "detail": null,
+                    "entry_id": null,
+                    "label": {
+                      "checked_against": null,
+                      "inscriptions": [],
+                      "kind": "reconstructed"
+                    },
+                    "score": 99999,
+                    "source": "unknown",
+                    "text": "konukʀ"
+                  },
+                  {
+                    "assumptions": [
+                      "yf.ey-u"
+                    ],
+                    "detail": null,
+                    "entry_id": null,
+                    "label": {
+                      "checked_against": null,
+                      "inscriptions": [],
+                      "kind": "reconstructed"
+                    },
+                    "score": 99999,
+                    "source": "unknown",
+                    "text": "kuneykʀ"
+                  }
+                ],
+                "rune_key": "younger-futhark@1:kunukR",
+                "runes": "ᚴᚢᚾᚢᚴᛦ",
+                "transliteration": "kunukR",
+                "truncated": true
+              }
+            ]
+          },
+          "wurda": "0.8.0"
         },
         "exit_code": 0
       }

@@ -1,6 +1,6 @@
 # wurda
 
-Wurda is the Rust SDK facade and command-line tool for old Germanic languages and their historical scripts. It combines Elder Futhark runic writing, reading, and transliteration with Proto-Germanic morphological inflection, analysis, and signed lexicon search in one pure-Rust core that runs natively, in WebAssembly, and across future mobile bindings.
+Wurda is the Rust SDK facade and command-line tool for old Germanic languages and their historical scripts. It combines Elder Futhark and Younger Futhark (long-branch, short-twig, and staveless) runic writing, reading, and transliteration with Proto-Germanic morphological inflection, analysis, and signed lexicon search in one pure-Rust core that runs natively, in WebAssembly, and across mobile bindings.
 
 The name comes from Proto-Germanic *wurdą* ("word").
 
@@ -49,7 +49,7 @@ wurda data install wurda-inscriptions-2026.12.20-1.wpk
 
 As a manual fallback, copy each `.wpk` file and its `.minisig` file directly into the platform data directory (`~/.local/share/wurda` on Linux, `~/Library/Application Support/wurda` on macOS, `%APPDATA%\wurda` on Windows), or into `WURDA_DATA`.
 
-You can also run packless runic and metadata commands (`write`, `translit`, `scripts`, `profiles`, `info`, and `read --pairing none`) without installing a data pack. See [Get the data](https://wurda.net/docs/start/data/) for pack discovery paths and signature verification details.
+You can also run packless runic and metadata commands (`write`, `translit`, `scripts`, `profiles`, `info`, `read --pairing none`, and `read --lang non`) without installing a data pack. See [Get the data](https://wurda.net/docs/start/data/) for pack discovery paths and signature verification details.
 
 ## Building from source
 

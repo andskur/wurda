@@ -280,6 +280,34 @@
       "request": {
         "argv": ["--json", "--lang", "non", "metre", "--metre", "ljodahattr", "Deyr fé / deyja frændr / deyr sjálfr it sama / ek veit einn / at aldri deyr / dómr um dauðan hvern"]
       }
+    },
+    {
+      "id": "cli/write-non-default",
+      "op": "cli.run",
+      "request": {
+        "argv": ["--json", "--lang", "non", "write", "konungʀ"]
+      }
+    },
+    {
+      "id": "cli/write-non-short-twig",
+      "op": "cli.run",
+      "request": {
+        "argv": ["--json", "--pairing", "non.younger-futhark.short-twig", "write", "Haraldr"]
+      }
+    },
+    {
+      "id": "cli/write-non-staveless",
+      "op": "cli.run",
+      "request": {
+        "argv": ["--json", "--pairing", "non.younger-futhark.staveless", "write", "steinn"]
+      }
+    },
+    {
+      "id": "cli/read-non-no-pack",
+      "op": "cli.run",
+      "request": {
+        "argv": ["--json", "--lang", "non", "read", "ᚴᚢᚾᚢᚴᛦ", "--max", "5"]
+      }
     }
   ]
 }
