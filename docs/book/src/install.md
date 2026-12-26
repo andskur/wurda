@@ -64,14 +64,16 @@ The v0.1 production Ed25519 release public key (Key ID `92C302CDDA0F3753`, see [
 
 ### Obtaining a Pack or Building a Preview Pack
 
-Download the signed Proto-Germanic lexicon pack and its `.minisig` from [`2026.10.01-3`](https://github.com/andskur/wurda-lexicon-data/releases/tag/2026.10.01-3) in `wurda-lexicon-data` (`Latest`), and optionally the signed Proto-Norse inscriptions pack from [`2026.12.20-1`](https://github.com/andskur/wurda-inscriptions/releases/tag/2026.12.20-1) (`Latest`), continental inscriptions from [`continental-2026.12.25-1`](https://github.com/andskur/wurda-inscriptions/releases/tag/continental-2026.12.25-1), and the five Old Norse, Old Gutnish, Viking Age, medieval, and Gotland medieval packs (`2026.12.25-4`), all verified automatically against the embedded key `92C302CDDA0F3753`:
+Download the signed Proto-Germanic lexicon pack and its `.minisig` from [`2026.10.01-3`](https://github.com/andskur/wurda-lexicon-data/releases/tag/2026.10.01-3) in `wurda-lexicon-data` (`Latest`), and optionally the signed Proto-Norse inscriptions pack from [`2026.12.20-1`](https://github.com/andskur/wurda-inscriptions/releases/tag/2026.12.20-1) (`Latest`), continental inscriptions from [`2026.12.25-1`](https://github.com/andskur/wurda-inscriptions-continental/releases/tag/2026.12.25-1) in `wurda-inscriptions-continental`, and the five Old Norse, Old Gutnish, Viking Age, medieval, and Gotland medieval packs (`2026.12.25-4`), all verified automatically against the embedded key `92C302CDDA0F3753`:
 
 ```sh
-# Proto-Germanic lexicon and Proto-Norse inscriptions
+# Proto-Germanic lexicon, Proto-Norse inscriptions, and continental inscriptions
 curl -fLO https://github.com/andskur/wurda-lexicon-data/releases/download/2026.10.01-3/wurda-lexicon-gem-pro-2026.10.01-3.wpk
 curl -fLO https://github.com/andskur/wurda-lexicon-data/releases/download/2026.10.01-3/wurda-lexicon-gem-pro-2026.10.01-3.wpk.minisig
 curl -fLO https://github.com/andskur/wurda-inscriptions/releases/download/2026.12.20-1/wurda-inscriptions-2026.12.20-1.wpk
 curl -fLO https://github.com/andskur/wurda-inscriptions/releases/download/2026.12.20-1/wurda-inscriptions-2026.12.20-1.wpk.minisig
+curl -fLO https://github.com/andskur/wurda-inscriptions-continental/releases/download/2026.12.25-1/wurda-inscriptions-continental-2026.12.25-1.wpk
+curl -fLO https://github.com/andskur/wurda-inscriptions-continental/releases/download/2026.12.25-1/wurda-inscriptions-continental-2026.12.25-1.wpk.minisig
 
 # Old Norse lexicon, Old Gutnish word list, and Viking Age / medieval / Gotland inscriptions
 curl -fLO https://github.com/andskur/wurda-lexicon-data/releases/download/non-2026.12.25-4/wurda-lexicon-non-2026.12.25-4.wpk
@@ -91,6 +93,7 @@ Then install the packs (each `.minisig` must sit next to its `.wpk`):
 ```sh
 wurda data install wurda-lexicon-gem-pro-2026.10.01-3.wpk
 wurda data install wurda-inscriptions-2026.12.20-1.wpk
+wurda data install wurda-inscriptions-continental-2026.12.25-1.wpk
 wurda data install wurda-lexicon-non-2026.12.25-4.wpk
 wurda data install wurda-lexicon-gmq-ogt-2026.12.25-4.wpk
 wurda data install wurda-inscriptions-viking-age-2026.12.25-4.wpk
