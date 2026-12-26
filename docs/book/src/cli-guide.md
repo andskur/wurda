@@ -27,7 +27,7 @@ Example output:
 ```json
 {
   "format": 1,
-  "wurda": "0.9.0",
+  "wurda": "0.12.0",
   "command": "analyse",
   "ok": true,
   "result": {
@@ -477,11 +477,11 @@ Example output:
 
 ```txt
 elder-futhark                 Elder Futhark                                 24 letters (U+16A0..U+16DF)     rule pack 2026.12.12; rows: kylver, standard
+gothic                        Gothic alphabet                               27 letters (U+10330..U+1034A)   rule pack 2026.12.12; rows: standard
+medieval-runes                Medieval runes                                29 letters (U+16A0..U+16E6)     rule pack 2026.12.12; rows: standard
 younger-futhark.long-branch   Younger Futhark, long-branch                  16 letters (U+16A0..U+16E6)     rule pack 2026.12.12; rows: standard
 younger-futhark.short-twig    Younger Futhark, short-twig                   16 letters (U+16A0..U+16E7)     rule pack 2026.12.12; rows: standard
 younger-futhark.staveless     Younger Futhark, staveless (Hälsinge runes)   16 letters (U+16A0..U+16E6)     rule pack 2026.12.12; rows: standard
-medieval-runes                Medieval runes                                29 letters (U+16A0..U+16E6)     rule pack 2026.12.12; rows: standard
-gothic                        Gothic alphabet                               27 letters (U+10330..U+1034A)   rule pack 2026.12.12; rows: standard
 anglo-frisian-futhorc         Anglo-Saxon futhorc                           31 letters (U+16A0..U+16E4)     rule pack 2026.12.12; rows: standard, thames
 ```
 
@@ -500,12 +500,12 @@ Rule pack: 2026.12.12
 
 Pairings
   gem-pro.elder-futhark             phon=gem-pro.wiktionary, orth=elder-futhark.early, translit=elder-futhark.standard                     dir=ltr, sep=none   basis=convention (basis.gem-pro.elder-futhark)
+  got.elder-futhark                 phon=got.wiktionary, orth=elder-futhark.gothic, translit=elder-futhark.standard                        dir=ltr, sep=none   basis=convention (basis.got.elder-futhark)
+  got.gothic                        phon=got.wiktionary, orth=gothic, translit=gothic.standard                                             dir=ltr, sep=none   basis=inscriptions (basis.got.gothic)
+  non.medieval-runes                phon=non.wiktionary, orth=medieval-runes, translit=medieval-runes.standard                             dir=ltr, sep=none   basis=inscriptions (basis.non.medieval-runes)
   non.younger-futhark.long-branch   phon=non.wiktionary, orth=younger-futhark.long-branch, translit=younger-futhark.long-branch.standard   dir=ltr, sep=none   basis=inscriptions (basis.non.younger-futhark.long-branch)
   non.younger-futhark.short-twig    phon=non.wiktionary, orth=younger-futhark.short-twig, translit=younger-futhark.short-twig.standard     dir=ltr, sep=none   basis=inscriptions (basis.non.younger-futhark.short-twig)
   non.younger-futhark.staveless     phon=non.wiktionary, orth=younger-futhark.staveless, translit=younger-futhark.staveless.standard       dir=ltr, sep=none   basis=inscriptions (basis.non.younger-futhark.staveless)
-  non.medieval-runes                phon=non.wiktionary, orth=medieval-runes, translit=medieval-runes.standard                             dir=ltr, sep=none   basis=inscriptions (basis.non.medieval-runes)
-  got.gothic                        phon=got.wiktionary, orth=gothic, translit=gothic.standard                                             dir=ltr, sep=none   basis=inscriptions (basis.got.gothic)
-  got.elder-futhark                 phon=got.wiktionary, orth=elder-futhark.gothic, translit=elder-futhark.standard                        dir=ltr, sep=none   basis=convention (basis.got.elder-futhark)
   ang.futhorc                       phon=ang.wiktionary, orth=futhorc.old-english, translit=anglo-frisian-futhorc.standard                 dir=ltr, sep=none   basis=inscriptions (basis.ang.futhorc)
   ofs.anglo-frisian-futhorc         phon=ofs.wiktionary, orth=futhorc.old-frisian, translit=anglo-frisian-futhorc.standard                 dir=ltr, sep=none   basis=convention (basis.ofs.anglo-frisian-futhorc)
 
@@ -548,7 +548,7 @@ wurda --pack fixture.wpk info
 Example output:
 
 ```txt
-wurda 0.9.0 (alphabet 0.3.0, morphology 0.4.0, lexicon 0.5.0)
+wurda 0.12.0 (alphabet 0.5.0, morphology 0.6.0, lexicon 0.8.0)
 Rule/table packs: alphabet rules 2026.12.12, morphology tables 2026.12.13
 Packs
   2026.10.01-1   gem-pro   29 entries, 40 senses, 644 forms   CC BY-SA 4.0
@@ -561,7 +561,7 @@ Attribution: English Wiktionary contributors via kaikki.org (wiktextract; Tatu Y
 Output of `wurda info` with both signed packs loaded:
 
 ```txt
-wurda 0.9.0 (alphabet 0.3.0, morphology 0.4.0, lexicon 0.5.0)
+wurda 0.12.0 (alphabet 0.5.0, morphology 0.6.0, lexicon 0.8.0)
 Rule/table packs: alphabet rules 2026.12.12, morphology tables 2026.12.13
 Packs
   2026.10.01-2   gem-pro   5764 entries, 7790 senses, 178431 forms   CC BY-SA 4.0

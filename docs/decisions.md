@@ -507,7 +507,7 @@ Component-specific implementation and data decisions live in each engine reposit
 - **Question:** How Old English words from two dictionaries are shown, how people type them, where tables come from, and how much the browser engine may grow.
 - **Choice:**
   1. One pack holds Wiktionary and Clark Hall (1916), with a limit of 7 MB for Old English only (maintainer decision). Every word and sense names its source.
-  2. Spellings that a dictionary gives for the same word are not entries. They lead to the entry, which lists them in `other_spellings`.
+  2. Spellings that a dictionary gives for the same word are not entries. They lead to the entry, which lists them in `other_spellings`. Only Old English shows them: Gothic packs also keep abbreviations (`gþ` for `guþ`) and inflected forms as search spellings.
   3. `ð` and `ƿ` are read as `þ` and `w` by a setting in `languages.rs`. A hit for the respelled query comes first on equal scores, because `ðing` would otherwise find *dung* (also spelled *ding*) before *þing*.
   4. A word that only Clark Hall has gets a table when its last part or its ending gives a safe class. The forms are made on demand and not stored.
   5. In verse, the dictionary tells which words begin with an unstressed prefix. This is on for Old English only, so Proto-Germanic results do not change.
@@ -522,7 +522,7 @@ Component-specific implementation and data decisions live in each engine reposit
   2. Further spellings use `other_spellings`, as for Old English.
   3. Make `labels::work_name` public, so that the CLI and apps show `Richthofen (1840)` and not a work key.
   4. No verse rules: no source for Old Frisian verse was checked, so `metre`, `alliterate`, and `rhyme` say that they are not available.
-  5. The browser engine is `673,955 B` `gzip -9` with Old Frisian, `2,913 B` more than with Old English. The gate steps from `675,000 B` to `680,000 B` and the probe gate from `565,000 B` to `570,000 B` (measured `564,980 B`). The ceilings stay `700,000 B` and `600,000 B` (maintainer decision of 2026-12-24).
+  5. The browser engine is `673,717 B` `gzip -9` with Old Frisian, `2,675 B` more than with Old English. The gate steps from `675,000 B` to `680,000 B` and the probe gate from `565,000 B` to `570,000 B` (measured `561,675 B`). The ceilings stay `700,000 B` and `600,000 B` (maintainer decision of 2026-12-24).
 - **Reason:** A reader sees where each meaning comes from, and no meaning is guessed.
 - **Spec section:** [docs/budgets.md](budgets.md), [docs/book/src/sdk.md](book/src/sdk.md), [docs/book/src/cli-guide.md](book/src/cli-guide.md)
 

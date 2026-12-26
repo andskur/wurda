@@ -1012,6 +1012,8 @@ pub fn run_build_inscriptions(cli: &Cli, args: &BuildInscriptionsArgs) -> Result
             }
         });
         let manifest_min_sdk = match (INSCRIPTIONS_FORMAT_MAJOR, format_minor) {
+            // Scripts other than the Elder Futhark came with the Anglo-Saxon futhorc.
+            _ if script != DEFAULT_SCRIPT => "0.11.0",
             (major, minor) if major > 2 || (major == 2 && minor >= 1) => "0.8.0",
             (2, 0) => "0.7.0",
             _ => "0.2.0",

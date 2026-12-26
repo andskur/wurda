@@ -4,21 +4,34 @@ All notable changes to `wurda` are documented in this file.
 
 The format follows Keep a Changelog (`https://keepachangelog.com/en/1.1.0/`), and this project adheres to Semantic Versioning (`https://semver.org/spec/v2.0.0.html`).
 
-## [Unreleased]
+## [0.12.0] - Unreleased
+
+Engine crates are updated to `wurda-alphabet 0.5.0`, `wurda-morphology 0.6.0`, `wurda-lexicon 0.8.0`, and `wurda-lexicon-builder 0.8.0`. `wurda-prosody` remains at `0.3.0`.
 
 ### Added
 
 - Old Frisian (`ofs`) in the Anglo-Frisian futhorc, marked as a convention: `search`, `entry`, `forms`, `analyse`, `write`, `read`, `translit`, and `compare`. Packs combine Wiktionary with Richthofen's dictionary of 1840.
 - `labels::work_name`, the readable name of a dictionary that packs cite.
-- Old English (`ang`) in the Anglo-Saxon futhorc: `search`, `entry`, `forms`, `analyse`, `write`, `read`, `translit`, `alliterate`, `rhyme`, `metre`, and `compare`. Packs combine Wiktionary with Clark Hall's dictionary of 1916 (`wurda build lexicon --clark-hall`).
-- `other_spellings` on entries, `ð` and `ƿ` as input for `þ` and `w`, and verb table rows without a person.
-- `metre` takes the stave of a word with an unstressed prefix from the syllable after it when the dictionary knows the parts (Old English only), and its suggested commands name the language.
-- `wurda build inscriptions` reads `script`, `orthography`, and `letters` from the `config/source.json` of a corpus, so a corpus can be in the Anglo-Saxon futhorc. Without them it stays with the Elder Futhark.
+- `other_spellings` on Old Frisian entries.
 
 ### Changed
 
 - Previews show the first English meaning of a word, or else the first meaning with its language name (`German: …`).
 - `wurda entry` names dictionaries in its `Sources:` line instead of printing their keys.
+
+## [0.11.0] - Unreleased
+
+Engine crates are updated to `wurda-alphabet 0.4.0`, `wurda-morphology 0.5.0`, `wurda-prosody 0.3.0`, `wurda-lexicon 0.7.0`, and `wurda-lexicon-builder 0.7.0`.
+
+### Added
+
+- Old English (`ang`) in the Anglo-Saxon futhorc: `search`, `entry`, `forms`, `analyse`, `write`, `read`, `translit`, `alliterate`, `rhyme`, `metre`, and `compare`. Packs combine Wiktionary with Clark Hall's dictionary of 1916 (`wurda build lexicon --clark-hall`).
+- `other_spellings` on Old English entries, `ð` and `ƿ` as input for `þ` and `w`, and verb table rows without a person.
+- `metre` takes the stave of a word with an unstressed prefix from the syllable after it when the dictionary knows the parts (Old English only), and its suggested commands name the language.
+- `wurda build inscriptions` reads `script`, `orthography`, and `letters` from the `config/source.json` of a corpus, so a corpus can be in the Anglo-Saxon futhorc. Without them it stays with the Elder Futhark.
+
+### Changed
+
 - `wurda build lexicon --preview` accepts `--clark-hall-sha256` for test packs.
 
 ## [0.9.0] - 2026-12-26
