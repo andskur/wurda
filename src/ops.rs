@@ -284,7 +284,7 @@ pub(crate) fn entry(inner: &CoreInner, req: &EntryRequest) -> Result<EntryRespon
     // such headword, so a loaded companion pack never makes a known headword ambiguous.
     let mut matches: Vec<(&Pack, EntryRef)> = Vec::new();
     let mut companion_matches: Vec<(&Pack, EntryRef)> = Vec::new();
-    for idx in pack_indices {
+    for &idx in &pack_indices {
         let pack = &inner.packs[idx].pack;
         let mut refs = pack.by_lemma(trimmed);
         if refs.is_empty()
@@ -301,6 +301,24 @@ pub(crate) fn entry(inner: &CoreInner, req: &EntryRequest) -> Result<EntryRespon
     }
     if matches.is_empty() {
         matches = companion_matches;
+    }
+    if matches.is_empty() {
+        let mut variant_companion: Vec<(&Pack, EntryRef)> = Vec::new();
+        for &idx in &pack_indices {
+            let pack = &inner.packs[idx].pack;
+            let found = pack
+                .by_lemma_variants(trimmed)
+                .into_iter()
+                .map(|r| (pack, r));
+            if regional::related_language(pack).is_some() {
+                variant_companion.extend(found);
+            } else {
+                matches.extend(found);
+            }
+        }
+        if matches.is_empty() {
+            matches = variant_companion;
+        }
     }
     matches.sort_by(|a, b| {
         a.1.lemma
@@ -588,6 +606,35 @@ pub(crate) fn analyse(
                     undone_rules: Vec::new(),
                     in_text: None,
                 });
+            }
+        }
+        if analyses.is_empty() {
+            for hit in p.by_form_variants(clean_form) {
+                if let LexHitKind::Form { slot, .. } = hit.kind {
+                    let view = p.entry(&hit.entry.id);
+                    let class = view.as_ref().and_then(|e| e.class());
+                    let label = match view.as_ref() {
+                        Some(v) => label_for_entry_view(inner, p, v),
+                        None => label_for_entry(inner, &hit.entry.id),
+                    };
+                    if seen.insert((
+                        Some(hit.entry.id.clone()),
+                        hit.entry.lemma.clone(),
+                        slot.clone(),
+                    )) {
+                        analyses.push(AnalysisHit {
+                            label,
+                            entry_id: Some(hit.entry.id),
+                            lemma: hit.entry.lemma,
+                            class,
+                            slot,
+                            source: AnalysisSource::Pack,
+                            score: 925_000,
+                            undone_rules: Vec::new(),
+                            in_text: None,
+                        });
+                    }
+                }
             }
         }
     }
@@ -3503,6 +3550,7 @@ pub(crate) fn order_paradigm_slots(
 fn map_match_kind(kind: LexMatchKind) -> SearchMatchKind {
     match kind {
         LexMatchKind::Headword => SearchMatchKind::Headword,
+        LexMatchKind::HeadwordVariant => SearchMatchKind::HeadwordVariant,
         LexMatchKind::HeadwordPrefix => SearchMatchKind::HeadwordPrefix,
         LexMatchKind::HeadwordTypo(edits) => SearchMatchKind::HeadwordTypo { edits },
         LexMatchKind::Gloss { sense } => SearchMatchKind::Gloss { sense },

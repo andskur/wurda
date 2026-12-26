@@ -28,6 +28,6 @@ strip = "symbols"
 wurda-prosody = { version = "0.3.0", git = "https://github.com/andskur/wurda-prosody", rev = "262e7df7993c92cfaf4737b337e89ef756e3bb78" } # OLD-ENGLISH-STAGE-DEP
 wurda-alphabet = { version = "0.4.0", git = "https://github.com/andskur/wurda-alphabet", rev = "c87140305e030ffb0f18a535c02b541b4a56a523" } # OLD-ENGLISH-STAGE-DEP
 wurda-morphology = { version = "0.5.0", git = "https://github.com/andskur/wurda-morphology", rev = "de0687f4e0bdd7b7f2e9608d5e846d8afcd0dfa3" } # OLD-ENGLISH-STAGE-DEP
-wurda-lexicon = { version = "0.7.0", git = "https://github.com/andskur/wurda-lexicon", rev = "c0b12a9a30e5ae2071c834c9c750ace309098ba3" } # OLD-ENGLISH-STAGE-DEP
+wurda-lexicon = { version = "0.7.0", git = "https://github.com/andskur/wurda-lexicon", rev = "fd0821d198061e5067a1313fe7e8522760478aaf" } # OLD-ENGLISH-STAGE-DEP
 # Without the compatibility tables, which no engine uses (see its README).
 unicode-normalization = { path = "../vendor/unicode-normalization" }
