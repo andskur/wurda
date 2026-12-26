@@ -138,7 +138,7 @@ pub(crate) fn languages_with_input_script()
 
 #[cfg(test)]
 mod tests {
-    use super::{language_settings, with_pack_letters};
+    use super::{LANGUAGES, language_settings, with_pack_letters};
 
     #[test]
     fn only_old_english_shows_other_spellings() {
