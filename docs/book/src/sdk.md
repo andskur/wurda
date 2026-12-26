@@ -76,6 +76,15 @@ When no inscriptions pack is loaded, every `Label` stays `reconstructed` with `c
 - **`name` is Proto-Germanic only:** Calling `build_name` or `name_elements` with a language other than `gem-pro` returns `ErrorCode::NotAvailable`.
 - **Old Norse English gloss order and spelling variants:** For Old Norse (`non`) and companion packs linked through `related_language` (such as Old Gutnish), English gloss search ranks results in five steps (exact first meaning, exact early meaning, short meaning containing the query, rest of the English text, and Norse examples or bracketed text), ignoring brackets, leading `to`/`a`/`an`/`the`, and trailing full stops. Inside one step, Old Norse comes before Old Gutnish, entries in both Wiktionary and Zoega come before single-dictionary entries, non-poetic entries come before poetic/alternative/reconstructed ones, and larger entries come higher. Other languages can opt into this order by adding their code to `RANKED_GLOSS_LANGUAGES` in `wurda-lexicon/src/search.rs`. Old Norse headword and form lookups also expand query-time spelling variants without altering `fold_term` (`œ`/`ø`/`ǿ`/`oe`, `ft`/`pt`, and initial `ó-`/`ú-` negative prefix for folded queries of length >= 4 starting with accented `ó`/`ú`; `ö` stays folded to `o` to match `ǫ`). Variant headword hits carry `SearchMatchKind::HeadwordVariant`. Proto-Germanic results and scores stay unchanged.
 
+## Gothic and Verses
+
+- Gothic (`got`) adds the pairings `got.gothic` (the default) and `got.elder-futhark` (`basis.kind: "convention"`). `Core::pairing_for_text(language, text)` returns the pairing whose script a text is written in.
+- `search`, `entry`, `analyse`, and `write` take Gothic letters as well as Latin ones. `write` with a Gothic pairing reads `th` and `hw` as `þ` and `ƕ`, unless a word of the open pack has the two letters side by side.
+- **Verses:** The first published Gothic pack has none. With a pack that has them, `ParadigmForm`, `AnalysisHit`, `ReadCandidate`, `EntryDetail`, and `EntryDetailWithContext` carry an optional `in_text: TextOccurrence` with the name of the text, the first verses, the number of verses (`places`), and `fit`. With `fit: "exact"` or `"several_cells"`, the label of the form is `attested`, except in `AnalysisHit`, which keeps the label of the entry. With `"several_words"`, other words have the same spelling, and the label does not change. `ParadigmResponse.text` names the edition.
+- `ParadigmResponse.other_forms` lists forms that the source has without a place in the table.
+- `entry` fills `runes.variants` with both scripts.
+- `alliterate`, `rhyme`, `metre`, and `build_name` return `ErrorCode::NotAvailable` for Gothic.
+
 ## Viking Age Inscriptions Packs (`WURDAIP` v2.1)
 
 - `CoreConfig::with_inscriptions_packs` opens multiple inscriptions packs simultaneously (for example Proto-Norse, continental, and Viking Age corpora).

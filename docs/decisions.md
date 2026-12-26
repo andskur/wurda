@@ -491,6 +491,17 @@ Component-specific implementation and data decisions live in each engine reposit
 - **Reason:** The Old Norse tables remain compiled into the engine in one file without splitting or omitting features, both stepped CI gates leave room for medieval runes, and [docs/architecture.md](architecture.md) and [docs/budgets.md](budgets.md) are updated to match.
 - **Spec section:** [docs/architecture.md](architecture.md) (Non-functional), [docs/budgets.md](budgets.md), [docs/book/src/cli-guide.md](book/src/cli-guide.md), [docs/book/src/sdk.md](book/src/sdk.md)
 
+## 2026-12-25: Gothic, and verses that attest forms
+
+- **Question:** Gothic has a script of its own and a long text. How do people type it, when is a form in a table attested, and how much may the browser engine grow?
+- **Choice:**
+  1. The Gothic alphabet is the default script. `entry` shows the Elder Futhark spelling beside it and names it a convention.
+  2. A form in a table is attested when the Gothic Bible has its spelling and no other word of the pack shares it (maintainer decision). The rule holds for packs with a text, so Proto-Germanic and Old Norse keep theirs. The rendering of a headword is attested in the Gothic alphabet only, never in runes.
+  3. `th` and `hw` are read as one letter only where a word is written, and the dictionary decides first. Search already treats them alike.
+  4. All of this comes from `languages.rs` and the pack. Gothic adds no test for a language code to the operations. Some older checks for Old Norse are still there.
+  5. The gates stay as they were in `0.8.0`. Gothic adds `17,199 B` to `wurda_wasm_bg.wasm` (`658,919 B` `gzip -9` on Linux after `wasm-opt`), of the `25,000 B` agreed for it.
+- **Spec section:** [docs/budgets.md](budgets.md), [docs/book/src/cli-guide.md](book/src/cli-guide.md), [docs/book/src/sdk.md](book/src/sdk.md)
+
 ## 2026-12-25: Old Gutnish as a companion pack of Old Norse
 
 - **Question:** How should words from Gotland's medieval law and saga appear, when Old Gutnish is close to Old Norse but not the same, and the Old Norse pack is almost at its size limit?

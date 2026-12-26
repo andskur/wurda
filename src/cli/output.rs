@@ -15,8 +15,9 @@ use wurda::{
     InscriptionDetailWithSpans, JsonEnvelope, Label, LabelKind, MergedDescendant, ParadigmResponse,
     Pos, ProfileSummary, ProfilesResponse, ProsodyHit, ReadCandidate, ReadResponse,
     RegionalEvidence, ReviewStatus, RhymeKindInfo, RhymeResponse, RuleToggleInfo, ScriptSummary,
-    SearchResponse, Separator, SourceInfo, StaveInfo, TextEvidence, TraceStage, TraceStepInfo,
-    TranslitResponse, WriteResponse, WurdaError, count_merged_nodes, merge_descendants,
+    SearchResponse, Separator, SourceInfo, StaveInfo, TextEvidence, TextFit, TextOccurrence,
+    TraceStage, TraceStepInfo, TranslitResponse, WriteResponse, WurdaError, count_merged_nodes,
+    merge_descendants,
 };
 
 #[derive(Debug, Clone, Copy, Default)]
@@ -178,12 +179,38 @@ fn print_entry_detail(
         d.id,
         label_note(&d.label)
     ))?;
-    if let Some(runes) = &d.runes {
+    if let Some(runes) = d.runes.as_ref().filter(|r| !r.variants.is_empty()) {
+        for variant in &runes.variants {
+            let note = if variant.pairing_id == runes.pairing.id {
+                label_word(&runes.label)
+            } else if is_convention(core, &variant.pairing_id) {
+                "a convention of Wurda"
+            } else {
+                "reconstructed"
+            };
+            write_stdout_line(&format!(
+                "{}: {} ({})  {note}",
+                variant.script_name, variant.text, variant.transliteration
+            ))?;
+        }
+    } else if let Some(runes) = &d.runes {
         write_stdout_line(&format!(
             "Runes: {} ({})  {}",
             runes.text,
             runes.transliteration,
             label_word(&runes.label)
+        ))?;
+    }
+    if let Some(found) = &d.in_text {
+        write_stdout_line(&format!(
+            "In the {}: {} {}{}",
+            found.text,
+            d.lemma,
+            format_verses(found),
+            match found.fit {
+                TextFit::SeveralWords => " (other words are spelled the same)",
+                _ => "",
+            }
         ))?;
     }
     if !d.runic_spellings.is_empty() {
@@ -1059,6 +1086,14 @@ pub fn print_paradigm(
             write_stdout_line(line)?;
         }
     }
+    if !quiet {
+        for line in format_other_forms(p) {
+            write_stdout_line(&line)?;
+        }
+    }
+    for line in format_text_lines(p, styler) {
+        write_stdout_line(&line)?;
+    }
     if carved.is_some()
         && let Some(attr) = attribution
     {
@@ -1066,6 +1101,64 @@ pub fn print_paradigm(
         write_stdout_line(attr)?;
     }
     Ok(())
+}
+
+fn is_convention(core: &Core, pairing_id: &str) -> bool {
+    core.pairings()
+        .iter()
+        .any(|p| p.id == pairing_id && p.basis.kind == BasisKind::Convention)
+}
+
+/// Formats the first verse and the number of further ones: `Luke 2:35 and 3 more`.
+fn format_verses(found: &TextOccurrence) -> String {
+    let first = found.verses.first().map_or("", String::as_str);
+    match found.places.saturating_sub(1) {
+        0 => first.to_owned(),
+        more => format!("{first} and {more} more"),
+    }
+}
+
+/// Lists the forms that the source has without a place in the table.
+fn format_other_forms(p: &ParadigmResponse) -> Vec<String> {
+    if p.other_forms.is_empty() {
+        return Vec::new();
+    }
+    let forms: Vec<&str> = p.other_forms.iter().map(|f| f.form.as_str()).collect();
+    vec![String::new(), format!("Other forms: {}", forms.join(", "))]
+}
+
+/// Lists every form that the attesting text has, with its first verse.
+fn format_text_lines(p: &ParadigmResponse, styler: &Styler) -> Vec<String> {
+    let Some(text) = &p.text else {
+        return Vec::new();
+    };
+    let mut seen = std::collections::BTreeSet::new();
+    let mut rows: Vec<Vec<String>> = Vec::new();
+    let table = p.rows.iter().flat_map(|row| &row.forms);
+    for form in table.chain(&p.other_forms) {
+        let Some(found) = &form.in_text else {
+            continue;
+        };
+        if !seen.insert(form.form.as_str()) {
+            continue;
+        }
+        let note = match found.fit {
+            TextFit::SeveralCells => "attested; fits several places in the table",
+            TextFit::SeveralWords => "not counted: other words are spelled the same",
+            _ => "attested",
+        };
+        rows.push(vec![
+            format!("  {}", form.form),
+            format_verses(found),
+            note.to_owned(),
+        ]);
+    }
+    let mut lines = vec![
+        String::new(),
+        styler.wrap("1", &format!("In the {} ({})", text.name, text.edition)),
+    ];
+    lines.extend(format_dynamic_rows_with_gap(&rows, 3, None));
+    lines
 }
 
 pub(crate) fn format_paradigm_lines(
@@ -1180,7 +1273,10 @@ pub fn print_analyse(
                 display_lemma(&a.lemma, &a.label),
                 a.entry_id.as_deref().unwrap_or("-").to_owned(),
                 slot,
-                src,
+                match &a.in_text {
+                    Some(found) => format!("{src}; {} {}", found.text, format_verses(found)),
+                    None => src,
+                },
             ]
         })
         .collect();
@@ -1631,7 +1727,11 @@ pub fn print_write(
                 [
                     format!("  {}", v.script_name),
                     v.text.clone(),
-                    v.transliteration.clone(),
+                    if is_convention(core, &v.pairing_id) {
+                        format!("{}  a convention of Wurda", v.transliteration)
+                    } else {
+                        v.transliteration.clone()
+                    },
                 ]
             })
             .collect();
@@ -2091,6 +2191,11 @@ fn format_basis_summary(res: &WriteResponse, core: &Core) -> String {
         BasisKind::Convention => "a convention",
         BasisKind::Inscriptions => "inscriptions",
     };
+    let first_sentence = first_basis_sentence(&res.basis.text);
+    // A script known from manuscripts, such as the Gothic alphabet.
+    if res.basis.text.contains("manuscripts") {
+        return format!("{lang_name} in the {script_name}: {first_sentence}");
+    }
     if let Some(after_from) = res.basis.text.find("from the ")
         && let Some(rel_end) = res.basis.text[after_from..].find("century")
     {
@@ -2101,7 +2206,6 @@ fn format_basis_summary(res: &WriteResponse, core: &Core) -> String {
             "{lang_name} in {script_name}, {kind_phrase} based on inscriptions of the {period}"
         );
     }
-    let first_sentence = first_basis_sentence(&res.basis.text);
     format!("{lang_name} in {script_name} ({kind_phrase}): {first_sentence}")
 }
 
@@ -3152,6 +3256,7 @@ mod tests {
 
     fn make_form(form: &str) -> ParadigmForm {
         ParadigmForm {
+            in_text: None,
             form: form.to_owned(),
             runic_text: None,
             origin: FormOrigin::Generated,
@@ -3175,6 +3280,8 @@ mod tests {
         rows: Vec<ParadigmRow>,
     ) -> ParadigmResponse {
         ParadigmResponse {
+            other_forms: Vec::new(),
+            text: None,
             entry_id: entry_id.to_owned(),
             language: "gem-pro".to_owned(),
             lemma: lemma.to_owned(),

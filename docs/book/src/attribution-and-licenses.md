@@ -24,6 +24,13 @@ Old Norse (`non`) lexicon packs combine:
 - **Geir T. Zoëga**, *A Concise Dictionary of Old Icelandic* (Oxford: Clarendon Press, 1910): the 1910 book is in the public domain. Scans by **Sean Crist** and the **Germanic Lexicon Project**; digital text via **Northvegr**, **Tim Stridmann**, and the npm package `old-icelandic-zoega` 1.2.5 (`https://github.com/stscoundrel/old-icelandic-zoega`, code under MIT). No licence is stated for the digital text.
 - No Rundata content is included in the Old Norse lexicon pack.
 
+## Gothic Sources
+
+Gothic (`got`) lexicon packs combine:
+
+- **English Wiktionary** via pinned `kaikki.org` extracts (`wiktextract`), licensed under **CC BY-SA 4.0**.
+- **The Gothic Bible**, only in packs with verses: spellings and verse numbers from Wilhelm Streitberg, *Die gotische Bibel* (2nd ed., Heidelberg 1919), in the digital edition of [Project Wulfila](https://www.wulfila.be/gothic/), University of Antwerp. A pack stores which spelling occurs, its first verse, and the number of verses. It holds neither the running text nor any word analysis. The first published pack has no verses. The build tool refuses a release build with verses until Project Wulfila has agreed to this use.
+
 ## Old Gutnish Word List
 
 The Old Gutnish (`gmq-ogt`) lexicon pack is built from a word list in `wurda-lexicon-data` and combines:

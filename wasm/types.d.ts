@@ -299,6 +299,7 @@ export interface EntryDetail {
   carved_on?: null | CarvedOnSummary;
   no_table_reason?: string | null;
   cross_links?: CrossLinkInfo[];
+  in_text?: TextOccurrence;
   regional?: RegionalEvidence[];
   text_evidence?: TextEvidence;
   runic_spellings?: RunicSpellingInfo[];
@@ -315,6 +316,7 @@ export interface ParadigmForm {
   origin: string;
   rune_keys: string[];
   label: Label;
+  in_text?: TextOccurrence;
   runic_text?: string | null;
 }
 
@@ -333,6 +335,8 @@ export interface ParadigmResult {
   rows: ParadigmRow[];
   label: Label;
   no_table_reason?: string | null;
+  other_forms?: ParadigmForm[];
+  text?: TextSource;
   text_evidence?: TextEvidence;
 }
 
@@ -345,6 +349,7 @@ export interface AnalysisHit {
   score: number;
   undone_rules: string[];
   label: Label;
+  in_text?: TextOccurrence;
 }
 
 export interface AnalyseResult {
@@ -428,6 +433,7 @@ export interface ReadCandidate {
   score: number;
   assumptions: string[];
   label: Label;
+  in_text?: TextOccurrence;
 }
 
 export interface ReadWord {
@@ -1302,6 +1308,19 @@ export interface VariantRendering {
   script_name: string;
   text: string;
   transliteration: string;
+}
+
+export interface TextOccurrence {
+  text: string;
+  verses: string[];
+  places: number;
+  fit: "exact" | "several_cells" | "several_words";
+}
+
+export interface TextSource {
+  name: string;
+  edition: string;
+  url: string;
 }
 
 export interface Coordinates {

@@ -255,7 +255,7 @@ fn stored_conformance_vectors_check_drift_and_schemas() {
     assert_matches_schema(&validator, &chk_json, "vectors check");
     assert_eq!(chk_json["command"], "vectors check");
     assert_eq!(chk_json["result"]["suites"], 4);
-    assert_eq!(chk_json["result"]["cases"], 103);
+    assert_eq!(chk_json["result"]["cases"], 111);
 
     // 2. Validate every stored `cli` vector envelope (from real CLI runs) and check rich morphology/verify cases.
     let cli_vec_raw = fs::read_to_string(vec_dir.join("cli.json")).expect("read cli.json");

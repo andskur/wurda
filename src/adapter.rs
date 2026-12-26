@@ -7,6 +7,7 @@ use wurda_lexicon::{HitKind as LexHitKind, Pack, Pos, madr_compound_lemma_candid
 use wurda_morphology::{AnalyseRequest as MorphAnalyseRequest, MAX_ANALYSES, Morphology};
 
 use crate::inscriptions::InscriptionsPack;
+use crate::languages::language_settings;
 use crate::ops::order_paradigm_slots;
 
 const WEIGHT_INSCRIPTION: u32 = 400;
@@ -105,10 +106,13 @@ impl Lexicon for PackLexiconAdapter<'_> {
             for hit in pack.by_form(cand) {
                 record_form_hit(&mut grouped, pack, hit);
             }
-            if language == "non" && grouped.is_empty() && self.morphology.classes("non").is_ok() {
+            if language_settings(language).forms_on_demand
+                && grouped.is_empty()
+                && self.morphology.classes(language).is_ok()
+            {
                 let mut cands: Vec<(String, Option<String>)> = Vec::new();
                 if let Ok(hits) = self.morphology.analyse(&MorphAnalyseRequest {
-                    language: "non",
+                    language,
                     form: cand,
                     max: MAX_ANALYSES,
                 }) {
