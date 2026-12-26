@@ -17,7 +17,7 @@ The format follows Keep a Changelog (`https://keepachangelog.com/en/1.1.0/`), an
 
 - `wurda build lexicon --preview` accepts `--clark-hall-sha256` for test packs.
 
-## [0.9.0] - Unreleased
+## [0.9.0] - 2026-12-26
 
 Engine crates are updated to `wurda-alphabet 0.3.0`, `wurda-morphology 0.4.0`, `wurda-lexicon 0.5.0`, and `wurda-lexicon-builder 0.5.0`. `wurda-prosody` remains at `0.2.0`.
 
