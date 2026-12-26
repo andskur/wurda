@@ -211,7 +211,7 @@ fn cli_runes_human_and_json_commands() {
     assert_eq!(
         String::from_utf8_lossy(&info_out.stdout),
         format!(
-            "wurda {} (alphabet 0.3.0, morphology 0.4.0, lexicon 0.5.0)\n\
+            "wurda {} (alphabet 0.3.0, morphology 0.4.0, lexicon 0.6.0)\n\
              Rule/table packs: alphabet rules 2026.12.10, morphology tables 2026.12.10\n\
              Packs\n  \
                2026.12.17-1   gem-pro   5 entries, 5 senses, 40 forms   CC BY-SA 4.0\n\

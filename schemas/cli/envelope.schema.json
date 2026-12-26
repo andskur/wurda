@@ -1125,6 +1125,7 @@
           "enum": [
             "headword",
             "headword_exact",
+            "headword_variant",
             "headword_prefix",
             "headword_typo",
             "gloss",

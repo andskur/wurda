@@ -4,6 +4,21 @@ All notable changes to `wurda` are documented in this file.
 
 The format follows Keep a Changelog (`https://keepachangelog.com/en/1.1.0/`), and this project adheres to Semantic Versioning (`https://semver.org/spec/v2.0.0.html`).
 
+## [0.10.0] - 2026-12-26
+
+Engine crates are updated to `wurda-lexicon 0.6.0` and `wurda-lexicon-builder 0.6.0`. `wurda-alphabet` stays at `0.3.0`, `wurda-morphology` at `0.4.0`, and `wurda-prosody` at `0.2.0`.
+
+### Added
+
+- `SearchMatchKind::HeadwordVariant` (`"headword_variant"` in JSON) for headword matches found through a language spelling variant.
+- Variant lookup fallbacks in `entry` and `analyse` when no exact match is found (using `Pack::by_lemma_variants` and `Pack::by_form_variants` for Old Norse packs).
+
+### Changed
+
+- Old Norse (`non`) and companion packs linked through `related_language` (such as Old Gutnish) use five-step English gloss ordering: strip brackets, split at semicolons and commas, skip leading `to`, `a`, `an`, `the`, and drop trailing full stops and Norse example clauses. Within a step, entries in both dictionaries (Wiktionary and Zoega) come before single-dictionary entries, non-poetic entries come before poetic, alternative, or reconstructed ones, larger entries come first, and Old Norse precedes Old Gutnish. Other languages can opt in via `RANKED_GLOSS_LANGUAGES` in `wurda-lexicon`. Proto-Germanic and Gothic search results and scores do not change.
+- Old Norse queries try spelling variants at query time without changing `fold_term` or released packs: `œ`/`ø`/`ǿ`/`oe`, `ft`/`pt`, and initial negative prefix `ó-`/`ú-` (when length is at least 4, the raw query starts with accented `ó`/`ú`, and the target shares that initial). `ö` stays folded to `o` so it continues to match `ǫ`. Exact matches come first, then variants, then typos.
+- Raise the `wurda_wasm_bg.wasm` `gzip -9` gate in `.github/workflows/budgets.yml` from `660,000 B` to `675,000 B` (local build `667,483 B` after `wasm-opt -O1`, below the `685,000 B` limit and `700,000 B` ceiling).
+
 ## [0.9.0] - 2026-12-26
 
 Engine crates are updated to `wurda-alphabet 0.3.0`, `wurda-morphology 0.4.0`, `wurda-lexicon 0.5.0`, and `wurda-lexicon-builder 0.5.0`. `wurda-prosody` remains at `0.2.0`.

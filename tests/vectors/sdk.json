@@ -1,7 +1,7 @@
 {
   "vector_format": 1,
   "suite": "sdk",
-  "wurda": "0.9.0",
+  "wurda": "0.10.0",
   "inputs": {
     "alphabet_rules": "2026.12.10",
     "morphology_tables": "2026.12.10",
@@ -9477,7 +9477,7 @@
           "attribution": [
             "English Wiktionary contributors via kaikki.org (wiktextract; Tatu Ylonen, LREC 2022) and Wurda contributors, CC BY-SA 4.0"
           ],
-          "lexicon_version": "0.5.0",
+          "lexicon_version": "0.6.0",
           "licences": [
             "CC BY-SA 4.0"
           ],
@@ -9487,7 +9487,7 @@
             {
               "alphabet_rule_pack": "2026.12.10",
               "attribution": "English Wiktionary contributors via kaikki.org (wiktextract; Tatu Ylonen, LREC 2022) and Wurda contributors, CC BY-SA 4.0",
-              "builder_version": "0.5.0",
+              "builder_version": "0.6.0",
               "counts": {
                 "descendants": 33930,
                 "entries": 29,
@@ -9521,7 +9521,7 @@
           ],
           "prosody_rule_pack_version": "2026.12.5",
           "prosody_version": "0.2.0",
-          "sdk_version": "0.9.0",
+          "sdk_version": "0.10.0",
           "warnings": []
         }
       }
