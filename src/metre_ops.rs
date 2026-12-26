@@ -11,6 +11,7 @@ use wurda_prosody::{
 use crate::core::CoreInner;
 use crate::errors::{ErrorCode, ErrorDetails, WurdaError};
 use crate::inscriptions::PackedInscription;
+use crate::languages::language_settings;
 use crate::limits::{
     DEFAULT_LANGUAGE, MAX_VERSE_CHARS, MAX_VERSE_LINES, MAX_VERSE_WORDS, check_max_chars,
 };
@@ -57,6 +58,7 @@ pub(crate) fn check_metre(
         ));
     }
 
+    crate::prosody_ops::require_prosody(req.language.as_deref())?;
     let language = req.language.as_deref().unwrap_or(DEFAULT_LANGUAGE);
     let mut not_found_words: Vec<String> = Vec::new();
     let mut seen_not_found = BTreeSet::new();
@@ -89,7 +91,7 @@ pub(crate) fn check_metre(
             if total_chars > MAX_VERSE_CHARS {
                 return Err(WurdaError::input_too_long("chars", MAX_VERSE_CHARS));
             }
-            let pos = if language == "gem-pro" {
+            let pos = if language_settings(language).verse_rules {
                 if w.entry_id.is_some() || w.stress.is_some() {
                     resolve_word_pos(
                         inner,
@@ -272,7 +274,10 @@ pub(crate) fn check_metre(
 
     // For plain text or inscription readings in gem-pro, enrich unlinked words with lexicon POS when a pack is loaded.
     // Words in the cited unstressed list stay unset so the prosody rule list wins over homographs.
-    if (has_text || has_ins) && language == "gem-pro" && inner.lang_to_pack.contains_key(language) {
+    if (has_text || has_ins)
+        && language_settings(language).verse_rules
+        && inner.lang_to_pack.contains_key(language)
+    {
         for line in &mut lines {
             for vw in line.iter_mut() {
                 if vw.pos.is_some() || vw.entry_id.is_some() || vw.stress.is_some() {
@@ -313,7 +318,7 @@ pub(crate) fn check_metre(
     })?;
 
     let mut suggestions = Vec::new();
-    if language == "gem-pro" {
+    if language_settings(language).verse_rules {
         suggestions = build_gem_pro_suggestions(&result.metres);
     }
 

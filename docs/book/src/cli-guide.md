@@ -27,7 +27,7 @@ Example output:
 ```json
 {
   "format": 1,
-  "wurda": "0.8.0",
+  "wurda": "0.9.0",
   "command": "analyse",
   "ok": true,
   "result": {
@@ -476,11 +476,12 @@ wurda scripts
 Example output:
 
 ```txt
-elder-futhark                 Elder Futhark                                 24 letters (U+16A0..U+16DF)   rule pack 2026.12.9; rows: kylver, standard
-medieval-runes                Medieval runes                                29 letters (U+16A0..U+16E6)   rule pack 2026.12.9; rows: standard
-younger-futhark.long-branch   Younger Futhark, long-branch                  16 letters (U+16A0..U+16E6)   rule pack 2026.12.9; rows: standard
-younger-futhark.short-twig    Younger Futhark, short-twig                   16 letters (U+16A0..U+16E7)   rule pack 2026.12.9; rows: standard
-younger-futhark.staveless     Younger Futhark, staveless (Hälsinge runes)   16 letters (U+16A0..U+16E6)   rule pack 2026.12.9; rows: standard
+elder-futhark                 Elder Futhark                                 24 letters (U+16A0..U+16DF)     rule pack 2026.12.10; rows: kylver, standard
+gothic                        Gothic alphabet                               27 letters (U+10330..U+1034A)   rule pack 2026.12.10; rows: standard
+medieval-runes                Medieval runes                                29 letters (U+16A0..U+16E6)     rule pack 2026.12.10; rows: standard
+younger-futhark.long-branch   Younger Futhark, long-branch                  16 letters (U+16A0..U+16E6)     rule pack 2026.12.10; rows: standard
+younger-futhark.short-twig    Younger Futhark, short-twig                   16 letters (U+16A0..U+16E7)     rule pack 2026.12.10; rows: standard
+younger-futhark.staveless     Younger Futhark, staveless (Hälsinge runes)   16 letters (U+16A0..U+16E6)     rule pack 2026.12.10; rows: standard
 ```
 
 ### `wurda profiles`
@@ -494,10 +495,12 @@ wurda profiles
 Example output:
 
 ```txt
-Rule pack: 2026.12.9
+Rule pack: 2026.12.10
 
 Pairings
   gem-pro.elder-futhark             phon=gem-pro.wiktionary, orth=elder-futhark.early, translit=elder-futhark.standard                     dir=ltr, sep=none   basis=convention (basis.gem-pro.elder-futhark)
+  got.elder-futhark                 phon=got.wiktionary, orth=elder-futhark.gothic, translit=elder-futhark.standard                        dir=ltr, sep=none   basis=convention (basis.got.elder-futhark)
+  got.gothic                        phon=got.wiktionary, orth=gothic, translit=gothic.standard                                             dir=ltr, sep=none   basis=inscriptions (basis.got.gothic)
   non.medieval-runes                phon=non.wiktionary, orth=medieval-runes, translit=medieval-runes.standard                             dir=ltr, sep=none   basis=inscriptions (basis.non.medieval-runes)
   non.younger-futhark.long-branch   phon=non.wiktionary, orth=younger-futhark.long-branch, translit=younger-futhark.long-branch.standard   dir=ltr, sep=none   basis=inscriptions (basis.non.younger-futhark.long-branch)
   non.younger-futhark.short-twig    phon=non.wiktionary, orth=younger-futhark.short-twig, translit=younger-futhark.short-twig.standard     dir=ltr, sep=none   basis=inscriptions (basis.non.younger-futhark.short-twig)
@@ -505,10 +508,13 @@ Pairings
 
 Phonology profiles
   gem-pro.wiktionary   1.0.0   gem-pro   wiktionary-gem-pro
+  got.wiktionary       1.0.0   got       wiktionary-got, braune-1883
   non.wiktionary       1.0.0   non       wiktionary-non, rundata
 
 Orthography profiles
   elder-futhark.early           1.0.0   elder-futhark                 jhsl-2015-0004, rundata
+  elder-futhark.gothic          1.0.0   elder-futhark                 runes-lido-2025
+  gothic                        1.0.0   gothic                        braune-1883, wikipedia-gothic-alphabet
   medieval-runes                1.0.0   medieval-runes                rundata, unicode-runic
   younger-futhark.long-branch   1.0.0   younger-futhark.long-branch   rundata, unicode-runic, unicode-l2-24-129
   younger-futhark.short-twig    1.0.0   younger-futhark.short-twig    rundata, unicode-runic, unicode-l2-24-129
@@ -516,6 +522,7 @@ Orthography profiles
 
 Transliteration profiles
   elder-futhark.standard                 1.0.0   elder-futhark                 -
+  gothic.standard                        1.0.0   gothic                        -
   medieval-runes.standard                1.0.0   medieval-runes                -
   younger-futhark.long-branch.standard   1.0.0   younger-futhark.long-branch   -
   younger-futhark.short-twig.standard    1.0.0   younger-futhark.short-twig    -
@@ -533,8 +540,8 @@ wurda --pack fixture.wpk info
 Example output:
 
 ```txt
-wurda 0.8.0 (alphabet 0.2.0, morphology 0.3.0, lexicon 0.4.0)
-Rule/table packs: alphabet rules 2026.12.9, morphology tables 2026.12.7
+wurda 0.9.0 (alphabet 0.3.0, morphology 0.4.0, lexicon 0.5.0)
+Rule/table packs: alphabet rules 2026.12.10, morphology tables 2026.12.10
 Packs
   2026.10.01-1   gem-pro   29 entries, 40 senses, 644 forms   CC BY-SA 4.0
 Licences: CC BY-SA 4.0
@@ -546,8 +553,8 @@ Attribution: English Wiktionary contributors via kaikki.org (wiktextract; Tatu Y
 Output of `wurda info` with both signed packs loaded:
 
 ```txt
-wurda 0.8.0 (alphabet 0.2.0, morphology 0.3.0, lexicon 0.4.0)
-Rule/table packs: alphabet rules 2026.12.9, morphology tables 2026.12.7
+wurda 0.9.0 (alphabet 0.3.0, morphology 0.4.0, lexicon 0.5.0)
+Rule/table packs: alphabet rules 2026.12.10, morphology tables 2026.12.10
 Packs
   2026.10.01-2   gem-pro   5764 entries, 7790 senses, 178431 forms   CC BY-SA 4.0
 Inscriptions pack
@@ -878,4 +885,54 @@ Find place: Malsta, Backa by, Rogsta sn, Norra Hälsinglands domsagas tingslag, 
 Location: Hälsinglands museum, Hudiksvall
 Dating: Viking Age
 Rune variant: staveless
+```
+
+## Gothic (`--lang got`)
+
+Pass `--lang got` to `search`, `entry`, `forms`, `analyse`, `write`, `read`, `translit`, `compare`, and `scripts`. The commands `name`, `metre`, `alliterate`, and `rhyme` do not support Gothic and say so.
+
+- **Input:** every command takes Gothic letters (`𐍅𐌿𐌻𐍆𐍃`), the Latin spelling with or without the length marks (`mēkeis`, `mekeis`), and `th` and `hw` for `þ` and `ƕ`. When a dictionary word has `t` and `h` side by side, such as *athaban*, both letters stay.
+- **Script:** the Gothic alphabet is the default. Its letters need a font such as Noto Sans Gothic. The Elder Futhark spelling (`--pairing got.elder-futhark`) is a convention of Wurda, because only three runic finds are widely accepted as Gothic or East Germanic.
+- **Labels:** a word is attested when Wiktionary does not mark it as reconstructed. A form in a table is reconstructed, unless the pack has verses of the Gothic Bible. The first published pack has none.
+- **Verses:** with a pack that has them, a form in a table is attested when the Gothic Bible has its spelling. The first verse stands beside it. If the spelling fits several places in the table, the text does not show which one is meant. If other words are spelled the same, the form is not counted as attested. The comparison ignores vowel length and capitals, and leaves out words that the edition marks as restored, deleted, or unclear.
+
+The examples below use a preview pack of Gothic with verses and the released Proto-Germanic pack.
+
+```txt
+hairus (got/hairus-1)  noun, masculine, u-stem  attested (English Wiktionary)
+Gothic alphabet: 𐌷𐌰𐌹𐍂𐌿𐍃 (hairus)  attested
+Elder Futhark: ᚺᚨᛁᚱᚢᛊ (hairus)  a convention of Wurda
+In the Gothic Bible: hairus Luke 2:35 and 1 more
+1. sword (weapon)
+Etymology: From Proto-Germanic *heruz.
+Links: gem-pro: *heruz (gem-pro/heruz-1)
+```
+
+```txt
+hairus, noun, masculine, u-stem (got/hairus-1)
+
+             Singular   Plural
+Nominative   hairus     hairjus
+Vocative     hairau     hairjus
+Accusative   hairu      hairuns
+Genitive     hairaus    hairiwē
+Dative       hairau     hairum
+
+In the Gothic Bible (W. Streitberg, Die gotische Bibel, 2nd ed., Heidelberg 1919)
+  hairus   Luke 2:35 and 1 more       attested
+  hairau   Romans 13:4                attested; fits several places in the table
+  hairu    Matthew 10:34 and 4 more   attested
+  hairum   Mark 14:43 and 1 more      attested
+```
+
+```txt
+hairus   got/hairus-1   dative singular (Case=Dat|Number=Sing)     from the pack; Gothic Bible Romans 13:4
+hairus   got/hairus-1   vocative singular (Case=Voc|Number=Sing)   from the pack; Gothic Bible Romans 13:4
+```
+
+```txt
+𐍈𐌰𐍃   ƕas   reconstructed, no inscriptions checked yet
+Warning: Needs a font with the Unicode Gothic block, such as Noto Sans Gothic.
+
+Basis: Gothic in the Gothic alphabet: Gothic was written in this alphabet, which bishop Wulfila made in the 4th century for his Bible translation. Pairing got.gothic, profiles 1.0.0.
 ```

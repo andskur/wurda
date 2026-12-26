@@ -81,12 +81,7 @@ pub struct AnalyseArgs {
 }
 
 pub(super) fn lang_display_name(lang: &str) -> &str {
-    match lang {
-        "gem-pro" => "Proto-Germanic",
-        "non" => "Old Norse",
-        "gmq-ogt" => "Old Gutnish",
-        other => other,
-    }
+    wurda::language_name(lang).unwrap_or(lang)
 }
 
 fn find_in_other_language(core: &Core, current_lang: &str, query: &str) -> Option<String> {

@@ -15,6 +15,7 @@ use wurda_morphology::{
 use crate::core::{CoreInner, default_pairing, default_pairing_for_language, map_pairing_ref};
 use crate::errors::{ErrorCode, ErrorDetails, ErrorSpan, WurdaError};
 use crate::inscriptions::PackedInscription;
+use crate::languages::language_settings;
 use crate::limits::{
     DEFAULT_LANGUAGE, DEFAULT_PAIRING, DEFAULT_SCRIPT, MAX_ID_OR_LEMMA_CHARS, check_max_chars,
     is_entry_id, require_non_empty,
@@ -161,7 +162,7 @@ fn find_pack_with_name_elements<'a>(
     language: Option<&str>,
 ) -> Result<(&'a Pack, &'a NameElementsData, String), WurdaError> {
     let target_lang = language.unwrap_or(DEFAULT_LANGUAGE);
-    if target_lang != "gem-pro" {
+    if !language_settings(target_lang).names {
         return Err(WurdaError {
             code: ErrorCode::NotAvailable,
             message: format!(
@@ -746,6 +747,7 @@ pub(crate) fn build_name(inner: &CoreInner, req: &NameRequest) -> Result<NameRes
                     origin: crate::types::FormOrigin::Generated,
                     rune_keys: Vec::new(),
                     label: form_label.clone(),
+                    in_text: None,
                 })
                 .collect(),
         })

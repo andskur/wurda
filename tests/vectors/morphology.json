@@ -1,10 +1,10 @@
 {
   "vector_format": 1,
   "suite": "morphology",
-  "wurda": "0.8.0",
+  "wurda": "0.9.0",
   "inputs": {
-    "alphabet_rules": "2026.12.9",
-    "morphology_tables": "2026.12.7",
+    "alphabet_rules": "2026.12.10",
+    "morphology_tables": "2026.12.10",
     "packs": []
   },
   "cases": [
@@ -44744,7 +44744,7 @@
               }
             }
           ],
-          "table_version": "2026.12.7"
+          "table_version": "2026.12.10"
         }
       }
     },
@@ -45028,7 +45028,7 @@
               }
             }
           ],
-          "table_version": "2026.12.7"
+          "table_version": "2026.12.10"
         }
       }
     },
@@ -46991,7 +46991,7 @@
               }
             }
           ],
-          "table_version": "2026.12.7"
+          "table_version": "2026.12.10"
         }
       }
     },
@@ -48941,7 +48941,7 @@
               }
             }
           ],
-          "table_version": "2026.12.7"
+          "table_version": "2026.12.10"
         }
       }
     },
@@ -50833,7 +50833,7 @@
               }
             }
           ],
-          "table_version": "2026.12.7"
+          "table_version": "2026.12.10"
         }
       }
     },
@@ -51473,7 +51473,7 @@
                 }
               }
             ],
-            "table_version": "2026.12.7"
+            "table_version": "2026.12.10"
           },
           "second_lemma": "gastiz",
           "second_origin": "Attested",
@@ -51781,7 +51781,7 @@
                 }
               }
             ],
-            "table_version": "2026.12.7"
+            "table_version": "2026.12.10"
           },
           "second_lemma": "gastiz",
           "second_origin": "Attested",
@@ -52091,7 +52091,7 @@
                 }
               }
             ],
-            "table_version": "2026.12.7"
+            "table_version": "2026.12.10"
           },
           "second_lemma": "wulfō",
           "second_origin": {
@@ -52406,7 +52406,7 @@
                 }
               }
             ],
-            "table_version": "2026.12.7"
+            "table_version": "2026.12.10"
           },
           "second_lemma": "munduz",
           "second_origin": {
@@ -92204,7 +92204,7 @@
               }
             }
           ],
-          "table_version": "2026.12.7"
+          "table_version": "2026.12.10"
         }
       }
     },
@@ -94454,7 +94454,7 @@
               }
             }
           ],
-          "table_version": "2026.12.7"
+          "table_version": "2026.12.10"
         }
       }
     },
@@ -94538,6 +94538,2284 @@
               "lemma": "sverð",
               "score": 2900,
               "slot": "Case=Acc|Definite=Def|Number=Sing",
+              "undone_rules": []
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "morphology.generate/got-hairus",
+      "op": "morphology.generate",
+      "request": {
+        "class": "noun.u.m",
+        "gender": "Masc",
+        "language": "got",
+        "lemma": "hairus"
+      },
+      "response": {
+        "ok": true,
+        "result": {
+          "class": "noun.u.m",
+          "lemma": "hairus",
+          "rows": [
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "runic_text": null,
+                  "text": "hairus"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Case",
+                    "Nom"
+                  ],
+                  [
+                    "Number",
+                    "Sing"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "runic_text": null,
+                  "text": "hairjus"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Case",
+                    "Nom"
+                  ],
+                  [
+                    "Number",
+                    "Plur"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "runic_text": null,
+                  "text": "hairau"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Case",
+                    "Voc"
+                  ],
+                  [
+                    "Number",
+                    "Sing"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "runic_text": null,
+                  "text": "hairjus"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Case",
+                    "Voc"
+                  ],
+                  [
+                    "Number",
+                    "Plur"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "runic_text": null,
+                  "text": "hairu"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Case",
+                    "Acc"
+                  ],
+                  [
+                    "Number",
+                    "Sing"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "runic_text": null,
+                  "text": "hairuns"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Case",
+                    "Acc"
+                  ],
+                  [
+                    "Number",
+                    "Plur"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "runic_text": null,
+                  "text": "hairaus"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Case",
+                    "Gen"
+                  ],
+                  [
+                    "Number",
+                    "Sing"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "runic_text": null,
+                  "text": "hairiwē"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Case",
+                    "Gen"
+                  ],
+                  [
+                    "Number",
+                    "Plur"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "runic_text": null,
+                  "text": "hairau"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Case",
+                    "Dat"
+                  ],
+                  [
+                    "Number",
+                    "Sing"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "runic_text": null,
+                  "text": "hairum"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Case",
+                    "Dat"
+                  ],
+                  [
+                    "Number",
+                    "Plur"
+                  ]
+                ]
+              }
+            }
+          ],
+          "table_version": "2026.12.10"
+        }
+      }
+    },
+    {
+      "id": "morphology.generate/got-giban",
+      "op": "morphology.generate",
+      "request": {
+        "class": "verb.st.5",
+        "gender": null,
+        "language": "got",
+        "lemma": "giban",
+        "stems": {
+          "past_participle": "gib",
+          "past_plur": "gēb",
+          "past_sing": "gaf",
+          "present": "gib"
+        }
+      },
+      "response": {
+        "ok": true,
+        "result": {
+          "class": "verb.st.5",
+          "lemma": "giban",
+          "rows": [
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "runic_text": null,
+                  "text": "giban"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "VerbForm",
+                    "Inf"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "runic_text": null,
+                  "text": "giba"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Ind"
+                  ],
+                  [
+                    "Number",
+                    "Sing"
+                  ],
+                  [
+                    "Person",
+                    "First"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "runic_text": null,
+                  "text": "gibis"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Ind"
+                  ],
+                  [
+                    "Number",
+                    "Sing"
+                  ],
+                  [
+                    "Person",
+                    "Second"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "runic_text": null,
+                  "text": "gibiþ"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Ind"
+                  ],
+                  [
+                    "Number",
+                    "Sing"
+                  ],
+                  [
+                    "Person",
+                    "Third"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "runic_text": null,
+                  "text": "gibōs"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Ind"
+                  ],
+                  [
+                    "Number",
+                    "Dual"
+                  ],
+                  [
+                    "Person",
+                    "First"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "runic_text": null,
+                  "text": "gibats"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Ind"
+                  ],
+                  [
+                    "Number",
+                    "Dual"
+                  ],
+                  [
+                    "Person",
+                    "Second"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "runic_text": null,
+                  "text": "gibam"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Ind"
+                  ],
+                  [
+                    "Number",
+                    "Plur"
+                  ],
+                  [
+                    "Person",
+                    "First"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "runic_text": null,
+                  "text": "gibiþ"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Ind"
+                  ],
+                  [
+                    "Number",
+                    "Plur"
+                  ],
+                  [
+                    "Person",
+                    "Second"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "runic_text": null,
+                  "text": "giband"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Ind"
+                  ],
+                  [
+                    "Number",
+                    "Plur"
+                  ],
+                  [
+                    "Person",
+                    "Third"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "runic_text": null,
+                  "text": "gibau"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Sub"
+                  ],
+                  [
+                    "Number",
+                    "Sing"
+                  ],
+                  [
+                    "Person",
+                    "First"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "runic_text": null,
+                  "text": "gibais"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Sub"
+                  ],
+                  [
+                    "Number",
+                    "Sing"
+                  ],
+                  [
+                    "Person",
+                    "Second"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "runic_text": null,
+                  "text": "gibai"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Sub"
+                  ],
+                  [
+                    "Number",
+                    "Sing"
+                  ],
+                  [
+                    "Person",
+                    "Third"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "runic_text": null,
+                  "text": "gibaiwa"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Sub"
+                  ],
+                  [
+                    "Number",
+                    "Dual"
+                  ],
+                  [
+                    "Person",
+                    "First"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "runic_text": null,
+                  "text": "gibaits"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Sub"
+                  ],
+                  [
+                    "Number",
+                    "Dual"
+                  ],
+                  [
+                    "Person",
+                    "Second"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "runic_text": null,
+                  "text": "gibaima"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Sub"
+                  ],
+                  [
+                    "Number",
+                    "Plur"
+                  ],
+                  [
+                    "Person",
+                    "First"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "runic_text": null,
+                  "text": "gibaiþ"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Sub"
+                  ],
+                  [
+                    "Number",
+                    "Plur"
+                  ],
+                  [
+                    "Person",
+                    "Second"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "runic_text": null,
+                  "text": "gibaina"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Sub"
+                  ],
+                  [
+                    "Number",
+                    "Plur"
+                  ],
+                  [
+                    "Person",
+                    "Third"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [
+                    "got.final-b"
+                  ],
+                  "runic_text": null,
+                  "text": "gif"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Imp"
+                  ],
+                  [
+                    "Number",
+                    "Sing"
+                  ],
+                  [
+                    "Person",
+                    "Second"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "runic_text": null,
+                  "text": "gibadau"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Imp"
+                  ],
+                  [
+                    "Number",
+                    "Sing"
+                  ],
+                  [
+                    "Person",
+                    "Third"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "runic_text": null,
+                  "text": "gibats"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Imp"
+                  ],
+                  [
+                    "Number",
+                    "Dual"
+                  ],
+                  [
+                    "Person",
+                    "Second"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "runic_text": null,
+                  "text": "gibiþ"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Imp"
+                  ],
+                  [
+                    "Number",
+                    "Plur"
+                  ],
+                  [
+                    "Person",
+                    "Second"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "runic_text": null,
+                  "text": "gibandau"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Imp"
+                  ],
+                  [
+                    "Number",
+                    "Plur"
+                  ],
+                  [
+                    "Person",
+                    "Third"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "runic_text": null,
+                  "text": "gaf"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Ind"
+                  ],
+                  [
+                    "Number",
+                    "Sing"
+                  ],
+                  [
+                    "Person",
+                    "First"
+                  ],
+                  [
+                    "Tense",
+                    "Past"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "runic_text": null,
+                  "text": "gaft"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Ind"
+                  ],
+                  [
+                    "Number",
+                    "Sing"
+                  ],
+                  [
+                    "Person",
+                    "Second"
+                  ],
+                  [
+                    "Tense",
+                    "Past"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "runic_text": null,
+                  "text": "gaf"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Ind"
+                  ],
+                  [
+                    "Number",
+                    "Sing"
+                  ],
+                  [
+                    "Person",
+                    "Third"
+                  ],
+                  [
+                    "Tense",
+                    "Past"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "runic_text": null,
+                  "text": "gēbu"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Ind"
+                  ],
+                  [
+                    "Number",
+                    "Dual"
+                  ],
+                  [
+                    "Person",
+                    "First"
+                  ],
+                  [
+                    "Tense",
+                    "Past"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "runic_text": null,
+                  "text": "gēbuts"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Ind"
+                  ],
+                  [
+                    "Number",
+                    "Dual"
+                  ],
+                  [
+                    "Person",
+                    "Second"
+                  ],
+                  [
+                    "Tense",
+                    "Past"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "runic_text": null,
+                  "text": "gēbum"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Ind"
+                  ],
+                  [
+                    "Number",
+                    "Plur"
+                  ],
+                  [
+                    "Person",
+                    "First"
+                  ],
+                  [
+                    "Tense",
+                    "Past"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "runic_text": null,
+                  "text": "gēbuþ"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Ind"
+                  ],
+                  [
+                    "Number",
+                    "Plur"
+                  ],
+                  [
+                    "Person",
+                    "Second"
+                  ],
+                  [
+                    "Tense",
+                    "Past"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "runic_text": null,
+                  "text": "gēbun"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Ind"
+                  ],
+                  [
+                    "Number",
+                    "Plur"
+                  ],
+                  [
+                    "Person",
+                    "Third"
+                  ],
+                  [
+                    "Tense",
+                    "Past"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "runic_text": null,
+                  "text": "gēbjau"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Sub"
+                  ],
+                  [
+                    "Number",
+                    "Sing"
+                  ],
+                  [
+                    "Person",
+                    "First"
+                  ],
+                  [
+                    "Tense",
+                    "Past"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "runic_text": null,
+                  "text": "gēbeis"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Sub"
+                  ],
+                  [
+                    "Number",
+                    "Sing"
+                  ],
+                  [
+                    "Person",
+                    "Second"
+                  ],
+                  [
+                    "Tense",
+                    "Past"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "runic_text": null,
+                  "text": "gēbi"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Sub"
+                  ],
+                  [
+                    "Number",
+                    "Sing"
+                  ],
+                  [
+                    "Person",
+                    "Third"
+                  ],
+                  [
+                    "Tense",
+                    "Past"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "runic_text": null,
+                  "text": "gēbeiwa"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Sub"
+                  ],
+                  [
+                    "Number",
+                    "Dual"
+                  ],
+                  [
+                    "Person",
+                    "First"
+                  ],
+                  [
+                    "Tense",
+                    "Past"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "runic_text": null,
+                  "text": "gēbeits"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Sub"
+                  ],
+                  [
+                    "Number",
+                    "Dual"
+                  ],
+                  [
+                    "Person",
+                    "Second"
+                  ],
+                  [
+                    "Tense",
+                    "Past"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "runic_text": null,
+                  "text": "gēbeima"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Sub"
+                  ],
+                  [
+                    "Number",
+                    "Plur"
+                  ],
+                  [
+                    "Person",
+                    "First"
+                  ],
+                  [
+                    "Tense",
+                    "Past"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "runic_text": null,
+                  "text": "gēbeiþ"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Sub"
+                  ],
+                  [
+                    "Number",
+                    "Plur"
+                  ],
+                  [
+                    "Person",
+                    "Second"
+                  ],
+                  [
+                    "Tense",
+                    "Past"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "runic_text": null,
+                  "text": "gēbeina"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Sub"
+                  ],
+                  [
+                    "Number",
+                    "Plur"
+                  ],
+                  [
+                    "Person",
+                    "Third"
+                  ],
+                  [
+                    "Tense",
+                    "Past"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Act"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "runic_text": null,
+                  "text": "gibada"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Ind"
+                  ],
+                  [
+                    "Number",
+                    "Sing"
+                  ],
+                  [
+                    "Person",
+                    "First"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Pass"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "runic_text": null,
+                  "text": "gibaza"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Ind"
+                  ],
+                  [
+                    "Number",
+                    "Sing"
+                  ],
+                  [
+                    "Person",
+                    "Second"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Pass"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "runic_text": null,
+                  "text": "gibada"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Ind"
+                  ],
+                  [
+                    "Number",
+                    "Sing"
+                  ],
+                  [
+                    "Person",
+                    "Third"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Pass"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "runic_text": null,
+                  "text": "gibanda"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Ind"
+                  ],
+                  [
+                    "Number",
+                    "Plur"
+                  ],
+                  [
+                    "Person",
+                    "First"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Pass"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "runic_text": null,
+                  "text": "gibanda"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Ind"
+                  ],
+                  [
+                    "Number",
+                    "Plur"
+                  ],
+                  [
+                    "Person",
+                    "Second"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Pass"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "runic_text": null,
+                  "text": "gibanda"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Ind"
+                  ],
+                  [
+                    "Number",
+                    "Plur"
+                  ],
+                  [
+                    "Person",
+                    "Third"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Pass"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "runic_text": null,
+                  "text": "gibaidau"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Sub"
+                  ],
+                  [
+                    "Number",
+                    "Sing"
+                  ],
+                  [
+                    "Person",
+                    "First"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Pass"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "runic_text": null,
+                  "text": "gibaizau"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Sub"
+                  ],
+                  [
+                    "Number",
+                    "Sing"
+                  ],
+                  [
+                    "Person",
+                    "Second"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Pass"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "runic_text": null,
+                  "text": "gibaidau"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Sub"
+                  ],
+                  [
+                    "Number",
+                    "Sing"
+                  ],
+                  [
+                    "Person",
+                    "Third"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Pass"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "runic_text": null,
+                  "text": "gibaindau"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Sub"
+                  ],
+                  [
+                    "Number",
+                    "Plur"
+                  ],
+                  [
+                    "Person",
+                    "First"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Pass"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "runic_text": null,
+                  "text": "gibaindau"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Sub"
+                  ],
+                  [
+                    "Number",
+                    "Plur"
+                  ],
+                  [
+                    "Person",
+                    "Second"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Pass"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "runic_text": null,
+                  "text": "gibaindau"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Mood",
+                    "Sub"
+                  ],
+                  [
+                    "Number",
+                    "Plur"
+                  ],
+                  [
+                    "Person",
+                    "Third"
+                  ],
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Fin"
+                  ],
+                  [
+                    "Voice",
+                    "Pass"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "runic_text": null,
+                  "text": "gibands"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Tense",
+                    "Pres"
+                  ],
+                  [
+                    "VerbForm",
+                    "Part"
+                  ]
+                ]
+              }
+            },
+            {
+              "forms": [
+                {
+                  "origin": "Generated",
+                  "rules": [],
+                  "runic_text": null,
+                  "text": "gibans"
+                }
+              ],
+              "slot": {
+                "features": [
+                  [
+                    "Tense",
+                    "Past"
+                  ],
+                  [
+                    "VerbForm",
+                    "Part"
+                  ]
+                ]
+              }
+            }
+          ],
+          "table_version": "2026.12.10"
+        }
+      }
+    },
+    {
+      "id": "morphology.analyse/got-hairau",
+      "op": "morphology.analyse",
+      "request": {
+        "form": "hairau",
+        "language": "got",
+        "max": 10
+      },
+      "response": {
+        "ok": true,
+        "result": {
+          "analyses": [
+            {
+              "class": "noun.u.m",
+              "lemma": "hairus",
+              "score": 2900,
+              "slot": "Case=Voc|Number=Sing",
+              "undone_rules": []
+            },
+            {
+              "class": "noun.u.m",
+              "lemma": "hairus",
+              "score": 2900,
+              "slot": "Case=Dat|Number=Sing",
+              "undone_rules": []
+            },
+            {
+              "class": "noun.u.f",
+              "lemma": "hairus",
+              "score": 2900,
+              "slot": "Case=Voc|Number=Sing",
+              "undone_rules": []
+            },
+            {
+              "class": "noun.u.f",
+              "lemma": "hairus",
+              "score": 2900,
+              "slot": "Case=Dat|Number=Sing",
+              "undone_rules": []
+            },
+            {
+              "class": "noun.u.n",
+              "lemma": "hairu",
+              "score": 2900,
+              "slot": "Case=Dat|Number=Sing",
+              "undone_rules": []
+            },
+            {
+              "class": "verb.wk4",
+              "lemma": "hairan",
+              "score": 2900,
+              "slot": "Mood=Sub|Number=Sing|Person=1|Tense=Pres|VerbForm=Fin|Voice=Act",
+              "undone_rules": []
+            },
+            {
+              "class": "verb.wk3",
+              "lemma": "hairan",
+              "score": 2900,
+              "slot": "Mood=Sub|Number=Sing|Person=1|Tense=Pres|VerbForm=Fin|Voice=Act",
+              "undone_rules": []
+            },
+            {
+              "class": "verb.wk3",
+              "lemma": "hairān",
+              "score": 2900,
+              "slot": "Mood=Sub|Number=Sing|Person=1|Tense=Pres|VerbForm=Fin|Voice=Act",
+              "undone_rules": []
+            },
+            {
+              "class": "verb.st.1",
+              "lemma": "hairan",
+              "score": 2900,
+              "slot": "Mood=Sub|Number=Sing|Person=1|Tense=Pres|VerbForm=Fin|Voice=Act",
+              "undone_rules": []
+            },
+            {
+              "class": "verb.st.2",
+              "lemma": "hairan",
+              "score": 2900,
+              "slot": "Mood=Sub|Number=Sing|Person=1|Tense=Pres|VerbForm=Fin|Voice=Act",
               "undone_rules": []
             }
           ]

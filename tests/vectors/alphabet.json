@@ -1,10 +1,10 @@
 {
   "vector_format": 1,
   "suite": "alphabet",
-  "wurda": "0.8.0",
+  "wurda": "0.9.0",
   "inputs": {
-    "alphabet_rules": "2026.12.9",
-    "morphology_tables": "2026.12.7",
+    "alphabet_rules": "2026.12.10",
+    "morphology_tables": "2026.12.10",
     "packs": []
   },
   "cases": [
@@ -108,7 +108,7 @@
               "version": "1.0.0"
             }
           },
-          "rule_pack_version": "2026.12.9",
+          "rule_pack_version": "2026.12.10",
           "text": "ᚺᚢᛞᚨᛉ",
           "trace": [
             {
@@ -292,7 +292,7 @@
               "version": "1.0.0"
             }
           },
-          "rule_pack_version": "2026.12.9",
+          "rule_pack_version": "2026.12.10",
           "text": "ᚺᛁᛚᛞᛁᛉ",
           "trace": [],
           "transliteration": "hildiz",
@@ -331,7 +331,7 @@
               "version": "1.0.0"
             }
           },
-          "rule_pack_version": "2026.12.9",
+          "rule_pack_version": "2026.12.10",
           "transliteration": "hildiz",
           "warnings": [],
           "words": [
@@ -516,7 +516,7 @@
         "result": {
           "output": "hildiz",
           "reverse": false,
-          "rule_pack_version": "2026.12.9",
+          "rule_pack_version": "2026.12.10",
           "script": "elder-futhark"
         }
       }
@@ -534,7 +534,7 @@
         "result": {
           "output": "ᚺᛁᛚᛞᛁᛉ",
           "reverse": true,
-          "rule_pack_version": "2026.12.9",
+          "rule_pack_version": "2026.12.10",
           "script": "elder-futhark"
         }
       }
@@ -672,7 +672,7 @@
               "version": "1.0.0"
             }
           },
-          "rule_pack_version": "2026.12.9",
+          "rule_pack_version": "2026.12.10",
           "text": "ᚴᚢᚾᚢᚴᛦ",
           "trace": [
             {
@@ -902,7 +902,7 @@
               "version": "1.0.0"
             }
           },
-          "rule_pack_version": "2026.12.9",
+          "rule_pack_version": "2026.12.10",
           "text": "ᚴᚢᚿᚢᚴᛧ",
           "trace": [],
           "transliteration": "kunukR",
@@ -1043,7 +1043,7 @@
               "version": "1.0.0"
             }
           },
-          "rule_pack_version": "2026.12.9",
+          "rule_pack_version": "2026.12.10",
           "text": "ᚴᚢᚿᚢᚴᛦ",
           "trace": [],
           "transliteration": "kunukR",
@@ -1089,7 +1089,7 @@
               "version": "1.0.0"
             }
           },
-          "rule_pack_version": "2026.12.9",
+          "rule_pack_version": "2026.12.10",
           "transliteration": "haraltr",
           "warnings": [
             {
@@ -1275,8 +1275,419 @@
         "result": {
           "output": "kunukR",
           "reverse": false,
-          "rule_pack_version": "2026.12.9",
+          "rule_pack_version": "2026.12.10",
           "script": "younger-futhark.short-twig"
+        }
+      }
+    },
+    {
+      "id": "alphabet.write/got-hairus",
+      "op": "alphabet.write",
+      "request": {
+        "direction": null,
+        "max_alternatives": 4,
+        "pairing": "got.gothic",
+        "separator": null,
+        "text_or_id": "hairus",
+        "trace": false
+      },
+      "response": {
+        "ok": true,
+        "result": {
+          "alternatives": [],
+          "basis": {
+            "kind": "inscriptions",
+            "text": "Gothic was written in this alphabet, which bishop Wulfila made in the 4th century for his Bible translation. The surviving manuscripts are mostly from the 6th century. The rendering puts one Gothic letter for each letter of the usual Latin spelling. It leaves out vowel length, and it writes a plain i where the manuscripts often have ï at the start of a word or syllable.",
+            "text_id": "basis.got.gothic"
+          },
+          "direction": "ltr",
+          "entry_id": null,
+          "glyphs": [
+            {
+              "char": "𐌷",
+              "input_span": {
+                "end": 1,
+                "start": 0
+              },
+              "letter": "got.haal",
+              "variant": null
+            },
+            {
+              "char": "𐌰",
+              "input_span": {
+                "end": 2,
+                "start": 1
+              },
+              "letter": "got.aza",
+              "variant": null
+            },
+            {
+              "char": "𐌹",
+              "input_span": {
+                "end": 3,
+                "start": 2
+              },
+              "letter": "got.iiz",
+              "variant": null
+            },
+            {
+              "char": "𐍂",
+              "input_span": {
+                "end": 4,
+                "start": 3
+              },
+              "letter": "got.reda",
+              "variant": null
+            },
+            {
+              "char": "𐌿",
+              "input_span": {
+                "end": 5,
+                "start": 4
+              },
+              "letter": "got.uraz",
+              "variant": null
+            },
+            {
+              "char": "𐍃",
+              "input_span": {
+                "end": 6,
+                "start": 5
+              },
+              "letter": "got.sugil",
+              "variant": null
+            }
+          ],
+          "label": {
+            "checked_against": null,
+            "inscriptions": [],
+            "kind": "reconstructed"
+          },
+          "pairing": {
+            "id": "got.gothic",
+            "orthography": {
+              "id": "gothic",
+              "version": "1.0.0"
+            },
+            "phonology": {
+              "id": "got.wiktionary",
+              "version": "1.0.0"
+            },
+            "transliteration": {
+              "id": "gothic.standard",
+              "version": "1.0.0"
+            }
+          },
+          "rule_pack_version": "2026.12.10",
+          "text": "𐌷𐌰𐌹𐍂𐌿𐍃",
+          "trace": [],
+          "transliteration": "hairus",
+          "warnings": [
+            {
+              "kind": "font_required",
+              "message": "Needs a font with the Unicode Gothic block, such as Noto Sans Gothic.",
+              "span": null,
+              "subject": "gothic"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "alphabet.write/got-hairus-elder-futhark",
+      "op": "alphabet.write",
+      "request": {
+        "direction": null,
+        "max_alternatives": 4,
+        "pairing": "got.elder-futhark",
+        "separator": null,
+        "text_or_id": "hairus",
+        "trace": false
+      },
+      "response": {
+        "ok": true,
+        "result": {
+          "alternatives": [],
+          "basis": {
+            "kind": "convention",
+            "text": "This spelling is a convention of Wurda. Only three runic finds are widely accepted as Gothic or East Germanic: the ring from Pietroasele, the spearhead from Kovel and the spearhead from Dahmsdorf. The rendering carries the Gothic spelling over letter by letter into the Elder Futhark, writes q as ᚲᚹ and ƕ as ᚺᚹ, and leaves out vowel length.",
+            "text_id": "basis.got.elder-futhark"
+          },
+          "direction": "ltr",
+          "entry_id": null,
+          "glyphs": [
+            {
+              "char": "ᚺ",
+              "input_span": {
+                "end": 1,
+                "start": 0
+              },
+              "letter": "elder.hagalaz",
+              "variant": null
+            },
+            {
+              "char": "ᚨ",
+              "input_span": {
+                "end": 2,
+                "start": 1
+              },
+              "letter": "elder.ansuz",
+              "variant": null
+            },
+            {
+              "char": "ᛁ",
+              "input_span": {
+                "end": 3,
+                "start": 2
+              },
+              "letter": "elder.isaz",
+              "variant": null
+            },
+            {
+              "char": "ᚱ",
+              "input_span": {
+                "end": 4,
+                "start": 3
+              },
+              "letter": "elder.raido",
+              "variant": null
+            },
+            {
+              "char": "ᚢ",
+              "input_span": {
+                "end": 5,
+                "start": 4
+              },
+              "letter": "elder.uruz",
+              "variant": null
+            },
+            {
+              "char": "ᛊ",
+              "input_span": {
+                "end": 6,
+                "start": 5
+              },
+              "letter": "elder.sowilo",
+              "variant": null
+            }
+          ],
+          "label": {
+            "checked_against": null,
+            "inscriptions": [],
+            "kind": "reconstructed"
+          },
+          "pairing": {
+            "id": "got.elder-futhark",
+            "orthography": {
+              "id": "elder-futhark.gothic",
+              "version": "1.0.0"
+            },
+            "phonology": {
+              "id": "got.wiktionary",
+              "version": "1.0.0"
+            },
+            "transliteration": {
+              "id": "elder-futhark.standard",
+              "version": "1.0.0"
+            }
+          },
+          "rule_pack_version": "2026.12.10",
+          "text": "ᚺᚨᛁᚱᚢᛊ",
+          "trace": [],
+          "transliteration": "hairus",
+          "warnings": []
+        }
+      }
+    },
+    {
+      "id": "alphabet.write/got-typed-digraph",
+      "op": "alphabet.write",
+      "request": {
+        "direction": null,
+        "max_alternatives": 4,
+        "pairing": "got.gothic",
+        "separator": null,
+        "text_or_id": "hwas",
+        "trace": false
+      },
+      "response": {
+        "ok": true,
+        "result": {
+          "alternatives": [],
+          "basis": {
+            "kind": "inscriptions",
+            "text": "Gothic was written in this alphabet, which bishop Wulfila made in the 4th century for his Bible translation. The surviving manuscripts are mostly from the 6th century. The rendering puts one Gothic letter for each letter of the usual Latin spelling. It leaves out vowel length, and it writes a plain i where the manuscripts often have ï at the start of a word or syllable.",
+            "text_id": "basis.got.gothic"
+          },
+          "direction": "ltr",
+          "entry_id": null,
+          "glyphs": [
+            {
+              "char": "𐍈",
+              "input_span": {
+                "end": 2,
+                "start": 0
+              },
+              "letter": "got.uuaer",
+              "variant": null
+            },
+            {
+              "char": "𐌰",
+              "input_span": {
+                "end": 3,
+                "start": 2
+              },
+              "letter": "got.aza",
+              "variant": null
+            },
+            {
+              "char": "𐍃",
+              "input_span": {
+                "end": 4,
+                "start": 3
+              },
+              "letter": "got.sugil",
+              "variant": null
+            }
+          ],
+          "label": {
+            "checked_against": null,
+            "inscriptions": [],
+            "kind": "reconstructed"
+          },
+          "pairing": {
+            "id": "got.gothic",
+            "orthography": {
+              "id": "gothic",
+              "version": "1.0.0"
+            },
+            "phonology": {
+              "id": "got.wiktionary",
+              "version": "1.0.0"
+            },
+            "transliteration": {
+              "id": "gothic.standard",
+              "version": "1.0.0"
+            }
+          },
+          "rule_pack_version": "2026.12.10",
+          "text": "𐍈𐌰𐍃",
+          "trace": [],
+          "transliteration": "ƕas",
+          "warnings": [
+            {
+              "kind": "font_required",
+              "message": "Needs a font with the Unicode Gothic block, such as Noto Sans Gothic.",
+              "span": null,
+              "subject": "gothic"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "alphabet.read/got-wulfs",
+      "op": "alphabet.read",
+      "request": {
+        "max_candidates": 10,
+        "pairing": "got.gothic",
+        "runes": "𐍅𐌿𐌻𐍆𐍃"
+      },
+      "response": {
+        "ok": true,
+        "result": {
+          "label": {
+            "checked_against": null,
+            "inscriptions": [],
+            "kind": "reconstructed"
+          },
+          "pairing": {
+            "id": "got.gothic",
+            "orthography": {
+              "id": "gothic",
+              "version": "1.0.0"
+            },
+            "phonology": {
+              "id": "got.wiktionary",
+              "version": "1.0.0"
+            },
+            "transliteration": {
+              "id": "gothic.standard",
+              "version": "1.0.0"
+            }
+          },
+          "rule_pack_version": "2026.12.10",
+          "transliteration": "wulfs",
+          "warnings": [
+            {
+              "kind": "font_required",
+              "message": "Needs a font with the Unicode Gothic block, such as Noto Sans Gothic.",
+              "span": null,
+              "subject": "gothic"
+            },
+            {
+              "kind": "rule_note",
+              "message": "No Gothic words are installed; showing transliteration and unverified expansions.",
+              "span": null,
+              "subject": "got"
+            }
+          ],
+          "words": [
+            {
+              "candidates": [
+                {
+                  "assumptions": [],
+                  "detail": null,
+                  "entry_id": null,
+                  "label": {
+                    "checked_against": null,
+                    "inscriptions": [],
+                    "kind": "reconstructed"
+                  },
+                  "score": 100000,
+                  "source": "unknown",
+                  "text": "wulfs"
+                },
+                {
+                  "assumptions": [
+                    "got.length"
+                  ],
+                  "detail": null,
+                  "entry_id": null,
+                  "label": {
+                    "checked_against": null,
+                    "inscriptions": [],
+                    "kind": "reconstructed"
+                  },
+                  "score": 99999,
+                  "source": "unknown",
+                  "text": "wūlfs"
+                }
+              ],
+              "rune_key": "gothic@1:wulfs",
+              "runes": "𐍅𐌿𐌻𐍆𐍃",
+              "transliteration": "wulfs",
+              "truncated": false
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "alphabet.transliterate/got",
+      "op": "alphabet.transliterate",
+      "request": {
+        "reverse": false,
+        "script": "gothic",
+        "text": "𐌲𐌿𐌸"
+      },
+      "response": {
+        "ok": true,
+        "result": {
+          "output": "guþ",
+          "reverse": false,
+          "rule_pack_version": "2026.12.10",
+          "script": "gothic"
         }
       }
     }

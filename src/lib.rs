@@ -14,6 +14,8 @@ pub mod errors;
 #[doc(hidden)]
 pub mod inscriptions;
 pub mod labels;
+#[doc(hidden)]
+pub mod languages;
 pub mod limits;
 mod metre_ops;
 mod names_ops;
@@ -23,6 +25,7 @@ mod regional;
 pub mod release;
 #[doc(hidden)]
 pub mod rundata_fmt;
+mod text_ops;
 pub mod types;
 
 pub use crate::core::Core;
@@ -64,9 +67,9 @@ pub use crate::types::{
     ReadResponse, ReadWord, RegionalEvidence, RegionalWord, ReviewInfo, ReviewStatus,
     RhymeKindInfo, RhymeRequest, RhymeResponse, RimeInfo, RuleToggleInfo, RunicSpellingInfo,
     ScriptSummary, SearchHit, SearchMatchKind, SearchMode, SearchRequest, SearchResponse,
-    Separator, SourceInfo, StaveInfo, TextEvidence, TextForm, TextInfo, TextWordRef, TraceStage,
-    TraceStepInfo, TranslitRequest, TranslitResponse, UpdatePlan, VariantRendering, WarningInfo,
-    WarningKind, WriteRequest, WriteResponse,
+    Separator, SourceInfo, StaveInfo, TextEvidence, TextFit, TextForm, TextInfo, TextOccurrence,
+    TextSource, TextWordRef, TraceStage, TraceStepInfo, TranslitRequest, TranslitResponse,
+    UpdatePlan, VariantRendering, WarningInfo, WarningKind, WriteRequest, WriteResponse,
 };
 
 /// Returns the crate version string.

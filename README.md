@@ -41,7 +41,7 @@ Variants
 
 ## Status and Licence
 
-- **Status:** `0.8.0` published on crates.io and GitHub Releases (`wurda-alphabet 0.2.0`, `wurda-morphology 0.3.0`, `wurda-lexicon 0.4.0`, `wurda-lexicon-builder 0.4.0`, `wurda-prosody 0.2.0`). Signed releases are live for Proto-Germanic (`2026.10.01-3`), Proto-Norse (`2026.12.20-1`), continental inscriptions (`2026.12.25-1`), Old Norse (`non-2026.12.25-4`), Old Gutnish (`gmq-ogt-2026.12.25-4`), Viking Age (`viking-age-2026.12.25-4`), medieval (`medieval-2026.12.25-4`), and Gotland medieval (`gotland-medieval-2026.12.25-4`).
+- **Status:** `0.9.0` published on crates.io and GitHub Releases (`wurda-alphabet 0.3.0`, `wurda-morphology 0.4.0`, `wurda-lexicon 0.5.0`, `wurda-lexicon-builder 0.5.0`, `wurda-prosody 0.2.0`). Signed releases are live for Proto-Germanic (`2026.10.01-3`), Proto-Norse (`2026.12.20-1`), continental inscriptions (`2026.12.25-1`), Old Norse (`non-2026.12.25-4`), Old Gutnish (`gmq-ogt-2026.12.25-4`), Gothic (`got-2026.12.26-1`, without Bible verses), Viking Age (`viking-age-2026.12.25-4`), medieval (`medieval-2026.12.25-4`), and Gotland medieval (`gotland-medieval-2026.12.25-4`).
 - **Licence:** Source code in `wurda` is licensed under the Mozilla Public License, version 2.0 ([LICENSE](LICENSE)). Wiktionary-derived lexicon data is under CC BY-SA 4.0; Zoëga's *A Concise Dictionary of Old Icelandic* (1910 book) is in the public domain with no licence stated for the digital text; Old Gutnish text is from Hugo Pipping (1905-1907, public domain) with English meanings under CC BY-SA 4.0; inscription packs are under ODbL 1.0 and DbCL 1.0.
 
 ## Install

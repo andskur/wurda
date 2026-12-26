@@ -4,7 +4,20 @@ All notable changes to `wurda` are documented in this file.
 
 The format follows Keep a Changelog (`https://keepachangelog.com/en/1.1.0/`), and this project adheres to Semantic Versioning (`https://semver.org/spec/v2.0.0.html`).
 
-## [Unreleased]
+## [0.9.0] - 2026-12-26
+
+Engine crates are updated to `wurda-alphabet 0.3.0`, `wurda-morphology 0.4.0`, `wurda-lexicon 0.5.0`, and `wurda-lexicon-builder 0.5.0`. `wurda-prosody` remains at `0.2.0`.
+
+### Added
+
+- Gothic (`got`): the Gothic alphabet and an Elder Futhark convention, input in Gothic letters or with `th` and `hw`, and forms that the source has outside the table (`other_forms`).
+- Verses for Gothic packs that have them: a form is marked as attested with its verse in the Gothic Bible (`in_text`, `text`). The first published Gothic pack has no verses, so its table forms are reconstructed.
+- `Core::pairing_for_text`, and the options `--text` and `--cross-pack` of `wurda build lexicon`.
+
+### Changed
+
+- The operations (`entry`, `write`, `search`, `analyse`, `read` and others) and the choice of a script in the command line take their rules for each language from one settings table (`src/languages.rs`). Results for Proto-Germanic, Old Norse and Old Gutnish do not change.
+- `name`, `alliterate`, `rhyme` and `metre` answer `not_available` for Gothic, which has no verse rules or name elements.
 
 ## [0.8.0] - 2026-12-25
 

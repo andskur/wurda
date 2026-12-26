@@ -75,6 +75,15 @@ When no inscriptions pack is loaded, every `Label` stays `reconstructed` with `c
 - **Words from Gotland:** The optional Old Gutnish pack (`gmq-ogt`) belongs beside Old Norse. When both are open, an Old Norse `EntryDetail` lists the linked Gutnish words in the optional additive field `regional: Vec<RegionalEvidence>`: the word, its own meanings, why it was linked, and every form with its places in *Guta lag* and *Guta saga*. With inscriptions packs open, `regional[].carved_on` counts the inscriptions from Gotland that carry the word and lists their carved spellings; the `carved_on` of a Gutnish entry shows the same. A medieval inscription has its `runes` in medieval runes, drawn from the transliteration, and `runes_note` says so. `attests` with the ID of a Gutnish word returns these inscriptions. A Gutnish word also has its own entry with `text_evidence: TextEvidence`. A lookup with `language: "non"` tries the Old Norse headwords first and then the Gutnish ones; `search` and `analyse` return both, with the Old Norse hit first when the scores are equal. Runes of a Gutnish headword follow the Old Norse rules. They are labelled `attested` when an inscription from Gotland carries the word in the same spelling, and `reconstructed` otherwise; in medieval runes *s* and *y* are ᛋ and ᚤ, as on Gotland. When a sound has no sourced rule (*oy*, *ie*, *z*), `runes` is omitted and `write` returns `invalid_input`. Without the pack nothing changes.
 - **`name` is Proto-Germanic only:** Calling `build_name` or `name_elements` with a language other than `gem-pro` returns `ErrorCode::NotAvailable`.
 
+## Gothic and Verses
+
+- Gothic (`got`) adds the pairings `got.gothic` (the default) and `got.elder-futhark` (`basis.kind: "convention"`). `Core::pairing_for_text(language, text)` returns the pairing whose script a text is written in.
+- `search`, `entry`, `analyse`, and `write` take Gothic letters as well as Latin ones. `write` with a Gothic pairing reads `th` and `hw` as `þ` and `ƕ`, unless a word of the open pack has the two letters side by side.
+- **Verses:** The first published Gothic pack has none. With a pack that has them, `ParadigmForm`, `AnalysisHit`, `ReadCandidate`, `EntryDetail`, and `EntryDetailWithContext` carry an optional `in_text: TextOccurrence` with the name of the text, the first verses, the number of verses (`places`), and `fit`. With `fit: "exact"` or `"several_cells"`, the label of the form is `attested`, except in `AnalysisHit`, which keeps the label of the entry. With `"several_words"`, other words have the same spelling, and the label does not change. `ParadigmResponse.text` names the edition.
+- `ParadigmResponse.other_forms` lists forms that the source has without a place in the table.
+- `entry` fills `runes.variants` with both scripts.
+- `alliterate`, `rhyme`, `metre`, and `build_name` return `ErrorCode::NotAvailable` for Gothic.
+
 ## Viking Age Inscriptions Packs (`WURDAIP` v2.1)
 
 - `CoreConfig::with_inscriptions_packs` opens multiple inscriptions packs simultaneously (for example Proto-Norse, continental, and Viking Age corpora).
