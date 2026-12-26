@@ -20,8 +20,8 @@ strip = "symbols"
 
 [patch.crates-io]
 wurda-prosody = { version = "0.2.0", git = "https://github.com/andskur/wurda-prosody", rev = "ad4d580a517cd3cc80401a1b5c40eb29cdd52f2d" } # OLD-ENGLISH-STAGE-DEP
-wurda-alphabet = { version = "0.3.0", git = "https://github.com/andskur/wurda-alphabet", rev = "e0d4bc387eabd4d6f27e628144e3a3838df42c23" } # OLD-FRISIAN-STAGE-DEP
-wurda-morphology = { version = "0.4.0", git = "https://github.com/andskur/wurda-morphology", rev = "d7a639c1feed564cf7265fa6e40ba8587118fc79" } # OLD-FRISIAN-STAGE-DEP
-wurda-lexicon = { version = "0.5.0", git = "https://github.com/andskur/wurda-lexicon", rev = "03c5dc86816948a34749a12a6afcaa599be47ebf" } # OLD-FRISIAN-STAGE-DEP
+wurda-alphabet = { version = "0.3.0", git = "https://github.com/andskur/wurda-alphabet", rev = "64c70ea871ec72a7715a41a4f6fc0f46ee0c46ff" } # OLD-FRISIAN-STAGE-DEP
+wurda-morphology = { version = "0.4.0", git = "https://github.com/andskur/wurda-morphology", rev = "9d65c31c781b8cfa99895b9208190525cdb5b093" } # OLD-FRISIAN-STAGE-DEP
+wurda-lexicon = { version = "0.5.0", git = "https://github.com/andskur/wurda-lexicon", rev = "cc71a46ba0df300f53339bca5ad8c6643886bbdc" } # OLD-FRISIAN-STAGE-DEP
 # Without the compatibility tables, which no engine uses (see its README).
 unicode-normalization = { path = "../../vendor/unicode-normalization" }
