@@ -63,6 +63,7 @@ plus_etymology_templates = true
 name = "Gothic Bible"
 edition = "W. Streitberg, Die gotische Bibel, 2nd ed., Heidelberg 1919"
 url = "https://www.wulfila.be/gothic/"
+licence = "Freely available for non-commercial use with a reference to the project; the pack holds verse numbers only"
 attribution = "Text of W. Streitberg, Die gotische Bibel (1919), digital edition of Project Wulfila, University of Antwerp"
 sha256 = "f5af070ae0b6be1e5e9a9c4914c9fe96e44f4ca2ca38ebf38f644b6403eebfe8"
 books = [

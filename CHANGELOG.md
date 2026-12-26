@@ -10,7 +10,8 @@ Engine crates are updated to `wurda-alphabet 0.3.0`, `wurda-morphology 0.4.0`, `
 
 ### Added
 
-- Gothic (`got`): the Gothic alphabet and an Elder Futhark convention, input in Gothic letters or with `th` and `hw`, and forms marked as attested with their verse in the Gothic Bible (`in_text`, `other_forms`, `text`).
+- Gothic (`got`): the Gothic alphabet and an Elder Futhark convention, input in Gothic letters or with `th` and `hw`, and forms that the source has outside the table (`other_forms`).
+- Verses for Gothic packs that have them: a form is marked as attested with its verse in the Gothic Bible (`in_text`, `text`). The first published Gothic pack has no verses, so its table forms are reconstructed.
 - `Core::pairing_for_text`, and the options `--text` and `--cross-pack` of `wurda build lexicon`.
 
 ### Changed
