@@ -81,7 +81,7 @@ export interface ReviewInfo {
 }
 
 export interface SearchMatchKind {
-  kind: "headword" | "headword_exact" | "headword_prefix" | "headword_typo" | "gloss" | "form";
+  kind: "headword" | "headword_exact" | "headword_variant" | "headword_prefix" | "headword_typo" | "gloss" | "form";
   edits?: number;
   sense?: string;
   slot?: string;
