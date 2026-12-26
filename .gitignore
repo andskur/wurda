@@ -1,5 +1,6 @@
 /target
 /benches/wasm-probe/target
+/target-swift
 /swift/target
 /swift/tests/WurdaFFI.xcframework
 /swift/tests/Sources/WurdaFFIBridge/wurda_ffi.swift

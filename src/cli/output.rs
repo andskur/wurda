@@ -1746,7 +1746,11 @@ pub fn print_write(
                 [
                     format!("  {}", v.script_name),
                     v.text.clone(),
-                    v.transliteration.clone(),
+                    if is_convention(core, &v.pairing_id) {
+                        format!("{}  a convention of Wurda", v.transliteration)
+                    } else {
+                        v.transliteration.clone()
+                    },
                 ]
             })
             .collect();

@@ -498,7 +498,7 @@ Component-specific implementation and data decisions live in each engine reposit
   1. The Gothic alphabet is the default script. `entry` shows the Elder Futhark spelling beside it and names it a convention.
   2. A form in a table is attested when the Gothic Bible has its spelling and no other word of the pack shares it (maintainer decision). The rule holds for packs with a text, so Proto-Germanic and Old Norse keep theirs. The rendering of a headword is attested in the Gothic alphabet only, never in runes.
   3. `th` and `hw` are read as one letter only where a word is written, and the dictionary decides first. Search already treats them alike.
-  4. All of this comes from `languages.rs` and the pack. No operation asks for a language code.
+  4. All of this comes from `languages.rs` and the pack. Gothic adds no test for a language code to the operations. Some older checks for Old Norse are still there.
   5. The gates stay as they were in `0.8.0`. Gothic adds `17,199 B` to `wurda_wasm_bg.wasm` (`658,919 B` `gzip -9` on Linux after `wasm-opt`), of the `25,000 B` agreed for it.
 - **Spec section:** [docs/budgets.md](budgets.md), [docs/book/src/cli-guide.md](book/src/cli-guide.md), [docs/book/src/sdk.md](book/src/sdk.md)
 
@@ -511,7 +511,7 @@ Component-specific implementation and data decisions live in each engine reposit
   3. `ð` and `ƿ` are read as `þ` and `w` by a setting in `languages.rs`. A hit for the respelled query comes first on equal scores, because `ðing` would otherwise find *dung* (also spelled *ding*) before *þing*.
   4. A word that only Clark Hall has gets a table when its last part or its ending gives a safe class. The forms are made on demand and not stored.
   5. In verse, the dictionary tells which words begin with an unstressed prefix. This is on for Old English only, so Proto-Germanic results do not change.
-  6. The browser engine is `671,495 B` `gzip -9` with Old English, `12,576 B` more than with Gothic. It already uses the copy of `unicode-normalization` without compatibility tables and `wasm-opt`, so the gate rises from `660,000 B` to `675,000 B`. The ceiling stays `700,000 B` (maintainer decision of 2026-12-24).
+  6. The browser engine is `671,401 B` `gzip -9` with Old English, `12,482 B` more than with Gothic. It already uses the copy of `unicode-normalization` without compatibility tables and `wasm-opt`, so the gate rises from `660,000 B` to `675,000 B`. The ceiling stays `700,000 B` (maintainer decision of 2026-12-24).
 - **Spec section:** [docs/budgets.md](budgets.md), [docs/book/src/cli-guide.md](book/src/cli-guide.md), [docs/book/src/sdk.md](book/src/sdk.md)
 
 ## 2026-12-26: Old Frisian meanings and the wasm gate
@@ -522,7 +522,7 @@ Component-specific implementation and data decisions live in each engine reposit
   2. Further spellings use `other_spellings`, as for Old English.
   3. Make `labels::work_name` public, so that the CLI and apps show `Richthofen (1840)` and not a work key.
   4. No verse rules: no source for Old Frisian verse was checked, so `metre`, `alliterate`, and `rhyme` say that they are not available.
-  5. The browser engine is `674,699 B` `gzip -9` with Old Frisian, `3,204 B` more than with Old English and `301 B` under its gate. The gate steps from `675,000 B` to `680,000 B` and the probe gate from `565,000 B` to `570,000 B` (measured `562,791 B`). The ceilings stay `700,000 B` and `600,000 B` (maintainer decision of 2026-12-24).
+  5. The browser engine is `673,882 B` `gzip -9` with Old Frisian, `2,481 B` more than with Old English. The gate steps from `675,000 B` to `680,000 B` and the probe gate from `565,000 B` to `570,000 B` (measured `561,273 B`). The ceilings stay `700,000 B` and `600,000 B` (maintainer decision of 2026-12-24).
 - **Reason:** A reader sees where each meaning comes from, and no meaning is guessed.
 - **Spec section:** [docs/budgets.md](budgets.md), [docs/book/src/sdk.md](book/src/sdk.md), [docs/book/src/cli-guide.md](book/src/cli-guide.md)
 
