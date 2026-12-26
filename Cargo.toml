@@ -1,6 +1,6 @@
 [package]
 name = "wurda"
-version = "0.7.0"
+version = "0.9.0"
 edition = "2024"
 license = "MPL-2.0"
 description = "SDK facade and CLI for the Wurda open core"
@@ -21,7 +21,7 @@ include = [
 default = []
 bindings = ["dep:serde_json"]
 cli = ["bindings", "dep:clap", "dep:directories"]
-authoring = ["cli", "wurda-alphabet/authoring", "wurda-morphology/authoring", "wurda-prosody/authoring", "dep:wurda-lexicon-builder", "dep:jsonschema", "dep:minisign", "dep:rpassword", "dep:zeroize"]
+authoring = ["cli", "wurda-alphabet/authoring", "wurda-morphology/authoring", "wurda-prosody/authoring", "dep:wurda-lexicon-builder", "dep:jsonschema", "dep:minisign", "dep:rpassword", "dep:zeroize", "dep:zstd"]
 
 [dependencies]
 clap = { version = "4.5", features = ["derive"], optional = true }
@@ -30,20 +30,22 @@ jsonschema = { version = "0.66", default-features = false, optional = true }
 minisign = { version = "=0.8.0", optional = true }
 postcard = { version = "1.2", default-features = false, features = ["alloc"] }
 rpassword = { version = "=7.5.5", optional = true }
+ruzstd = "0.9.1"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = { version = "1.0", optional = true }
 sha2 = "0.11"
-wurda-alphabet = { version = "0.1.0", git = "https://github.com/andskur/wurda-alphabet", rev = "db0f58adabe6755f7ff1fcc0e25abfa4513ee359" } # OLD-FRISIAN-STAGE-DEP
-wurda-lexicon = { version = "0.3.0", git = "https://github.com/andskur/wurda-lexicon", rev = "48fa1d5d375bbce9059ee2d6cfe416db13adb302" } # OLD-FRISIAN-STAGE-DEP
-wurda-lexicon-builder = { version = "0.3.0", git = "https://github.com/andskur/wurda-lexicon", rev = "48fa1d5d375bbce9059ee2d6cfe416db13adb302", optional = true } # OLD-FRISIAN-STAGE-DEP
-wurda-morphology = { version = "0.2.0", git = "https://github.com/andskur/wurda-morphology", rev = "d82a81b9f062571776c4c82eb63a421477d4429f" } # OLD-FRISIAN-STAGE-DEP
-wurda-prosody = "0.2.0"
+wurda-alphabet = { version = "0.3.0", git = "https://github.com/andskur/wurda-alphabet", rev = "0c20cb0864dac741625446f04a2ff536bf7d16f7" } # OLD-FRISIAN-STAGE-DEP
+wurda-lexicon = { version = "0.5.0", git = "https://github.com/andskur/wurda-lexicon", rev = "ecdbe55d517e792b970c118b365329727e697589" } # OLD-FRISIAN-STAGE-DEP
+wurda-lexicon-builder = { version = "0.5.0", git = "https://github.com/andskur/wurda-lexicon", rev = "ecdbe55d517e792b970c118b365329727e697589", optional = true } # OLD-FRISIAN-STAGE-DEP
+wurda-morphology = { version = "0.4.0", git = "https://github.com/andskur/wurda-morphology", rev = "4db44e5569de625f89fcada0bc1b7c3e349f9ea9" } # OLD-FRISIAN-STAGE-DEP
+wurda-prosody = { version = "0.2.0", git = "https://github.com/andskur/wurda-prosody", rev = "ad4d580a517cd3cc80401a1b5c40eb29cdd52f2d" } # OLD-ENGLISH-STAGE-DEP
 zeroize = { version = "=1.9.2", optional = true }
+zstd = { version = "0.13.6", optional = true }
 
 [dev-dependencies]
 jsonschema = { version = "0.66", default-features = false }
 serde_json = "1.0"
-wurda-lexicon-builder = { version = "0.3.0", git = "https://github.com/andskur/wurda-lexicon", rev = "48fa1d5d375bbce9059ee2d6cfe416db13adb302", features = ["test-signing"] } # OLD-FRISIAN-STAGE-DEP
+wurda-lexicon-builder = { version = "0.5.0", git = "https://github.com/andskur/wurda-lexicon", rev = "ecdbe55d517e792b970c118b365329727e697589", features = ["test-signing"] } # OLD-FRISIAN-STAGE-DEP
 
 [[bin]]
 name = "wurda"
@@ -103,7 +105,19 @@ name = "docs_examples"
 required-features = ["authoring"]
 
 [[test]]
+name = "old_gutnish"
+required-features = ["authoring"]
+
+[[test]]
 name = "old_norse_sdk_cli"
+required-features = ["authoring"]
+
+[[test]]
+name = "gothic_sdk_cli"
+required-features = ["authoring"]
+
+[[test]]
+name = "non_runic_spellings"
 required-features = ["authoring"]
 
 [[test]]
@@ -123,7 +137,8 @@ inherits = "release"
 lto = "thin"
 
 [patch.crates-io]
-wurda-alphabet = { version = "0.1.0", git = "https://github.com/andskur/wurda-alphabet", rev = "db0f58adabe6755f7ff1fcc0e25abfa4513ee359" } # OLD-FRISIAN-STAGE-DEP
-wurda-morphology = { version = "0.2.0", git = "https://github.com/andskur/wurda-morphology", rev = "d82a81b9f062571776c4c82eb63a421477d4429f" } # OLD-FRISIAN-STAGE-DEP
-wurda-lexicon = { version = "0.3.0", git = "https://github.com/andskur/wurda-lexicon", rev = "48fa1d5d375bbce9059ee2d6cfe416db13adb302" } # OLD-FRISIAN-STAGE-DEP
-wurda-lexicon-builder = { version = "0.3.0", git = "https://github.com/andskur/wurda-lexicon", rev = "48fa1d5d375bbce9059ee2d6cfe416db13adb302" } # OLD-FRISIAN-STAGE-DEP
+wurda-prosody = { version = "0.2.0", git = "https://github.com/andskur/wurda-prosody", rev = "ad4d580a517cd3cc80401a1b5c40eb29cdd52f2d" } # OLD-ENGLISH-STAGE-DEP
+wurda-alphabet = { version = "0.3.0", git = "https://github.com/andskur/wurda-alphabet", rev = "0c20cb0864dac741625446f04a2ff536bf7d16f7" } # OLD-FRISIAN-STAGE-DEP
+wurda-morphology = { version = "0.4.0", git = "https://github.com/andskur/wurda-morphology", rev = "4db44e5569de625f89fcada0bc1b7c3e349f9ea9" } # OLD-FRISIAN-STAGE-DEP
+wurda-lexicon = { version = "0.5.0", git = "https://github.com/andskur/wurda-lexicon", rev = "ecdbe55d517e792b970c118b365329727e697589" } # OLD-FRISIAN-STAGE-DEP
+wurda-lexicon-builder = { version = "0.5.0", git = "https://github.com/andskur/wurda-lexicon", rev = "ecdbe55d517e792b970c118b365329727e697589" } # OLD-FRISIAN-STAGE-DEP

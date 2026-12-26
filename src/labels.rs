@@ -51,6 +51,8 @@ impl Label {
 #[must_use]
 pub fn work_name(key: &str) -> &str {
     match key {
+        "clark-hall-1916" => "Clark Hall (1916)",
+        "pipping-1905" => "Pipping (1905-1907)",
         "richthofen-1840" => "Richthofen (1840)",
         "zoega-1910" => "Zoega (1910)",
         other => other,

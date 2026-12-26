@@ -1726,6 +1726,236 @@
         }
       }
     },
+    "TextInfo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "description",
+        "source"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        }
+      }
+    },
+    "TextForm": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "form",
+        "text",
+        "places",
+        "count"
+      ],
+      "properties": {
+        "form": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "places": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "slot": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "TextWordRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "entry_id",
+        "lemma"
+      ],
+      "properties": {
+        "entry_id": {
+          "type": "string"
+        },
+        "lemma": {
+          "type": "string"
+        }
+      }
+    },
+    "TextEvidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "language_name",
+        "headword_attested",
+        "uncertain",
+        "forms",
+        "texts"
+      ],
+      "properties": {
+        "language_name": {
+          "type": "string"
+        },
+        "headword_attested": {
+          "type": "boolean"
+        },
+        "uncertain": {
+          "type": "boolean"
+        },
+        "forms": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TextForm"
+          }
+        },
+        "texts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TextInfo"
+          }
+        },
+        "printed": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "other_headwords": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "grammar": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "places_under": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TextWordRef"
+          }
+        }
+      }
+    },
+    "RegionalWord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "entry",
+        "senses",
+        "evidence"
+      ],
+      "properties": {
+        "entry": {
+          "$ref": "#/$defs/EntrySummary"
+        },
+        "senses": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SenseItem"
+          }
+        },
+        "evidence": {
+          "$ref": "#/$defs/TextEvidence"
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "runes": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/WriteResult"
+            }
+          ]
+        }
+      }
+    },
+    "RegionalEvidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "language",
+        "language_name",
+        "place_label",
+        "words"
+      ],
+      "properties": {
+        "language": {
+          "type": "string"
+        },
+        "language_name": {
+          "type": "string"
+        },
+        "place_label": {
+          "type": "string"
+        },
+        "words": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RegionalWord"
+          }
+        },
+        "carved_on": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/CarvedOnSummary"
+            }
+          ]
+        }
+      }
+    },
+    "RunicSpellingInfo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "runes",
+        "source"
+      ],
+      "properties": {
+        "runes": {
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/$defs/SourceInfo"
+        }
+      }
+    },
     "EntryDetail": {
       "type": "object",
       "additionalProperties": false,
@@ -1812,11 +2042,27 @@
             "$ref": "#/$defs/Attestation"
           }
         },
+        "carved_on": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/CarvedOnSummary"
+            }
+          ]
+        },
         "no_table_reason": {
           "type": [
             "string",
             "null"
           ]
+        },
+        "other_spellings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         },
         "cross_links": {
           "type": "array",
@@ -1824,10 +2070,22 @@
             "$ref": "#/$defs/CrossLinkInfo"
           }
         },
-        "spellings": {
+        "in_text": {
+          "$ref": "#/$defs/TextOccurrence"
+        },
+        "regional": {
           "type": "array",
           "items": {
-            "type": "string"
+            "$ref": "#/$defs/RegionalEvidence"
+          }
+        },
+        "text_evidence": {
+          "$ref": "#/$defs/TextEvidence"
+        },
+        "runic_spellings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RunicSpellingInfo"
           }
         }
       }
@@ -1887,6 +2145,9 @@
         },
         "label": {
           "$ref": "#/$defs/Label"
+        },
+        "in_text": {
+          "$ref": "#/$defs/TextOccurrence"
         },
         "runic_text": {
           "type": [
@@ -1967,6 +2228,18 @@
             "string",
             "null"
           ]
+        },
+        "other_forms": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ParadigmForm"
+          }
+        },
+        "text": {
+          "$ref": "#/$defs/TextSource"
+        },
+        "text_evidence": {
+          "$ref": "#/$defs/TextEvidence"
         }
       }
     },
@@ -2016,6 +2289,9 @@
         },
         "label": {
           "$ref": "#/$defs/Label"
+        },
+        "in_text": {
+          "$ref": "#/$defs/TextOccurrence"
         }
       }
     },
@@ -2358,6 +2634,9 @@
         },
         "label": {
           "$ref": "#/$defs/Label"
+        },
+        "in_text": {
+          "$ref": "#/$defs/TextOccurrence"
         }
       }
     },
@@ -4079,6 +4358,155 @@
         },
         "source": {
           "$ref": "#/$defs/InscriptionSourceInfo"
+        },
+        "period": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "CarvedSpellingCount": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "spelling",
+        "count",
+        "origin"
+      ],
+      "properties": {
+        "spelling": {
+          "type": "string"
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "origin": {
+          "type": "string"
+        }
+      }
+    },
+    "ComputedSpelling": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "text",
+        "runes",
+        "pairing",
+        "origin"
+      ],
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "runes": {
+          "type": "string"
+        },
+        "pairing": {
+          "type": "string"
+        },
+        "origin": {
+          "type": "string"
+        }
+      }
+    },
+    "CarvedOnSample": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "inscription_id",
+        "signum",
+        "find_place",
+        "country",
+        "dating",
+        "token_raw"
+      ],
+      "properties": {
+        "inscription_id": {
+          "type": "string"
+        },
+        "signum": {
+          "type": "string"
+        },
+        "find_place": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "country": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "dating": {
+          "type": "string"
+        },
+        "token_raw": {
+          "type": "string"
+        },
+        "period": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "CarvedOnSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "count",
+        "count_note",
+        "sample"
+      ],
+      "properties": {
+        "count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "count_note": {
+          "type": "string"
+        },
+        "sample": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CarvedOnSample"
+          }
+        },
+        "carved_spellings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CarvedSpellingCount"
+          }
+        },
+        "computed_spelling": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/ComputedSpelling"
+            }
+          ]
+        },
+        "viking_age_count": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "medieval_count": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
         }
       }
     },
@@ -4124,6 +4552,62 @@
           "items": {
             "$ref": "#/$defs/InscriptionSourceInfo"
           }
+        },
+        "total_inscriptions": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "has_more": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "next_offset": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "count_note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "carved_spellings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CarvedSpellingCount"
+          }
+        },
+        "computed_spelling": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/ComputedSpelling"
+            }
+          ]
+        },
+        "viking_age_inscriptions": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "medieval_inscriptions": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
         }
       }
     },
@@ -4521,6 +5005,24 @@
           "items": {
             "$ref": "#/$defs/InscriptionResult"
           }
+        },
+        "rune_variant": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "rune_types_raw": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "runes_note": {
+          "type": [
+            "string",
+            "null"
+          ]
         }
       }
     },
@@ -4575,6 +5077,12 @@
         "attests_count": {
           "type": "integer",
           "minimum": 0
+        },
+        "rune_variant": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         },
         "corpus": {
           "type": [
@@ -6158,6 +6666,59 @@
           "items": {
             "$ref": "#/$defs/InscriptionLineInfo"
           }
+        }
+      }
+    },
+    "TextOccurrence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "text",
+        "verses",
+        "places",
+        "fit"
+      ],
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "verses": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "places": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "fit": {
+          "type": "string",
+          "enum": [
+            "exact",
+            "several_cells",
+            "several_words"
+          ]
+        }
+      }
+    },
+    "TextSource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "edition",
+        "url"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "edition": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
         }
       }
     }

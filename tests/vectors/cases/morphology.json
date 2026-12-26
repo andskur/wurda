@@ -262,6 +262,41 @@
         "form": "sverðit",
         "max": 10
       }
+    },
+    {
+      "id": "morphology.generate/got-hairus",
+      "op": "morphology.generate",
+      "request": {
+        "language": "got",
+        "lemma": "hairus",
+        "class": "noun.u.m",
+        "gender": "Masc"
+      }
+    },
+    {
+      "id": "morphology.generate/got-giban",
+      "op": "morphology.generate",
+      "request": {
+        "language": "got",
+        "lemma": "giban",
+        "class": "verb.st.5",
+        "gender": null,
+        "stems": {
+          "present": "gib",
+          "past_sing": "gaf",
+          "past_plur": "gēb",
+          "past_participle": "gib"
+        }
+      }
+    },
+    {
+      "id": "morphology.analyse/got-hairau",
+      "op": "morphology.analyse",
+      "request": {
+        "language": "got",
+        "form": "hairau",
+        "max": 10
+      }
     }
   ]
 }

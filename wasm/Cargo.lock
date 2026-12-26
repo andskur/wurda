@@ -1181,8 +1181,6 @@ checksum = "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563"
 [[package]]
 name = "unicode-normalization"
 version = "0.1.26"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "75cd3fb03d5288b3ba9a1ee103ac7e9cbb59f0b03d64f8ddfcc04dd42758a85d"
 dependencies = [
  "tinyvec",
 ]
@@ -1316,9 +1314,10 @@ checksum = "3ad82d2a33cdc9674dc7465672f271e096168fcdbe0f799d9e6db8c5892679dc"
 
 [[package]]
 name = "wurda"
-version = "0.7.0"
+version = "0.9.0"
 dependencies = [
  "postcard",
+ "ruzstd",
  "serde",
  "serde_json",
  "sha2",
@@ -1330,8 +1329,8 @@ dependencies = [
 
 [[package]]
 name = "wurda-alphabet"
-version = "0.1.0"
-source = "git+https://github.com/andskur/wurda-alphabet?rev=db0f58adabe6755f7ff1fcc0e25abfa4513ee359#db0f58adabe6755f7ff1fcc0e25abfa4513ee359"
+version = "0.3.0"
+source = "git+https://github.com/andskur/wurda-alphabet?rev=0c20cb0864dac741625446f04a2ff536bf7d16f7#0c20cb0864dac741625446f04a2ff536bf7d16f7"
 dependencies = [
  "jsonschema 0.66.1",
  "postcard",
@@ -1344,8 +1343,8 @@ dependencies = [
 
 [[package]]
 name = "wurda-lexicon"
-version = "0.3.0"
-source = "git+https://github.com/andskur/wurda-lexicon?rev=48fa1d5d375bbce9059ee2d6cfe416db13adb302#48fa1d5d375bbce9059ee2d6cfe416db13adb302"
+version = "0.5.0"
+source = "git+https://github.com/andskur/wurda-lexicon?rev=ecdbe55d517e792b970c118b365329727e697589#ecdbe55d517e792b970c118b365329727e697589"
 dependencies = [
  "fst",
  "minisign-verify",
@@ -1360,8 +1359,8 @@ dependencies = [
 
 [[package]]
 name = "wurda-morphology"
-version = "0.2.0"
-source = "git+https://github.com/andskur/wurda-morphology?rev=d82a81b9f062571776c4c82eb63a421477d4429f#d82a81b9f062571776c4c82eb63a421477d4429f"
+version = "0.4.0"
+source = "git+https://github.com/andskur/wurda-morphology?rev=4db44e5569de625f89fcada0bc1b7c3e349f9ea9#4db44e5569de625f89fcada0bc1b7c3e349f9ea9"
 dependencies = [
  "postcard",
  "serde",
@@ -1373,8 +1372,7 @@ dependencies = [
 [[package]]
 name = "wurda-prosody"
 version = "0.2.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ec1a5ace5ba192e2a93227413420e491ef4b1879aab556a864cec2e36352ecf9"
+source = "git+https://github.com/andskur/wurda-prosody?rev=ad4d580a517cd3cc80401a1b5c40eb29cdd52f2d#ad4d580a517cd3cc80401a1b5c40eb29cdd52f2d"
 dependencies = [
  "jsonschema 0.18.3",
  "postcard",

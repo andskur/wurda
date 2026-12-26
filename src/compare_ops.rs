@@ -93,22 +93,12 @@ pub(crate) fn compare(
             None => (None, 0),
         };
 
-        let wp = match prosody_ops::word_prosody(
+        let wp = prosody_ops::word_prosody(
             inner,
             &detail.language,
             &detail.lemma,
             detail.pos == Pos::Verb,
-        ) {
-            Ok(wp) => wp,
-            // The dictionary has this language but there are no verse rules for it. The other rows
-            // of the comparison still hold, so the stave and rime stay empty.
-            Err(err) if err.code == ErrorCode::UnknownLanguage => prosody_ops::WordProsody {
-                stave: None,
-                rime: None,
-                rime_total: 0,
-            },
-            Err(err) => return Err(err),
-        };
+        )?;
         let stave_info = wp.stave.as_ref().map(|s| match s {
             Stave::Vowel(v) => StaveInfo::Vowel(v.clone()),
             Stave::Consonant(c) => StaveInfo::Consonant(c.clone()),

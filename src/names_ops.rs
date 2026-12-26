@@ -742,6 +742,7 @@ pub(crate) fn build_name(inner: &CoreInner, req: &NameRequest) -> Result<NameRes
                     origin: crate::types::FormOrigin::Generated,
                     rune_keys: Vec::new(),
                     label: form_label.clone(),
+                    in_text: None,
                 })
                 .collect(),
         })

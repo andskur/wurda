@@ -72,14 +72,44 @@ When no inscriptions pack is loaded, every `Label` stays `reconstructed` with `c
 - **On-demand forms and `no_table_reason`:** Entries without stored forms but with a safe `class` (such as Zoega-only nouns, verbs, and adjectives) are inflected on demand in `paradigm`, `search`, `analyse`, and `read`. Entries without a safe class carry optional additive `no_table_reason` on `EntryDetail`, `EntryDetailWithContext`, and `ParadigmResponse`.
 - **Bidirectional cross-language links:** When both `gem-pro` and `non` packs are open, `entry` populates optional additive `cross_links: Vec<CrossLinkInfo>` (`direction: "outgoing" | "incoming"`) using the Old Norse pack's `CROSS_LINKS` section (`20`), so Proto-Germanic packs need no new release to display incoming Old Norse links. With only one pack open, `cross_links` is omitted.
 - **Script variants on `write`:** Writing an Old Norse entry ID without an explicit `--pairing` carries etymological `ʀ` from morphology or rune keys and populates optional additive `variants: Vec<VariantRendering>` with `long-branch`, `short-twig`, and `staveless`.
+- **Words from Gotland:** The optional Old Gutnish pack (`gmq-ogt`) belongs beside Old Norse. When both are open, an Old Norse `EntryDetail` lists the linked Gutnish words in the optional additive field `regional: Vec<RegionalEvidence>`: the word, its own meanings, why it was linked, and every form with its places in *Guta lag* and *Guta saga*. With inscriptions packs open, `regional[].carved_on` counts the inscriptions from Gotland that carry the word and lists their carved spellings; the `carved_on` of a Gutnish entry shows the same. A medieval inscription has its `runes` in medieval runes, drawn from the transliteration, and `runes_note` says so. `attests` with the ID of a Gutnish word returns these inscriptions. A Gutnish word also has its own entry with `text_evidence: TextEvidence`. A lookup with `language: "non"` tries the Old Norse headwords first and then the Gutnish ones; `search` and `analyse` return both, with the Old Norse hit first when the scores are equal. Runes of a Gutnish headword follow the Old Norse rules. They are labelled `attested` when an inscription from Gotland carries the word in the same spelling, and `reconstructed` otherwise; in medieval runes *s* and *y* are ᛋ and ᚤ, as on Gotland. When a sound has no sourced rule (*oy*, *ie*, *z*), `runes` is omitted and `write` returns `invalid_input`. Without the pack nothing changes.
 - **`name` is Proto-Germanic only:** Calling `build_name` or `name_elements` with a language other than `gem-pro` returns `ErrorCode::NotAvailable`.
 
-## Old Frisian and the Anglo-Frisian Futhorc
+## Gothic and Verses
+
+- Gothic (`got`) adds the pairings `got.gothic` (the default) and `got.elder-futhark` (`basis.kind: "convention"`). `Core::pairing_for_text(language, text)` returns the pairing whose script a text is written in.
+- `search`, `entry`, `analyse`, and `write` take Gothic letters as well as Latin ones. `write` with a Gothic pairing reads `th` and `hw` as `þ` and `ƕ`, unless a word of the open pack has the two letters side by side.
+- **Verses:** `ParadigmForm`, `AnalysisHit`, `ReadCandidate`, `EntryDetail`, and `EntryDetailWithContext` carry an optional `in_text: TextOccurrence` with the name of the text, the first verses, the number of verses (`places`), and `fit`. With `fit: "exact"` or `"several_cells"`, the label of the form is `attested`. With `"several_words"`, other words have the same spelling, and the label does not change. `ParadigmResponse.text` names the edition.
+- `ParadigmResponse.other_forms` lists forms that the source has without a place in the table.
+- `entry` fills `runes.variants` with both scripts.
+- `alliterate`, `rhyme`, `metre`, and `build_name` return `ErrorCode::NotAvailable` for Gothic.
+
+## Old English
+
+- Old English (`ang`) adds the script `anglo-frisian-futhorc` and the pairing `ang.futhorc`.
+- `search`, `entry`, and `analyse` take `ð` for `þ` and `ƿ` for `w`. Hits for the respelled query come first when scores are equal.
+- `EntryDetail` and `EntryDetailWithContext` carry an optional `other_spellings: Vec<String>` with the spellings that the sources give for the same word. It is left out when empty.
+- `Label.dictionary_sources` may hold `"English Wiktionary"` and `"Clark Hall (1916)"`.
+- A compound without a stored table gets its forms on demand from the class of its last part or its ending. `paradigm`, `search`, `analyse`, and `read` find these forms. Entries without a safe class carry `no_table_reason`.
+- Verb slots can have a number without a person (`Number=Sing` or `Number=Plur` with `VerbForm=Fin`), because the subjunctive and the plural have one form for all persons.
+- `metre` looks each word up, so that the stave falls after an unstressed prefix (`for-bærnan`). The assumption `verb_before_head_stave` marks a finite verb that stands before the head stave.
+- `name_elements` and `build_name` return `ErrorCode::NotAvailable` for Old English.
+
+## Old Frisian
 
 - Old Frisian (`ofs`) uses the pairing `ofs.anglo-frisian-futhorc`, whose `basis` is `convention`: the manuscripts are in Latin letters, and the Frisian runic finds are centuries older.
-- **Further spellings:** `EntryDetail` and `EntryDetailWithContext` carry optional additive `spellings: Vec<String>` (omitted when empty) from pack section `SPELLINGS` (`21`, format `2.4`). `search` finds them.
-- **Meanings in another language:** `EntryGloss.lang` can be `de`. Previews in `search`, `compare` and lists show the first English meaning, or else the first meaning with its language name (`German: schwert`).
+- **Meanings in another language:** `EntryGloss.lang` can be `de`. Previews in `search`, `compare`, and lists show the first English meaning, or else the first meaning with its language name (`German: schwert`).
+- **Spellings:** `other_spellings` holds the further spellings of both dictionaries, and `search` finds them.
 - **Dictionary names:** `labels::work_name` turns a work key such as `richthofen-1840` into `Richthofen (1840)`. `Label.dictionary_sources` already holds the readable name.
+- `alliterate`, `rhyme`, `metre`, `name_elements`, and `build_name` return `ErrorCode::NotAvailable` for Old Frisian.
+
+## Viking Age Inscriptions Packs (`WURDAIP` v2.1)
+
+- `CoreConfig::with_inscriptions_packs` opens multiple inscriptions packs simultaneously (for example Proto-Norse, continental, and Viking Age corpora).
+- Format 2.1 adds optional zstd framing (`min_sdk: "0.8.0"`) while remaining compatible with format 1.x and format 2.0 packs.
+- For Old Norse entries, the word label stays dictionary-attested (`dictionary_sources`). Linked carvings appear separately on `EntryDetailWithContext.carved_on` (`CarvedOnSummary`: `count`, `count_note`, `sample`, `carved_spellings`, and `computed_spelling`).
+- `Core::attests_full_query(id_or_lemma, language, &AttestsQuery)` adds fixed-order pagination (`limit`, `offset`), `country` and `region` filters, and carved-vs-computed spelling summaries.
+- `InscriptionDetailWithSpans` carries optional `rune_variant`, `rune_types_raw`, and `runes_note`. When the source does not name a rune variant, `runes` is rendered from the transliteration in long-branch Younger Futhark and `runes_note` explains that it is not a drawing of the stone.
 
 ## Typed Error Codes (`ErrorCode`)
 

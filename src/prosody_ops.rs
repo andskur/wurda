@@ -5,7 +5,8 @@ use wurda_lexicon::{Pack, Pos as LexPos, fold_term};
 use wurda_prosody::{ProsodyOptions, RhymeKind, Stave};
 
 use crate::core::CoreInner;
-use crate::errors::WurdaError;
+use crate::errors::{ErrorCode, ErrorDetails, WurdaError};
+use crate::languages::language_settings;
 use crate::limits::{
     DEFAULT_LANGUAGE, DEFAULT_PROSODY_LIMIT, MAX_PROSODY_LIMIT, MAX_PROSODY_QUERY_CHARS,
     check_max_chars, require_non_empty,
@@ -30,6 +31,7 @@ pub(crate) fn alliterate(
 ) -> Result<AlliterateResponse, WurdaError> {
     let trimmed = require_non_empty("word", &req.word)?;
     check_max_chars("word", trimmed, MAX_PROSODY_QUERY_CHARS)?;
+    require_prosody(req.language.as_deref())?;
     let limit = resolve_limit(req.limit)?;
     let (language, pack) = resolve_pack(inner, req.language.as_deref())?;
 
@@ -120,7 +122,24 @@ pub(crate) fn alliterate(
     })
 }
 
+/// Refuses a language that has no rules for alliteration, rhyme and metre.
+pub(crate) fn require_prosody(language: Option<&str>) -> Result<(), WurdaError> {
+    let Some(code) = language.filter(|l| language_settings(l).no_prosody) else {
+        return Ok(());
+    };
+    let name = crate::language_name(code).unwrap_or(code);
+    Err(WurdaError {
+        code: ErrorCode::NotAvailable,
+        message: format!("alliteration, rhyme and metre are not available for {name} ({code})"),
+        details: Box::new(ErrorDetails {
+            field: Some("language".to_owned()),
+            ..ErrorDetails::default()
+        }),
+    })
+}
+
 pub(crate) fn rhyme(inner: &CoreInner, req: &RhymeRequest) -> Result<RhymeResponse, WurdaError> {
+    require_prosody(req.language.as_deref())?;
     let trimmed = require_non_empty("word", &req.word)?;
     check_max_chars("word", trimmed, MAX_PROSODY_QUERY_CHARS)?;
     let limit = resolve_limit(req.limit)?;
@@ -238,6 +257,13 @@ pub(crate) fn word_prosody(
     lemma: &str,
     is_verb: bool,
 ) -> Result<WordProsody, WurdaError> {
+    if language_settings(language).no_prosody {
+        return Ok(WordProsody {
+            stave: None,
+            rime: None,
+            rime_total: 0,
+        });
+    }
     let opts = ProsodyOptions {
         prefix_skip: true,
         same_vowel: false,
@@ -353,7 +379,7 @@ fn is_affix_lemma(lemma: &str) -> bool {
     body.starts_with('-') || body.ends_with('-')
 }
 
-fn is_non_affix_lemma(
+pub(crate) fn is_non_affix_lemma(
     prosody: &wurda_prosody::Prosody,
     language: &str,
     pack: &Pack,
@@ -406,13 +432,7 @@ fn finalize_hits(
             let view = pack.entry_by_index(m.entry_idx)?;
             let gender = view.record().gender.as_ref().map(|g| Gender::from(g.value));
             let class = view.class();
-            let gloss_preview = view
-                .record()
-                .senses
-                .first()
-                .and_then(|s| s.glosses.first())
-                .and_then(|g| pack.string(g.text))
-                .unwrap_or_default();
+            let gloss_preview = view.gloss_preview().unwrap_or_default();
             let label = label_for_entry_view(inner, pack, &view);
             Some(ProsodyHit {
                 entry_id: m.entry_id,

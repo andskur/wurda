@@ -11,10 +11,10 @@ use std::sync::Arc;
 
 use serde_json::Value;
 use wurda::{Core, EntryRequest, EntryResponse};
-use wurda_lexicon::{Pos, ReviewStatus};
+use wurda_lexicon::{EntryExtrasSection, EntrySpellings, Pos, ReviewStatus};
 use wurda_lexicon_builder::{
-    EntryInput, EtymologyInput, GlossInput, PackInput, PackMetaInput, PackWriter, ReviewInput,
-    SenseInput, SourceInput,
+    EntryInput, EtymologyInput, GlossInput, OptionalSections, PackInput, PackMetaInput, PackWriter,
+    ReviewInput, SenseInput, SourceInput,
 };
 
 use self::common::{TempDir, parse_json, run_cli};
@@ -72,12 +72,12 @@ fn entry(id: &str, lemma: &str, page: &str, meanings: &[(&str, &str)]) -> EntryI
 fn pack() -> Vec<u8> {
     let input = PackInput {
         meta: PackMetaInput {
-            data_version: "2026.12.25-1".to_owned(),
+            data_version: "2026.12.26-1".to_owned(),
             languages: vec!["ofs".to_owned()],
             sources: vec![],
             licence: "CC BY-SA 4.0".to_owned(),
             attribution: "Old Frisian fixture".to_owned(),
-            builder_version: "0.3.0".to_owned(),
+            builder_version: "0.5.0".to_owned(),
             alphabet_rule_pack: None,
             morphology_table_pack: None,
             orthography_majors: BTreeMap::new(),
@@ -93,8 +93,22 @@ fn pack() -> Vec<u8> {
         ],
         redirects: vec![],
     };
-    let spellings = BTreeMap::from([("ofs/swerd-1".to_owned(), vec!["swird".to_owned()])]);
-    PackWriter::write_with_spellings(&input, None, None, None, &spellings).expect("write pack")
+    let extras = EntryExtrasSection {
+        spellings: vec![EntrySpellings {
+            entry_idx: 1,
+            spellings: vec!["swird".to_owned()],
+            forms: vec![],
+        }],
+        text: None,
+    };
+    PackWriter::write_with_sections(
+        &input,
+        OptionalSections {
+            entry_extras: Some(&extras),
+            ..OptionalSections::default()
+        },
+    )
+    .expect("write pack")
 }
 
 fn cli_output(args: &[&str]) -> Output {
@@ -160,7 +174,7 @@ fn json_entry_lists_spellings_and_follows_the_schema() {
         .map(|e| e.to_string())
         .collect();
     assert!(errors.is_empty(), "{errors:?}");
-    assert!(value.to_string().contains(r#""spellings":["swird"]"#));
+    assert!(value.to_string().contains(r#""other_spellings":["swird"]"#));
 }
 
 #[test]
@@ -171,7 +185,7 @@ fn sdk_entry_carries_spellings_only_where_there_are_any() {
         language: Some("ofs".to_owned()),
         with_runes: false,
     }) {
-        Ok(EntryResponse::Found(entry)) => entry.spellings.clone(),
+        Ok(EntryResponse::Found(entry)) => entry.other_spellings.clone(),
         other => panic!("unexpected answer: {other:?}"),
     };
     assert_eq!(get("ofs/swerd-1"), ["swird"]);

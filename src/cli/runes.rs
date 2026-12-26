@@ -95,7 +95,7 @@ pub struct TranslitArgs {
 pub fn run_write(core: &Core, cli: &Cli, args: &WriteArgs) -> Result<(), CliError> {
     let trimmed = args.text_or_id.trim();
     let lang_pairing = match &cli.lang {
-        Some(lang) if !is_entry_id(trimmed) => Some(resolve_pairing_for_lang(core, lang)?),
+        Some(lang) if !is_entry_id(trimmed) => Some(resolve_pairing_for_lang(core, lang, trimmed)?),
         _ => None,
     };
     let pairing = cli.pairing.clone().or(lang_pairing);
@@ -118,7 +118,7 @@ pub fn run_write(core: &Core, cli: &Cli, args: &WriteArgs) -> Result<(), CliErro
 
 pub fn run_read(core: &Core, cli: &Cli, args: &ReadArgs) -> Result<(), CliError> {
     let lang_pairing = match &cli.lang {
-        Some(lang) => Some(resolve_pairing_for_lang(core, lang)?),
+        Some(lang) => Some(resolve_pairing_for_lang(core, lang, &args.runes)?),
         None => None,
     };
     let pairing = match &cli.pairing {
@@ -141,7 +141,7 @@ pub fn run_read(core: &Core, cli: &Cli, args: &ReadArgs) -> Result<(), CliError>
 
 pub fn run_translit(core: &Core, cli: &Cli, args: &TranslitArgs) -> Result<(), CliError> {
     let lang_pairing = match &cli.lang {
-        Some(lang) => Some(resolve_pairing_for_lang(core, lang)?),
+        Some(lang) => Some(resolve_pairing_for_lang(core, lang, &args.text)?),
         None => None,
     };
     let script = if let Some(pairing_id) = &cli.pairing {
@@ -191,21 +191,15 @@ pub fn run_info(core: &Core, cli: &Cli) -> Result<(), CliError> {
     }
 }
 
-fn resolve_pairing_for_lang(core: &Core, lang: &str) -> Result<String, CliError> {
-    let pairings = core.pairings();
-    let prefix = format!("{lang}.");
-    pairings
-        .iter()
-        .find(|p| p.id.starts_with(&prefix))
-        .map(|p| p.id.clone())
-        .ok_or_else(|| {
-            CliError::with_id(
-                3,
-                ErrorCode::UnknownLanguage,
-                format!("unknown language '{lang}'"),
-                lang,
-            )
-        })
+fn resolve_pairing_for_lang(core: &Core, lang: &str, text: &str) -> Result<String, CliError> {
+    core.pairing_for_text(lang, text).ok_or_else(|| {
+        CliError::with_id(
+            3,
+            ErrorCode::UnknownLanguage,
+            format!("unknown language '{lang}'"),
+            lang,
+        )
+    })
 }
 
 fn script_for_pairing(core: &Core, pairing_id: &str) -> Result<String, CliError> {

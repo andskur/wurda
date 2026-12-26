@@ -27,7 +27,7 @@ Example output:
 ```json
 {
   "format": 1,
-  "wurda": "0.7.0",
+  "wurda": "0.9.0",
   "command": "analyse",
   "ok": true,
   "result": {
@@ -340,7 +340,7 @@ Options: `--pos <POS>` (repeatable or comma-separated), `--limit <N>` (default `
 
 ### `wurda metre`
 
-Check verse metre for plain text, a UTF-8 file (`--file PATH`), or a released inscription reading (`--inscription ID [--section LABEL]`) against six metres: `germanic_long_line`, `fornyrdislag`, `malahattr`, `ljodahattr`, `galdralag`, and `drottkvaett`. Use `--list` to print all loaded metres, `--metre NAME` to filter to one metre, and `--lang non` for Old Norse texts. Proto-Germanic texts are checked against all six metres, with later Norse metres labelled `modern_use`. See [Verse Metre Checker](metre.md) for full details.
+Check verse metre for plain text, a UTF-8 file (`--file PATH`), or a released inscription reading (`--inscription ID [--section LABEL]`) against six metres: `germanic_long_line`, `fornyrdislag`, `malahattr`, `ljodahattr`, `galdralag`, and `drottkvaett`. Use `--list` to print all loaded metres, `--metre NAME` to filter to one metre, and `--lang non` or `--lang ang` for Old Norse and Old English texts. Proto-Germanic texts are checked against all six metres, with later Norse metres labelled `modern_use`. See [Verse Metre Checker](metre.md) for full details.
 
 ```sh
 wurda metre --list
@@ -376,7 +376,7 @@ Basis: Proto-Germanic in Elder Futhark, a convention based on inscriptions of th
 
 Options: `--separator none|space|dot|double|cross`, `--direction ltr|rtl|boustrophedon`, `--alternatives <N>` (`0..=16`), `--no-trace`. When given an entry ID, the rune rendering is labelled `attested` only when its transliteration matches the normalised carved form of a `direct` link for that entry (listing only the inscriptions with that spelling). Free text is always `reconstructed`.
 
-For Old Norse (`--lang non`), the default pairing is `non.younger-futhark.long-branch` (a display choice because it needs no special font, not a claim about historical frequency). Use `--pairing` to select `non.younger-futhark.short-twig` or `non.younger-futhark.staveless`:
+For Old Norse (`--lang non`), the default pairing is `non.younger-futhark.long-branch` (a display choice because it needs no special font, not a claim about historical frequency). Use `--pairing` to select `non.younger-futhark.short-twig`, `non.younger-futhark.staveless`, or `non.medieval-runes` (c. 1100 to 1500):
 
 ```sh
 wurda --lang non write konungʀ
@@ -476,11 +476,13 @@ wurda scripts
 Example output:
 
 ```txt
-elder-futhark                 Elder Futhark                                 24 letters (U+16A0..U+16DF)   rule pack 2026.12.10; rows: kylver, standard
-younger-futhark.long-branch   Younger Futhark, long-branch                  16 letters (U+16A0..U+16E6)   rule pack 2026.12.10; rows: standard
-younger-futhark.short-twig    Younger Futhark, short-twig                   16 letters (U+16A0..U+16E7)   rule pack 2026.12.10; rows: standard
-younger-futhark.staveless     Younger Futhark, staveless (Hälsinge runes)   16 letters (U+16A0..U+16E6)   rule pack 2026.12.10; rows: standard
-anglo-frisian-futhorc         Anglo-Saxon futhorc                           31 letters (U+16A0..U+16E4)   rule pack 2026.12.10; rows: standard, thames
+elder-futhark                 Elder Futhark                                 24 letters (U+16A0..U+16DF)     rule pack 2026.12.12; rows: kylver, standard
+younger-futhark.long-branch   Younger Futhark, long-branch                  16 letters (U+16A0..U+16E6)     rule pack 2026.12.12; rows: standard
+younger-futhark.short-twig    Younger Futhark, short-twig                   16 letters (U+16A0..U+16E7)     rule pack 2026.12.12; rows: standard
+younger-futhark.staveless     Younger Futhark, staveless (Hälsinge runes)   16 letters (U+16A0..U+16E6)     rule pack 2026.12.12; rows: standard
+medieval-runes                Medieval runes                                29 letters (U+16A0..U+16E6)     rule pack 2026.12.12; rows: standard
+gothic                        Gothic alphabet                               27 letters (U+10330..U+1034A)   rule pack 2026.12.12; rows: standard
+anglo-frisian-futhorc         Anglo-Saxon futhorc                           31 letters (U+16A0..U+16E4)     rule pack 2026.12.12; rows: standard, thames
 ```
 
 ### `wurda profiles`
@@ -494,26 +496,33 @@ wurda profiles
 Example output:
 
 ```txt
-Rule pack: 2026.12.10
+Rule pack: 2026.12.12
 
 Pairings
   gem-pro.elder-futhark             phon=gem-pro.wiktionary, orth=elder-futhark.early, translit=elder-futhark.standard                     dir=ltr, sep=none   basis=convention (basis.gem-pro.elder-futhark)
   non.younger-futhark.long-branch   phon=non.wiktionary, orth=younger-futhark.long-branch, translit=younger-futhark.long-branch.standard   dir=ltr, sep=none   basis=inscriptions (basis.non.younger-futhark.long-branch)
   non.younger-futhark.short-twig    phon=non.wiktionary, orth=younger-futhark.short-twig, translit=younger-futhark.short-twig.standard     dir=ltr, sep=none   basis=inscriptions (basis.non.younger-futhark.short-twig)
   non.younger-futhark.staveless     phon=non.wiktionary, orth=younger-futhark.staveless, translit=younger-futhark.staveless.standard       dir=ltr, sep=none   basis=inscriptions (basis.non.younger-futhark.staveless)
+  non.medieval-runes                phon=non.wiktionary, orth=medieval-runes, translit=medieval-runes.standard                             dir=ltr, sep=none   basis=inscriptions (basis.non.medieval-runes)
+  got.gothic                        phon=got.wiktionary, orth=gothic, translit=gothic.standard                                             dir=ltr, sep=none   basis=inscriptions (basis.got.gothic)
+  got.elder-futhark                 phon=got.wiktionary, orth=elder-futhark.gothic, translit=elder-futhark.standard                        dir=ltr, sep=none   basis=convention (basis.got.elder-futhark)
   ang.futhorc                       phon=ang.wiktionary, orth=futhorc.old-english, translit=anglo-frisian-futhorc.standard                 dir=ltr, sep=none   basis=inscriptions (basis.ang.futhorc)
   ofs.anglo-frisian-futhorc         phon=ofs.wiktionary, orth=futhorc.old-frisian, translit=anglo-frisian-futhorc.standard                 dir=ltr, sep=none   basis=convention (basis.ofs.anglo-frisian-futhorc)
 
 Phonology profiles
   ang.wiktionary       1.0.0   ang       wiktionary-ang, runes-find-data
   gem-pro.wiktionary   1.0.0   gem-pro   wiktionary-gem-pro
+  got.wiktionary       1.0.0   got       wiktionary-got, braune-1883
   non.wiktionary       1.0.0   non       wiktionary-non, rundata
   ofs.wiktionary       1.0.0   ofs       wiktionary-ofs, richthofen-1840, runes-find-data
 
 Orthography profiles
   elder-futhark.early           1.0.0   elder-futhark                 jhsl-2015-0004, rundata
+  elder-futhark.gothic          1.0.0   elder-futhark                 runes-lido-2025
   futhorc.old-english           1.0.0   anglo-frisian-futhorc         runes-find-data, page-1984
   futhorc.old-frisian           1.0.0   anglo-frisian-futhorc         runes-find-data
+  gothic                        1.0.0   gothic                        braune-1883, wikipedia-gothic-alphabet
+  medieval-runes                1.0.0   medieval-runes                rundata, unicode-runic
   younger-futhark.long-branch   1.0.0   younger-futhark.long-branch   rundata, unicode-runic, unicode-l2-24-129
   younger-futhark.short-twig    1.0.0   younger-futhark.short-twig    rundata, unicode-runic, unicode-l2-24-129
   younger-futhark.staveless     1.0.0   younger-futhark.staveless     rundata, babelstone-staveless, unicode-l2-24-129
@@ -521,6 +530,8 @@ Orthography profiles
 Transliteration profiles
   anglo-frisian-futhorc.standard         1.0.0   anglo-frisian-futhorc         -
   elder-futhark.standard                 1.0.0   elder-futhark                 -
+  gothic.standard                        1.0.0   gothic                        -
+  medieval-runes.standard                1.0.0   medieval-runes                -
   younger-futhark.long-branch.standard   1.0.0   younger-futhark.long-branch   -
   younger-futhark.short-twig.standard    1.0.0   younger-futhark.short-twig    -
   younger-futhark.staveless.standard     1.0.0   younger-futhark.staveless     -
@@ -537,8 +548,8 @@ wurda --pack fixture.wpk info
 Example output:
 
 ```txt
-wurda 0.7.0 (alphabet 0.1.0, morphology 0.2.0, lexicon 0.3.0)
-Rule/table packs: alphabet rules 2026.12.10, morphology tables 2026.12.10
+wurda 0.9.0 (alphabet 0.3.0, morphology 0.4.0, lexicon 0.5.0)
+Rule/table packs: alphabet rules 2026.12.12, morphology tables 2026.12.13
 Packs
   2026.10.01-1   gem-pro   29 entries, 40 senses, 644 forms   CC BY-SA 4.0
 Licences: CC BY-SA 4.0
@@ -550,8 +561,8 @@ Attribution: English Wiktionary contributors via kaikki.org (wiktextract; Tatu Y
 Output of `wurda info` with both signed packs loaded:
 
 ```txt
-wurda 0.7.0 (alphabet 0.1.0, morphology 0.2.0, lexicon 0.3.0)
-Rule/table packs: alphabet rules 2026.12.10, morphology tables 2026.12.10
+wurda 0.9.0 (alphabet 0.3.0, morphology 0.4.0, lexicon 0.5.0)
+Rule/table packs: alphabet rules 2026.12.12, morphology tables 2026.12.13
 Packs
   2026.10.01-2   gem-pro   5764 entries, 7790 senses, 178431 forms   CC BY-SA 4.0
 Inscriptions pack
@@ -714,6 +725,100 @@ stubbr, noun, masculine (non/stubbr-1)
 No inflection table: no safe inflection class identified
 ```
 
+### Words from Gotland (Old Gutnish)
+
+The Old Gutnish pack is optional. When it is loaded beside the Old Norse one, an Old Norse word that also stands in Gotland's medieval law (*Guta lag*) or saga (*Guta saga*) shows it, with page and line of Hugo Pipping's edition. Without a Gotland source there is no such line. The examples are real output of a release build with the preview pack `2026.12.25-4`.
+
+`wurda --lang non entry non/eyra-1`:
+
+```txt
+eyra (non/eyra-1)  noun, neuter, an-stem  attested (English Wiktionary, Zoega (1910))
+Runes: ᛅᚢᚱᛅ (aura)  reconstructed
+1. ear
+2. ear (eyrum hlýðir gestr, en augum skoðar); setja hnefa við e. e-m, to give one a box on the ear; leiða e-n af eyrum, to get rid of one; koma e-m til eyrna, to come to one’s ears, of news; hafa nef í e. e-m, to put the nose in one’s ear, to whisper to one, of a tell-tale.
+On Gotland (Old Gutnish):
+  oyra (gmq-ogt/oyra-1)  ear (in the edition: öra)  attested
+    Guta lag: oyra  23:27, 26:7, 26:9, 26:11
+Etymology: From the voiced Verner alternant of Proto-Germanic *ausô, from Proto-Indo-European *h₂ows- (“ear”). Compare Old Dutch, Old High German, and Old Saxon ōra, Old English ēare, Old Frisian āre, Gothic 𐌰𐌿𐍃𐍉 (ausō).
+Links: gem-pro: *ausô (gem-pro/auso-1), ine-pro: *h₂ows-, odt: -, goh: -, osx: ōra, ang: ēare, ofs: āre, got: 𐌰𐌿𐍃𐍉
+Descendants: is: eyra, fo: oyra, nn: øyra, nn: øyre, nn: øra, nn: øre, gmq-jmk: ǿre, ovd: ära, gmq-osw: ø̄ra, gmq-oda: ø̄ræ, gmq-ogt: oyra
+Sources: Wiktionary: eyra (https://en.wiktionary.org/wiki/eyra, dump 2026-10-01); Zoega (1910) (imported)
+```
+
+The meaning is always that of the Gutnish word, which can differ from its Old Norse relative. `search` and `analyse` list Old Norse hits first and name the language of the others. `wurda --lang non search lamb --limit 3`:
+
+```txt
+lamb     non/lamb-1       noun, neuter, a-stem   a lamb           attested
+lamb     gmq-ogt/lamb-1   noun, neuter           sheep            attested (Old Gutnish)
+lambær   non/lambaer-1    noun, feminine         ewe with lamb.   attested
+```
+
+A word known only from Gotland has its own entry. `wurda --lang non entry kexi`:
+
+```txt
+kexi (gmq-ogt/kexi-1)  noun, neuter  attested (Pipping (1905-1907))
+Runes: ᚴᛁᚴᛋᛁ (kiksi)  reconstructed
+1. boathook (in the edition: båtshake)
+Guta lag:
+  kexi, accusative singular: 56:2
+Places are page and line of Hugo Pipping, Guta lag och Guta saga jämte ordbok (Copenhagen, 1905-1907).
+Sources: pipping-1905, p. 43 (imported)
+```
+
+Many of Gotland's own words are carved in stone, on Viking Age stones and on medieval grave slabs and church walls. With the inscriptions packs for the Viking Age and for medieval Gotland loaded, a word shows how it was carved on the island, apart from all other inscriptions. From `wurda --lang non entry faðir`:
+
+```txt
+On Gotland (Old Gutnish):
+  faþir (gmq-ogt/fathir-1)  father (in the edition: fader)  attested
+    Guta lag: faþir, faþurs, faþur, feþr, feþir  15:17, 18:5, 25:9, 29:7, 29:22, 30:3 and 19 more
+    Guta lag, codex B: fadur  30 note 8, 44 note 4
+  Carved on: 23 inscriptions (Viking Age: 8, Middle Ages: 15) (G 102, G 109, G 11, G 113, G 14) [Count of linked inscriptions in the loaded corpus.]
+  Carved spellings: faþur (17), fadur (2), faður (1), faþir (1), faþr (1), fiþir (1)
+```
+
+A Gutnish entry shows the same carvings. Medieval inscriptions are drawn in medieval runes from their transliteration. `wurda inscription "G 102"`:
+
+```txt
+G 102 (G 102 M)  [L 1766]
+Object: grave slab, light reddish-grey limestone
+Find place: Lye kyrka, Lye sn, Garda ting, Gotland, Sweden
+Location: I korgolvet.
+Dating: Medieval period, 1400s
+Transliteration: : botolfr : megensa^rfa : li(t) : giara : stain : [hissan : o^k : leggþi : yfir] : petar : fadur : sen^a :
+Runes: ᛒᚮᛏᚮᛚᚠᚱ ᛘᛂᚵᛂᚿᛋᛆᚱᚠᛆ ᛚᛁ(ᛏ) ᚵᛁᛆᚱᛆ ᛋᛏᛆᛁᚿ [ᚼᛁᛋᛋᛆᚿ ᚮᚴ ᛚᛂᚵᚵᚦᛁ ᚤᚠᛁᚱ] ᛔᛂᛏᛆᚱ ᚠᛆᛑᚢᚱ ᛋᛂᚿᛆ
+Note: Rendered from the transliteration in medieval runes (standard Danish/Swedish medieval convention); this is not a drawing of the inscription (the source does not name a rune variant). Parentheses () mark uncertain runes and brackets [] mark restored readings.
+Normalisation (National Old Nordic): "BotulfR "Mæginsarfa/"Megensarve let gæra stæin þessan ok lagði yfiR "Petar, faður sinn.
+Normalisation (Old West Norse): "Bótulfr "Meginsarfa/"Megensarve lét gera stein þenna ok lagði yfir "Pétar, fôður sinn.
+Translation (English): Bótulfr Meginsarfr/Megensarve had this stone made and laid over Pétar, his father.
+Linked tokens
+  li(t) -> non/lata-1 (direct, translated_word_list)
+  giara -> non/gera-1 (direct, translated_word_list)
+  stain -> non/steinn-1 (direct, translated_word_list)
+  [hissan -> non/thessi-1 (direct, translated_word_list)
+  o^k -> non/ok-2 (direct, translated_word_list)
+  leggþi -> non/leggja-1 (direct, translated_word_list)
+  yfir] -> non/yfir-1 (direct, translated_word_list)
+  fadur -> non/fadir-1 (direct, translated_word_list)
+  sen^a -> non/sinn-4 (direct, translated_word_list)
+Based on the Scandinavian Runic-text Database, Uppsala University (ODbL), https://www.uu.se/institution/nordiska-sprak/forskning/projekt/samnordisk-runtextdatabas
+```
+
+Runes of Gutnish headwords follow the Old Norse rules. They are attested when an inscription from Gotland carries the word in the same spelling, and reconstructed otherwise. In medieval runes, *s* and *y* have the runes of Gotland's own medieval inscriptions (ᛋ and ᚤ), not the ones that were usual in Norway. `wurda --lang non write gmq-ogt/stain-1 --pairing non.medieval-runes`:
+
+```txt
+ᛋᛏᛆᛁᚿ (gmq-ogt/stain-1)   stain   attested
+
+Trace
+  s t a i n   sounds from stain
+  ᛋ ᛏ ᛆ ᛁ ᚿ   letters
+```
+
+When a word has a sound without a sourced rule, the CLI says so. `wurda --lang non write gmq-ogt/oyra-1`:
+
+```txt
+error: no sourced rule writes all sounds of 'oyra' in runes
+```
+
 ### `write` by entry ID and `read`
 
 ```txt
@@ -730,30 +835,215 @@ kunukR
   konungr   non/konungr-1   nominative singular   rune key
 ```
 
----
+### Viking Age inscriptions (`--lang non` with a Viking Age inscriptions pack)
+
+When a Viking Age inscriptions pack (`WURDAIP\0` format 2.1, zstd-compressed) is loaded alongside the Old Norse lexicon pack, `entry`, `attests`, and `inscription` show Viking Age stone links separately from the dictionary-attested label.
+
+Examples below are real output from the release `old-norse` build with all four packs open (`gem-pro 2026.10.01-3`, Proto-Norse `2026.12.20-1`, Old Norse preview `2026.12.24-1`, and Viking Age preview `2026.12.25-1`).
+
+Output of `wurda entry steinn --lang non`:
+
+```txt
+steinn (non/steinn-1)  noun, masculine, a-nn-stem  attested (English Wiktionary, Zoega (1910))
+Runes: ᛋᛏᛅᛁᚾ (stain)  attested
+1. a stone, boulder, rock
+2. a precious stone
+3. a calculus, gravel
+4. mineral blee, colour, paint
+5. a stone building, cloister, cell (especially of an anchoret)
+6. stone, boulder, rock (s. einn mikill)
+7. precious stone (bitullinn var settr steinum)
+8. calculus or stone in the bladder
+9. paint (skip teint bæði hvítum steini ok rauðum)
+10. stone building, cloister, cell; setjast (or ganga) í stein, to become a hermit.
+Etymology: From Proto-Norse ᛊᛏᚨᛁᚾᚨᛉ (stainaʀ), from Proto-Germanic *stainaz (“stone”). Cognate with Old English stān, Old Frisian stēn, Old Saxon stēn, Old High German stein, Gothic 𐍃𐍄𐌰𐌹𐌽𐍃 (stains).
+Ultimately from Pre-Germanic *stoyh₂nos, o-grade of Proto-Indo-European *steyh₂- (“to stiffen”).
+Links: gmq-pro: ᛊᛏᚨᛁᚾᚨᛉ, gem-pro: *stainaz (gem-pro/stainaz-1), ang: stān, ofs: stēn, osx: stēn, goh: stein, got: 𐍃𐍄𐌰𐌹𐌽𐍃, ine-pro: *steyh₂-
+Descendants: is: steinn, fo: steinur, nrn: stenn, nrn: sten, nn: stein, gmq-jmk: stein, ovd: stien, gmq-osw: stēn, gmq-oda: stēn, gmq-ogt: stain, enm: steinen, enm: steynen
+Sources: Wiktionary: steinn (https://en.wiktionary.org/wiki/steinn, dump 2026-10-01); Zoega (1910) (imported)
+Carved on: 852 inscriptions (Bo Peterson1992, DR 1, DR 109, DR 110, DR 121) [Count of linked inscriptions in the loaded corpus.]
+Carved spellings: stain (372), stin (309), sten (54), stein (45), stan (38), stn (12); computed: steinn ᛋᛏᛅᛁᚾ
+Based on the Scandinavian Runic-text Database, Uppsala University (ODbL), https://www.uu.se/institution/nordiska-sprak/forskning/projekt/samnordisk-runtextdatabas
+```
+
+`wurda attests` supports deterministic filtering and pagination for high-frequency Old Norse words (`--country <ISO>`, `--region <NAME>`, `--period <viking-age|medieval>`, `--limit <N>`, `--offset <N>`). Each row separates carved spellings from the computed spelling from our rules. Output of `wurda attests steinn --lang non --country SE --limit 5`:
+
+```txt
+Showing 5 of 795 inscriptions (Count of linked inscriptions in the loaded corpus.); next offset 5
+Carved spellings: stain (372), stin (309), sten (54), stein (45), stan (38), stn (12), sain (7), istain (4), sin (4), sti (4)
+Computed spelling (non.younger-futhark.long-branch): steinn ᛋᛏᛅᛁᚾ
+```
+
+`wurda inscription` prints `Rune variant` only when the source explicitly names one (such as `Hs 14`, staveless). When the source does not name a variant (such as `DR 42`), runes are rendered from the transliteration in long-branch Younger Futhark and carry an explicit note stating that it is not a drawing of the stone:
+
+```txt
+DR 42 (DR 42)  [L 1538, DK SJy 11]
+Object: runestone, granite
+Find place: Jelling 2, Jelling sn, Tørrild hd, Nørrejylland, Denmark
+Dating: Viking Age, Jelling
+Transliteration: §A : haraltr : kunukR : baþ : kaurua ¶ kubl : þausi : aft : kurm faþur sin ¶ auk aft : þourui : muþur : sina : sa ¶ haraltr (:) ias : soR · uan · tanmaurk §B ala · auk · nuruiak §C (·) auk t(a)ni (k)(a)(r)(þ)(i) kristno
+Runes: ᚼᛅᚱᛅᛚᛏᚱ ᚴᚢᚾᚢᚴᛦ ᛒᛅᚦ ᚴᛅᚢᚱᚢᛅ ᚴᚢᛒᛚ ᚦᛅᚢᛋᛁ ᛅᚠᛏ ᚴᚢᚱᛘ ᚠᛅᚦᚢᚱ ᛋᛁᚾ ᛅᚢᚴ ᛅᚠᛏ ᚦᚬᚢᚱᚢᛁ ᛘᚢᚦᚢᚱ ᛋᛁᚾᛅ ᛋᛅ ᚼᛅᚱᛅᛚᛏᚱ ᛁᛅᛋ ᛋᚬᛦ ᚢᛅᚾ ᛏᛅᚾᛘᛅᚢᚱᚴ ᛅᛚᛅ ᛅᚢᚴ ᚾᚢᚱᚢᛁᛅᚴ ᛅᚢᚴ ᛏᛅᚾᛁ ᚴᛅᚱᚦᛁ ᚴᚱᛁᛋᛏᚾᚬ
+Note: Rendered from the transliteration in long-branch Younger Futhark; this is not a drawing of the stone (the source does not name a rune variant).
+```
+
+```txt
+Hs 14 (Hs 14 $)  [L 1065]
+Object: runestone
+Find place: Malsta, Backa by, Rogsta sn, Norra Hälsinglands domsagas tingslag, Sweden
+Location: Hälsinglands museum, Hudiksvall
+Dating: Viking Age
+Rune variant: staveless
+```
+
+## Gothic (`--lang got`)
+
+Pass `--lang got` to `search`, `entry`, `forms`, `analyse`, `write`, `read`, `translit`, `compare`, and `scripts`. The commands `name`, `metre`, `alliterate`, and `rhyme` do not support Gothic and say so.
+
+- **Input:** every command takes Gothic letters (`𐍅𐌿𐌻𐍆𐍃`), the Latin spelling with or without the length marks (`mēkeis`, `mekeis`), and `th` and `hw` for `þ` and `ƕ`. When a dictionary word has `t` and `h` side by side, such as *athaban*, both letters stay.
+- **Script:** the Gothic alphabet is the default. Its letters need a font such as Noto Sans Gothic. The Elder Futhark spelling (`--pairing got.elder-futhark`) is a convention of Wurda, because only three runic finds are widely accepted as Gothic or East Germanic.
+- **Labels:** a word is attested when Wiktionary does not mark it as reconstructed. A form in a table is attested when the Gothic Bible has its spelling. The first verse stands beside it. If the spelling fits several places in the table, the text does not show which one is meant. If other words are spelled the same, the form is not counted as attested. The comparison ignores vowel length and capitals, and leaves out words that the edition marks as restored, deleted, or unclear.
+
+The examples below use a preview pack of Gothic and the released Proto-Germanic pack.
+
+```txt
+hairus (got/hairus-1)  noun, masculine, u-stem  attested (English Wiktionary)
+Gothic alphabet: 𐌷𐌰𐌹𐍂𐌿𐍃 (hairus)  attested
+Elder Futhark: ᚺᚨᛁᚱᚢᛊ (hairus)  a convention of Wurda
+In the Gothic Bible: hairus Luke 2:35 and 1 more
+1. sword (weapon)
+Etymology: From Proto-Germanic *heruz.
+Links: gem-pro: *heruz (gem-pro/heruz-1)
+```
+
+```txt
+hairus, noun, masculine, u-stem (got/hairus-1)
+
+             Singular   Plural
+Nominative   hairus     hairjus
+Vocative     hairau     hairjus
+Accusative   hairu      hairuns
+Genitive     hairaus    hairiwē
+Dative       hairau     hairum
+
+In the Gothic Bible (W. Streitberg, Die gotische Bibel, 2nd ed., Heidelberg 1919)
+  hairus   Luke 2:35 and 1 more       attested
+  hairau   Romans 13:4                attested; fits several places in the table
+  hairu    Matthew 10:34 and 4 more   attested
+  hairum   Mark 14:43 and 1 more      attested
+```
+
+```txt
+hairus   got/hairus-1   dative singular (Case=Dat|Number=Sing)     from the pack; Gothic Bible Romans 13:4
+hairus   got/hairus-1   vocative singular (Case=Voc|Number=Sing)   from the pack; Gothic Bible Romans 13:4
+```
+
+```txt
+𐍈𐌰𐍃   ƕas   reconstructed, no inscriptions checked yet
+Warning: Needs a font with the Unicode Gothic block, such as Noto Sans Gothic.
+
+Basis: Gothic in the Gothic alphabet: Gothic was written in this alphabet, which bishop Wulfila made in the 4th century for his Bible translation. Pairing got.gothic, profiles 1.0.0.
+```
+
+## Old English (`--lang ang`)
+
+Pass `--lang ang` to `search`, `entry`, `forms`, `analyse`, `write`, `read`, `translit`, `alliterate`, `rhyme`, `metre`, and `compare`. The `name` command is Proto-Germanic only.
+
+- **Input:** headwords have length marks (`ā`, `ǣ`) and dots for palatal `ċ` and `ġ`. You can leave both out. `ð` counts as `þ` and `ƿ` as `w`, because manuscripts and dictionaries mix them. Where a word is written in runes, `th` is read as `þ`.
+- **Script:** the Anglo-Saxon futhorc (`ang.futhorc`), with the spelling of finds from the 7th to 11th century. The rune ᛠ is transliterated `êa`, and ᛝ is `ŋ`.
+- **Sources:** Wiktionary and the dictionary of J. R. Clark Hall (1916) stand in one pack. `entry` names the source of each word and sense, and lists other spellings under "Also spelled".
+- **Tables:** a table from Wiktionary is stored in the pack. For a word that only Clark Hall has, Wurda makes the table when the last part of the word or its ending gives the class. Otherwise the entry says why there is no table. In verb tables, `singular` and `plural` are rows without a person, because Old English has one form for all persons there.
+- **Verse:** `metre` judges alliteration and rhythm in the Germanic long line. The five Norse metres are shown as modern use. The rules follow J. Schipper, *A History of English Versification* (1910).
+
+The examples below use a preview pack of Old English and the released Proto-Germanic pack.
+
+```txt
+$ wurda --lang ang entry burhwita
+burhwita (ang/burhwita-1)  noun, masculine, n-stem  attested (Clark Hall (1916))
+Runes: ᛒᚢᚱᚻᚹᛁᛏᚪ (burhwita)  reconstructed
+1. town councillor
+Sources: Clark Hall (1916) (imported)
+```
+
+```txt
+$ wurda --lang ang forms cyning
+cyning, noun, masculine, a-stem (ang/cyning-1)
+
+             Singular   Plural
+Nominative   cyning     cyningas
+Accusative   cyning     cyningas
+Genitive     cyninges   cyninga
+Dative       cyninge    cyningum
+```
+
+Verb tables have the rows `singular` and `plural` where Old English uses one form for all persons, and the inflected infinitive (`helpenne`, `wurda --lang ang forms ang/helpan-1`) stands beside the infinitive.
+
+```txt
+$ wurda --lang ang read ᛒᚢᚱᚻᚹᛁᛏᚪᚾ
+burhwitan
+  *burhwitan   ang/burhwita-1   nominative plural, accusative singular, accusative plural, genitive singular, dative singular   known form
+  (7 unverified expansions hidden; pass --all to show)
+```
+
+```txt
+$ wurda --lang ang write cyning
+ᚳᚣᚾᛁᛝ   cyniŋ   reconstructed, no inscriptions checked yet
+
+Trace
+  k y n i n g   sounds from cyning
+  fuo.ng        n g -> ᛝ (ng is written with one rune (ing))
+  fuo.k         k -> ᚳ (c is written with the cen rune, whether hard or soft)
+  ᚳ ᚣ ᚾ ᛁ ᛝ     letters
+
+Alternatives
+  ᚳᚣᚾᛁᚾᚷ   cyning   with ng two (fuo.ng-two)
+  ᛣᚣᚾᛁᛝ    kyniŋ    with k calc (fuo.k-calc)
+  ᛣᚣᚾᛁᚾᚷ   kyning   with ng two (fuo.ng-two), with k calc (fuo.k-calc)
+
+Basis: Old English in futhorc, based on inscriptions of the 7th to 11th century. Pairing ang.futhorc, profiles 1.0.0.
+```
+
+```txt
+$ wurda --lang ang metre --metre germanic_long_line "gōdne gegyrwan / cwæð hē gūðcyning"
+Source  composition
+Language  ang
+Germanic long line (germanic_long_line): Fits
+  Note (verb_carries_stave): line 1: Verb 'gegyrwan' carries a stave on line 1.
+  Note (verb_before_head_stave): line 2: Verb 'cwæð' stands before the head stave on line 2 (Schipper 1910, §35, pp. 50-54).
+  Note (unstressed_word_clash): 'hē' was taken as normally unstressed; the dictionary also has a stressed word with this spelling, so mark it as stressed if you meant that word.
+  L1 on-verse: gōdne gegyrwan [5 syll | staves: gōdne(g), gegyrwan(g)]
+    - alliteration [pass] (staves_match): 2 stave(s) match head stave 'g'.
+    - positions [pass] (positions_in_range): 5 syllables, expected 2-8.
+  L2 off-verse: cwæð hē gūðcyning [5 syll | staves: gūðcyning(g head)]
+    - alliteration [pass] (head_stave_matched): Head stave 'g' on 'gūðcyning' matches the preceding line.
+    - positions [pass] (positions_in_range): 5 syllables, expected 2-8.
+```
 
 ## Old Frisian (`--lang ofs`)
 
-Pass `--lang ofs` to `search`, `entry`, `forms`, `analyse`, `write`, `read`, and the other word commands. The examples below are real output from the release `old-frisian` build with the Old Frisian preview pack (`2026.12.25-1`) and the released Proto-Germanic pack (`2026.10.01-3`).
+Pass `--lang ofs` to `search`, `entry`, `forms`, `analyse`, `write`, `read`, `translit`, and `compare`. The commands `name`, `metre`, `alliterate`, and `rhyme` do not support Old Frisian and say so.
 
-The words come from English Wiktionary and from Richthofen's *Altfriesisches Wörterbuch* (1840). Richthofen's meanings are German and are shown as `German: …`. `Also spelled` lists further spellings, which `search` finds too.
+- **Sources:** English Wiktionary and Richthofen's *Altfriesisches Wörterbuch* (1840) stand in one pack. Richthofen's meanings are German and are shown as `German: …`. "Also spelled" lists further spellings, which `search` finds too.
+- **Words from a family tree:** a word that is only listed under its Proto-Germanic or Proto-West Germanic ancestor shows the meaning of that ancestor, and says so.
+- **Tables:** only words with a table in English Wiktionary have one.
+- **Script:** Old Frisian manuscripts are in Latin letters, so writing the words in the Anglo-Frisian futhorc is a convention of Wurda and is always marked so.
 
-`wurda --lang ofs entry kening`:
+The examples below use a preview pack of Old Frisian and the released Proto-Germanic pack.
 
 ```txt
+$ wurda --lang ofs entry kening
 kening (ofs/kening-1)  noun, masculine, a-stem  attested (English Wiktionary, Richthofen (1840))
 Runes: ᚳᛖᚾᛁᛝ (ceniŋ)  reconstructed
-Also spelled: kining, kinig, keneng, koning, kenig, keneg, konig
 1. king
 2. German: könig
+Also spelled: keneg, keneng, kenig, kinig, kining, konig, koning
 Etymology: From Proto-West Germanic *kuning, from Proto-Germanic *kuningaz.
 Links: gmw-pro: *kuning, gem-pro: *kuningaz (gem-pro/kuningaz-1)
 Descendants: frr: köning, frr: kining, frr: Köning, stq: Kening, fy: kening
+Sources: Wiktionary: kening (https://en.wiktionary.org/wiki/kening, dump 2026-10-01); Richthofen (1840), p. 870; Wiktionary: Reconstruction:Proto-West Germanic/kuning (https://en.wiktionary.org/wiki/Reconstruction:Proto-West_Germanic/kuning, dump 2026-10-01) (imported)
 ```
 
-A word that is only listed under its Proto-Germanic or Proto-West Germanic ancestor shows the meaning of that ancestor, and says so. `wurda --lang ofs search sword`:
-
 ```txt
+$ wurda --lang ofs search sword
 swerd   ofs/swerd-1   noun, neuter   Proto-West Germanic *swerd “sword”                                                 attested
 *bile   ofs/bile-1    noun           Proto-Germanic *bilją “a cutting implement; blade; axe; sword; spike; peg; nail”   reconstructed
 word    ofs/word-1    noun, neuter   Proto-West Germanic *word “word”                                                   attested
@@ -761,9 +1051,8 @@ swera   ofs/swera-1   verb, st       to swear                                   
 swird   ofs/swird-1   noun           German: schwert (vgl. swerd)                                                       attested
 ```
 
-Only words with a table in English Wiktionary have one. `wurda --lang ofs forms ofs/hus-1`:
-
 ```txt
+$ wurda --lang ofs forms ofs/hus-1
 hūs, noun, neuter, a-stem (ofs/hus-1)
 
              Singular   Plural
@@ -773,9 +1062,8 @@ Genitive     hūses      hūsa
 Dative       hūse       hūsum, hūsem
 ```
 
-Old Frisian manuscripts are in Latin letters, so writing the words in the Anglo-Frisian futhorc is a convention of Wurda and is always marked so. `wurda --lang ofs write kening`:
-
 ```txt
+$ wurda --lang ofs write kening
 ᚳᛖᚾᛁᛝ   ceniŋ   reconstructed, no inscriptions checked yet
 
 Trace
@@ -786,5 +1074,5 @@ Trace
 Alternative
   ᚳᛖᚾᛁᚾᚷ   cening   with ng two (ffu.ng-two)
 
-Basis: Old Frisian in Anglo-Saxon futhorc (a convention): This rendering is a convention of Wurda. Pairing ofs.anglo-frisian-futhorc, profiles 1.0.0.
+Basis: Old Frisian in the Anglo-Saxon futhorc: This rendering is a convention of Wurda. Pairing ofs.anglo-frisian-futhorc, profiles 1.0.0.
 ```
