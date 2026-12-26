@@ -161,11 +161,11 @@ fn cli_runes_human_and_json_commands() {
         String::from_utf8_lossy(&scripts_out.stdout),
         concat!(
             "elder-futhark                 Elder Futhark                                 24 letters (U+16A0..U+16DF)     rule pack 2026.12.11; rows: kylver, standard\n",
+            "gothic                        Gothic alphabet                               27 letters (U+10330..U+1034A)   rule pack 2026.12.11; rows: standard\n",
+            "medieval-runes                Medieval runes                                29 letters (U+16A0..U+16E6)     rule pack 2026.12.11; rows: standard\n",
             "younger-futhark.long-branch   Younger Futhark, long-branch                  16 letters (U+16A0..U+16E6)     rule pack 2026.12.11; rows: standard\n",
             "younger-futhark.short-twig    Younger Futhark, short-twig                   16 letters (U+16A0..U+16E7)     rule pack 2026.12.11; rows: standard\n",
             "younger-futhark.staveless     Younger Futhark, staveless (Hälsinge runes)   16 letters (U+16A0..U+16E6)     rule pack 2026.12.11; rows: standard\n",
-            "medieval-runes                Medieval runes                                29 letters (U+16A0..U+16E6)     rule pack 2026.12.11; rows: standard\n",
-            "gothic                        Gothic alphabet                               27 letters (U+10330..U+1034A)   rule pack 2026.12.11; rows: standard\n",
             "anglo-frisian-futhorc         Anglo-Saxon futhorc                           31 letters (U+16A0..U+16E4)     rule pack 2026.12.11; rows: standard, thames\n",
         )
     );
