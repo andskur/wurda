@@ -15,7 +15,7 @@ js-sys = "0.3"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 wasm-bindgen = "=0.2.130"
-wurda = { version = "0.7.0", path = "..", default-features = false, features = ["bindings"] }
+wurda = { version = "0.9.0", path = "..", default-features = false, features = ["bindings"] }
 
 [profile.release]
 opt-level = "z"
@@ -25,6 +25,8 @@ panic = "abort"
 strip = "symbols"
 
 [patch.crates-io]
-wurda-alphabet = { version = "0.1.0", git = "https://github.com/andskur/wurda-alphabet", rev = "1eb976e14d35043f9989e3ad144bead23c80a707" } # GOTHIC-STAGE-DEP
-wurda-morphology = { version = "0.2.0", git = "https://github.com/andskur/wurda-morphology", rev = "28dd919a43efe87dd47e70a1288b85f9009abac2" } # GOTHIC-STAGE-DEP
-wurda-lexicon = { version = "0.3.0", git = "https://github.com/andskur/wurda-lexicon", rev = "99460852807b0259d5a5570907d1736b92e85632" } # GOTHIC-STAGE-DEP
+wurda-alphabet = { version = "0.3.0", git = "https://github.com/andskur/wurda-alphabet", rev = "c2ff7ddefaca8c61d18aa5a02be3cf247be75ed0" } # GOTHIC-STAGE-DEP
+wurda-morphology = { version = "0.4.0", git = "https://github.com/andskur/wurda-morphology", rev = "573fceb5bc7d82c7d4494531795c4cf5adec4693" } # GOTHIC-STAGE-DEP
+wurda-lexicon = { version = "0.5.0", git = "https://github.com/andskur/wurda-lexicon", rev = "fea32b27a53a1b602299f640edbff7d36ee2b325" } # GOTHIC-STAGE-DEP
+# Without the compatibility tables, which no engine uses (see its README).
+unicode-normalization = { path = "../vendor/unicode-normalization" }

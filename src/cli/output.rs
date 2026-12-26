@@ -8,15 +8,16 @@ use std::path::Path;
 use serde::Serialize;
 use wurda::{
     AlliterateResponse, AnalyseResponse, AnalysisSource, Attestation, AttestationContext,
-    AttestationKind, AttestsDetailResponse, BasisKind, CandidateSourceKind, CompareCaseScope,
-    CompareResponse, CompareResult, Core, CoreInfo, CrossLinkDirection, DescendantInfo,
-    DescendantTerm, Direction, EntryDetailWithContext, EntryResponseWithContext, ErrorSpan,
-    EtymologyLinkInfo, EtymologyRelation, Gender, InscriptionDetailWithSpans, JsonEnvelope, Label,
-    LabelKind, MergedDescendant, ParadigmResponse, Pos, ProfileSummary, ProfilesResponse,
-    ProsodyHit, ReadCandidate, ReadResponse, ReviewStatus, RhymeKindInfo, RhymeResponse,
-    RuleToggleInfo, ScriptSummary, SearchResponse, Separator, SourceInfo, StaveInfo, TextFit,
-    TextOccurrence, TraceStage, TraceStepInfo, TranslitResponse, WriteResponse, WurdaError,
-    count_merged_nodes, merge_descendants,
+    AttestationKind, AttestsDetailResponse, BasisKind, CandidateSourceKind, CarvedOnSummary,
+    CompareCaseScope, CompareResponse, CompareResult, Core, CoreInfo, CrossLinkDirection,
+    DescendantInfo, DescendantTerm, Direction, EntryDetailWithContext, EntryGloss,
+    EntryResponseWithContext, EntrySense, ErrorSpan, EtymologyLinkInfo, EtymologyRelation, Gender,
+    InscriptionDetailWithSpans, JsonEnvelope, Label, LabelKind, MergedDescendant, ParadigmResponse,
+    Pos, ProfileSummary, ProfilesResponse, ProsodyHit, ReadCandidate, ReadResponse,
+    RegionalEvidence, ReviewStatus, RhymeKindInfo, RhymeResponse, RuleToggleInfo, ScriptSummary,
+    SearchResponse, Separator, SourceInfo, StaveInfo, TextEvidence, TextFit, TextOccurrence,
+    TraceStage, TraceStepInfo, TranslitResponse, WriteResponse, WurdaError, count_merged_nodes,
+    merge_descendants,
 };
 
 #[derive(Debug, Clone, Copy, Default)]
@@ -25,6 +26,7 @@ pub struct EntryPrintOptions {
     pub depth: Option<usize>,
 }
 
+use super::dict::lang_display_name;
 use super::{CliError, ColorMode, write_stdout_line};
 
 pub(crate) fn json_path(path: &Path) -> String {
@@ -72,8 +74,18 @@ impl Styler {
     }
 }
 
+/// Status of a hit, with its language when that is not the one that was asked for.
+fn label_with_language(label: &Label, language: &str, asked: &str) -> String {
+    if language == asked {
+        label_word(label).to_owned()
+    } else {
+        format!("{} ({})", label_word(label), lang_display_name(language))
+    }
+}
+
 pub fn print_search(
     res: &SearchResponse,
+    lang: &str,
     info: &CoreInfo,
     styler: &Styler,
     quiet: bool,
@@ -87,7 +99,7 @@ pub fn print_search(
                 h.entry_id.clone(),
                 human_pos_gender_class(h.pos, h.gender, h.class.as_deref()),
                 h.gloss_preview.clone(),
-                label_word(&h.label).to_owned(),
+                label_with_language(&h.label, &h.language, lang),
             ]
         })
         .collect();
@@ -201,21 +213,47 @@ fn print_entry_detail(
             }
         ))?;
     }
+    if !d.runic_spellings.is_empty() {
+        let items: Vec<String> = d
+            .runic_spellings
+            .iter()
+            .map(|sp| format!("{} ({})", sp.runes, format_source(&sp.source)))
+            .collect();
+        write_stdout_line(&format!(
+            "Runic spellings in Wiktionary: {}",
+            items.join(", ")
+        ))?;
+    }
     for (idx, sense) in d.senses.iter().enumerate() {
-        let glosses: Vec<&str> = sense.glosses.iter().map(|g| g.text.as_str()).collect();
+        let glosses = format_sense_glosses(sense);
         if !glosses.is_empty() {
             let suffix = match sense.label.as_ref().map(|l| l.kind) {
                 Some(LabelKind::Reconstructed) => " (reconstructed)",
                 _ => "",
             };
-            write_stdout_line(&format!("{}. {}{suffix}", idx + 1, glosses.join("; ")))?;
+            write_stdout_line(&format!("{}. {glosses}{suffix}", idx + 1))?;
         }
     }
     if let Some(reason) = &d.no_table_reason {
         write_stdout_line(&format!("Inflection: {reason}"))?;
     }
+    if let Some(evidence) = &d.text_evidence {
+        for line in format_text_evidence_lines(evidence) {
+            write_stdout_line(&line)?;
+        }
+    }
+    for place in &d.regional {
+        for line in format_regional_lines(place) {
+            write_stdout_line(&line)?;
+        }
+    }
     if let Some(text) = &d.etymology.text {
-        write_stdout_line(&format!("Etymology: {text}"))?;
+        let heading = if d.text_evidence.is_some() {
+            "Why linked"
+        } else {
+            "Etymology"
+        };
+        write_stdout_line(&format!("{heading}: {text}"))?;
     }
     if !d.etymology.links.is_empty() {
         let links: Vec<String> = d
@@ -281,7 +319,19 @@ fn print_entry_detail(
         };
         write_stdout_line(&format!("Sources: {} ({rev})", sources.join("; ")))?;
     }
-    if !d.attestations.is_empty() {
+    if let Some(carved) = &d.carved_on {
+        for line in carved_on_lines(carved) {
+            write_stdout_line(&line)?;
+        }
+        let mut seen_attr = std::collections::BTreeSet::new();
+        for a in &d.attestations {
+            if let Some(src) = &a.attestation.source
+                && seen_attr.insert(src.attribution.as_str())
+            {
+                write_stdout_line(&src.attribution)?;
+            }
+        }
+    } else if !d.attestations.is_empty() {
         if d.attestations.len() > 3 {
             write_stdout_line(&format!(
                 "Attested in: {} inscriptions (run `wurda attests {}` to see all)",
@@ -312,6 +362,174 @@ fn print_entry_detail(
     Ok(())
 }
 
+/// Most places listed for one text in the short lines beside an entry.
+const MAX_LISTED_PLACES: usize = 6;
+
+/// Joins the glosses of a sense. Glosses in the language of the edition follow in brackets.
+fn format_sense_glosses(sense: &EntrySense) -> String {
+    let (main, original): (Vec<_>, Vec<_>) = sense.glosses.iter().partition(|g| g.lang == "en");
+    let join = |list: &[&EntryGloss]| {
+        list.iter()
+            .map(|g| g.text.as_str())
+            .collect::<Vec<_>>()
+            .join("; ")
+    };
+    match (main.is_empty(), original.is_empty()) {
+        (false, false) => format!("{} (in the edition: {})", join(&main), join(&original)),
+        (false, true) => join(&main),
+        (true, _) => join(&original),
+    }
+}
+
+/// Sorts places such as `26:9` by page and line and removes repeats.
+fn sorted_places<'a>(places: impl Iterator<Item = &'a String>) -> Vec<&'a str> {
+    let mut list: Vec<&str> = places.map(String::as_str).collect();
+    list.sort_by_key(|p| {
+        let mut numbers = p
+            .split(|c: char| !c.is_ascii_digit())
+            .filter_map(|n| n.parse::<u32>().ok());
+        (numbers.next(), numbers.next(), *p)
+    });
+    list.dedup();
+    list
+}
+
+fn format_places_under(evidence: &TextEvidence) -> Option<String> {
+    let words: Vec<String> = evidence
+        .places_under
+        .iter()
+        .map(|w| format!("{} ({})", w.lemma, w.entry_id))
+        .collect();
+    (!words.is_empty()).then(|| format!("Its places are listed under {}.", words.join(", ")))
+}
+
+fn format_text_evidence_lines(evidence: &TextEvidence) -> Vec<String> {
+    let mut lines = Vec::new();
+    if !evidence.headword_attested && !evidence.forms.is_empty() {
+        lines.push("The headword itself does not stand in the texts, only the forms below.".into());
+    }
+    if evidence.uncertain {
+        lines.push("The edition marks this headword as uncertain.".into());
+    }
+    for text in &evidence.texts {
+        lines.push(format!("{}:", text.name));
+        for form in evidence.forms.iter().filter(|f| f.text == text.id) {
+            let slot = form
+                .slot
+                .as_deref()
+                .map(|s| format!(", {}", human_slot(s)))
+                .unwrap_or_default();
+            let places = if form.places.is_empty() {
+                format!("{} places", form.count)
+            } else {
+                form.places.join(", ")
+            };
+            let note = form
+                .note
+                .as_deref()
+                .map(|n| format!(" ({n})"))
+                .unwrap_or_default();
+            lines.push(format!("  {}{slot}: {places}{note}", form.form));
+        }
+    }
+    if let Some(line) = format_places_under(evidence) {
+        lines.push(line);
+    } else if evidence.forms.is_empty() {
+        lines.push("The edition gives no places for this word.".into());
+    }
+    if let Some(text) = evidence.texts.first() {
+        lines.push(format!("Places are page and line of {}.", text.source));
+    }
+    lines
+}
+
+fn carved_on_lines(carved: &CarvedOnSummary) -> Vec<String> {
+    let mut lines = Vec::new();
+    let sample: Vec<&str> = carved.sample.iter().map(|s| s.signum.as_str()).collect();
+    let sample_txt = if sample.is_empty() {
+        String::new()
+    } else {
+        format!(" ({})", sample.join(", "))
+    };
+    let noun = if carved.count == 1 {
+        "inscription"
+    } else {
+        "inscriptions"
+    };
+    let period_split = match (carved.viking_age_count, carved.medieval_count) {
+        (Some(v), Some(m)) => format!(" (Viking Age: {v}, Middle Ages: {m})"),
+        _ => String::new(),
+    };
+    lines.push(format!(
+        "Carved on: {} {noun}{period_split}{sample_txt} [{}]",
+        carved.count, carved.count_note
+    ));
+    if !carved.carved_spellings.is_empty() {
+        let carved_list: Vec<String> = carved
+            .carved_spellings
+            .iter()
+            .take(6)
+            .map(|c| format!("{} ({})", c.spelling, c.count))
+            .collect();
+        let comp = carved
+            .computed_spelling
+            .as_ref()
+            .map(|c| format!("; computed: {} {}", c.text, c.runes))
+            .unwrap_or_default();
+        lines.push(format!(
+            "Carved spellings: {}{comp}",
+            carved_list.join(", ")
+        ));
+    }
+    lines
+}
+
+fn format_regional_lines(place: &RegionalEvidence) -> Vec<String> {
+    let mut lines = vec![format!("{} ({}):", place.place_label, place.language_name)];
+    for word in &place.words {
+        let meanings: Vec<String> = word.senses.iter().map(format_sense_glosses).collect();
+        lines.push(format!(
+            "  {} ({})  {}  {}",
+            word.entry.lemma,
+            word.entry.id,
+            meanings.join("; "),
+            label_word(&word.entry.label)
+        ));
+        for text in &word.evidence.texts {
+            let forms = || word.evidence.forms.iter().filter(|f| f.text == text.id);
+            let mut spellings: Vec<&str> = Vec::new();
+            for form in forms() {
+                if !spellings.contains(&form.form.as_str()) {
+                    spellings.push(&form.form);
+                }
+            }
+            let places = sorted_places(forms().flat_map(|f| &f.places));
+            let more = places.len().saturating_sub(MAX_LISTED_PLACES);
+            let mut listed = places
+                .iter()
+                .take(MAX_LISTED_PLACES)
+                .copied()
+                .collect::<Vec<_>>()
+                .join(", ");
+            if more > 0 {
+                listed.push_str(&format!(" and {more} more"));
+            }
+            lines.push(format!(
+                "    {}: {}  {listed}",
+                text.name,
+                spellings.join(", ")
+            ));
+        }
+        if let Some(line) = format_places_under(&word.evidence) {
+            lines.push(format!("    {line}"));
+        }
+    }
+    if let Some(carved) = &place.carved_on {
+        lines.extend(carved_on_lines(carved).iter().map(|l| format!("  {l}")));
+    }
+    lines
+}
+
 pub fn print_attests(
     res: &AttestsDetailResponse,
     core: &Core,
@@ -330,6 +548,40 @@ pub fn print_attests(
         styler.wrap("1", &head),
         label_word(&res.label)
     ))?;
+    if let Some(total) = res.total_inscriptions {
+        let showing = res.attestations.len();
+        let note = res
+            .count_note
+            .as_deref()
+            .map(|n| format!(" ({n})"))
+            .unwrap_or_default();
+        let more = match res.next_offset {
+            Some(off) if res.has_more == Some(true) => format!("; next offset {off}"),
+            _ => String::new(),
+        };
+        let period_split = match (res.viking_age_inscriptions, res.medieval_inscriptions) {
+            (Some(v), Some(m)) => format!(" [Viking Age: {v}, Middle Ages: {m}]"),
+            _ => String::new(),
+        };
+        write_stdout_line(&format!(
+            "Showing {showing} of {total} inscriptions{period_split}{note}{more}"
+        ))?;
+    }
+    if !res.carved_spellings.is_empty() {
+        let carved_list: Vec<String> = res
+            .carved_spellings
+            .iter()
+            .take(10)
+            .map(|c| format!("{} ({})", c.spelling, c.count))
+            .collect();
+        write_stdout_line(&format!("Carved spellings: {}", carved_list.join(", ")))?;
+    }
+    if let Some(comp) = &res.computed_spelling {
+        write_stdout_line(&format!(
+            "Computed spelling ({}): {} {}",
+            comp.pairing, comp.text, comp.runes
+        ))?;
+    }
     if res.attestations.is_empty() {
         write_stdout_line("  (no accepted attestations)")?;
     } else if short {
@@ -598,12 +850,36 @@ fn print_single_inscription(
     if let Some(loc) = &d.object.current_location {
         write_stdout_line(&format!("Location: {loc}"))?;
     }
-    write_stdout_line(&format!("Dating: {}", format_dating_en(&d.dating.text)))?;
+    let dating_words = format_dating_en(&d.dating.text);
+    let show_years = matches!(
+        d.dating.period.as_str(),
+        "viking" | "viking_uncertain" | "viking_and_medieval" | "medieval" | "medieval_uncertain"
+    );
+    let dating_line = if !show_years {
+        dating_words
+    } else {
+        match (d.dating.year_from, d.dating.year_to) {
+            (Some(yf), Some(yt)) if yf == yt => format!("{yf} ({dating_words})"),
+            (Some(yf), Some(yt)) => format!("{yf}\u{2013}{yt} ({dating_words})"),
+            (Some(yf), None) => format!("from {yf} ({dating_words})"),
+            (None, Some(yt)) => format!("to {yt} ({dating_words})"),
+            (None, None) => dating_words,
+        }
+    };
+    write_stdout_line(&format!("Dating: {dating_line}"))?;
+    if !d.rune_variant.is_empty() {
+        write_stdout_line(&format!("Rune variant: {}", d.rune_variant.join(", ")))?;
+    }
     if let Some(note) = &d.certainty_note {
         write_stdout_line(&format!("Note: {note}"))?;
     }
     write_stdout_line(&format!("Transliteration: {}", d.transliteration))?;
-    if !d.sections.is_empty() {
+    let section_printed_runes = d
+        .sections
+        .iter()
+        .flat_map(|s| s.lines.iter())
+        .any(|ln| ln.runes.is_some() || ln.runes_reason.is_some());
+    if !d.sections.is_empty() && section_printed_runes {
         for sec in &d.sections {
             for ln in &sec.lines {
                 if let Some(r) = &ln.runes {
@@ -635,11 +911,20 @@ fn print_single_inscription(
     } else if let Some(runes) = &d.runes {
         write_stdout_line(&format!("Runes: {runes}"))?;
     }
+    if let Some(note) = &d.runes_note {
+        write_stdout_line(&format!("Note: {note}"))?;
+    }
     for r in &d.readings {
         let label = match r.kind.as_str() {
             "fornspr" => "Normalisation (National Old Nordic)",
             "fvn" => "Normalisation (Old West Norse)",
-            "english" | "translation_en" => "Translation (English)",
+            "english" | "translation_en" => {
+                if r.text.trim_start().starts_with("[Norska]") {
+                    "Translation (Norwegian only; no English translation in source)"
+                } else {
+                    "Translation (English)"
+                }
+            }
             "translation_de" => "Translation (German)",
             "note_en" => "Note (English)",
             "note_de" => "Note (German)",
@@ -896,7 +1181,7 @@ fn format_paradigm_lines_with_leftovers(
         styler.wrap("1", &format!("{head}, {desc}")),
         p.entry_id
     )];
-    if p.rows.is_empty() {
+    if p.rows.is_empty() && p.text_evidence.is_none() {
         if !quiet {
             if let Some(reason) = &p.no_table_reason {
                 lines.push(format!("No inflection table: {reason}"));
@@ -904,6 +1189,10 @@ fn format_paradigm_lines_with_leftovers(
                 lines.push("(no stored forms)".to_owned());
             }
         }
+        return (lines, 0);
+    }
+    if let Some(evidence) = &p.text_evidence {
+        lines.extend(format_text_evidence_lines(evidence));
         return (lines, 0);
     }
     lines.push(String::new());
@@ -948,7 +1237,12 @@ fn format_paradigm_lines_with_leftovers(
     }
 }
 
-pub fn print_analyse(res: &AnalyseResponse, styler: &Styler, quiet: bool) -> Result<(), CliError> {
+pub fn print_analyse(
+    res: &AnalyseResponse,
+    lang: &str,
+    styler: &Styler,
+    quiet: bool,
+) -> Result<(), CliError> {
     if res.analyses.is_empty() {
         if !quiet {
             write_stdout_line(&format!("No analyses found for '{}'.", res.form))?;
@@ -964,13 +1258,24 @@ pub fn print_analyse(res: &AnalyseResponse, styler: &Styler, quiet: bool) -> Res
                 AnalysisSource::Analyser => "from analyser",
                 AnalysisSource::Guess => "guess",
             };
+            let src = match a.entry_id.as_deref().and_then(|id| id.split_once('/')) {
+                Some((language, _)) if language != lang => {
+                    format!("{src} ({})", lang_display_name(language))
+                }
+                _ => src.to_owned(),
+            };
+            let slot = if a.slot == "_" {
+                "no inflection given".to_owned()
+            } else {
+                format!("{} ({})", human_slot(&a.slot), a.slot)
+            };
             [
                 display_lemma(&a.lemma, &a.label),
                 a.entry_id.as_deref().unwrap_or("-").to_owned(),
-                format!("{} ({})", human_slot(&a.slot), a.slot),
+                slot,
                 match &a.in_text {
                     Some(found) => format!("{src}; {} {}", found.text, format_verses(found)),
-                    None => src.to_owned(),
+                    None => src,
                 },
             ]
         })
@@ -1832,9 +2137,24 @@ fn format_toggle(t: &RuleToggleInfo) -> String {
         ("yf.ok-uk", true) => Some("with ok written uk"),
         ("yf.ok-ok", true) => Some("with ok written ok"),
         ("yf.r-yr", true) => Some("with the yr rune (R) for word-final r"),
+        ("med.nasal-velar-stop-omitted", true) => Some("with n omitted before k or g"),
+        ("med.nasal-nonvelar-stop-omitted", true) => {
+            Some("with m or n omitted before p, b, t, or d")
+        }
+        ("med.s-long", true) => Some("with long-branch s (ᛋ)"),
+        ("med.y-dotted", true) => Some("with dotted u (ᚤ) for y"),
+        ("med.v-dotted", true) => Some("with dotted f (ᚡ) for v"),
+        ("med.eth-dotted", true) => Some("with dotted þ (ᚧ) for ð"),
+        ("med.e-ae", true) => Some("with the æ rune (ᛅ) for e"),
+        ("med.g-k", true) => Some("with undotted k (ᚴ) for g"),
+        ("med.d-t", true) => Some("with undotted t (ᛏ) for d"),
+        ("med.p-b", true) => Some("with undotted b (ᛒ) for p"),
         _ => None,
     };
     if let Some(desc) = custom {
+        if t.rule.starts_with("med.") {
+            return desc.to_owned();
+        }
         return format!("{desc} ({})", t.rule);
     }
     let base = t
@@ -1844,6 +2164,9 @@ fn format_toggle(t: &RuleToggleInfo) -> String {
         .unwrap_or(&t.rule)
         .replace('-', " ");
     let prefix = if t.active { "with" } else { "without" };
+    if t.rule.starts_with("med.") {
+        return format!("{prefix} {base}");
+    }
     format!("{prefix} {base} ({})", t.rule)
 }
 
@@ -1853,7 +2176,7 @@ fn format_basis_summary(res: &WriteResponse, core: &Core) -> String {
         .id
         .split_once('.')
         .unwrap_or((&res.pairing.id, ""));
-    let lang_name = wurda::language_name(lang_code).unwrap_or(lang_code);
+    let lang_name = lang_display_name(lang_code);
     let scripts = core.scripts();
     let script_name = scripts
         .iter()
@@ -1864,14 +2187,7 @@ fn format_basis_summary(res: &WriteResponse, core: &Core) -> String {
         BasisKind::Convention => "a convention",
         BasisKind::Inscriptions => "inscriptions",
     };
-    let first_sentence = res
-        .basis
-        .text
-        .split(". ")
-        .next()
-        .unwrap_or(&res.basis.text)
-        .trim()
-        .trim_end_matches('.');
+    let first_sentence = first_basis_sentence(&res.basis.text);
     // A script known from manuscripts, such as the Gothic alphabet.
     if res.basis.text.contains("manuscripts") {
         return format!("{lang_name} in the {script_name}: {first_sentence}");
@@ -1887,6 +2203,30 @@ fn format_basis_summary(res: &WriteResponse, core: &Core) -> String {
         );
     }
     format!("{lang_name} in {script_name} ({kind_phrase}): {first_sentence}")
+}
+
+fn first_basis_sentence(text: &str) -> &str {
+    let bytes = text.as_bytes();
+    let mut paren_depth: usize = 0;
+    for (idx, &b) in bytes.iter().enumerate() {
+        match b {
+            b'(' => paren_depth += 1,
+            b')' => paren_depth = paren_depth.saturating_sub(1),
+            b'.' if paren_depth == 0 && bytes.get(idx + 1) == Some(&b' ') => {
+                let prefix = &text[..idx];
+                let last_word = prefix
+                    .rsplit(|c: char| c.is_whitespace() || c == '(')
+                    .next()
+                    .unwrap_or("");
+                if matches!(last_word, "c" | "cf" | "p" | "pp" | "e.g" | "i.e") {
+                    continue;
+                }
+                return prefix.trim().trim_end_matches('.');
+            }
+            _ => {}
+        }
+    }
+    text.trim().trim_end_matches('.')
 }
 
 fn format_read_detail(core: &Core, candidate: &ReadCandidate) -> String {
@@ -2946,6 +3286,7 @@ mod tests {
             class: class.map(str::to_owned),
             no_table_reason: None,
             rows,
+            text_evidence: None,
             label: Label::reconstructed(),
         }
     }
@@ -3882,6 +4223,86 @@ mod tests {
             "Medieval period, 1100\u{2013}1200"
         );
         assert_eq!(super::format_dating_en("V 800-t"), "Viking Age, 800s");
+        for (raw, english) in [
+            (
+                "M andra hälften av 1200-t",
+                "Medieval period, second half of the 1200s",
+            ),
+            ("M trol. s 1200-t", "Medieval period, probably late 1200s"),
+            ("M m 1100-t - 1200", "Medieval period, mid-1100s - 1200"),
+            (
+                "M 1200-t möjl. äldre (D) el. yngre (F)",
+                "Medieval period, 1200s possibly older (D) or younger (F)",
+            ),
+            (
+                "M? Ej äldre än 1500-t",
+                "Medieval period?, not older than 1500s",
+            ),
+            (
+                "M ca 1200 eller lite senare",
+                "Medieval period, ca 1200 or slightly later",
+            ),
+            ("M 1100-talets mitt", "Medieval period, mid-1100s"),
+            (
+                "M 1200-talets mitt eller något tidigare (stratigr.) (Fv 1972:98)",
+                "Medieval period, mid-1200s or somewhat earlier (stratigraphic) (Fv 1972:98)",
+            ),
+            ("M 16 juli 1345", "Medieval period, 16 July 1345"),
+            ("M 21 juni 1197 (?)", "Medieval period, 21 June 1197 (?)"),
+            ("M början av 1100-t", "Medieval period, early 1100s"),
+            ("M slutet av 1300-t", "Medieval period, late 1300s"),
+            ("M mitten av 1100-t", "Medieval period, mid-1100s"),
+            (
+                "M, funnet i ett 1300-talslager",
+                "Medieval period, found in a 1300s layer",
+            ),
+            (
+                "V/M 1000-1200-tal",
+                "Viking Age or medieval period, 1000s\u{2013}1200s",
+            ),
+            (
+                "V kristen efter-Jelling",
+                "Viking Age, Christian after Jelling",
+            ),
+            ("V för-Jelling", "Viking Age, pre-Jelling"),
+            (
+                "M? Eller från nyare tid?",
+                "Medieval period?, Or from modern times?",
+            ),
+            (
+                "M går ej att tidfästa närmare",
+                "Medieval period, cannot be dated more closely",
+            ),
+            (
+                "M 1200-t eller ngt äldre",
+                "Medieval period, 1200s or somewhat older",
+            ),
+            (
+                "M 1383 eller strax efter",
+                "Medieval period, 1383 or shortly after",
+            ),
+            (
+                "M hög-senmedeltid",
+                "Medieval period, High to Late Middle Ages",
+            ),
+            ("M högmedeltid", "Medieval period, High Middle Ages"),
+            ("M romansk", "Medieval period, Romanesque"),
+            ("M senromansk", "Medieval period, late Romanesque"),
+            ("M övergångstid", "Medieval period, transitional period"),
+            ("M ev. renässans", "Medieval period, possibly Renaissance"),
+            ("M troligen", "Medieval period, probably"),
+            ("M äldre än 1198", "Medieval period, older than 1198"),
+            (
+                "M ca 1300, samtidig med N 297",
+                "Medieval period, ca 1300, contemporary with N 297",
+            ),
+            (
+                "V 990-1003 (myntet) 1000-1050 (runinskriften) (Imer 2007)",
+                "Viking Age, 990\u{2013}1003 (coin) 1000\u{2013}1050 (runic inscription) (Imer 2007)",
+            ),
+        ] {
+            assert_eq!(super::format_dating_en(raw), english);
+        }
 
         assert_eq!(super::country_name("DK"), "Denmark");
         assert_eq!(super::country_name("SE"), "Sweden");
@@ -3956,6 +4377,7 @@ mod tests {
                 corpus_label: None,
                 region_label: None,
                 source_url: None,
+                period: None,
                 source: None,
             };
 

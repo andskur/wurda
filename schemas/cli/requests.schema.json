@@ -77,6 +77,20 @@
         "language": { "type": ["string", "null"] }
       }
     },
+    "AttestsRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id_or_lemma"],
+      "properties": {
+        "id_or_lemma": { "type": "string" },
+        "language": { "type": ["string", "null"] },
+        "country": { "type": ["string", "null"] },
+        "region": { "type": ["string", "null"] },
+        "period": { "type": ["string", "null"] },
+        "limit": { "type": ["integer", "null"], "minimum": 0 },
+        "offset": { "type": ["integer", "null"], "minimum": 0 }
+      }
+    },
     "WriteRequest": {
       "type": "object",
       "additionalProperties": false,

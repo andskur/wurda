@@ -1,6 +1,6 @@
 [package]
 name = "wurda"
-version = "0.7.0"
+version = "0.9.0"
 edition = "2024"
 license = "MPL-2.0"
 description = "SDK facade and CLI for the Wurda open core"
@@ -21,7 +21,7 @@ include = [
 default = []
 bindings = ["dep:serde_json"]
 cli = ["bindings", "dep:clap", "dep:directories"]
-authoring = ["cli", "wurda-alphabet/authoring", "wurda-morphology/authoring", "wurda-prosody/authoring", "dep:wurda-lexicon-builder", "dep:jsonschema", "dep:minisign", "dep:rpassword", "dep:zeroize"]
+authoring = ["cli", "wurda-alphabet/authoring", "wurda-morphology/authoring", "wurda-prosody/authoring", "dep:wurda-lexicon-builder", "dep:jsonschema", "dep:minisign", "dep:rpassword", "dep:zeroize", "dep:zstd"]
 
 [dependencies]
 clap = { version = "4.5", features = ["derive"], optional = true }
@@ -30,20 +30,22 @@ jsonschema = { version = "0.66", default-features = false, optional = true }
 minisign = { version = "=0.8.0", optional = true }
 postcard = { version = "1.2", default-features = false, features = ["alloc"] }
 rpassword = { version = "=7.5.5", optional = true }
+ruzstd = "0.9.1"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = { version = "1.0", optional = true }
 sha2 = "0.11"
-wurda-alphabet = { version = "0.1.0", git = "https://github.com/andskur/wurda-alphabet", rev = "1eb976e14d35043f9989e3ad144bead23c80a707" } # GOTHIC-STAGE-DEP
-wurda-lexicon = { version = "0.3.0", git = "https://github.com/andskur/wurda-lexicon", rev = "99460852807b0259d5a5570907d1736b92e85632" } # GOTHIC-STAGE-DEP
-wurda-lexicon-builder = { version = "0.3.0", git = "https://github.com/andskur/wurda-lexicon", rev = "99460852807b0259d5a5570907d1736b92e85632", optional = true } # GOTHIC-STAGE-DEP
-wurda-morphology = { version = "0.2.0", git = "https://github.com/andskur/wurda-morphology", rev = "28dd919a43efe87dd47e70a1288b85f9009abac2" } # GOTHIC-STAGE-DEP
+wurda-alphabet = { version = "0.3.0", git = "https://github.com/andskur/wurda-alphabet", rev = "c2ff7ddefaca8c61d18aa5a02be3cf247be75ed0" } # GOTHIC-STAGE-DEP
+wurda-lexicon = { version = "0.5.0", git = "https://github.com/andskur/wurda-lexicon", rev = "fea32b27a53a1b602299f640edbff7d36ee2b325" } # GOTHIC-STAGE-DEP
+wurda-lexicon-builder = { version = "0.5.0", git = "https://github.com/andskur/wurda-lexicon", rev = "fea32b27a53a1b602299f640edbff7d36ee2b325", optional = true } # GOTHIC-STAGE-DEP
+wurda-morphology = { version = "0.4.0", git = "https://github.com/andskur/wurda-morphology", rev = "573fceb5bc7d82c7d4494531795c4cf5adec4693" } # GOTHIC-STAGE-DEP
 wurda-prosody = "0.2.0"
 zeroize = { version = "=1.9.2", optional = true }
+zstd = { version = "0.13.6", optional = true }
 
 [dev-dependencies]
 jsonschema = { version = "0.66", default-features = false }
 serde_json = "1.0"
-wurda-lexicon-builder = { version = "0.3.0", git = "https://github.com/andskur/wurda-lexicon", rev = "99460852807b0259d5a5570907d1736b92e85632", features = ["test-signing"] } # GOTHIC-STAGE-DEP
+wurda-lexicon-builder = { version = "0.5.0", git = "https://github.com/andskur/wurda-lexicon", rev = "fea32b27a53a1b602299f640edbff7d36ee2b325", features = ["test-signing"] } # GOTHIC-STAGE-DEP
 
 [[bin]]
 name = "wurda"
@@ -103,11 +105,19 @@ name = "docs_examples"
 required-features = ["authoring"]
 
 [[test]]
+name = "old_gutnish"
+required-features = ["authoring"]
+
+[[test]]
 name = "old_norse_sdk_cli"
 required-features = ["authoring"]
 
 [[test]]
 name = "gothic_sdk_cli"
+required-features = ["authoring"]
+
+[[test]]
+name = "non_runic_spellings"
 required-features = ["authoring"]
 
 [[test]]
@@ -127,7 +137,7 @@ inherits = "release"
 lto = "thin"
 
 [patch.crates-io]
-wurda-alphabet = { version = "0.1.0", git = "https://github.com/andskur/wurda-alphabet", rev = "1eb976e14d35043f9989e3ad144bead23c80a707" } # GOTHIC-STAGE-DEP
-wurda-morphology = { version = "0.2.0", git = "https://github.com/andskur/wurda-morphology", rev = "28dd919a43efe87dd47e70a1288b85f9009abac2" } # GOTHIC-STAGE-DEP
-wurda-lexicon = { version = "0.3.0", git = "https://github.com/andskur/wurda-lexicon", rev = "99460852807b0259d5a5570907d1736b92e85632" } # GOTHIC-STAGE-DEP
-wurda-lexicon-builder = { version = "0.3.0", git = "https://github.com/andskur/wurda-lexicon", rev = "99460852807b0259d5a5570907d1736b92e85632" } # GOTHIC-STAGE-DEP
+wurda-alphabet = { version = "0.3.0", git = "https://github.com/andskur/wurda-alphabet", rev = "c2ff7ddefaca8c61d18aa5a02be3cf247be75ed0" } # GOTHIC-STAGE-DEP
+wurda-morphology = { version = "0.4.0", git = "https://github.com/andskur/wurda-morphology", rev = "573fceb5bc7d82c7d4494531795c4cf5adec4693" } # GOTHIC-STAGE-DEP
+wurda-lexicon = { version = "0.5.0", git = "https://github.com/andskur/wurda-lexicon", rev = "fea32b27a53a1b602299f640edbff7d36ee2b325" } # GOTHIC-STAGE-DEP
+wurda-lexicon-builder = { version = "0.5.0", git = "https://github.com/andskur/wurda-lexicon", rev = "fea32b27a53a1b602299f640edbff7d36ee2b325" } # GOTHIC-STAGE-DEP

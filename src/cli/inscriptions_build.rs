@@ -10,10 +10,10 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use wurda::inscriptions::{
     DEFAULT_V1_CORPUS_ID, DEFAULT_V1_CORPUS_LABEL, INSCRIPTIONS_FORMAT_MAJOR,
-    INSCRIPTIONS_FORMAT_MINOR, InscriptionsCounts, InscriptionsPack, InscriptionsPackMeta,
-    InscriptionsPackPayload, InscriptionsSourceMeta, PackedCoordinates, PackedDamageSpan,
-    PackedDating, PackedFindPlace, PackedInscription, PackedLine, PackedLinkSource, PackedObject,
-    PackedReading, PackedSection, PackedToken, PackedTokenLink,
+    INSCRIPTIONS_FORMAT_MINOR, INSCRIPTIONS_FORMAT_MINOR_V1, InscriptionsCounts, InscriptionsPack,
+    InscriptionsPackMeta, InscriptionsPackPayload, InscriptionsSourceMeta, PackedCoordinates,
+    PackedDamageSpan, PackedDating, PackedFindPlace, PackedInscription, PackedLine,
+    PackedLinkSource, PackedObject, PackedReading, PackedSection, PackedToken, PackedTokenLink,
 };
 use wurda_alphabet::{Alphabet, RuneKey};
 use wurda_lexicon::{DataVersion, ManifestPack, Pack, PackError, ReleaseManifest};
@@ -25,6 +25,9 @@ use super::{Cli, CliError, write_stdout_line};
 const DEFAULT_SCRIPT: &str = "elder-futhark";
 const DEFAULT_ORTHOGRAPHY: &str = "elder-futhark.early";
 const DEFAULT_ORTHO_MAJOR: u16 = 1;
+/// Accepted links that start from the source's normalised word: one that only one entry fits, or
+/// one from a word list compared with the source's translation.
+const NORMALISED_WORD_BASES: [&str; 2] = ["fvn_analyse_unique", "translated_word_list"];
 
 #[derive(Debug, Args)]
 pub struct BuildInscriptionsArgs {
@@ -43,6 +46,15 @@ pub struct BuildInscriptionsArgs {
     /// Optional path to `inscription.schema.json` (defaults to `<corpus>/schemas/inscription.schema.json`).
     #[arg(long, value_name = "FILE")]
     pub schema: Option<PathBuf>,
+    /// Optional path to corpus source config JSON (defaults to `<corpus>/config/source.json`).
+    #[arg(long, value_name = "FILE")]
+    pub source_config: Option<PathBuf>,
+    /// Optional inscriptions directory relative to `--corpus` (defaults to `inscriptions`).
+    #[arg(long, value_name = "REL_DIR")]
+    pub inscriptions_dir: Option<PathBuf>,
+    /// Emit a zstd-compressed format v2.1 pack (enabled automatically for `viking-age`).
+    #[arg(long)]
+    pub compress: bool,
 }
 
 #[derive(Debug, Deserialize)]
@@ -184,6 +196,10 @@ struct RawInscriptionBody {
     transliteration: String,
     #[serde(default)]
     certainty_note: Option<String>,
+    #[serde(default)]
+    rune_variant: Option<Vec<String>>,
+    #[serde(default)]
+    rune_types_raw: Option<String>,
     sections: Vec<RawSection>,
 }
 
@@ -264,6 +280,10 @@ struct RawToken {
     raw: String,
     span: RawSpan,
     normalised: Option<String>,
+    #[serde(default)]
+    fvn: Option<String>,
+    #[serde(default)]
+    is_name: bool,
     links: Vec<RawTokenLink>,
     #[serde(default)]
     unlinked_reason: Option<String>,
@@ -323,7 +343,10 @@ pub fn run_build_inscriptions(cli: &Cli, args: &BuildInscriptionsArgs) -> Result
             schema_path.display()
         )));
     }
-    let source_cfg_path = args.corpus.join("config/source.json");
+    let source_cfg_path = args
+        .source_config
+        .clone()
+        .unwrap_or_else(|| args.corpus.join("config/source.json"));
     if !source_cfg_path.is_file() {
         return Err(CliError::data(format!(
             "source config not found: '{}'",
@@ -372,7 +395,14 @@ pub fn run_build_inscriptions(cli: &Cli, args: &BuildInscriptionsArgs) -> Result
         .and_then(|s| s.parse::<u16>().ok())
         .unwrap_or(DEFAULT_ORTHO_MAJOR);
 
-    let ins_dir = args.corpus.join("inscriptions");
+    let ins_dir = match &args.inscriptions_dir {
+        Some(rel) if rel.is_absolute() => rel.clone(),
+        Some(rel) => args.corpus.join(rel),
+        None => args.corpus.join("inscriptions"),
+    };
+    let is_old_norse = source_cfg.corpus_id.as_deref() == Some("viking-age")
+        || source_cfg.language.as_deref() == Some("non");
+    let use_zstd = args.compress || is_old_norse;
     if !ins_dir.is_dir() {
         return Err(CliError::build(
             "corpus_empty",
@@ -504,7 +534,13 @@ pub fn run_build_inscriptions(cli: &Cli, args: &BuildInscriptionsArgs) -> Result
                             | "non_lexical"
                     )
                 );
-            if is_exempt {
+            if is_old_norse {
+                if let Some(reason) = tok.unlinked_reason.as_deref() {
+                    *exempt_tokens_by_reason
+                        .entry(reason.to_owned())
+                        .or_insert(0) += 1;
+                }
+            } else if is_exempt {
                 let reason = tok
                     .unlinked_reason
                     .clone()
@@ -630,7 +666,10 @@ pub fn run_build_inscriptions(cli: &Cli, args: &BuildInscriptionsArgs) -> Result
                     stripped_proposed = stripped_proposed.saturating_add(1);
                     continue;
                 }
-                if link.basis != "sources_agree" && link.basis != "reviewed" {
+                if link.basis != "sources_agree"
+                    && link.basis != "reviewed"
+                    && !(is_old_norse && NORMALISED_WORD_BASES.contains(&link.basis.as_str()))
+                {
                     errors.push(format!(
                         "{}: token[{}]: accepted link has disallowed basis '{}'",
                         path.display(),
@@ -708,6 +747,8 @@ pub fn run_build_inscriptions(cli: &Cli, args: &BuildInscriptionsArgs) -> Result
                 span_end: tok.span.end as u32,
                 normalised: tok.normalised,
                 rune_key,
+                fvn: tok.fvn,
+                is_name: tok.is_name,
                 links: accepted_links,
             });
         }
@@ -735,6 +776,8 @@ pub fn run_build_inscriptions(cli: &Cli, args: &BuildInscriptionsArgs) -> Result
             title_en: rec.title_en,
             title_de: rec.title_de,
             certainty_note: rec.inscription.certainty_note,
+            rune_variant: rec.inscription.rune_variant.unwrap_or_default(),
+            rune_types_raw: rec.inscription.rune_types_raw,
             other_signa: rec.other_signa,
             object: PackedObject {
                 object_type: rec.object.object_type_sv.or(rec.object.object_type),
@@ -873,7 +916,16 @@ pub fn run_build_inscriptions(cli: &Cli, args: &BuildInscriptionsArgs) -> Result
         inscriptions: packed_records,
     };
 
-    let pack_bytes = InscriptionsPack::encode(&payload).map_err(CliError::from_sdk)?;
+    let pack_bytes = if use_zstd {
+        InscriptionsPack::encode_zstd(&payload).map_err(CliError::from_sdk)?
+    } else {
+        InscriptionsPack::encode(&payload).map_err(CliError::from_sdk)?
+    };
+    let format_minor = if use_zstd {
+        INSCRIPTIONS_FORMAT_MINOR_V1
+    } else {
+        INSCRIPTIONS_FORMAT_MINOR
+    };
     InscriptionsPack::verify_bytes(&pack_bytes).map_err(CliError::from_sdk)?;
 
     fs::create_dir_all(&args.out)
@@ -889,7 +941,7 @@ pub fn run_build_inscriptions(cli: &Cli, args: &BuildInscriptionsArgs) -> Result
         data_version: args.data_version.clone(),
         lexicon_version,
         alphabet_rule_pack: alpha_ver,
-        format: format!("{INSCRIPTIONS_FORMAT_MAJOR}.{INSCRIPTIONS_FORMAT_MINOR}"),
+        format: format!("{INSCRIPTIONS_FORMAT_MAJOR}.{format_minor}"),
         inscriptions: counts.inscriptions,
         tokens: counts.tokens,
         accepted_direct: counts.accepted_direct,
@@ -939,10 +991,10 @@ pub fn run_build_inscriptions(cli: &Cli, args: &BuildInscriptionsArgs) -> Result
                 "und".to_owned()
             }
         });
-        let manifest_min_sdk = if INSCRIPTIONS_FORMAT_MAJOR >= 2 {
-            "0.7.0"
-        } else {
-            "0.2.0"
+        let manifest_min_sdk = match (INSCRIPTIONS_FORMAT_MAJOR, format_minor) {
+            (major, minor) if major > 2 || (major == 2 && minor >= 1) => "0.8.0",
+            (2, 0) => "0.7.0",
+            _ => "0.2.0",
         };
         let manifest_url = format!(
             "https://github.com/{release_repo}/releases/download/{}/{pack_name}",
@@ -955,7 +1007,7 @@ pub fn run_build_inscriptions(cli: &Cli, args: &BuildInscriptionsArgs) -> Result
                 name: manifest_name,
                 kind: "inscriptions".to_owned(),
                 language: manifest_language,
-                format: format!("{INSCRIPTIONS_FORMAT_MAJOR}.{INSCRIPTIONS_FORMAT_MINOR}"),
+                format: format!("{INSCRIPTIONS_FORMAT_MAJOR}.{format_minor}"),
                 url: manifest_url,
                 size: pack_bytes.len() as u64,
                 sha256: pack_sha256.clone(),

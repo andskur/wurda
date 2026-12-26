@@ -2,7 +2,7 @@
 
 Wurda is an open-core toolkit for working with old Germanic languages and historical runic scripts. It combines four pure-Rust engines (`wurda-alphabet`, `wurda-morphology`, `wurda-lexicon`, and `wurda-prosody`) behind a single SDK facade (`Core`) and the `wurda` command-line tool.
 
-Wurda supports Proto-Germanic (`gem-pro`) paired with Elder Futhark (`elder-futhark`) first, and normalised Old Norse (`non`) paired with Younger Futhark in three variants (`long-branch`, `short-twig`, and `staveless`, with no Old Norse dictionary required for packless writing and transliteration). Gothic (`got`) is written in the Gothic alphabet or, as a convention of Wurda, in the Elder Futhark. It also provides verse metre checking, side-by-side word comparison, a dithematic name builder, and optional Proto-Norse runic inscriptions packs based on the Scandinavian Runic-text Database (Rundata).
+Wurda supports Proto-Germanic (`gem-pro`) paired with Elder Futhark (`elder-futhark`) first, normalised Old Norse (`non`) paired with four rune choices (Younger Futhark `long-branch`, `short-twig`, `staveless`, and `medieval-runes`, with no Old Norse dictionary required for packless writing and transliteration), Old Gutnish (`gmq-ogt`), and Gothic (`got`) in the Gothic alphabet or, as a convention of Wurda, in the Elder Futhark. It also provides verse metre checking, side-by-side word comparison, a dithematic name builder, and optional runic inscriptions packs (Proto-Norse, continental, Viking Age, medieval, and Gotland medieval) based on the Scandinavian Runic-text Database (Rundata).
 
 ## Attested vs. Reconstructed Labels
 
@@ -19,7 +19,7 @@ Every lexicon fact carries an explicit source citation (`wiktionary`, scholarly 
 
 ## Where to Start
 
-- [Web app](https://app.wurda.net): search the dictionary, explore runic inscriptions, and write in Elder Futhark in your browser.
+- [Web app](https://app.wurda.net): search the dictionary, explore runic inscriptions, and write in Elder Futhark, Younger Futhark, and medieval runes in your browser.
 - [Installation and Data Packs](install.md): compile `wurda`, verify `wasm32`, and install or build `.wpk` lexicon and inscriptions packs.
 - [CLI Guide](cli-guide.md): examples and exit codes for all 26 commands plus `--json`.
 - [Verse Metre Checker](metre.md): Eddic, skaldic, and Germanic verse metre checking.

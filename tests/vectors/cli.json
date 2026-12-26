@@ -1,7 +1,7 @@
 {
   "vector_format": 1,
   "suite": "cli",
-  "wurda": "0.7.0",
+  "wurda": "0.9.0",
   "inputs": {
     "alphabet_rules": "2026.12.10",
     "morphology_tables": "2026.12.10",
@@ -166,7 +166,7 @@
             ],
             "truncated": false
           },
-          "wurda": "0.7.0"
+          "wurda": "0.9.0"
         },
         "exit_code": 0
       }
@@ -983,7 +983,7 @@
               ]
             }
           },
-          "wurda": "0.7.0"
+          "wurda": "0.9.0"
         },
         "exit_code": 0
       }
@@ -1022,7 +1022,7 @@
           "format": 1,
           "ok": false,
           "result": null,
-          "wurda": "0.7.0"
+          "wurda": "0.9.0"
         },
         "exit_code": 3
       }
@@ -1276,7 +1276,7 @@
               }
             ]
           },
-          "wurda": "0.7.0"
+          "wurda": "0.9.0"
         },
         "exit_code": 0
       }
@@ -1318,7 +1318,7 @@
           "format": 1,
           "ok": false,
           "result": null,
-          "wurda": "0.7.0"
+          "wurda": "0.9.0"
         },
         "exit_code": 3
       }
@@ -1360,7 +1360,7 @@
             ],
             "form": "swerdamaz"
           },
-          "wurda": "0.7.0"
+          "wurda": "0.9.0"
         },
         "exit_code": 0
       }
@@ -1442,7 +1442,7 @@
             "total": 3,
             "truncated": false
           },
-          "wurda": "0.7.0"
+          "wurda": "0.9.0"
         },
         "exit_code": 0
       }
@@ -1511,7 +1511,7 @@
             "total": 2,
             "truncated": false
           },
-          "wurda": "0.7.0"
+          "wurda": "0.9.0"
         },
         "exit_code": 0
       }
@@ -1581,7 +1581,7 @@
             "total": 2,
             "truncated": false
           },
-          "wurda": "0.7.0"
+          "wurda": "0.9.0"
         },
         "exit_code": 0
       }
@@ -1619,7 +1619,7 @@
             "total": 0,
             "truncated": false
           },
-          "wurda": "0.7.0"
+          "wurda": "0.9.0"
         },
         "exit_code": 0
       }
@@ -1674,7 +1674,7 @@
             "total": 1,
             "truncated": false
           },
-          "wurda": "0.7.0"
+          "wurda": "0.9.0"
         },
         "exit_code": 0
       }
@@ -1713,7 +1713,7 @@
           "format": 1,
           "ok": false,
           "result": null,
-          "wurda": "0.7.0"
+          "wurda": "0.9.0"
         },
         "exit_code": 3
       }
@@ -1905,7 +1905,7 @@
             "transliteration": "hildiz",
             "warnings": []
           },
-          "wurda": "0.7.0"
+          "wurda": "0.9.0"
         },
         "exit_code": 0
       }
@@ -1944,7 +1944,7 @@
           "format": 1,
           "ok": false,
           "result": null,
-          "wurda": "0.7.0"
+          "wurda": "0.9.0"
         },
         "exit_code": 2
       }
@@ -2322,7 +2322,7 @@
               }
             ]
           },
-          "wurda": "0.7.0"
+          "wurda": "0.9.0"
         },
         "exit_code": 0
       }
@@ -2349,7 +2349,7 @@
             "rule_pack_version": "2026.12.10",
             "script": "elder-futhark"
           },
-          "wurda": "0.7.0"
+          "wurda": "0.9.0"
         },
         "exit_code": 0
       }
@@ -2976,6 +2976,350 @@
               "rule_pack_version": "2026.12.10"
             },
             {
+              "id": "medieval-runes",
+              "letters": [
+                {
+                  "aett": 1,
+                  "char": "ᚠ",
+                  "disputed": false,
+                  "id": "med.fe",
+                  "sounds": [
+                    "f"
+                  ],
+                  "translit": "f"
+                },
+                {
+                  "aett": 1,
+                  "char": "ᚢ",
+                  "disputed": false,
+                  "id": "med.ur",
+                  "sounds": [
+                    "u",
+                    "w",
+                    "o"
+                  ],
+                  "translit": "u"
+                },
+                {
+                  "aett": 1,
+                  "char": "ᚦ",
+                  "disputed": false,
+                  "id": "med.thurs",
+                  "sounds": [
+                    "θ"
+                  ],
+                  "translit": "þ"
+                },
+                {
+                  "aett": 1,
+                  "char": "ᚮ",
+                  "disputed": false,
+                  "id": "med.os",
+                  "sounds": [
+                    "o",
+                    "ɔ"
+                  ],
+                  "translit": "o"
+                },
+                {
+                  "aett": 1,
+                  "char": "ᚱ",
+                  "disputed": false,
+                  "id": "med.reid",
+                  "sounds": [
+                    "r",
+                    "ʀ"
+                  ],
+                  "translit": "r"
+                },
+                {
+                  "aett": 1,
+                  "char": "ᚴ",
+                  "disputed": false,
+                  "id": "med.kaun",
+                  "sounds": [
+                    "k",
+                    "g"
+                  ],
+                  "translit": "k"
+                },
+                {
+                  "aett": 2,
+                  "char": "ᚼ",
+                  "disputed": false,
+                  "id": "med.hagall",
+                  "sounds": [
+                    "x"
+                  ],
+                  "translit": "h"
+                },
+                {
+                  "aett": 2,
+                  "char": "ᚿ",
+                  "disputed": false,
+                  "id": "med.naudr",
+                  "sounds": [
+                    "n"
+                  ],
+                  "translit": "n"
+                },
+                {
+                  "aett": 2,
+                  "char": "ᛁ",
+                  "disputed": false,
+                  "id": "med.iss",
+                  "sounds": [
+                    "i",
+                    "j",
+                    "e"
+                  ],
+                  "translit": "i"
+                },
+                {
+                  "aett": 2,
+                  "char": "ᛆ",
+                  "disputed": false,
+                  "id": "med.ar",
+                  "sounds": [
+                    "a"
+                  ],
+                  "translit": "a"
+                },
+                {
+                  "aett": 2,
+                  "char": "ᛌ",
+                  "disputed": false,
+                  "id": "med.sol",
+                  "sounds": [
+                    "s"
+                  ],
+                  "translit": "s"
+                },
+                {
+                  "aett": 3,
+                  "char": "ᛏ",
+                  "disputed": false,
+                  "id": "med.tyr",
+                  "sounds": [
+                    "t",
+                    "d"
+                  ],
+                  "translit": "t"
+                },
+                {
+                  "aett": 3,
+                  "char": "ᛒ",
+                  "disputed": false,
+                  "id": "med.bjork",
+                  "sounds": [
+                    "b",
+                    "p"
+                  ],
+                  "translit": "b"
+                },
+                {
+                  "aett": 3,
+                  "char": "ᛘ",
+                  "disputed": false,
+                  "id": "med.madr",
+                  "sounds": [
+                    "m"
+                  ],
+                  "translit": "m"
+                },
+                {
+                  "aett": 3,
+                  "char": "ᛚ",
+                  "disputed": false,
+                  "id": "med.logr",
+                  "sounds": [
+                    "l"
+                  ],
+                  "translit": "l"
+                },
+                {
+                  "aett": 3,
+                  "char": "ᛦ",
+                  "disputed": false,
+                  "id": "med.yr",
+                  "sounds": [
+                    "y",
+                    "ʀ"
+                  ],
+                  "translit": "y"
+                },
+                {
+                  "aett": 2,
+                  "char": "ᛂ",
+                  "disputed": false,
+                  "id": "med.e",
+                  "sounds": [
+                    "e"
+                  ],
+                  "translit": "e"
+                },
+                {
+                  "aett": 1,
+                  "char": "ᚵ",
+                  "disputed": false,
+                  "id": "med.g",
+                  "sounds": [
+                    "g"
+                  ],
+                  "translit": "g"
+                },
+                {
+                  "aett": 3,
+                  "char": "ᛑ",
+                  "disputed": false,
+                  "id": "med.d",
+                  "sounds": [
+                    "d"
+                  ],
+                  "translit": "d"
+                },
+                {
+                  "aett": 3,
+                  "char": "ᛔ",
+                  "disputed": false,
+                  "id": "med.p",
+                  "sounds": [
+                    "p"
+                  ],
+                  "translit": "p"
+                },
+                {
+                  "aett": 1,
+                  "char": "ᚤ",
+                  "disputed": false,
+                  "id": "med.y",
+                  "sounds": [
+                    "y"
+                  ],
+                  "translit": "Y"
+                },
+                {
+                  "aett": 2,
+                  "char": "ᛅ",
+                  "disputed": false,
+                  "id": "med.ae",
+                  "sounds": [
+                    "ɛ",
+                    "e",
+                    "a"
+                  ],
+                  "translit": "æ"
+                },
+                {
+                  "aett": 1,
+                  "char": "ᚯ",
+                  "disputed": false,
+                  "id": "med.oe",
+                  "sounds": [
+                    "ø",
+                    "ɔ"
+                  ],
+                  "translit": "ø"
+                },
+                {
+                  "aett": 1,
+                  "char": "ᚡ",
+                  "disputed": false,
+                  "id": "med.v",
+                  "sounds": [
+                    "w"
+                  ],
+                  "translit": "v"
+                },
+                {
+                  "aett": 1,
+                  "char": "ᚧ",
+                  "disputed": false,
+                  "id": "med.eth",
+                  "sounds": [
+                    "θ"
+                  ],
+                  "translit": "ð"
+                },
+                {
+                  "aett": 2,
+                  "char": "ᛋ",
+                  "disputed": false,
+                  "id": "med.s-long",
+                  "sounds": [
+                    "s"
+                  ],
+                  "translit": "c"
+                },
+                {
+                  "aett": 2,
+                  "char": "ᚾ",
+                  "disputed": false,
+                  "id": "med.n-long",
+                  "sounds": [
+                    "n"
+                  ],
+                  "translit": "N"
+                },
+                {
+                  "aett": 1,
+                  "char": "ᚶ",
+                  "disputed": false,
+                  "id": "med.eng",
+                  "sounds": [
+                    "g",
+                    "ŋ"
+                  ],
+                  "translit": "G"
+                },
+                {
+                  "aett": 3,
+                  "char": "ᛛ",
+                  "disputed": false,
+                  "id": "med.l-dotted",
+                  "sounds": [
+                    "l"
+                  ],
+                  "translit": "L"
+                }
+              ],
+              "name": "Medieval runes",
+              "row_orders": {
+                "standard": [
+                  "med.fe",
+                  "med.ur",
+                  "med.thurs",
+                  "med.os",
+                  "med.reid",
+                  "med.kaun",
+                  "med.hagall",
+                  "med.naudr",
+                  "med.iss",
+                  "med.ar",
+                  "med.sol",
+                  "med.tyr",
+                  "med.bjork",
+                  "med.madr",
+                  "med.logr",
+                  "med.yr",
+                  "med.e",
+                  "med.g",
+                  "med.d",
+                  "med.p",
+                  "med.y",
+                  "med.ae",
+                  "med.oe",
+                  "med.v",
+                  "med.eth",
+                  "med.s-long",
+                  "med.n-long",
+                  "med.eng",
+                  "med.l-dotted"
+                ]
+              },
+              "rule_pack_version": "2026.12.10"
+            },
+            {
               "id": "younger-futhark.long-branch",
               "letters": [
                 {
@@ -3538,7 +3882,7 @@
               "rule_pack_version": "2026.12.10"
             }
           ],
-          "wurda": "0.7.0"
+          "wurda": "0.9.0"
         },
         "exit_code": 0
       }
@@ -3584,6 +3928,16 @@
                   "wikipedia-gothic-alphabet"
                 ],
                 "target": "gothic",
+                "version": "1.0.0"
+              },
+              {
+                "id": "medieval-runes",
+                "key_family": "medieval-runes",
+                "sources": [
+                  "rundata",
+                  "unicode-runic"
+                ],
+                "target": "medieval-runes",
                 "version": "1.0.0"
               },
               {
@@ -3687,6 +4041,29 @@
                 },
                 "transliteration": {
                   "id": "gothic.standard",
+                  "version": "1.0.0"
+                }
+              },
+              {
+                "basis": {
+                  "kind": "inscriptions",
+                  "text": "This rendering writes normalised Old Norse in medieval (dotted) runes (c. 1100 to 1500) using spelling habits measured on non-Gotland medieval inscriptions in Rundata (srd2014.zip, bskr_rdm.pdf pp. 4-5). Short-twig s (ᛌ) and ýr for y (ᛦ) are the defaults because they dominate the corpus overall (mostly Norway and the North Atlantic), with long-branch s (ᛋ, common in Denmark and Sweden) and dotted u (ᚤ) offered as alternatives. Spelling varied widely between regions and carvers, and East Norse (Danish and Swedish) carvings differ from West Norse normalised forms.",
+                  "text_id": "basis.non.medieval-runes"
+                },
+                "default_direction": "ltr",
+                "default_max_alternatives": 4,
+                "default_separator": "none",
+                "id": "non.medieval-runes",
+                "orthography": {
+                  "id": "medieval-runes",
+                  "version": "1.0.0"
+                },
+                "phonology": {
+                  "id": "non.wiktionary",
+                  "version": "1.0.0"
+                },
+                "transliteration": {
+                  "id": "medieval-runes.standard",
                   "version": "1.0.0"
                 }
               },
@@ -3803,6 +4180,12 @@
                 "version": "1.0.0"
               },
               {
+                "id": "medieval-runes.standard",
+                "sources": [],
+                "target": "medieval-runes",
+                "version": "1.0.0"
+              },
+              {
                 "id": "younger-futhark.long-branch.standard",
                 "sources": [],
                 "target": "younger-futhark.long-branch",
@@ -3822,7 +4205,7 @@
               }
             ]
           },
-          "wurda": "0.7.0"
+          "wurda": "0.9.0"
         },
         "exit_code": 0
       }
@@ -3846,21 +4229,21 @@
           "ok": true,
           "result": {
             "alphabet_rule_pack_version": "2026.12.10",
-            "alphabet_version": "0.1.0",
+            "alphabet_version": "0.3.0",
             "attribution": [
               "English Wiktionary contributors via kaikki.org (wiktextract; Tatu Ylonen, LREC 2022) and Wurda contributors, CC BY-SA 4.0"
             ],
-            "lexicon_version": "0.3.0",
+            "lexicon_version": "0.5.0",
             "licences": [
               "CC BY-SA 4.0"
             ],
             "morphology_table_pack_version": "2026.12.10",
-            "morphology_version": "0.2.0",
+            "morphology_version": "0.4.0",
             "packs": [
               {
                 "alphabet_rule_pack": "2026.12.10",
                 "attribution": "English Wiktionary contributors via kaikki.org (wiktextract; Tatu Ylonen, LREC 2022) and Wurda contributors, CC BY-SA 4.0",
-                "builder_version": "0.3.0",
+                "builder_version": "0.5.0",
                 "counts": {
                   "descendants": 33930,
                   "entries": 29,
@@ -3894,10 +4277,10 @@
             ],
             "prosody_rule_pack_version": "2026.12.5",
             "prosody_version": "0.2.0",
-            "sdk_version": "0.7.0",
+            "sdk_version": "0.9.0",
             "warnings": []
           },
-          "wurda": "0.7.0"
+          "wurda": "0.9.0"
         },
         "exit_code": 0
       }
@@ -3930,7 +4313,7 @@
             "output": "out/extracted.jsonl.zst",
             "total_read": 29
           },
-          "wurda": "0.7.0"
+          "wurda": "0.9.0"
         },
         "exit_code": 0
       }
@@ -3961,10 +4344,10 @@
             ],
             "path": "out/data_dir/fixture.wpk",
             "replaced": [],
-            "sha256": "ad6674e91aa49ef36e9479ce7126182c87ce57fced6f3c758e06b99ac3bc30e6",
+            "sha256": "18ed2794f216be7e6d5190d0343cf4c3c319f26b68853e333ee607bc684f8c50",
             "signed": false
           },
-          "wurda": "0.7.0"
+          "wurda": "0.9.0"
         },
         "exit_code": 0
       }
@@ -4004,13 +4387,13 @@
             "manifest_path": "out/build/manifest.json",
             "mode": "preview",
             "pack_path": "out/build/wurda-lexicon-gem-pro-2026.10.01-1.wpk",
-            "pack_sha256": "ad6674e91aa49ef36e9479ce7126182c87ce57fced6f3c758e06b99ac3bc30e6",
+            "pack_sha256": "18ed2794f216be7e6d5190d0343cf4c3c319f26b68853e333ee607bc684f8c50",
             "report_json_path": "out/build/report.json",
             "report_md_path": "out/build/report.md",
             "senses": 40,
             "sha256sums_path": "out/build/SHA256SUMS"
           },
-          "wurda": "0.7.0"
+          "wurda": "0.9.0"
         },
         "exit_code": 0
       }
@@ -4039,7 +4422,7 @@
             ],
             "path": "fixture"
           },
-          "wurda": "0.7.0"
+          "wurda": "0.9.0"
         },
         "exit_code": 0
       }
@@ -4103,7 +4486,7 @@
             "unsourced_changes": [],
             "without_class": []
           },
-          "wurda": "0.7.0"
+          "wurda": "0.9.0"
         },
         "exit_code": 0
       }
@@ -4135,7 +4518,7 @@
               }
             ]
           },
-          "wurda": "0.7.0"
+          "wurda": "0.9.0"
         },
         "exit_code": 0
       }
@@ -4167,7 +4550,7 @@
             "unsigned": false,
             "verified_packs": []
           },
-          "wurda": "0.7.0"
+          "wurda": "0.9.0"
         },
         "exit_code": 0
       }
@@ -4199,7 +4582,7 @@
             "unsigned": false,
             "verified_packs": []
           },
-          "wurda": "0.7.0"
+          "wurda": "0.9.0"
         },
         "exit_code": 0
       }
@@ -4230,7 +4613,7 @@
             "unsigned": true,
             "verified_packs": []
           },
-          "wurda": "0.7.0"
+          "wurda": "0.9.0"
         },
         "exit_code": 0
       }
@@ -4261,7 +4644,7 @@
             ],
             "suites": 1
           },
-          "wurda": "0.7.0"
+          "wurda": "0.9.0"
         },
         "exit_code": 0
       }
@@ -4290,7 +4673,7 @@
             ],
             "suites": 1
           },
-          "wurda": "0.7.0"
+          "wurda": "0.9.0"
         },
         "exit_code": 0
       }
@@ -4330,7 +4713,7 @@
           "format": 1,
           "ok": false,
           "result": null,
-          "wurda": "0.7.0"
+          "wurda": "0.9.0"
         },
         "exit_code": 4
       }
@@ -4369,7 +4752,7 @@
           "format": 1,
           "ok": false,
           "result": null,
-          "wurda": "0.7.0"
+          "wurda": "0.9.0"
         },
         "exit_code": 4
       }
@@ -4572,7 +4955,7 @@
               ]
             }
           },
-          "wurda": "0.7.0"
+          "wurda": "0.9.0"
         },
         "exit_code": 0
       }
@@ -4697,7 +5080,7 @@
             ],
             "rule_pack_version": "2026.12.5"
           },
-          "wurda": "0.7.0"
+          "wurda": "0.9.0"
         },
         "exit_code": 0
       }
@@ -4869,7 +5252,7 @@
             },
             "suggestions": []
           },
-          "wurda": "0.7.0"
+          "wurda": "0.9.0"
         },
         "exit_code": 0
       }
@@ -5273,7 +5656,7 @@
             },
             "suggestions": []
           },
-          "wurda": "0.7.0"
+          "wurda": "0.9.0"
         },
         "exit_code": 0
       }
@@ -5511,7 +5894,7 @@
             "transliteration": "kunukR",
             "warnings": []
           },
-          "wurda": "0.7.0"
+          "wurda": "0.9.0"
         },
         "exit_code": 0
       }
@@ -5744,7 +6127,7 @@
               }
             ]
           },
-          "wurda": "0.7.0"
+          "wurda": "0.9.0"
         },
         "exit_code": 0
       }
@@ -5945,7 +6328,7 @@
               }
             ]
           },
-          "wurda": "0.7.0"
+          "wurda": "0.9.0"
         },
         "exit_code": 0
       }
@@ -6085,7 +6468,7 @@
               }
             ]
           },
-          "wurda": "0.7.0"
+          "wurda": "0.9.0"
         },
         "exit_code": 0
       }
