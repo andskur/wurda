@@ -264,6 +264,14 @@ Linked tokens
 Based on the Scandinavian Runic-text Database, Uppsala University (ODbL), https://www.uu.se/institution/nordiska-sprak/forskning/projekt/samnordisk-runtextdatabas
 ```
 
+#### Photos
+
+The photo collection of `wurda-inscriptions` has an index file, `photos.json`. Save it as `inscription-photos.json` in the data directory, or pass it with `--photos FILE`. The command then prints one line per openly licensed photo with the photographer, the licence and the source page. When there is no open photo but another site shows one, it prints a link to that site. JSON output gets a `photos` field keyed by inscription ID.
+
+```txt
+Photo: Roberto Fortuna og Kira Ursem, Nationalmuseet, Danmark (CC BY-SA 4.0) https://samlinger.natmus.dk/do/asset/4148
+```
+
 ### `wurda name`
 
 Build a two-element Proto-Germanic personal name from two lemmas, entry IDs, or bare attested forms, or list attested first and second elements with `--elements`. Pass `--female` to switch a masculine ending to a feminine form by rule (or keep inherently feminine endings such as `-hildiz` and `-bergō`). Every name carries one of four labels (`attested`, `known`, `new`, `guessed`), Elder Futhark runes, full paradigm rows, and rule warnings when any part is guessed. Requires a format 2.1 lexicon pack containing `NAME_ELEMENTS`; loading an inscriptions pack adds carved forms, object details, find places, dating, and Rundata attribution. See [Name Builder](names.md) for the full rule summary and examples.

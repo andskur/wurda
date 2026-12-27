@@ -4,6 +4,12 @@ All notable changes to `wurda` are documented in this file.
 
 The format follows Keep a Changelog (`https://keepachangelog.com/en/1.1.0/`), and this project adheres to Semantic Versioning (`https://semver.org/spec/v2.0.0.html`).
 
+## [Unreleased]
+
+### Added
+
+- Show photo credits, licences and source links in `wurda inscription` from an optional photo index (`--photos FILE`, or `inscription-photos.json` in the data directory), with an optional `photos` object in the JSON response.
+
 ## [0.11.0] - 2026-12-27
 
 Engine crates are updated to `wurda-alphabet 0.4.0`, `wurda-morphology 0.5.0`, `wurda-prosody 0.3.0`, `wurda-lexicon 0.7.0`, and `wurda-lexicon-builder 0.7.0`.
