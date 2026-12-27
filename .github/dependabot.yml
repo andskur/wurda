@@ -2,6 +2,7 @@ version: 2
 updates:
   - package-ecosystem: "github-actions"
     directory: "/"
+    rebase-strategy: "disabled"
     schedule:
       interval: "weekly"
     groups:
@@ -12,14 +13,22 @@ updates:
       - dependency-name: "andskur/wurda-ci*"
   - package-ecosystem: "cargo"
     directory: "/"
+    rebase-strategy: "disabled"
     schedule:
       interval: "weekly"
     groups:
       cargo:
         patterns:
           - "*"
+    ignore:
+      # minisign >= 0.9.0 breaks KeyPair::generate_and_write_encrypted_keypair
+      # (signature and parameter types changed). Porting the release signing
+      # code is tracked separately.
+      - dependency-name: "minisign"
+        versions: [">= 0.9.0"]
   - package-ecosystem: "cargo"
     directory: "/benches/wasm-probe"
+    rebase-strategy: "disabled"
     schedule:
       interval: "weekly"
     groups:
@@ -28,6 +37,7 @@ updates:
           - "*"
   - package-ecosystem: "cargo"
     directory: "/wasm"
+    rebase-strategy: "disabled"
     schedule:
       interval: "weekly"
     groups:
