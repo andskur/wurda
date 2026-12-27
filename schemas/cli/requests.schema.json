@@ -207,6 +207,32 @@
         "inscription": { "type": ["string", "null"] },
         "section": { "type": ["string", "null"] }
       }
+    },
+    "RuneRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["query"],
+      "properties": {
+        "query": { "type": "string" },
+        "script": { "type": ["string", "null"] }
+      }
+    },
+    "PoemRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": ["string", "null"] }
+      }
+    },
+    "KenningsRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["query"],
+      "properties": {
+        "query": { "type": "string" },
+        "script": { "type": ["string", "null"] },
+        "all": { "type": "boolean" }
+      }
     }
   }
 }

@@ -476,13 +476,13 @@ wurda scripts
 Example output:
 
 ```txt
-elder-futhark                 Elder Futhark                                 24 letters (U+16A0..U+16DF)     rule pack 2026.12.11; rows: kylver, standard
-gothic                        Gothic alphabet                               27 letters (U+10330..U+1034A)   rule pack 2026.12.11; rows: standard
-medieval-runes                Medieval runes                                29 letters (U+16A0..U+16E6)     rule pack 2026.12.11; rows: standard
-younger-futhark.long-branch   Younger Futhark, long-branch                  16 letters (U+16A0..U+16E6)     rule pack 2026.12.11; rows: standard
-younger-futhark.short-twig    Younger Futhark, short-twig                   16 letters (U+16A0..U+16E7)     rule pack 2026.12.11; rows: standard
-younger-futhark.staveless     Younger Futhark, staveless (Hälsinge runes)   16 letters (U+16A0..U+16E6)     rule pack 2026.12.11; rows: standard
-anglo-frisian-futhorc         Anglo-Saxon futhorc                           31 letters (U+16A0..U+16E4)     rule pack 2026.12.11; rows: standard, thames
+elder-futhark                 Elder Futhark                                 24 letters (U+16A0..U+16DF)     rule pack 2026.12.12; rows: kylver, standard
+gothic                        Gothic alphabet                               27 letters (U+10330..U+1034A)   rule pack 2026.12.12; rows: standard
+medieval-runes                Medieval runes                                29 letters (U+16A0..U+16E6)     rule pack 2026.12.12; rows: standard
+younger-futhark.long-branch   Younger Futhark, long-branch                  16 letters (U+16A0..U+16E6)     rule pack 2026.12.12; rows: standard
+younger-futhark.short-twig    Younger Futhark, short-twig                   16 letters (U+16A0..U+16E7)     rule pack 2026.12.12; rows: standard
+younger-futhark.staveless     Younger Futhark, staveless (Hälsinge runes)   16 letters (U+16A0..U+16E6)     rule pack 2026.12.12; rows: standard
+anglo-frisian-futhorc         Anglo-Saxon futhorc                           31 letters (U+16A0..U+16E4)     rule pack 2026.12.12; rows: standard, thames
 ```
 
 ### `wurda profiles`
@@ -496,7 +496,7 @@ wurda profiles
 Example output:
 
 ```txt
-Rule pack: 2026.12.11
+Rule pack: 2026.12.12
 
 Pairings
   gem-pro.elder-futhark             phon=gem-pro.wiktionary, orth=elder-futhark.early, translit=elder-futhark.standard                     dir=ltr, sep=none   basis=convention (basis.gem-pro.elder-futhark)
@@ -546,7 +546,7 @@ Example output:
 
 ```txt
 wurda 0.11.0 (alphabet 0.4.0, morphology 0.5.0, lexicon 0.7.0)
-Rule/table packs: alphabet rules 2026.12.11, morphology tables 2026.12.12
+Rule/table packs: alphabet rules 2026.12.12, morphology tables 2026.12.12
 Packs
   2026.10.01-1   gem-pro   29 entries, 40 senses, 644 forms   CC BY-SA 4.0
 Licences: CC BY-SA 4.0
@@ -559,7 +559,7 @@ Output of `wurda info` with both signed packs loaded:
 
 ```txt
 wurda 0.11.0 (alphabet 0.4.0, morphology 0.5.0, lexicon 0.7.0)
-Rule/table packs: alphabet rules 2026.12.11, morphology tables 2026.12.12
+Rule/table packs: alphabet rules 2026.12.12, morphology tables 2026.12.12
 Packs
   2026.10.01-2   gem-pro   5764 entries, 7790 senses, 178431 forms   CC BY-SA 4.0
 Inscriptions pack
@@ -610,6 +610,38 @@ wurda build inscriptions --corpus inscriptions-repo --lexicon fixture.wpk --out 
 ```
 
 Fails with exit `5` (`build_failed`) if any inscription fails schema validation, references an unknown or retired lexicon entry ID, cites an unknown reviewer, or contains a clean token whose raw or normalised transliteration fails strict Elder Futhark conversion. Tokens marked with lacuna, uncertainty, Latin-script, or non-lexical markers are reported in `report.json` and `report.md` without failing the build.
+
+### `wurda rune`
+
+Look up a rune across alphabets with its names, forms, transliteration, sounds, meaning (if the rune-lore pack is installed), matching poem stanzas, kennings, inscription references, and cross-alphabet links.
+
+```sh
+wurda --pack rune-lore.wpk rune ᚠ
+```
+
+### `wurda poem`
+
+List all rune poems in the installed rune-lore pack, or display one poem in full with edition text, translations, notes, variants, and sources.
+
+```sh
+wurda --pack rune-lore.wpk poem
+```
+
+### `wurda kennings`
+
+Look up kennings (and optionally descriptions with `--all`) for a rune in the installed rune-lore pack.
+
+```sh
+wurda --pack rune-lore.wpk kennings fé
+```
+
+### `wurda build rune-lore`
+
+Validate a rune-lore corpus repository against `wurda-alphabet` and supplied lexicon packs, verify third-party translation credits, and write a deterministic `WURDARL\0` pack alongside `manifest.json` and `SHA256SUMS`.
+
+```sh
+wurda build rune-lore --corpus rune-lore-repo --lexicon non-fixture.wpk --out dist-rune-lore --data-version 2026.12.27-1
+```
 
 ### `wurda validate`
 

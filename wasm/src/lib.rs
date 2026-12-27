@@ -29,6 +29,8 @@ import type {
   InfoResult,
   InscriptionResult,
   InscriptionsListResult,
+  KenningsRequest,
+  KenningsResult,
   LanguageNamesResult,
   MetreListResult,
   MetreRequest,
@@ -38,11 +40,15 @@ import type {
   PairingSummary,
   ParadigmRequest,
   ParadigmResult,
+  PoemRequest,
+  PoemResult,
   ProfilesResult,
   ReadRequest,
   ReadResult,
   RhymeRequest,
   RhymeResult,
+  RuneRequest,
+  RuneResult,
   ScriptSummary,
   SearchRequest,
   SearchResult,
@@ -244,6 +250,33 @@ impl Wurda {
         JSON::parse(&bindings::inscriptions(&self.core))
     }
 
+    /// Looks up one rune across alphabets.
+    #[wasm_bindgen(unchecked_return_type = "Envelope<RuneResult, \"rune\">")]
+    pub fn rune(
+        &self,
+        #[wasm_bindgen(unchecked_param_type = "RuneRequest")] req: JsValue,
+    ) -> Result<JsValue, JsValue> {
+        call_js(&self.core, "rune", req, bindings::rune)
+    }
+
+    /// Lists or fetches one rune poem.
+    #[wasm_bindgen(unchecked_return_type = "Envelope<PoemResult, \"poem\">")]
+    pub fn poem(
+        &self,
+        #[wasm_bindgen(unchecked_param_type = "PoemRequest")] req: JsValue,
+    ) -> Result<JsValue, JsValue> {
+        call_js(&self.core, "poem", req, bindings::poem)
+    }
+
+    /// Returns kennings (and optionally descriptions) for a rune.
+    #[wasm_bindgen(unchecked_return_type = "Envelope<KenningsResult, \"kennings\">")]
+    pub fn kennings(
+        &self,
+        #[wasm_bindgen(unchecked_param_type = "KenningsRequest")] req: JsValue,
+    ) -> Result<JsValue, JsValue> {
+        call_js(&self.core, "kennings", req, bindings::kennings)
+    }
+
     /// Builds a dithematic Proto-Germanic personal name from two elements.
     #[wasm_bindgen(
         js_name = "buildName",
@@ -363,17 +396,31 @@ fn open_core_multi(
             "at least one lexicon pack buffer is required",
         ));
     }
+    open_with_lore(packs, inscriptions_packs, None)
+}
+
+/// Opens a `Wurda` instance from lexicon packs, inscriptions packs, and an optional rune-lore pack.
+#[wasm_bindgen(js_name = "openWithLore")]
+pub fn open_with_lore(
+    packs: Vec<Uint8Array>,
+    inscriptions_packs: Vec<Uint8Array>,
+    rune_lore_pack: Option<Uint8Array>,
+) -> Result<Wurda, JsValue> {
     let mut buffers = Vec::with_capacity(packs.len());
     for buf in packs {
         buffers.push(Arc::from(buf.to_vec()));
     }
     let mut config = CoreConfig::new(buffers);
     if !inscriptions_packs.is_empty() {
-        let mut ins_buffers = Vec::with_capacity(inscriptions_packs.len());
-        for buf in inscriptions_packs {
-            ins_buffers.push(Arc::from(buf.to_vec()));
-        }
-        config = config.with_inscriptions_packs(ins_buffers);
+        config = config.with_inscriptions_packs(
+            inscriptions_packs
+                .into_iter()
+                .map(|b| Arc::from(b.to_vec()))
+                .collect(),
+        );
+    }
+    if let Some(rl) = rune_lore_pack {
+        config = config.with_rune_lore_pack(Arc::from(rl.to_vec()));
     }
     let core = Core::open(config).map_err(|err| JsValue::from_str(&envelope_err("open", &err)))?;
     Ok(Wurda { core })

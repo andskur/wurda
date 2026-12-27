@@ -596,6 +596,57 @@ pub fn metres(core: &Core) -> String {
     envelope_ok("metres", &core.metres())
 }
 
+/// Looks up one rune across alphabets as a JSON envelope.
+pub fn rune(core: &Core, request_json: &str) -> String {
+    let Some(query) = crate::rune_lore_ops::parse_req_str(request_json, "query") else {
+        return envelope_err(
+            "rune",
+            &WurdaError::invalid_input(Some("query"), "missing 'query'"),
+        );
+    };
+    let req = crate::rune_lore_ops::RuneRequest {
+        query,
+        script: crate::rune_lore_ops::parse_req_str(request_json, "script"),
+    };
+    wrap_raw_json("rune", core.rune_json(&req))
+}
+
+/// Lists or returns one rune poem as a JSON envelope.
+pub fn poem(core: &Core, request_json: &str) -> String {
+    let req = crate::rune_lore_ops::PoemRequest {
+        id: crate::rune_lore_ops::parse_req_str(request_json, "id"),
+    };
+    wrap_raw_json("poem", core.poem_json(&req))
+}
+
+/// Returns kennings (and optionally descriptions) for a rune as a JSON envelope.
+pub fn kennings(core: &Core, request_json: &str) -> String {
+    let Some(query) = crate::rune_lore_ops::parse_req_str(request_json, "query") else {
+        return envelope_err(
+            "kennings",
+            &WurdaError::invalid_input(Some("query"), "missing 'query'"),
+        );
+    };
+    let req = crate::rune_lore_ops::KenningsRequest {
+        query,
+        script: crate::rune_lore_ops::parse_req_str(request_json, "script"),
+        all: crate::rune_lore_ops::parse_req_bool(request_json, "all"),
+    };
+    wrap_raw_json("kennings", core.kennings_json(&req))
+}
+
+fn wrap_raw_json(command: &str, res: Result<String, WurdaError>) -> String {
+    match res {
+        Ok(result_json) => {
+            format!(
+                "{{\"format\":1,\"wurda\":\"{}\",\"command\":\"{command}\",\"ok\":true,\"result\":{result_json},\"error\":null}}",
+                crate::version()
+            )
+        }
+        Err(err) => envelope_err(command, &err),
+    }
+}
+
 /// Executes a named `Core` operation from a JSON request string and returns the
 /// canonical CLI `--json` envelope string. Never panics on invalid input or unknown ops.
 pub fn call(core: &Core, op: &str, request_json: &str) -> String {
@@ -624,6 +675,9 @@ pub fn call(core: &Core, op: &str, request_json: &str) -> String {
         "name_elements" => name_elements(core, request_json),
         "metre" => metre(core, request_json),
         "metres" => metres(core),
+        "rune" => rune(core, request_json),
+        "poem" => poem(core, request_json),
+        "kennings" => kennings(core, request_json),
         _ => envelope_err(
             "wurda",
             &WurdaError::new(

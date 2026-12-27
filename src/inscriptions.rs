@@ -1187,22 +1187,32 @@ fn wrap_pack_bytes(
 }
 
 fn decompress_zstd_capped(compressed: &[u8]) -> Result<Vec<u8>, WurdaError> {
+    decompress_zstd_capped_with_limit(
+        compressed,
+        MAX_INSCRIPTIONS_DECOMPRESSED_BYTES,
+        "inscriptions",
+    )
+}
+
+pub(crate) fn decompress_zstd_capped_with_limit(
+    compressed: &[u8],
+    max_bytes: usize,
+    label: &str,
+) -> Result<Vec<u8>, WurdaError> {
     use std::io::Read;
 
     use ruzstd::decoding::{BlockDecodingStrategy, FrameDecoder};
 
     let mut decoder = FrameDecoder::new();
-    decoder.set_max_window_size(MAX_INSCRIPTIONS_DECOMPRESSED_BYTES as u64);
+    decoder.set_max_window_size(max_bytes as u64);
     let mut input = compressed;
     decoder
         .reset(&mut input)
         .map_err(|err| pack_err("pack_archive", format!("zstd header decode failed: {err}")))?;
-    if decoder.content_size() > MAX_INSCRIPTIONS_DECOMPRESSED_BYTES as u64 {
+    if decoder.content_size() > max_bytes as u64 {
         return Err(pack_err(
             "pack_bounds",
-            format!(
-                "decompressed inscriptions payload exceeds limit {MAX_INSCRIPTIONS_DECOMPRESSED_BYTES}"
-            ),
+            format!("decompressed {label} payload exceeds limit {max_bytes}"),
         ));
     }
 
@@ -1219,12 +1229,10 @@ fn decompress_zstd_capped(compressed: &[u8]) -> Result<Vec<u8>, WurdaError> {
             if n == 0 {
                 break;
             }
-            if out.len().saturating_add(n) > MAX_INSCRIPTIONS_DECOMPRESSED_BYTES {
+            if out.len().saturating_add(n) > max_bytes {
                 return Err(pack_err(
                     "pack_bounds",
-                    format!(
-                        "decompressed inscriptions payload exceeds limit {MAX_INSCRIPTIONS_DECOMPRESSED_BYTES}"
-                    ),
+                    format!("decompressed {label} payload exceeds limit {max_bytes}"),
                 ));
             }
             out.extend_from_slice(&buf[..n]);
