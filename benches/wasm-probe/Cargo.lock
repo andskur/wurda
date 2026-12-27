@@ -1343,7 +1343,7 @@ dependencies = [
 [[package]]
 name = "wurda-lexicon"
 version = "0.8.0"
-source = "git+https://github.com/andskur/wurda-lexicon?rev=24d86c1cde7ec92a7d186a5db61fa96cfb7a9dce#24d86c1cde7ec92a7d186a5db61fa96cfb7a9dce"
+source = "git+https://github.com/andskur/wurda-lexicon?rev=92090ce0970bfa22c60a91e4536d818e82ee997e#92090ce0970bfa22c60a91e4536d818e82ee997e"
 dependencies = [
  "fst",
  "minisign-verify",

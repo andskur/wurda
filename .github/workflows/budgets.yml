@@ -145,8 +145,8 @@ jobs:
           raw_bytes=$(wc -c < target/wasm-pkg/web/wurda_wasm_bg.wasm)
           gz_bytes=$(gzip -9 -c target/wasm-pkg/web/wurda_wasm_bg.wasm | wc -c)
           echo "wurda_wasm_bg.wasm before wasm-opt: raw=${raw_before} B, gzip -9=${gz_before} B"
-          echo "wurda_wasm_bg.wasm after wasm-opt -O1: raw=${raw_bytes} B, gzip -9=${gz_bytes} B (budget < 680000 B)"
-          test "$gz_bytes" -lt 680000
+          echo "wurda_wasm_bg.wasm after wasm-opt -O1: raw=${raw_bytes} B, gzip -9=${gz_bytes} B (budget < 685000 B)"
+          test "$gz_bytes" -lt 685000
 
       - name: Run Node.js smoke test and CLI parity checks
         run: |

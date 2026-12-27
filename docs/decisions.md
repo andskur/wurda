@@ -522,7 +522,7 @@ Component-specific implementation and data decisions live in each engine reposit
   2. Further spellings use `other_spellings`, as for Old English.
   3. Make `labels::work_name` public, so that the CLI and apps show `Richthofen (1840)` and not a work key.
   4. No verse rules: no source for Old Frisian verse was checked, so `metre`, `alliterate`, and `rhyme` say that they are not available.
-  5. The browser engine is `673,717 B` `gzip -9` with Old Frisian, `2,675 B` more than with Old English. The gate steps from `675,000 B` to `680,000 B` and the probe gate from `565,000 B` to `570,000 B` (measured `561,675 B`). The ceilings stay `700,000 B` and `600,000 B` (maintainer decision of 2026-12-24).
+  5. The browser engine is `682,497 B` `gzip -9` with Old Frisian, `2,932 B` more than with Old English and the Old Norse search. The gates stay at `685,000 B` and `575,000 B` (probe, measured `572,727 B`), below the ceilings of `700,000 B` and `600,000 B` (maintainer decision of 2026-12-24).
 - **Reason:** A reader sees where each meaning comes from, and no meaning is guessed.
 - **Spec section:** [docs/budgets.md](budgets.md), [docs/book/src/sdk.md](book/src/sdk.md), [docs/book/src/cli-guide.md](book/src/cli-guide.md)
 

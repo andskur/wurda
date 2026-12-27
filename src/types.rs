@@ -396,6 +396,8 @@ impl SearchRequest {
 pub enum SearchMatchKind {
     /// Exact folded headword match.
     Headword,
+    /// Folded headword match through a language spelling variant.
+    HeadwordVariant,
     /// Folded headword prefix match.
     HeadwordPrefix,
     /// Fuzzy Levenshtein headword match with edit count.

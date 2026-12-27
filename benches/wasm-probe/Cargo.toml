@@ -22,6 +22,6 @@ strip = "symbols"
 wurda-prosody = { version = "0.3.0", git = "https://github.com/andskur/wurda-prosody", rev = "262e7df7993c92cfaf4737b337e89ef756e3bb78" } # OLD-ENGLISH-STAGE-DEP
 wurda-alphabet = { version = "0.5.0", git = "https://github.com/andskur/wurda-alphabet", rev = "4ebf11948cbd622af0c9529327083e3d561c2e26" } # OLD-FRISIAN-STAGE-DEP
 wurda-morphology = { version = "0.6.0", git = "https://github.com/andskur/wurda-morphology", rev = "3d721c41c996f86a8a4a38ea9c72e1e11595551a" } # OLD-FRISIAN-STAGE-DEP
-wurda-lexicon = { version = "0.8.0", git = "https://github.com/andskur/wurda-lexicon", rev = "24d86c1cde7ec92a7d186a5db61fa96cfb7a9dce" } # OLD-FRISIAN-STAGE-DEP
+wurda-lexicon = { version = "0.8.0", git = "https://github.com/andskur/wurda-lexicon", rev = "92090ce0970bfa22c60a91e4536d818e82ee997e" } # OLD-FRISIAN-STAGE-DEP
 # Without the compatibility tables, which no engine uses (see its README).
 unicode-normalization = { path = "../../vendor/unicode-normalization" }

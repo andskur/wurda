@@ -696,6 +696,60 @@ Runes: ᚹᚢᛚᚠᚨᛉ (wulfaz)  reconstructed
 Linked entries: non: Ulfarr (non/ulfarr-1, "a male given name"), non: ulfr (non/ulfr-1, "wolf")
 ```
 
+### English search order and spelling variants
+
+For Old Norse (`--lang non`) and companion packs linked through `related_language` (such as Old Gutnish), English gloss search ranks hits in five steps:
+
+1. Exact meaning at the start of the first sense or first Zoega sense.
+2. Exact meaning in one of the next few meanings.
+3. Exact meaning later in the entry, or a short meaning containing the query (as a contiguous phrase for multi-word queries).
+4. Other English text outside brackets and Zoega Norse example clauses.
+5. Matches found only inside brackets or Zoega Norse examples.
+
+Text in brackets, trailing full stops, and leading `to`, `a`, `an`, and `the` are ignored when comparing meanings. Inside one step, Old Norse comes before Old Gutnish, entries in both Wiktionary and Zoega come before single-dictionary entries, non-poetic entries come before poetic, alternative, or reconstructed senses, and larger entries come higher. Other languages can opt into this order by adding their code to `RANKED_GLOSS_LANGUAGES` in `wurda-lexicon/src/search.rs`. Proto-Germanic results and scores stay unchanged.
+
+Headword and form lookups for Old Norse also expand query-time spelling variants without changing `fold_term` (so released packs keep working):
+
+- `œ`, `ø` (including `ǿ`), and `oe` match each other. `ö` stays folded to `o` to match `ǫ`.
+- `ft` and `pt` match each other (for example `loft` finds `lopt`, `gift` finds `gipt`, `skrift` finds `skript`, and `kraft` finds `kraptr`).
+- Initial `ó-` and `ú-` swap for the negative prefix when the folded query has at least 4 characters and starts with accented `ó` or `ú`, checked against the target initial character (for example `ólíkr` finds `úlíkr`, and `óbyggð` finds `úbygð` with typo tolerance).
+
+Exact headword matches stay first (so `oft` and `óvinr` remain first for their own spelling), followed by variant headword matches (`headword_variant`), then typo matches.
+
+Examples from the released Old Norse (`non-2026.12.25-4`) and Old Gutnish (`gmq-ogt-2026.12.25-4`) packs:
+
+`wurda --lang non search king --limit 5` (with both packs open):
+
+```txt
+konungr    non/konungr-1       noun, masculine, a-stem      a king                          attested
+gramr      non/gramr-2         noun, masculine, i1-stem     king, warrior                   attested
+dǫglingr   non/doglingr-1      noun, masculine              king, descendent of King Dag.   attested
+cunungr    gmq-ogt/cunungr-1   noun, masculine              king                            attested (Old Gutnish)
+dróttinn   non/drottinn-1      noun, masculine, a-nn-stem   a king, chief, heathen priest   attested
+```
+
+`wurda --lang non search die --limit 3`:
+
+```txt
+deyja     non/deyja-1     verb, st                     to die                             attested
+svelta    non/svelta-1    verb, st                     to die (nema þú Sigurð s. látir)   attested
+verpill   non/verpill-1   noun, masculine, a-ll-stem   die (game piece)                   attested
+```
+
+`wurda --lang non search dœmi --no-typos --limit 3`:
+
+```txt
+dǿmi     non/doemi-1     noun, neuter, ja-stem        proof, reason                  attested
+dœma     non/doema-1     verb, weak class 1.long      alternative spelling of dǿma   attested
+dœming   non/doeming-2   noun, feminine, o-ing-stem   judgement.                     attested
+```
+
+`wurda --lang non search óbyggð --limit 3`:
+
+```txt
+úbygð   non/ubygd-1   noun, feminine   unpeopled tract, wilderness.   attested
+```
+
 ### Attached article and `-sk` verb tables (within 80 columns)
 
 ```txt

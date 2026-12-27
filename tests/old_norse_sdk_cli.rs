@@ -2363,3 +2363,283 @@ fn stage6_medieval_runes_regional_rendering_braces_and_period_filter() {
     assert_eq!(med_only.carved_spellings.len(), 1);
     assert_eq!(med_only.carved_spellings[0].spelling, "scyy");
 }
+
+#[test]
+fn old_norse_variant_schema_and_entry_forms_analyse_fallbacks() {
+    let validator = schema_validator();
+    let rev = mk_review();
+    let src = mk_wikt_source("dǿmi");
+    let entries = vec![
+        EntryInput {
+            id: "non/doemi-1".to_owned(),
+            lang: "non".to_owned(),
+            lemma: "dǿmi".to_owned(),
+            pos: Pos::Noun,
+            affix: None,
+            gender: fact(Gender::Neut, &src, &rev),
+            class: None,
+            stems: None,
+            overrides: vec![],
+            senses: vec![SenseInput {
+                id: "s1".to_owned(),
+                glosses: vec![GlossInput {
+                    lang: "en".to_owned(),
+                    text: "example".to_owned(),
+                    source: src.clone(),
+                    review: rev.clone(),
+                }],
+                tags: vec![],
+            }],
+            name: None,
+            wiktionary_forms: vec![],
+            rune_keys: vec![],
+            sources: vec![src.clone()],
+            review: rev.clone(),
+            forms: vec![FormInput {
+                slot: "Case=Gen|Definite=Ind|Number=Sing".to_owned(),
+                form: "dǿmis".to_owned(),
+                origin: FormOrigin::Wiktionary,
+                rune_keys: vec![],
+            }],
+            etymology: EtymologyInput::default(),
+        },
+        EntryInput {
+            id: "non/lopt-1".to_owned(),
+            lang: "non".to_owned(),
+            lemma: "lopt".to_owned(),
+            pos: Pos::Noun,
+            affix: None,
+            gender: fact(Gender::Neut, &src, &rev),
+            class: None,
+            stems: None,
+            overrides: vec![],
+            senses: vec![SenseInput {
+                id: "s1".to_owned(),
+                glosses: vec![GlossInput {
+                    lang: "en".to_owned(),
+                    text: "air".to_owned(),
+                    source: src.clone(),
+                    review: rev.clone(),
+                }],
+                tags: vec![],
+            }],
+            name: None,
+            wiktionary_forms: vec![],
+            rune_keys: vec![],
+            sources: vec![src],
+            review: rev,
+            forms: vec![],
+            etymology: EtymologyInput::default(),
+        },
+    ];
+    let non_bytes = PackWriter::write(&PackInput {
+        meta: PackMetaInput {
+            data_version: "2026.12.25-4".to_owned(),
+            languages: vec!["non".to_owned()],
+            sources: vec![],
+            licence: "CC BY-SA 4.0".to_owned(),
+            attribution: "fixture".to_owned(),
+            builder_version: "0.5.0".to_owned(),
+            alphabet_rule_pack: None,
+            morphology_table_pack: None,
+            orthography_majors: BTreeMap::new(),
+        },
+        entries,
+        redirects: vec![],
+    })
+    .expect("write non fixture");
+    let tmp = TempDir::new("non-variant-schema");
+    let non_path = tmp.path().join("non.wpk");
+    fs::write(&non_path, &non_bytes).expect("write wpk");
+    let p_non = non_path.to_str().expect("utf8");
+
+    let search_out = parse_json(&run_cli(
+        &[
+            "--json",
+            "--pack",
+            p_non,
+            "--lang",
+            "non",
+            "search",
+            "dœmi",
+            "--mode",
+            "headword",
+            "--no-typos",
+        ],
+        &[],
+    ));
+    assert_schema_valid(&validator, &search_out, "search headword_variant");
+    assert_eq!(search_out["result"]["hits"][0]["entry_id"], "non/doemi-1");
+    assert_eq!(
+        search_out["result"]["hits"][0]["matched"]["kind"],
+        "headword_variant"
+    );
+
+    let entry_out = parse_json(&run_cli(
+        &["--json", "--pack", p_non, "--lang", "non", "entry", "loft"],
+        &[],
+    ));
+    assert_schema_valid(&validator, &entry_out, "entry variant fallback");
+    assert_eq!(entry_out["result"]["found"]["id"], "non/lopt-1");
+
+    let forms_out = parse_json(&run_cli(
+        &["--json", "--pack", p_non, "--lang", "non", "forms", "doemi"],
+        &[],
+    ));
+    assert_schema_valid(&validator, &forms_out, "forms variant fallback");
+    assert_eq!(forms_out["result"]["entry_id"], "non/doemi-1");
+
+    let analyse_out = parse_json(&run_cli(
+        &[
+            "--json", "--pack", p_non, "--lang", "non", "analyse", "dœmis",
+        ],
+        &[],
+    ));
+    assert_schema_valid(&validator, &analyse_out, "analyse variant fallback");
+    assert_eq!(
+        analyse_out["result"]["analyses"][0]["entry_id"],
+        "non/doemi-1"
+    );
+    assert_eq!(analyse_out["result"]["analyses"][0]["source"], "pack");
+}
+
+#[test]
+#[ignore = "set WURDA_NON_PACK (and optionally WURDA_OGT_PACK) to run real Old Norse search tests"]
+fn real_old_norse_search_ranking_and_variants() {
+    let non_path = std::env::var("WURDA_NON_PACK").expect("WURDA_NON_PACK");
+    let non_bytes = fs::read(&non_path).expect("read non pack");
+    let mut packs = vec![Arc::from(non_bytes)];
+    let has_ogt = if let Ok(ogt_path) = std::env::var("WURDA_OGT_PACK") {
+        packs.push(Arc::from(fs::read(ogt_path).expect("read ogt pack")));
+        true
+    } else {
+        false
+    };
+    let core = Core::open_builtin(packs, false).expect("open packs");
+
+    let gloss_lemmas = |q: &str, limit: u16| -> Vec<String> {
+        core.search(&wurda::SearchRequest {
+            query: q.to_owned(),
+            language: Some("non".to_owned()),
+            mode: wurda::SearchMode::Gloss,
+            limit,
+            typos: false,
+            attested_only: false,
+        })
+        .expect("gloss search")
+        .hits
+        .into_iter()
+        .map(|h| h.lemma)
+        .collect()
+    };
+
+    // Fault 1: king (1 or 2 packs), sword, kill, die
+    let king = gloss_lemmas("king", 5);
+    assert_eq!(king[0], "konungr", "king hits (ogt={has_ogt}): {king:?}");
+    let sword = gloss_lemmas("sword", 5);
+    assert_eq!(sword[0], "sverð", "sword hits: {sword:?}");
+    let kill = gloss_lemmas("kill", 6);
+    assert!(
+        kill.iter().any(|l| l == "drepa"),
+        "drepa missing from top 6 for kill: {kill:?}"
+    );
+    let die = gloss_lemmas("die", 5);
+    assert_eq!(die[0], "deyja", "die hits: {die:?}");
+
+    // Fault 2: spelling variants and exact-match priority
+    let hw_search = |q: &str, typos: bool| {
+        core.search(&wurda::SearchRequest {
+            query: q.to_owned(),
+            language: Some("non".to_owned()),
+            mode: if typos {
+                wurda::SearchMode::Auto
+            } else {
+                wurda::SearchMode::Headword
+            },
+            limit: 5,
+            typos,
+            attested_only: false,
+        })
+        .expect("variant search")
+        .hits
+    };
+    for (q, expected) in [
+        ("ólíkr", "úlíkr"),
+        ("loft", "lopt"),
+        ("gift", "gipt"),
+        ("kraft", "kraptr"),
+        ("skrift", "skript"),
+        ("dœmi", "dǿmi"),
+        ("doemi", "dǿmi"),
+    ] {
+        let hits = hw_search(q, false);
+        assert_eq!(hits[0].lemma, expected, "query={q}, hits={hits:?}");
+        assert_eq!(
+            hits[0].matched,
+            wurda::SearchMatchKind::HeadwordVariant,
+            "query={q}"
+        );
+    }
+    let obyggd = hw_search("óbyggð", true);
+    assert_eq!(obyggd[0].lemma, "úbygð", "obyggd hits={obyggd:?}");
+    assert_eq!(hw_search("oft", false)[0].lemma, "oft");
+    assert_eq!(
+        hw_search("oft", false)[0].matched,
+        wurda::SearchMatchKind::Headword
+    );
+    assert_eq!(hw_search("óvinr", false)[0].lemma, "óvinr");
+    assert_eq!(
+        hw_search("óvinr", false)[0].matched,
+        wurda::SearchMatchKind::Headword
+    );
+
+    // Lasting list of 40 original English -> Old Norse pairs from the released dictionary.
+    for (eng, expected) in [
+        ("king", "konungr"),
+        ("queen", "dróttning"),
+        ("wolf", "ulfr"),
+        ("sword", "sverð"),
+        ("house", "hús"),
+        ("ship", "skip"),
+        ("kill", "drepa"),
+        ("die", "deyja"),
+        ("go", "ganga"),
+        ("good", "góðr"),
+        ("big", "stórr"),
+        ("son", "sonr"),
+        ("stone", "steinn"),
+        ("rune", "rún"),
+        ("battle", "orrosta"),
+        ("god", "guð"),
+        ("sea", "sær"),
+        ("red", "rauðr"),
+        ("to give", "gefa"),
+        ("father", "faðir"),
+        ("mother", "móðir"),
+        ("brother", "bróðir"),
+        ("sister", "systir"),
+        ("horse", "hestr"),
+        ("water", "vatn"),
+        ("fire", "eldr"),
+        ("day", "dagr"),
+        ("night", "nótt"),
+        ("sun", "sól"),
+        ("moon", "tungl"),
+        ("wind", "vindr"),
+        ("land", "land"),
+        ("blood", "blóð"),
+        ("heart", "hjarta"),
+        ("hand", "hǫnd"),
+        ("gold", "gull"),
+        ("iron", "járn"),
+        ("tree", "tré"),
+        ("bread", "brauð"),
+        ("friend", "vinr"),
+    ] {
+        let top5 = gloss_lemmas(eng, 5);
+        assert!(
+            top5.iter().any(|l| l == expected),
+            "expected {expected} in top 5 for '{eng}', got {top5:?}"
+        );
+    }
+}
