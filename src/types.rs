@@ -1940,9 +1940,12 @@ pub struct InscriptionDetail {
     /// Raw source rune-type text verbatim, if present.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rune_types_raw: Option<String>,
-    /// Note explaining when runes are rendered from transliteration in default long-branch.
+    /// Note explaining how runes are rendered from the transliteration.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub runes_note: Option<String>,
+    /// Optional reason why `runes` is omitted (for example `no_certain_runes`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub runes_reason: Option<String>,
 }
 
 /// One accepted runic attestation paired with full inscription context and highlight spans.
@@ -1954,8 +1957,11 @@ pub struct AttestationContext {
     pub attestation: Attestation,
     /// Full verbatim Rundata transliteration of the inscription.
     pub transliteration: String,
-    /// Full runes rendered via Alphabet for convertible tokens, if available.
+    /// Full runes rendered from the transliteration, if any rune can be read.
     pub runes: Option<String>,
+    /// Optional reason why `runes` is omitted (for example `no_certain_runes`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub runes_reason: Option<String>,
     /// UTF-8 byte offset span of the attesting token inside `transliteration`.
     pub token_span: ErrorSpan,
     /// UTF-8 byte offset span of the attesting token inside `runes`, when convertible.
@@ -2154,9 +2160,12 @@ pub struct InscriptionDetailWithSpans {
     /// Raw source rune-type text verbatim, if present.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rune_types_raw: Option<String>,
-    /// Note explaining when runes are rendered from transliteration in default long-branch.
+    /// Note explaining how runes are rendered from the transliteration.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub runes_note: Option<String>,
+    /// Optional reason why `runes` is omitted (for example `no_certain_runes`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub runes_reason: Option<String>,
 }
 
 /// Summary row for one inscription returned by [`crate::Core::inscriptions`].
@@ -2177,8 +2186,11 @@ pub struct InscriptionSummary {
     pub dating: InscriptionDatingInfo,
     /// Full verbatim source transliteration.
     pub transliteration: String,
-    /// Runes rendered via Alphabet for convertible tokens, if available.
+    /// Runes rendered from the transliteration, if any rune can be read.
     pub runes: Option<String>,
+    /// Optional reason why `runes` is omitted (for example `no_certain_runes`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub runes_reason: Option<String>,
     /// Number of distinct dictionary entries linked by accepted token links.
     pub attests_count: u32,
     /// Explicit rune variants named by the source (empty when unnamed; never inferred).

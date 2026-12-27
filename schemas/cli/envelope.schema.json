@@ -4416,6 +4416,12 @@
             "null"
           ]
         },
+        "runes_reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "token_span": {
           "$ref": "#/$defs/Span"
         },
@@ -5121,6 +5127,12 @@
             "null"
           ]
         },
+        "runes_reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "photos": {
           "description": "Photo credits by inscription ID. Command line tool only, when a photo index is loaded.",
           "type": "object",
@@ -5282,6 +5294,12 @@
           "type": "string"
         },
         "runes": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "runes_reason": {
           "type": [
             "string",
             "null"

@@ -1788,7 +1788,12 @@ fn part_d_viking_age_entry_attests_and_inscription_api() {
     let se_ins = core.inscription_full("se-100").expect("inscription se-100");
     assert_eq!(se_ins.rune_variant, vec!["staveless".to_owned()]);
     assert_eq!(se_ins.rune_types_raw.as_deref(), Some("stavlösa"));
-    assert!(se_ins.runes_note.is_none());
+    let se_note = se_ins.runes_note.as_deref().expect("se-100 runes_note");
+    assert!(
+        se_note.contains("staveless Younger Futhark")
+            && se_note.contains("Only the first reading is shown"),
+        "unexpected se-100 runes_note: {se_note}"
+    );
     let section_labels: Vec<&str> = se_ins.sections.iter().map(|s| s.label.as_str()).collect();
     assert_eq!(section_labels, vec!["§P", "§Q"]);
 
@@ -2298,14 +2303,19 @@ fn stage6_medieval_runes_regional_rendering_braces_and_period_filter() {
         assert!(!r.transliteration.is_empty(), "empty readback for {word}");
     }
 
-    // 3. Regional rendering: Norwegian, Danish, Maeshowe, and zero runes for { ... } Latin capitals.
+    // 3. Regional rendering: Norwegian, Danish, Maeshowe, and Latin capitals kept verbatim for { ... }.
     let n149 = core.inscription("n-149").expect("n-149");
     let n_runes = n149.runes.expect("n-149 runes");
-    assert_eq!(n_runes, "ᛌᛋᛦᚤ (ᚼ)[ᚢᛌ]", "unexpected N 149 runes: {n_runes}");
+    assert_eq!(
+        n_runes, "ᛌᛋᛦᚤ (ᚼ)[ᚢᛌ] Haraldus me fecit magister.",
+        "unexpected N 149 runes: {n_runes}"
+    );
     assert!(
         n149.runes_note
             .as_deref()
-            .is_some_and(|n| n.contains("Norwegian medieval convention") && n.contains("()")),
+            .is_some_and(|n| n.contains("Norwegian medieval convention")
+                && n.contains("()")
+                && n.contains("Latin capitals")),
         "unexpected N 149 note: {:?}",
         n149.runes_note
     );

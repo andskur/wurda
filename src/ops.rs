@@ -1453,99 +1453,93 @@ pub(crate) fn attestations(inner: &CoreInner, id: &str) -> Result<Vec<Attestatio
     regional::attestations_of_word(inner, &resolved_id)
 }
 
+fn map_inscription_dating(d: &crate::inscriptions::PackedDating) -> InscriptionDatingInfo {
+    InscriptionDatingInfo {
+        text: d.text.clone(),
+        period: d.period.clone(),
+        year_from: d.year_from,
+        year_to: d.year_to,
+    }
+}
+
+fn map_inscription_readings(ins: &PackedInscription) -> Vec<InscriptionReadingInfo> {
+    ins.readings
+        .iter()
+        .map(|r| InscriptionReadingInfo {
+            kind: r.kind.clone(),
+            language_label: r.language_label.clone(),
+            text: r.text.clone(),
+            source_file: r.source_file.clone(),
+            source_signum: r.source_signum.clone(),
+        })
+        .collect()
+}
+
+fn map_inscription_token(tok: &PackedToken, runes: Option<String>) -> InscriptionTokenInfo {
+    let links = tok
+        .links
+        .iter()
+        .map(|link| InscriptionTokenLinkInfo {
+            entry: link.entry.clone(),
+            kind: map_attestation_kind(&link.kind),
+            basis: link.basis.clone(),
+            matched_form: link.matched_form.clone(),
+            sources: link.sources.iter().map(map_attestation_source).collect(),
+        })
+        .collect();
+    InscriptionTokenInfo {
+        index: tok.index,
+        section: tok.section.clone(),
+        raw: tok.raw.clone(),
+        normalised: tok.normalised.clone(),
+        runes,
+        links,
+    }
+}
+
 fn build_inscription_detail(
-    inner: &CoreInner,
+    _inner: &CoreInner,
     ip: &crate::inscriptions::InscriptionsPack,
     ins: &PackedInscription,
 ) -> InscriptionDetail {
-    let tokens: Vec<InscriptionTokenInfo> = ins
+    let is_v1_corp = ins.corpus == crate::inscriptions::DEFAULT_V1_CORPUS_ID;
+    let rendered = crate::rundata_runes::render_inscription(ins, true);
+    let tokens = ins
         .tokens
         .iter()
-        .map(|tok| {
-            let runes = if ins.corpus == crate::inscriptions::DEFAULT_V1_CORPUS_ID {
-                tok.normalised.as_deref().and_then(|norm| {
-                    inner
-                        .alphabet
-                        .from_transliteration(DEFAULT_SCRIPT, norm)
-                        .ok()
-                })
-            } else {
-                None
-            };
-            let links = tok
-                .links
-                .iter()
-                .map(|link| InscriptionTokenLinkInfo {
-                    entry: link.entry.clone(),
-                    kind: map_attestation_kind(&link.kind),
-                    basis: link.basis.clone(),
-                    matched_form: link.matched_form.clone(),
-                    sources: link.sources.iter().map(map_attestation_source).collect(),
-                })
-                .collect();
-            InscriptionTokenInfo {
-                index: tok.index,
-                section: tok.section.clone(),
-                raw: tok.raw.clone(),
-                normalised: tok.normalised.clone(),
-                runes,
-                links,
-            }
-        })
+        .zip(rendered.per_token)
+        .map(|(tok, (runes, _span))| map_inscription_token(tok, runes))
         .collect();
-    let runes = render_inscription_display_runes(inner, ins);
-    let runes_note = inscription_runes_note(ins, runes.as_deref());
-
-    let sections = if ins.corpus == crate::inscriptions::DEFAULT_V1_CORPUS_ID {
-        Vec::new()
-    } else {
-        map_inscription_sections(ins)
-    };
-    let corpus = Some(ins.corpus.clone());
-    let corpus_label = Some(ins.corpus_label.clone());
-
     InscriptionDetail {
         id: ins.id.clone(),
         signum: ins.signum.clone(),
         rundata_signum: ins.rundata_signum.clone(),
         other_signa: ins.other_signa.clone(),
         object: map_inscription_object(&ins.object),
-        dating: InscriptionDatingInfo {
-            text: ins.dating.text.clone(),
-            period: ins.dating.period.clone(),
-            year_from: ins.dating.year_from,
-            year_to: ins.dating.year_to,
-        },
+        dating: map_inscription_dating(&ins.dating),
         transliteration: ins.transliteration.clone(),
-        runes,
-        readings: ins
-            .readings
-            .iter()
-            .map(|r| InscriptionReadingInfo {
-                kind: r.kind.clone(),
-                language_label: r.language_label.clone(),
-                text: r.text.clone(),
-                source_file: r.source_file.clone(),
-                source_signum: r.source_signum.clone(),
-            })
-            .collect(),
+        runes: rendered.runes,
+        readings: map_inscription_readings(ins),
         tokens,
         source: map_inscription_source(&ip.meta().source),
-        corpus,
-        corpus_label,
+        corpus: Some(ins.corpus.clone()),
+        corpus_label: Some(ins.corpus_label.clone()),
         region_label: ins.region_label.clone(),
-        source_id: (ins.corpus != crate::inscriptions::DEFAULT_V1_CORPUS_ID)
-            .then(|| ins.source_id.clone())
-            .flatten(),
+        source_id: (!is_v1_corp).then(|| ins.source_id.clone()).flatten(),
         source_url: ins.source_url.clone(),
         title_en: ins.title_en.clone(),
         title_de: ins.title_de.clone(),
         certainty_note: ins.certainty_note.clone(),
-        sections,
+        sections: if is_v1_corp {
+            Vec::new()
+        } else {
+            map_inscription_sections(ins)
+        },
         additional_matches: Vec::new(),
         rune_variant: ins.rune_variant.clone(),
         rune_types_raw: ins.rune_types_raw.clone(),
-        runes_note,
+        runes_note: rendered.runes_note,
+        runes_reason: rendered.runes_reason,
     }
 }
 
@@ -2649,102 +2643,55 @@ pub(crate) fn attests_full_query(
 }
 
 fn build_inscription_full(
-    inner: &CoreInner,
+    _inner: &CoreInner,
     ip: &crate::inscriptions::InscriptionsPack,
     ins: &PackedInscription,
 ) -> InscriptionDetailWithSpans {
     let is_v1_corp = ins.corpus == crate::inscriptions::DEFAULT_V1_CORPUS_ID;
-    let (rendered_runes, per_token) = if is_v1_corp {
-        render_inscription_runes_and_spans(inner, ins)
-    } else {
-        (
-            render_inscription_display_runes(inner, ins),
-            vec![(None, None); ins.tokens.len()],
-        )
-    };
-    let tokens: Vec<InscriptionTokenWithSpan> = ins
+    let rendered = crate::rundata_runes::render_inscription(ins, true);
+    let tokens = ins
         .tokens
         .iter()
-        .zip(per_token)
-        .map(|(tok, (tok_runes, runes_span))| {
-            let links = tok
-                .links
-                .iter()
-                .map(|link| InscriptionTokenLinkInfo {
-                    entry: link.entry.clone(),
-                    kind: map_attestation_kind(&link.kind),
-                    basis: link.basis.clone(),
-                    matched_form: link.matched_form.clone(),
-                    sources: link.sources.iter().map(map_attestation_source).collect(),
-                })
-                .collect();
-            InscriptionTokenWithSpan {
-                token: InscriptionTokenInfo {
-                    index: tok.index,
-                    section: tok.section.clone(),
-                    raw: tok.raw.clone(),
-                    normalised: tok.normalised.clone(),
-                    runes: tok_runes,
-                    links,
-                },
-                span: ErrorSpan {
-                    start: tok.span_start as usize,
-                    end: tok.span_end as usize,
-                },
-                runes_span,
-            }
+        .zip(rendered.per_token)
+        .map(|(tok, (tok_runes, runes_span))| InscriptionTokenWithSpan {
+            token: map_inscription_token(tok, tok_runes),
+            span: ErrorSpan {
+                start: tok.span_start as usize,
+                end: tok.span_end as usize,
+            },
+            runes_span,
         })
         .collect();
-
-    let sections = if is_v1_corp {
-        Vec::new()
-    } else {
-        map_inscription_sections(ins)
-    };
-    let runes_note = inscription_runes_note(ins, rendered_runes.as_deref());
-    let corpus = Some(ins.corpus.clone());
-    let corpus_label = Some(ins.corpus_label.clone());
-
     InscriptionDetailWithSpans {
         id: ins.id.clone(),
         signum: ins.signum.clone(),
         rundata_signum: ins.rundata_signum.clone(),
         other_signa: ins.other_signa.clone(),
         object: map_inscription_object(&ins.object),
-        dating: InscriptionDatingInfo {
-            text: ins.dating.text.clone(),
-            period: ins.dating.period.clone(),
-            year_from: ins.dating.year_from,
-            year_to: ins.dating.year_to,
-        },
+        dating: map_inscription_dating(&ins.dating),
         transliteration: ins.transliteration.clone(),
-        runes: rendered_runes,
-        readings: ins
-            .readings
-            .iter()
-            .map(|r| InscriptionReadingInfo {
-                kind: r.kind.clone(),
-                language_label: r.language_label.clone(),
-                text: r.text.clone(),
-                source_file: r.source_file.clone(),
-                source_signum: r.source_signum.clone(),
-            })
-            .collect(),
+        runes: rendered.runes,
+        readings: map_inscription_readings(ins),
         tokens,
         source: map_inscription_source(&ip.meta().source),
-        corpus,
-        corpus_label,
+        corpus: Some(ins.corpus.clone()),
+        corpus_label: Some(ins.corpus_label.clone()),
         region_label: ins.region_label.clone(),
         source_id: (!is_v1_corp).then(|| ins.source_id.clone()).flatten(),
         source_url: ins.source_url.clone(),
         title_en: ins.title_en.clone(),
         title_de: ins.title_de.clone(),
         certainty_note: ins.certainty_note.clone(),
-        sections,
+        sections: if is_v1_corp {
+            Vec::new()
+        } else {
+            map_inscription_sections(ins)
+        },
         additional_matches: Vec::new(),
         rune_variant: ins.rune_variant.clone(),
         rune_types_raw: ins.rune_types_raw.clone(),
-        runes_note,
+        runes_note: rendered.runes_note,
+        runes_reason: rendered.runes_reason,
     }
 }
 
@@ -2792,21 +2739,17 @@ pub(crate) fn inscriptions(inner: &CoreInner) -> Result<InscriptionsListResponse
                     linked_entries.insert(link.entry.as_str());
                 }
             }
-            let runes = render_inscription_display_runes(inner, ins);
+            let rendered = crate::rundata_runes::render_inscription(ins, false);
             items.push(InscriptionSummary {
                 id: ins.id.clone(),
                 signum: ins.signum.clone(),
                 find_place: map_find_place(&ins.object.find_place),
                 object_type_sv: ins.object.object_type.clone(),
                 object_type_en: ins.object.object_type_en.clone(),
-                dating: InscriptionDatingInfo {
-                    text: ins.dating.text.clone(),
-                    period: ins.dating.period.clone(),
-                    year_from: ins.dating.year_from,
-                    year_to: ins.dating.year_to,
-                },
+                dating: map_inscription_dating(&ins.dating),
                 transliteration: ins.transliteration.clone(),
-                runes,
+                runes: rendered.runes,
+                runes_reason: rendered.runes_reason,
                 attests_count: linked_entries.len() as u32,
                 rune_variant: ins.rune_variant.clone(),
                 corpus: Some(ins.corpus.clone()),
@@ -2860,234 +2803,9 @@ fn map_inscription_sections(ins: &PackedInscription) -> Vec<InscriptionSectionIn
 
 const MEDIEVAL_PAIRING: &str = "non.medieval-runes";
 const VIKING_AGE_CORPUS_ID: &str = "viking-age";
-const MEDIEVAL_CORPUS_ID: &str = "medieval";
-const GOTLAND_MEDIEVAL_CORPUS_ID: &str = "gotland-medieval";
 
 fn is_medieval_corpus(corpus: &str) -> bool {
-    corpus == MEDIEVAL_CORPUS_ID || corpus == GOTLAND_MEDIEVAL_CORPUS_ID
-}
-
-fn viking_age_script_id(ins: &PackedInscription) -> &'static str {
-    if ins.rune_variant.iter().any(|v| v == "staveless") {
-        "younger-futhark.staveless"
-    } else if ins.rune_variant.iter().any(|v| v == "short-twig") {
-        "younger-futhark.short-twig"
-    } else {
-        "younger-futhark.long-branch"
-    }
-}
-
-fn inscription_runes_note(ins: &PackedInscription, rendered_runes: Option<&str>) -> Option<String> {
-    rendered_runes?;
-    let mut parts: Vec<String> = Vec::new();
-    if ins.corpus == VIKING_AGE_CORPUS_ID {
-        if ins.rune_variant.is_empty() {
-            parts.push(
-                "Rendered from the transliteration in long-branch Younger Futhark; this is not a drawing of the stone (the source does not name a rune variant).".to_owned(),
-            );
-        }
-    } else if is_medieval_corpus(&ins.corpus) {
-        let conv = crate::rundata_fmt::medieval_convention_from_signum(&ins.signum);
-        let variant_clause = if ins.rune_variant.is_empty() {
-            " (the source does not name a rune variant)"
-        } else {
-            ""
-        };
-        parts.push(format!(
-            "Rendered from the transliteration in medieval runes ({}); this is not a drawing of the inscription{variant_clause}.",
-            conv.label()
-        ));
-        if conv == crate::rundata_fmt::MedievalConvention::Maeshowe
-            && ins.transliteration.contains('ø')
-        {
-            parts.push(
-                "In Maeshowe inscriptions, the carved sign for ø is a special form of ᚯ with three strokes; Unicode has no separate character for it."
-                    .to_owned(),
-            );
-        }
-        if crate::rundata_fmt::medieval_convention_unsettled(&ins.signum) {
-            parts.push(
-                "The source does not state whether Norwegian or Danish/Swedish rune shapes were used for s and y in this region; Norwegian values are shown."
-                    .to_owned(),
-            );
-        }
-    } else {
-        return None;
-    }
-    if rendered_runes.is_some_and(|r| r.contains('(') || r.contains('[')) {
-        parts.push(
-            "Parentheses () mark uncertain runes and brackets [] mark restored readings."
-                .to_owned(),
-        );
-    }
-    (!parts.is_empty()).then(|| parts.join(" "))
-}
-
-/// Strips Latin-capital brace spans `{ ... }` from one token while updating `in_braces`
-/// across multi-word spans so no Latin capital is ever drawn as runes.
-fn strip_brace_spans(raw: &str, in_braces: &mut bool) -> String {
-    let mut out = String::with_capacity(raw.len());
-    for ch in raw.chars() {
-        match ch {
-            '{' => *in_braces = true,
-            '}' => *in_braces = false,
-            _ if !*in_braces => out.push(ch),
-            _ => {}
-        }
-    }
-    out
-}
-
-fn render_medieval_token_runes(
-    inner: &CoreInner,
-    signum: &str,
-    raw: &str,
-    in_braces: &mut bool,
-) -> Option<String> {
-    let stripped = strip_brace_spans(raw, in_braces);
-    let trimmed = stripped.trim();
-    if trimmed.is_empty()
-        || trimmed.contains("...")
-        || trimmed.contains("--")
-        || trimmed.contains('<')
-    {
-        return None;
-    }
-    let mut out = String::new();
-    let mut buf = String::new();
-    let flush = |buf: &mut String, out: &mut String| -> bool {
-        if buf.is_empty() {
-            return true;
-        }
-        let raw_seg = std::mem::take(buf);
-        let mapped = crate::rundata_fmt::normalise_medieval_translit_for_alphabet(signum, &raw_seg);
-        if let Ok(runes) = inner
-            .alphabet
-            .from_transliteration_lenient("medieval-runes", &mapped)
-            && !runes.is_empty()
-        {
-            out.push_str(&runes);
-            true
-        } else {
-            false
-        }
-    };
-    let mut saw_rune = false;
-    for ch in trimmed.chars() {
-        match ch {
-            '(' | ')' | '[' | ']' => {
-                if flush(&mut buf, &mut out) && !out.is_empty() {
-                    saw_rune = true;
-                }
-                out.push(ch);
-            }
-            '^' | '?' => {}
-            other => buf.push(other),
-        }
-    }
-    if flush(&mut buf, &mut out) && !out.is_empty() {
-        saw_rune = true;
-    }
-    while out.contains("()") || out.contains("[]") {
-        out = out.replace("()", "").replace("[]", "");
-    }
-    let has_rune = out.chars().any(|c| ('\u{16A0}'..='\u{16F8}').contains(&c));
-    (saw_rune && has_rune).then_some(out)
-}
-
-fn render_medieval_runes(inner: &CoreInner, ins: &PackedInscription) -> Option<String> {
-    let mut parts = Vec::new();
-    let mut in_braces = false;
-    for tok in &ins.tokens {
-        if let Some(runes) =
-            render_medieval_token_runes(inner, &ins.signum, &tok.raw, &mut in_braces)
-        {
-            parts.push(runes);
-        }
-    }
-    (!parts.is_empty()).then(|| parts.join(" "))
-}
-
-fn render_viking_age_token_runes(inner: &CoreInner, script_id: &str, raw: &str) -> Option<String> {
-    let trimmed = raw.trim();
-    if trimmed.is_empty()
-        || trimmed.contains("...")
-        || trimmed.contains("--")
-        || trimmed.contains('<')
-    {
-        return None;
-    }
-    let mut out = String::new();
-    let mut buf = String::new();
-    let flush = |buf: &mut String, out: &mut String| -> bool {
-        if buf.is_empty() {
-            return true;
-        }
-        let segment = std::mem::take(buf);
-        if let Ok(runes) = inner
-            .alphabet
-            .from_transliteration_lenient(script_id, &segment)
-            && !runes.is_empty()
-        {
-            out.push_str(&runes);
-            true
-        } else {
-            false
-        }
-    };
-    let mut saw_rune = false;
-    for ch in trimmed.chars() {
-        match ch {
-            '(' | ')' | '[' | ']' => {
-                if flush(&mut buf, &mut out) && !out.is_empty() {
-                    saw_rune = true;
-                }
-                out.push(ch);
-            }
-            '^' | '?' => {}
-            other => buf.push(other),
-        }
-    }
-    if flush(&mut buf, &mut out) && !out.is_empty() {
-        saw_rune = true;
-    }
-    while out.contains("()") || out.contains("[]") {
-        out = out.replace("()", "").replace("[]", "");
-    }
-    let has_rune = out.chars().any(|c| ('\u{16A0}'..='\u{16F8}').contains(&c));
-    (saw_rune && has_rune).then_some(out)
-}
-
-fn render_viking_age_runes(inner: &CoreInner, ins: &PackedInscription) -> Option<String> {
-    let script_id = viking_age_script_id(ins);
-    let mut parts = Vec::new();
-    for tok in &ins.tokens {
-        if let Some(runes) = render_viking_age_token_runes(inner, script_id, &tok.raw) {
-            parts.push(runes);
-        }
-    }
-    (!parts.is_empty()).then(|| parts.join(" "))
-}
-
-fn render_inscription_display_runes(inner: &CoreInner, ins: &PackedInscription) -> Option<String> {
-    if ins.corpus == crate::inscriptions::DEFAULT_V1_CORPUS_ID {
-        let (runes, _) = render_inscription_runes_and_spans(inner, ins);
-        return runes;
-    }
-    if ins.corpus == VIKING_AGE_CORPUS_ID {
-        return render_viking_age_runes(inner, ins);
-    }
-    if is_medieval_corpus(&ins.corpus) {
-        return render_medieval_runes(inner, ins);
-    }
-    let parts: Vec<&str> = ins
-        .sections
-        .iter()
-        .flat_map(|s| s.lines.iter())
-        .filter_map(|l| l.runes.as_deref())
-        .filter(|r| !r.is_empty())
-        .collect();
-    (!parts.is_empty()).then(|| parts.join(" / "))
+    crate::rundata_runes::is_medieval_corpus(corpus)
 }
 
 fn attestation_sort_key(a: &Attestation) -> (u8, &str) {
@@ -3227,38 +2945,6 @@ pub(crate) fn build_carved_on_summary(
     }
 }
 
-type RenderedTokenRunes = (Option<String>, Option<ErrorSpan>);
-
-fn render_inscription_runes_and_spans(
-    inner: &CoreInner,
-    ins: &PackedInscription,
-) -> (Option<String>, Vec<RenderedTokenRunes>) {
-    let mut joined = String::new();
-    let mut per_token = Vec::with_capacity(ins.tokens.len());
-    for tok in &ins.tokens {
-        let tok_runes = tok.normalised.as_deref().and_then(|norm| {
-            inner
-                .alphabet
-                .from_transliteration(DEFAULT_SCRIPT, norm)
-                .ok()
-        });
-        let span = if let Some(ref r) = tok_runes {
-            if !joined.is_empty() {
-                joined.push(' ');
-            }
-            let start = joined.len();
-            joined.push_str(r);
-            let end = joined.len();
-            Some(ErrorSpan { start, end })
-        } else {
-            None
-        };
-        per_token.push((tok_runes, span));
-    }
-    let full = (!joined.is_empty()).then_some(joined);
-    (full, per_token)
-}
-
 fn map_find_place(fp: &crate::inscriptions::PackedFindPlace) -> InscriptionFindPlace {
     InscriptionFindPlace {
         place: fp.place.clone(),
@@ -3303,27 +2989,29 @@ pub(crate) fn attestations_context_for_entry_id(
 }
 
 fn map_attestation_context(
-    inner: &CoreInner,
+    _inner: &CoreInner,
     ip: &crate::inscriptions::InscriptionsPack,
     ins: &PackedInscription,
     tok: &PackedToken,
     link: &PackedTokenLink,
 ) -> AttestationContext {
-    let (runes, token_runes_span) = if ins.corpus == crate::inscriptions::DEFAULT_V1_CORPUS_ID {
-        let (r, per_token) = render_inscription_runes_and_spans(inner, ins);
-        let span = ins
-            .tokens
+    let rendered = crate::rundata_runes::render_inscription(
+        ins,
+        ins.corpus == crate::inscriptions::DEFAULT_V1_CORPUS_ID,
+    );
+    let token_runes_span = if ins.corpus == crate::inscriptions::DEFAULT_V1_CORPUS_ID {
+        ins.tokens
             .iter()
             .position(|t| std::ptr::eq(t, tok))
-            .and_then(|idx| per_token.get(idx).and_then(|(_, span)| *span));
-        (r, span)
+            .and_then(|idx| rendered.per_token.get(idx).and_then(|(_, span)| *span))
     } else {
-        (render_inscription_display_runes(inner, ins), None)
+        None
     };
     AttestationContext {
         attestation: map_attestation(ip, ins, tok, link),
         transliteration: ins.transliteration.clone(),
-        runes,
+        runes: rendered.runes,
+        runes_reason: rendered.runes_reason,
         token_span: ErrorSpan {
             start: tok.span_start as usize,
             end: tok.span_end as usize,
