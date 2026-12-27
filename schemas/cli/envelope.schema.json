@@ -64,7 +64,11 @@
         "vectors",
         "vectors generate",
         "vectors check",
-        "wurda"
+        "wurda",
+        "rune",
+        "poem",
+        "kennings",
+        "build rune-lore"
       ]
     },
     "ok": {
@@ -808,6 +812,82 @@
         "properties": {
           "result": {
             "$ref": "#/$defs/VectorsSummaryResult"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "ok": {
+            "const": true
+          },
+          "command": {
+            "const": "rune"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "result": {
+            "$ref": "#/$defs/RuneResult"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "ok": {
+            "const": true
+          },
+          "command": {
+            "const": "poem"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "result": {
+            "$ref": "#/$defs/PoemResult"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "ok": {
+            "const": true
+          },
+          "command": {
+            "const": "kennings"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "result": {
+            "$ref": "#/$defs/KenningsResult"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "ok": {
+            "const": true
+          },
+          "command": {
+            "const": "build rune-lore"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "result": {
+            "$ref": "#/$defs/BuildRuneLoreResult"
           }
         }
       }
@@ -2779,6 +2859,12 @@
         },
         "disputed": {
           "type": "boolean"
+        },
+        "names": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ScriptLetterName"
+          }
         }
       }
     },
@@ -3164,6 +3250,16 @@
           "items": {
             "$ref": "#/$defs/InscriptionsPackSummary"
           }
+        },
+        "rune_lore_pack": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/RuneLoreMeta"
+            }
+          ]
         }
       }
     },
@@ -6720,6 +6816,1444 @@
         },
         "url": {
           "type": "string"
+        }
+      }
+    },
+    "ScriptLetterName": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "language",
+        "source"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "language": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        },
+        "uncertain": {
+          "type": "boolean"
+        },
+        "description": {
+          "type": "boolean"
+        }
+      }
+    },
+    "RuneLoreMeta": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "data_version",
+        "licence",
+        "attribution",
+        "poems",
+        "kennings",
+        "meanings",
+        "works"
+      ],
+      "properties": {
+        "data_version": {
+          "type": "string"
+        },
+        "licence": {
+          "type": "string"
+        },
+        "attribution": {
+          "type": "string"
+        },
+        "poems": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "kennings": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "meanings": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "works": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "LoreWork": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "title",
+        "author",
+        "year",
+        "publication",
+        "url",
+        "licence",
+        "opened",
+        "notes"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "author": {
+          "type": "string"
+        },
+        "year": {
+          "type": "string"
+        },
+        "publication": {
+          "type": "string"
+        },
+        "url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "licence": {
+          "type": "string"
+        },
+        "opened": {
+          "type": "boolean"
+        },
+        "notes": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "LoreSourceRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "work_id",
+        "locator",
+        "cited_via",
+        "note"
+      ],
+      "properties": {
+        "work_id": {
+          "type": "string"
+        },
+        "locator": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "cited_via": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "LoreManuscript": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "date",
+        "repository",
+        "url",
+        "status",
+        "notes"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "date": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "repository": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "status": {
+          "type": "string"
+        },
+        "notes": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "LoreEdition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "work_id",
+        "locator",
+        "url",
+        "licence",
+        "notes"
+      ],
+      "properties": {
+        "work_id": {
+          "type": "string"
+        },
+        "locator": {
+          "type": "string"
+        },
+        "url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "licence": {
+          "type": "string"
+        },
+        "notes": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "LoreTranslation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "text",
+        "note_translation",
+        "status",
+        "uncertain",
+        "credit",
+        "rights",
+        "source_url",
+        "archive_url",
+        "open_licence",
+        "reviewed_by",
+        "reviewed_date",
+        "note",
+        "wurda_notes"
+      ],
+      "properties": {
+        "text": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "note_translation": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "status": {
+          "type": "string"
+        },
+        "uncertain": {
+          "type": "boolean"
+        },
+        "credit": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "rights": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "source_url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "archive_url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "open_licence": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "reviewed_by": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reviewed_date": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "wurda_notes": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "LoreStanzaRune": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "letter_id",
+        "rune_in_source",
+        "rune_name_in_source",
+        "unmapped_reason",
+        "note"
+      ],
+      "properties": {
+        "letter_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "rune_in_source": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "rune_name_in_source": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "unmapped_reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "LoreStanzaNote": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "text",
+        "normalised",
+        "manuscript",
+        "translations",
+        "note",
+        "sources"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "normalised": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "manuscript": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "translations": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/LoreTranslation"
+          }
+        },
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/LoreSourceRef"
+          }
+        }
+      }
+    },
+    "LoreVariant": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "reading",
+        "manuscript",
+        "changes_meaning",
+        "note",
+        "sources"
+      ],
+      "properties": {
+        "reading": {
+          "type": "string"
+        },
+        "manuscript": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "changes_meaning": {
+          "type": "boolean"
+        },
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/LoreSourceRef"
+          }
+        }
+      }
+    },
+    "LoreStanza": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "order",
+        "runes",
+        "edition_text",
+        "edition_label",
+        "edition_verbatim_punctuation",
+        "normalised_text",
+        "normalised_basis",
+        "translations",
+        "uncertain",
+        "notes",
+        "manuscript_basis",
+        "stanza_notes",
+        "variants",
+        "sources"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "order": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "runes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/LoreStanzaRune"
+          }
+        },
+        "edition_text": {
+          "type": "string"
+        },
+        "edition_label": {
+          "type": "string"
+        },
+        "edition_verbatim_punctuation": {
+          "type": "boolean"
+        },
+        "normalised_text": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "normalised_basis": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "translations": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/LoreTranslation"
+          }
+        },
+        "uncertain": {
+          "type": "boolean"
+        },
+        "notes": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "manuscript_basis": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "stanza_notes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/LoreStanzaNote"
+          }
+        },
+        "variants": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/LoreVariant"
+          }
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/LoreSourceRef"
+          }
+        }
+      }
+    },
+    "LorePoemSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "native_name",
+        "language",
+        "date",
+        "script_id",
+        "stanza_count"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "native_name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "language": {
+          "type": "string"
+        },
+        "date": {
+          "type": "string"
+        },
+        "script_id": {
+          "type": "string"
+        },
+        "stanza_count": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "LorePoem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "native_name",
+        "language",
+        "language_code",
+        "date",
+        "place",
+        "script_id",
+        "script_choice_note",
+        "manuscripts",
+        "edition",
+        "sources",
+        "notes",
+        "stanzas"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "native_name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "language": {
+          "type": "string"
+        },
+        "language_code": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "date": {
+          "type": "string"
+        },
+        "place": {
+          "type": "string"
+        },
+        "script_id": {
+          "type": "string"
+        },
+        "script_choice_note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "manuscripts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/LoreManuscript"
+          }
+        },
+        "edition": {
+          "$ref": "#/$defs/LoreEdition"
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/LoreSourceRef"
+          }
+        },
+        "notes": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "stanzas": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/LoreStanza"
+          }
+        }
+      }
+    },
+    "LoreStanzaMatch": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "poem_id",
+        "poem_name",
+        "script_id",
+        "stanza"
+      ],
+      "properties": {
+        "poem_id": {
+          "type": "string"
+        },
+        "poem_name": {
+          "type": "string"
+        },
+        "script_id": {
+          "type": "string"
+        },
+        "stanza": {
+          "$ref": "#/$defs/LoreStanza"
+        }
+      }
+    },
+    "LoreGloss": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "gloss",
+        "note"
+      ],
+      "properties": {
+        "gloss": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "LoreLexiconRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source_id",
+        "ref",
+        "gloss_excerpt"
+      ],
+      "properties": {
+        "source_id": {
+          "type": "string"
+        },
+        "ref": {
+          "type": "string"
+        },
+        "gloss_excerpt": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "LoreExplanation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "proposal",
+        "proposed_by",
+        "note",
+        "sources"
+      ],
+      "properties": {
+        "proposal": {
+          "type": "string"
+        },
+        "proposed_by": {
+          "type": "string"
+        },
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/LoreSourceRef"
+          }
+        }
+      }
+    },
+    "LoreMeaning": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "letter_id",
+        "script_id",
+        "status",
+        "meanings",
+        "lexicon_refs",
+        "poem_refs",
+        "competing_explanations",
+        "unknown_reason",
+        "sources"
+      ],
+      "properties": {
+        "letter_id": {
+          "type": "string"
+        },
+        "script_id": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "meanings": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/LoreGloss"
+          }
+        },
+        "lexicon_refs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/LoreLexiconRef"
+          }
+        },
+        "poem_refs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "competing_explanations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/LoreExplanation"
+          }
+        },
+        "unknown_reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/LoreSourceRef"
+          }
+        }
+      }
+    },
+    "LoreKenningTranslation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "literal",
+        "status",
+        "reviewed_by",
+        "reviewed_date",
+        "note"
+      ],
+      "properties": {
+        "literal": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "reviewed_by": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reviewed_date": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "LoreKenningWord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "surface",
+        "role",
+        "accepted_entry_ids",
+        "note"
+      ],
+      "properties": {
+        "surface": {
+          "type": "string"
+        },
+        "role": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "accepted_entry_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "LoreKenning": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "source_kind",
+        "stanza_id",
+        "inscription_id",
+        "inscription_signum",
+        "letter_id",
+        "unmapped_reason",
+        "rune_value_note",
+        "edition",
+        "normalised",
+        "manuscript",
+        "kind",
+        "kind_doubtful",
+        "kind_note",
+        "reading_uncertain",
+        "uncertainty_note",
+        "translations",
+        "words",
+        "sources"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "source_kind": {
+          "type": "string"
+        },
+        "stanza_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "inscription_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "inscription_signum": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "letter_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "unmapped_reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "rune_value_note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "edition": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "normalised": {
+          "type": "string"
+        },
+        "manuscript": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "kind": {
+          "type": "string"
+        },
+        "kind_doubtful": {
+          "type": "boolean"
+        },
+        "kind_note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reading_uncertain": {
+          "type": "boolean"
+        },
+        "uncertainty_note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "translations": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/LoreKenningTranslation"
+          }
+        },
+        "words": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/LoreKenningWord"
+          }
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/LoreSourceRef"
+          }
+        }
+      }
+    },
+    "RuneInscriptionRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "inscription_id",
+        "inscription_signum",
+        "kenning_id",
+        "expression",
+        "rune_value_note",
+        "sources"
+      ],
+      "properties": {
+        "inscription_id": {
+          "type": "string"
+        },
+        "inscription_signum": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "kenning_id": {
+          "type": "string"
+        },
+        "expression": {
+          "type": "string"
+        },
+        "rune_value_note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/LoreSourceRef"
+          }
+        }
+      }
+    },
+    "RuneFormSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "char",
+        "description",
+        "region",
+        "period",
+        "source"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "char": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "region": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "period": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "source": {
+          "type": "string"
+        }
+      }
+    },
+    "RuneLinkSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "letter_id",
+        "script_id",
+        "char",
+        "name",
+        "kind",
+        "direction",
+        "sources",
+        "note"
+      ],
+      "properties": {
+        "letter_id": {
+          "type": "string"
+        },
+        "script_id": {
+          "type": "string"
+        },
+        "char": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "same",
+            "name",
+            "sign",
+            "derived"
+          ]
+        },
+        "direction": {
+          "type": "string",
+          "enum": [
+            "outgoing",
+            "incoming"
+          ]
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "RuneBlock": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "script_id",
+        "script_name",
+        "letter_id",
+        "char",
+        "forms",
+        "translit",
+        "sounds",
+        "names",
+        "meaning",
+        "meaning_script_id",
+        "stanzas",
+        "kennings",
+        "inscriptions",
+        "related_runes"
+      ],
+      "properties": {
+        "script_id": {
+          "type": "string"
+        },
+        "script_name": {
+          "type": "string"
+        },
+        "letter_id": {
+          "type": "string"
+        },
+        "char": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "forms": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RuneFormSummary"
+          }
+        },
+        "translit": {
+          "type": "string"
+        },
+        "sounds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "names": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ScriptLetterName"
+          }
+        },
+        "meaning": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/LoreMeaning"
+            }
+          ]
+        },
+        "meaning_script_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "stanzas": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/LoreStanzaMatch"
+          }
+        },
+        "kennings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/LoreKenning"
+          }
+        },
+        "inscriptions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RuneInscriptionRef"
+          }
+        },
+        "related_runes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RuneLinkSummary"
+          }
+        }
+      }
+    },
+    "RuneResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "query",
+        "pack_installed",
+        "pack_missing_notice",
+        "licence",
+        "blocks",
+        "sources"
+      ],
+      "properties": {
+        "query": {
+          "type": "string"
+        },
+        "pack_installed": {
+          "type": "boolean"
+        },
+        "pack_missing_notice": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "licence": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "blocks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RuneBlock"
+          }
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/LoreWork"
+          }
+        }
+      }
+    },
+    "PoemResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "poems",
+        "poem",
+        "licence",
+        "sources"
+      ],
+      "properties": {
+        "poems": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/LorePoemSummary"
+          }
+        },
+        "poem": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/LorePoem"
+            }
+          ]
+        },
+        "licence": {
+          "type": "string"
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/LoreWork"
+          }
+        }
+      }
+    },
+    "KenningsResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "query",
+        "include_all",
+        "licence",
+        "matched_letters",
+        "items",
+        "sources"
+      ],
+      "properties": {
+        "query": {
+          "type": "string"
+        },
+        "include_all": {
+          "type": "boolean"
+        },
+        "licence": {
+          "type": "string"
+        },
+        "matched_letters": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/LoreKenning"
+          }
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/LoreWork"
+          }
+        }
+      }
+    },
+    "BuildRuneLoreResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "size_bytes",
+        "sha256",
+        "poems",
+        "kennings",
+        "meanings",
+        "works"
+      ],
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "size_bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sha256": {
+          "type": "string"
+        },
+        "poems": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "kennings": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "meanings": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "works": {
+          "type": "integer",
+          "minimum": 0
         }
       }
     }

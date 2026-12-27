@@ -12,6 +12,9 @@ mod metre;
 mod names;
 mod output;
 mod prosody;
+mod rune_lore;
+#[cfg(feature = "authoring")]
+mod rune_lore_build;
 mod runes;
 #[cfg(feature = "authoring")]
 mod signing;
@@ -34,6 +37,7 @@ use self::metre::MetreArgs;
 use self::names::NameArgs;
 use self::output::print_json_error;
 use self::prosody::{AlliterateArgs, RhymeArgs};
+use self::rune_lore::{KenningsArgs, PoemArgs, RuneArgs};
 use self::runes::{ReadArgs, TranslitArgs, WriteArgs};
 #[cfg(feature = "authoring")]
 use self::signing::{SignArgs, VerifyArgs};
@@ -117,6 +121,12 @@ pub enum Commands {
     Read(ReadArgs),
     /// Transliterate runes to Latin or Latin to runes.
     Translit(TranslitArgs),
+    /// Look up one rune across alphabets, with names, meanings, poems, kennings, and links.
+    Rune(RuneArgs),
+    /// List rune poems or display one poem in full.
+    Poem(PoemArgs),
+    /// Look up kennings (and optionally descriptions) for a rune.
+    Kennings(KenningsArgs),
     /// List available historical scripts (versions, letter counts, and code-point ranges).
     Scripts,
     /// List language-to-script pairings and rule profiles.
@@ -174,6 +184,9 @@ impl Commands {
             Self::Write(_) => "write",
             Self::Read(_) => "read",
             Self::Translit(_) => "translit",
+            Self::Rune(_) => "rune",
+            Self::Poem(_) => "poem",
+            Self::Kennings(_) => "kennings",
             Self::Scripts => "scripts",
             Self::Profiles => "profiles",
             Self::Info => "info",
@@ -188,6 +201,7 @@ impl Commands {
             Self::Build(b) => match &b.command {
                 authoring::BuildCommands::Lexicon(_) => "build lexicon",
                 authoring::BuildCommands::Inscriptions(_) => "build inscriptions",
+                authoring::BuildCommands::RuneLore(_) => "build rune-lore",
             },
             #[cfg(feature = "authoring")]
             Self::Validate(_) => "validate",
@@ -407,6 +421,9 @@ fn infer_command_from_args() -> Option<&'static str> {
             "write" => return Some("write"),
             "read" => return Some("read"),
             "translit" => return Some("translit"),
+            "rune" => return Some("rune"),
+            "poem" => return Some("poem"),
+            "kennings" => return Some("kennings"),
             "scripts" => return Some("scripts"),
             "profiles" => return Some("profiles"),
             "info" => return Some("info"),
@@ -427,6 +444,9 @@ fn infer_command_from_args() -> Option<&'static str> {
                 }
                 if std::env::args().skip(2).any(|a| a == "inscriptions") {
                     return Some("build inscriptions");
+                }
+                if std::env::args().skip(2).any(|a| a == "rune-lore") {
+                    return Some("build rune-lore");
                 }
                 return Some("build");
             }
@@ -496,6 +516,9 @@ fn dispatch(cli: &Cli) -> Result<(), CliError> {
         Commands::Write(args) => runes::run_write(&core, cli, args),
         Commands::Read(args) => runes::run_read(&core, cli, args),
         Commands::Translit(args) => runes::run_translit(&core, cli, args),
+        Commands::Rune(args) => rune_lore::run_rune(&core, cli, args),
+        Commands::Poem(args) => rune_lore::run_poem(&core, cli, args),
+        Commands::Kennings(args) => rune_lore::run_kennings(&core, cli, args),
         Commands::Scripts => runes::run_scripts(&core, cli),
         Commands::Profiles => runes::run_profiles(&core, cli),
         Commands::Info => runes::run_info(&core, cli),

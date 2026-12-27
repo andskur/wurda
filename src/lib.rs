@@ -25,6 +25,9 @@ mod regional;
 pub mod release;
 #[doc(hidden)]
 pub mod rundata_fmt;
+pub mod rune_lore;
+#[cfg(feature = "bindings")]
+mod rune_lore_ops;
 mod text_ops;
 pub mod types;
 
@@ -40,6 +43,8 @@ pub use crate::release::{
     BUILTIN_RELEASE_PUBKEY, PackVerification, ReleaseVerification, verify_pack_signature,
     verify_pack_signature_with_key, verify_release_pack,
 };
+#[cfg(feature = "bindings")]
+pub use crate::rune_lore_ops::{KenningsRequest, PoemRequest, RuneRequest};
 pub use crate::types::{
     AlliterateRequest, AlliterateResponse, AlternativeInfo, AnalyseRequest, AnalyseResponse,
     AnalysisHit, AnalysisSource, Attestation, AttestationContext, AttestationKind,
@@ -55,12 +60,12 @@ pub use crate::types::{
     InscriptionFindPlace, InscriptionObjectInfo, InscriptionReadingInfo, InscriptionSourceInfo,
     InscriptionSummary, InscriptionTokenInfo, InscriptionTokenLinkInfo, InscriptionTokenWithSpan,
     InscriptionsCountsSummary, InscriptionsListResponse, InscriptionsPackSummary, InstalledPack,
-    LetterSummary, MetreAssumption, MetreCheckItem, MetreDivision, MetreInscriptionCitation,
-    MetreLine, MetreLineRole, MetreListItem, MetreListResponse, MetreRequest, MetreResponse,
-    MetreRhyme, MetreRuleOutcome, MetreRuleStatus, MetreSource, MetreSourceKind, MetreStave,
-    MetreStressMark, MetreSuggestion, MetreUsage, MetreVerdict, MetreWordInput,
-    NameElementListItem, NameElementPartInfo, NameElementsResponse, NameEvidenceInfo,
-    NameLabelKind, NamePartOrigin, NameRequest, NameResponse, NameRunesInfo,
+    LetterNameSummary, LetterSummary, MetreAssumption, MetreCheckItem, MetreDivision,
+    MetreInscriptionCitation, MetreLine, MetreLineRole, MetreListItem, MetreListResponse,
+    MetreRequest, MetreResponse, MetreRhyme, MetreRuleOutcome, MetreRuleStatus, MetreSource,
+    MetreSourceKind, MetreStave, MetreStressMark, MetreSuggestion, MetreUsage, MetreVerdict,
+    MetreWordInput, NameElementListItem, NameElementPartInfo, NameElementsResponse,
+    NameEvidenceInfo, NameLabelKind, NamePartOrigin, NameRequest, NameResponse, NameRunesInfo,
     NameSecondElementListItem, NameWarningInfo, PackCountsSummary, PackSourceSummary, PackSummary,
     PairingRefInfo, PairingSummary, ParadigmForm, ParadigmResponse, ParadigmRow, Pos,
     ProfileRefInfo, ProfileSummary, ProfilesResponse, ProsodyHit, ReadCandidate, ReadRequest,

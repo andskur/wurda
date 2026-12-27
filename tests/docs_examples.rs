@@ -821,6 +821,57 @@ fn cli_guide_covers_all_commands_and_matches_live_outputs() {
         String::from_utf8_lossy(&names_build.stderr)
     );
 
+    let rl_corpus_dir = root_tmp.join("rune_lore_repo");
+    let rl_dist_dir = root_tmp.join("dist_rune_lore");
+    for d in ["sources", "poems", "third-party", "meanings", "kennings"] {
+        fs::create_dir_all(rl_corpus_dir.join(d)).expect("mkdir rl corpus");
+    }
+    fs::write(
+        rl_corpus_dir.join("sources/works.yaml"),
+        "works:\n  - id: w1\n    title: T\n    author: A\n    year: 2026\n    publication: P\n    licence: CC0\n    opened: true\n",
+    )
+    .expect("write rl works");
+    let rl_non_wpk = root_tmp.join("non-fixture.wpk");
+    let rl_non_bytes =
+        wurda_lexicon_builder::PackWriter::write(&wurda_lexicon_builder::PackInput {
+            meta: wurda_lexicon_builder::PackMetaInput {
+                data_version: "non-docs-1".to_owned(),
+                languages: vec!["non".to_owned()],
+                sources: vec![],
+                licence: "CC BY-SA 4.0".to_owned(),
+                attribution: "Docs fixture".to_owned(),
+                builder_version: "0.7.0".to_owned(),
+                alphabet_rule_pack: None,
+                morphology_table_pack: None,
+                orthography_majors: std::collections::BTreeMap::new(),
+            },
+            entries: vec![],
+            redirects: vec![],
+        })
+        .expect("write minimal non pack");
+    fs::write(&rl_non_wpk, rl_non_bytes).expect("write rl non.wpk");
+    let rl_build_out = run_cli(
+        &[
+            "build",
+            "rune-lore",
+            "--corpus",
+            rl_corpus_dir.to_str().expect("utf8"),
+            "--lexicon",
+            rl_non_wpk.to_str().expect("utf8"),
+            "--out",
+            rl_dist_dir.to_str().expect("utf8"),
+            "--data-version",
+            "2026.12.27-1",
+        ],
+        &[],
+    );
+    assert!(
+        rl_build_out.status.success(),
+        "failed building staging rune-lore pack: {}",
+        String::from_utf8_lossy(&rl_build_out.stderr)
+    );
+    let rl_wpk = rl_dist_dir.join("wurda-rune-lore-2026.12.27-1.wpk");
+
     let mut executed_commands = BTreeSet::new();
 
     for example in examples {
@@ -844,6 +895,10 @@ fn cli_guide_covers_all_commands_and_matches_live_outputs() {
                     "names-inscriptions.wpk" => names_ins_wpk.to_string_lossy().into_owned(),
                     "inscriptions-repo" => ins_corpus_dir.to_string_lossy().into_owned(),
                     "dist-inscriptions" => ins_dist_dir.to_string_lossy().into_owned(),
+                    "rune-lore.wpk" => rl_wpk.to_string_lossy().into_owned(),
+                    "rune-lore-repo" => rl_corpus_dir.to_string_lossy().into_owned(),
+                    "non-fixture.wpk" => rl_non_wpk.to_string_lossy().into_owned(),
+                    "dist-rune-lore" => rl_dist_dir.to_string_lossy().into_owned(),
                     "raw-wiktextract.jsonl.gz" => raw_gz.to_string_lossy().into_owned(),
                     "gem-pro-2026-10-01.jsonl.zst" => {
                         extract_out_zst.to_string_lossy().into_owned()

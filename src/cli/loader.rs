@@ -9,7 +9,7 @@ use directories::BaseDirs;
 use wurda::languages::language_settings;
 use wurda::{
     Core, CoreConfig, inscriptions::INSCRIPTIONS_PACK_MAGIC, limits::is_entry_id,
-    verify_pack_signature_with_key,
+    rune_lore::RUNE_LORE_PACK_MAGIC, verify_pack_signature_with_key,
 };
 
 use super::{Cli, CliError, Commands};
@@ -20,6 +20,7 @@ pub fn load_core(cli: &Cli) -> Result<Core, CliError> {
     let (paths, from_data_dir) = resolve_pack_paths(cli)?;
     let mut lexicon_buffers = Vec::with_capacity(paths.len());
     let mut inscriptions_buffers: Vec<Arc<[u8]>> = Vec::new();
+    let mut rune_lore_buffer: Option<Arc<[u8]>> = None;
 
     for path in &paths {
         // `#![forbid(unsafe_code)]` precludes uninit `Arc` or `mmap` without `unsafe`;
@@ -32,6 +33,12 @@ pub fn load_core(cli: &Cli) -> Result<Core, CliError> {
         }
         if bytes.starts_with(&INSCRIPTIONS_PACK_MAGIC) {
             inscriptions_buffers.push(Arc::from(bytes));
+        } else if bytes.starts_with(&RUNE_LORE_PACK_MAGIC) {
+            if rune_lore_buffer.replace(Arc::from(bytes)).is_some() {
+                return Err(CliError::data(
+                    "multiple rune-lore packs loaded; keep only one wurda-rune-lore-*.wpk",
+                ));
+            }
         } else {
             lexicon_buffers.push(Arc::from(bytes));
         }
@@ -40,6 +47,9 @@ pub fn load_core(cli: &Cli) -> Result<Core, CliError> {
     let mut cfg = CoreConfig::new(lexicon_buffers);
     if !inscriptions_buffers.is_empty() {
         cfg = cfg.with_inscriptions_packs(inscriptions_buffers);
+    }
+    if let Some(rl) = rune_lore_buffer {
+        cfg = cfg.with_rune_lore_pack(rl);
     }
     let core = Core::open(cfg).map_err(CliError::from_sdk)?;
     if !cli.quiet {
@@ -120,7 +130,13 @@ fn resolve_pack_paths(cli: &Cli) -> Result<(Vec<PathBuf>, bool), CliError> {
 
 fn allows_packless(cli: &Cli) -> bool {
     match &cli.command {
-        Commands::Scripts | Commands::Profiles | Commands::Translit(_) | Commands::Info => true,
+        Commands::Scripts
+        | Commands::Profiles
+        | Commands::Translit(_)
+        | Commands::Info
+        | Commands::Rune(_)
+        | Commands::Poem(_)
+        | Commands::Kennings(_) => true,
         Commands::Write(args) => !is_entry_id(args.text_or_id.trim()),
         Commands::Read(_) => {
             cli.pairing.as_deref() == Some("none")
