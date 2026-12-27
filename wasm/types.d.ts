@@ -298,6 +298,7 @@ export interface EntryDetail {
   attestations?: Attestation[];
   carved_on?: null | CarvedOnSummary;
   no_table_reason?: string | null;
+  other_spellings?: string[];
   cross_links?: CrossLinkInfo[];
   in_text?: TextOccurrence;
   regional?: RegionalEvidence[];
@@ -1310,19 +1311,6 @@ export interface VariantRendering {
   transliteration: string;
 }
 
-export interface TextOccurrence {
-  text: string;
-  verses: string[];
-  places: number;
-  fit: "exact" | "several_cells" | "several_words";
-}
-
-export interface TextSource {
-  name: string;
-  edition: string;
-  url: string;
-}
-
 export interface Coordinates {
   lat: number;
   lon: number;
@@ -1349,6 +1337,19 @@ export interface InscriptionSectionInfo {
   variant_group?: string | null;
   period: string;
   lines: InscriptionLineInfo[];
+}
+
+export interface TextOccurrence {
+  text: string;
+  verses: string[];
+  places: number;
+  fit: "exact" | "several_cells" | "several_words";
+}
+
+export interface TextSource {
+  name: string;
+  edition: string;
+  url: string;
 }
 
 // --- Request types from schemas/cli/requests.schema.json ---

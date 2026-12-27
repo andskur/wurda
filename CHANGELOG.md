@@ -4,6 +4,22 @@ All notable changes to `wurda` are documented in this file.
 
 The format follows Keep a Changelog (`https://keepachangelog.com/en/1.1.0/`), and this project adheres to Semantic Versioning (`https://semver.org/spec/v2.0.0.html`).
 
+## [0.11.0] - 2026-12-27
+
+Engine crates are updated to `wurda-alphabet 0.4.0`, `wurda-morphology 0.5.0`, `wurda-prosody 0.3.0`, `wurda-lexicon 0.7.0`, and `wurda-lexicon-builder 0.7.0`.
+
+### Added
+
+- Old English (`ang`) in the Anglo-Saxon futhorc: `search`, `entry`, `forms`, `analyse`, `write`, `read`, `translit`, `alliterate`, `rhyme`, `metre`, and `compare`. Packs combine Wiktionary with Clark Hall's dictionary of 1916 (`wurda build lexicon --clark-hall`).
+- `other_spellings` on Old English entries, `ð` and `ƿ` as input for `þ` and `w`, and verb table rows without a person.
+- `metre` takes the stave of a word with an unstressed prefix from the syllable after it when the dictionary knows the parts (Old English only), and its suggested commands name the language.
+- `wurda build inscriptions` reads `script`, `orthography`, and `letters` from the `config/source.json` of a corpus, so a corpus can be in the Anglo-Saxon futhorc. Without them it stays with the Elder Futhark.
+
+### Changed
+
+- `wurda build lexicon --preview` accepts `--clark-hall-sha256` for test packs.
+- The `gzip -9` gate for `wurda_wasm_bg.wasm` rises from `675,000 B` to `685,000 B`, because Old English and the search order of Old Norse both add to the engine (`679,565 B` together, ceiling `700,000 B`).
+
 ## [0.10.0] - 2026-12-26
 
 Engine crates are updated to `wurda-lexicon 0.6.0` and `wurda-lexicon-builder 0.6.0`. `wurda-alphabet` stays at `0.3.0`, `wurda-morphology` at `0.4.0`, and `wurda-prosody` at `0.2.0`.

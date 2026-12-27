@@ -25,7 +25,7 @@ use crate::core::{
 use crate::errors::{ErrorCode, ErrorDetails, ErrorSpan, WurdaError};
 use crate::inscriptions::{PackedInscription, PackedLinkSource, PackedToken, PackedTokenLink};
 use crate::labels::{InscriptionRef, Label, LabelKind};
-use crate::languages::language_settings;
+use crate::languages::{language_settings, with_pack_letters};
 use crate::limits::{
     DEFAULT_LANGUAGE, DEFAULT_PAIRING, DEFAULT_SCRIPT, DEFAULT_SEARCH_LIMIT, MAX_ALTERNATIVES,
     MAX_ANALYSE_CHARS, MAX_ID_OR_LEMMA_CHARS, MAX_SEARCH_LIMIT, MAX_SEARCH_QUERY_CHARS,
@@ -155,6 +155,7 @@ pub(crate) fn search(inner: &CoreInner, req: &SearchRequest) -> Result<SearchRes
 
     let mut hits = Vec::new();
     let mut seen_ids = BTreeSet::new();
+    let mut respelled_ids = BTreeSet::new();
     let mut companion_languages = BTreeSet::new();
     let mut truncated = false;
     for idx in pack_indices {
@@ -167,12 +168,25 @@ pub(crate) fn search(inner: &CoreInner, req: &SearchRequest) -> Result<SearchRes
         if is_companion {
             companion_languages.extend(pack.meta().languages.iter().cloned());
         }
-        let res = pack.search(&pack_query)?;
-        if res.truncated {
-            truncated = true;
+        let respelled = with_pack_letters(pack_language(pack), trimmed);
+        let mut found = Vec::new();
+        if let Some(text) = &respelled {
+            let res = pack.search(&SearchQuery {
+                text: text.as_str(),
+                ..pack_query
+            })?;
+            truncated |= res.truncated;
+            respelled_ids.extend(res.hits.iter().map(|hit| hit.entry.id.clone()));
+            found.extend(res.hits);
         }
-        for hit in res.hits {
+        let res = pack.search(&pack_query)?;
+        truncated |= res.truncated;
+        found.extend(res.hits);
+        for hit in found {
             if req.attested_only && !inner.is_entry_attested_any(&hit.entry.id) {
+                continue;
+            }
+            if respelled.is_some() && seen_ids.contains(&hit.entry.id) {
                 continue;
             }
             let view = pack.entry(&hit.entry.id);
@@ -200,7 +214,8 @@ pub(crate) fn search(inner: &CoreInner, req: &SearchRequest) -> Result<SearchRes
         }
 
         if !req.attested_only && req.mode == SearchMode::Auto {
-            for (view, slot) in ondemand_form_matches(inner, pack, trimmed) {
+            let query_text = respelled.as_deref().unwrap_or(trimmed);
+            for (view, slot) in ondemand_form_matches(inner, pack, query_text) {
                 if !seen_ids.insert(view.id().to_owned()) {
                     continue;
                 }
@@ -237,6 +252,10 @@ pub(crate) fn search(inner: &CoreInner, req: &SearchRequest) -> Result<SearchRes
                     .contains(&a.language)
                     .cmp(&companion_languages.contains(&b.language))
             })
+            .then_with(|| {
+                let found_as_typed = |hit: &SearchHit| !respelled_ids.contains(&hit.entry_id);
+                found_as_typed(a).cmp(&found_as_typed(b))
+            })
             .then_with(|| a.lemma.chars().count().cmp(&b.lemma.chars().count()))
             .then_with(|| a.entry_id.cmp(&b.entry_id))
     });
@@ -267,7 +286,13 @@ pub(crate) fn entry(inner: &CoreInner, req: &EntryRequest) -> Result<EntryRespon
     let mut companion_matches: Vec<(&Pack, EntryRef)> = Vec::new();
     for &idx in &pack_indices {
         let pack = &inner.packs[idx].pack;
-        let found = pack.by_lemma(trimmed).into_iter().map(|r| (pack, r));
+        let mut refs = pack.by_lemma(trimmed);
+        if refs.is_empty()
+            && let Some(text) = with_pack_letters(pack_language(pack), trimmed)
+        {
+            refs = pack.by_lemma(&text);
+        }
+        let found = refs.into_iter().map(|r| (pack, r));
         if regional::related_language(pack).is_some() {
             companion_matches.extend(found);
         } else {
@@ -527,12 +552,16 @@ pub(crate) fn analyse(
     let mut analyses = Vec::new();
     let mut seen = BTreeSet::new();
 
+    let respelled = with_pack_letters(lang, clean_form);
+    let pack_form = respelled.as_deref().unwrap_or(clean_form);
     if let Some(p) = pack {
+        let typed = respelled.as_ref().map(|_| p.by_form(clean_form));
         let hits = p
-            .by_form(clean_form)
+            .by_form(pack_form)
             .into_iter()
+            .chain(typed.into_iter().flatten())
             .map(|hit| (hit, 1_000_000));
-        let compounds = p.by_compound_form(clean_form).into_iter();
+        let compounds = p.by_compound_form(pack_form).into_iter();
         for (hit, score) in hits.chain(compounds.map(|hit| (hit, 950_000))) {
             if let LexHitKind::Form { slot, .. } = hit.kind {
                 let view = p.entry(&hit.entry.id);
@@ -561,7 +590,7 @@ pub(crate) fn analyse(
                 }
             }
         }
-        for (view, slot) in ondemand_form_matches(inner, p, clean_form) {
+        for (view, slot) in ondemand_form_matches(inner, p, pack_form) {
             let class = view.class();
             let id = view.id().to_owned();
             let lemma = view.lemma().to_owned();
@@ -613,7 +642,7 @@ pub(crate) fn analyse(
     if analyses.is_empty() && has_tables {
         let morph_hits = inner.morphology.analyse(&MorphAnalyseRequest {
             language: lang,
-            form: clean_form,
+            form: pack_form,
             max: MAX_ANALYSES,
         })?;
         for hit in morph_hits {
@@ -1222,6 +1251,10 @@ fn build_entry_detail(
     };
 
     let cross_links = build_cross_links(inner, pack, &id, &etymology.links);
+    let other_spellings = entry_index_for_id(pack, &id)
+        .filter(|_| language_settings(&language).other_spellings)
+        .map(|idx| pack.other_spellings(idx).to_vec())
+        .unwrap_or_default();
     let text_evidence = regional::text_evidence(pack, view)?;
     let label = label_for_entry_view_with_meta(inner, pack, view, meta);
     let raw_attestations = attestations_for_entry_id(inner, &id);
@@ -1301,6 +1334,7 @@ fn build_entry_detail(
         id,
         language,
         lemma,
+        other_spellings,
         pos: record.pos.into(),
         affix,
         gender,
@@ -1602,6 +1636,9 @@ fn dictionary_sources_for_view(pack: &Pack, view: &EntryView) -> Vec<String> {
         let label = match src {
             LexSource::Wiktionary { .. } => "English Wiktionary".to_owned(),
             LexSource::Work { work, .. } if work == "zoega-1910" => "Zoega (1910)".to_owned(),
+            LexSource::Work { work, .. } if work == "clark-hall-1916" => {
+                "Clark Hall (1916)".to_owned()
+            }
             LexSource::Work { work, .. } if work == "pipping-1905" => {
                 "Pipping (1905-1907)".to_owned()
             }
@@ -1613,6 +1650,10 @@ fn dictionary_sources_for_view(pack: &Pack, view: &EntryView) -> Vec<String> {
         }
     }
     out
+}
+
+fn pack_language(pack: &Pack) -> &str {
+    pack.meta().languages.first().map_or("", String::as_str)
 }
 
 pub(crate) fn label_for_entry_view(inner: &CoreInner, pack: &Pack, view: &EntryView) -> Label {
@@ -2061,8 +2102,41 @@ pub(crate) fn ondemand_form_matches(
             if let Some(p) = generate_morph_paradigm(inner, pack, &view) {
                 for row in p.rows {
                     if row.forms.iter().any(|f| fold_term(&f.text) == folded_query) {
-                        out.push((view, row.slot.to_string()));
-                        break;
+                        out.push((view.clone(), row.slot.to_string()));
+                    }
+                }
+            }
+        }
+    }
+    out.extend(compound_form_matches(pack, clean));
+    out
+}
+
+/// Finds compounds that share the stored table of their last part. The query is split at every
+/// letter: the end has to be a stored form, and its word with the beginning has to be an entry.
+pub(crate) fn compound_form_matches(pack: &Pack, query: &str) -> Vec<(EntryView, String)> {
+    let folded_query = fold_term(query);
+    let mut tried = BTreeSet::new();
+    let mut out: Vec<(EntryView, String)> = Vec::new();
+    for (at, _) in query.char_indices().skip(1) {
+        let (start, end) = query.split_at(at);
+        for hit in pack.by_form(end) {
+            let lemma = format!("{start}{}", hit.entry.lemma);
+            if !tried.insert(fold_term(&lemma)) {
+                continue;
+            }
+            for entry_ref in pack.by_lemma(&lemma) {
+                let Some(view) = pack.entry(&entry_ref.id) else {
+                    continue;
+                };
+                let Ok(Some(rows)) = pack.resolve_compound_forms(&view) else {
+                    continue;
+                };
+                for row in rows {
+                    let is_new =
+                        |(v, slot): &(EntryView, String)| v.id() != view.id() || *slot != row.slot;
+                    if fold_term(&row.form) == folded_query && out.iter().all(is_new) {
+                        out.push((view.clone(), row.slot));
                     }
                 }
             }
@@ -2391,6 +2465,7 @@ pub(crate) fn entry_full(
                     senses: d.senses,
                     etymology: d.etymology,
                     cross_links: d.cross_links,
+                    other_spellings: d.other_spellings,
                     regional: d.regional,
                     text_evidence: d.text_evidence,
                     runes: d.runes,

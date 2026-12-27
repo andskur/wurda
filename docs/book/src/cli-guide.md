@@ -27,7 +27,7 @@ Example output:
 ```json
 {
   "format": 1,
-  "wurda": "0.10.0",
+  "wurda": "0.11.0",
   "command": "analyse",
   "ok": true,
   "result": {
@@ -340,7 +340,7 @@ Options: `--pos <POS>` (repeatable or comma-separated), `--limit <N>` (default `
 
 ### `wurda metre`
 
-Check verse metre for plain text, a UTF-8 file (`--file PATH`), or a released inscription reading (`--inscription ID [--section LABEL]`) against six metres: `germanic_long_line`, `fornyrdislag`, `malahattr`, `ljodahattr`, `galdralag`, and `drottkvaett`. Use `--list` to print all loaded metres, `--metre NAME` to filter to one metre, and `--lang non` for Old Norse texts. Proto-Germanic texts are checked against all six metres, with later Norse metres labelled `modern_use`. See [Verse Metre Checker](metre.md) for full details.
+Check verse metre for plain text, a UTF-8 file (`--file PATH`), or a released inscription reading (`--inscription ID [--section LABEL]`) against six metres: `germanic_long_line`, `fornyrdislag`, `malahattr`, `ljodahattr`, `galdralag`, and `drottkvaett`. Use `--list` to print all loaded metres, `--metre NAME` to filter to one metre, and `--lang non` or `--lang ang` for Old Norse and Old English texts. Proto-Germanic texts are checked against all six metres, with later Norse metres labelled `modern_use`. See [Verse Metre Checker](metre.md) for full details.
 
 ```sh
 wurda metre --list
@@ -476,12 +476,13 @@ wurda scripts
 Example output:
 
 ```txt
-elder-futhark                 Elder Futhark                                 24 letters (U+16A0..U+16DF)     rule pack 2026.12.10; rows: kylver, standard
-gothic                        Gothic alphabet                               27 letters (U+10330..U+1034A)   rule pack 2026.12.10; rows: standard
-medieval-runes                Medieval runes                                29 letters (U+16A0..U+16E6)     rule pack 2026.12.10; rows: standard
-younger-futhark.long-branch   Younger Futhark, long-branch                  16 letters (U+16A0..U+16E6)     rule pack 2026.12.10; rows: standard
-younger-futhark.short-twig    Younger Futhark, short-twig                   16 letters (U+16A0..U+16E7)     rule pack 2026.12.10; rows: standard
-younger-futhark.staveless     Younger Futhark, staveless (Hälsinge runes)   16 letters (U+16A0..U+16E6)     rule pack 2026.12.10; rows: standard
+elder-futhark                 Elder Futhark                                 24 letters (U+16A0..U+16DF)     rule pack 2026.12.11; rows: kylver, standard
+gothic                        Gothic alphabet                               27 letters (U+10330..U+1034A)   rule pack 2026.12.11; rows: standard
+medieval-runes                Medieval runes                                29 letters (U+16A0..U+16E6)     rule pack 2026.12.11; rows: standard
+younger-futhark.long-branch   Younger Futhark, long-branch                  16 letters (U+16A0..U+16E6)     rule pack 2026.12.11; rows: standard
+younger-futhark.short-twig    Younger Futhark, short-twig                   16 letters (U+16A0..U+16E7)     rule pack 2026.12.11; rows: standard
+younger-futhark.staveless     Younger Futhark, staveless (Hälsinge runes)   16 letters (U+16A0..U+16E6)     rule pack 2026.12.11; rows: standard
+anglo-frisian-futhorc         Anglo-Saxon futhorc                           31 letters (U+16A0..U+16E4)     rule pack 2026.12.11; rows: standard, thames
 ```
 
 ### `wurda profiles`
@@ -495,7 +496,7 @@ wurda profiles
 Example output:
 
 ```txt
-Rule pack: 2026.12.10
+Rule pack: 2026.12.11
 
 Pairings
   gem-pro.elder-futhark             phon=gem-pro.wiktionary, orth=elder-futhark.early, translit=elder-futhark.standard                     dir=ltr, sep=none   basis=convention (basis.gem-pro.elder-futhark)
@@ -505,8 +506,10 @@ Pairings
   non.younger-futhark.long-branch   phon=non.wiktionary, orth=younger-futhark.long-branch, translit=younger-futhark.long-branch.standard   dir=ltr, sep=none   basis=inscriptions (basis.non.younger-futhark.long-branch)
   non.younger-futhark.short-twig    phon=non.wiktionary, orth=younger-futhark.short-twig, translit=younger-futhark.short-twig.standard     dir=ltr, sep=none   basis=inscriptions (basis.non.younger-futhark.short-twig)
   non.younger-futhark.staveless     phon=non.wiktionary, orth=younger-futhark.staveless, translit=younger-futhark.staveless.standard       dir=ltr, sep=none   basis=inscriptions (basis.non.younger-futhark.staveless)
+  ang.futhorc                       phon=ang.wiktionary, orth=futhorc.old-english, translit=anglo-frisian-futhorc.standard                 dir=ltr, sep=none   basis=inscriptions (basis.ang.futhorc)
 
 Phonology profiles
+  ang.wiktionary       1.0.0   ang       wiktionary-ang, runes-find-data
   gem-pro.wiktionary   1.0.0   gem-pro   wiktionary-gem-pro
   got.wiktionary       1.0.0   got       wiktionary-got, braune-1883
   non.wiktionary       1.0.0   non       wiktionary-non, rundata
@@ -514,6 +517,7 @@ Phonology profiles
 Orthography profiles
   elder-futhark.early           1.0.0   elder-futhark                 jhsl-2015-0004, rundata
   elder-futhark.gothic          1.0.0   elder-futhark                 runes-lido-2025
+  futhorc.old-english           1.0.0   anglo-frisian-futhorc         runes-find-data, page-1984
   gothic                        1.0.0   gothic                        braune-1883, wikipedia-gothic-alphabet
   medieval-runes                1.0.0   medieval-runes                rundata, unicode-runic
   younger-futhark.long-branch   1.0.0   younger-futhark.long-branch   rundata, unicode-runic, unicode-l2-24-129
@@ -521,6 +525,7 @@ Orthography profiles
   younger-futhark.staveless     1.0.0   younger-futhark.staveless     rundata, babelstone-staveless, unicode-l2-24-129
 
 Transliteration profiles
+  anglo-frisian-futhorc.standard         1.0.0   anglo-frisian-futhorc         -
   elder-futhark.standard                 1.0.0   elder-futhark                 -
   gothic.standard                        1.0.0   gothic                        -
   medieval-runes.standard                1.0.0   medieval-runes                -
@@ -540,8 +545,8 @@ wurda --pack fixture.wpk info
 Example output:
 
 ```txt
-wurda 0.10.0 (alphabet 0.3.0, morphology 0.4.0, lexicon 0.6.0)
-Rule/table packs: alphabet rules 2026.12.10, morphology tables 2026.12.10
+wurda 0.11.0 (alphabet 0.4.0, morphology 0.5.0, lexicon 0.7.0)
+Rule/table packs: alphabet rules 2026.12.11, morphology tables 2026.12.12
 Packs
   2026.10.01-1   gem-pro   29 entries, 40 senses, 644 forms   CC BY-SA 4.0
 Licences: CC BY-SA 4.0
@@ -553,8 +558,8 @@ Attribution: English Wiktionary contributors via kaikki.org (wiktextract; Tatu Y
 Output of `wurda info` with both signed packs loaded:
 
 ```txt
-wurda 0.10.0 (alphabet 0.3.0, morphology 0.4.0, lexicon 0.6.0)
-Rule/table packs: alphabet rules 2026.12.10, morphology tables 2026.12.10
+wurda 0.11.0 (alphabet 0.4.0, morphology 0.5.0, lexicon 0.7.0)
+Rule/table packs: alphabet rules 2026.12.11, morphology tables 2026.12.12
 Packs
   2026.10.01-2   gem-pro   5764 entries, 7790 senses, 178431 forms   CC BY-SA 4.0
 Inscriptions pack
@@ -989,4 +994,78 @@ hairus   got/hairus-1   vocative singular (Case=Voc|Number=Sing)   from the pack
 Warning: Needs a font with the Unicode Gothic block, such as Noto Sans Gothic.
 
 Basis: Gothic in the Gothic alphabet: Gothic was written in this alphabet, which bishop Wulfila made in the 4th century for his Bible translation. Pairing got.gothic, profiles 1.0.0.
+```
+
+## Old English (`--lang ang`)
+
+Pass `--lang ang` to `search`, `entry`, `forms`, `analyse`, `write`, `read`, `translit`, `alliterate`, `rhyme`, `metre`, and `compare`. The `name` command is Proto-Germanic only.
+
+- **Input:** headwords have length marks (`ā`, `ǣ`) and dots for palatal `ċ` and `ġ`. You can leave both out. `ð` counts as `þ` and `ƿ` as `w`, because manuscripts and dictionaries mix them. Where a word is written in runes, `th` is read as `þ`.
+- **Script:** the Anglo-Saxon futhorc (`ang.futhorc`), with the spelling of finds from the 7th to 11th century. The rune ᛠ is transliterated `êa`, and ᛝ is `ŋ`.
+- **Sources:** Wiktionary and the dictionary of J. R. Clark Hall (1916) stand in one pack. `entry` names the source of each word and sense, and lists other spellings under "Also spelled".
+- **Tables:** a table from Wiktionary is stored in the pack. For a word that only Clark Hall has, Wurda makes the table when the last part of the word or its ending gives the class. Otherwise the entry says why there is no table. In verb tables, `singular` and `plural` are rows without a person, because Old English has one form for all persons there.
+- **Verse:** `metre` judges alliteration and rhythm in the Germanic long line. The five Norse metres are shown as modern use. The rules follow J. Schipper, *A History of English Versification* (1910).
+
+The examples below use a preview pack of Old English and the released Proto-Germanic pack.
+
+```txt
+$ wurda --lang ang entry burhwita
+burhwita (ang/burhwita-1)  noun, masculine, n-stem  attested (Clark Hall (1916))
+Runes: ᛒᚢᚱᚻᚹᛁᛏᚪ (burhwita)  reconstructed
+1. town councillor
+Sources: clark-hall-1916, 1916 (imported)
+```
+
+```txt
+$ wurda --lang ang forms cyning
+cyning, noun, masculine, a-stem (ang/cyning-1)
+
+             Singular   Plural
+Nominative   cyning     cyningas
+Accusative   cyning     cyningas
+Genitive     cyninges   cyninga
+Dative       cyninge    cyningum
+```
+
+Verb tables have the rows `singular` and `plural` where Old English uses one form for all persons, and the inflected infinitive (`helpenne`, `wurda --lang ang forms ang/helpan-1`) stands beside the infinitive.
+
+```txt
+$ wurda --lang ang read ᛒᚢᚱᚻᚹᛁᛏᚪᚾ
+burhwitan
+  *burhwitan   ang/burhwita-1   nominative plural, accusative singular, accusative plural, genitive singular, dative singular   known form
+  (7 unverified expansions hidden; pass --all to show)
+```
+
+```txt
+$ wurda --lang ang write cyning
+ᚳᚣᚾᛁᛝ   cyniŋ   reconstructed, no inscriptions checked yet
+
+Trace
+  k y n i n g   sounds from cyning
+  fuo.ng        n g -> ᛝ (ng is written with one rune (ing))
+  fuo.k         k -> ᚳ (c is written with the cen rune, whether hard or soft)
+  ᚳ ᚣ ᚾ ᛁ ᛝ     letters
+
+Alternatives
+  ᚳᚣᚾᛁᚾᚷ   cyning   with ng two (fuo.ng-two)
+  ᛣᚣᚾᛁᛝ    kyniŋ    with k calc (fuo.k-calc)
+  ᛣᚣᚾᛁᚾᚷ   kyning   with ng two (fuo.ng-two), with k calc (fuo.k-calc)
+
+Basis: Old English in futhorc, based on inscriptions of the 7th to 11th century. Pairing ang.futhorc, profiles 1.0.0.
+```
+
+```txt
+$ wurda --lang ang metre --metre germanic_long_line "gōdne gegyrwan / cwæð hē gūðcyning"
+Source  composition
+Language  ang
+Germanic long line (germanic_long_line): Fits
+  Note (verb_carries_stave): line 1: Verb 'gegyrwan' carries a stave on line 1.
+  Note (verb_before_head_stave): line 2: Verb 'cwæð' stands before the head stave on line 2 (Schipper 1910, §35, pp. 50-54).
+  Note (unstressed_word_clash): 'hē' was taken as normally unstressed; the dictionary also has a stressed word with this spelling, so mark it as stressed if you meant that word.
+  L1 on-verse: gōdne gegyrwan [5 syll | staves: gōdne(g), gegyrwan(g)]
+    - alliteration [pass] (staves_match): 2 stave(s) match head stave 'g'.
+    - positions [pass] (positions_in_range): 5 syllables, expected 2-8.
+  L2 off-verse: cwæð hē gūðcyning [5 syll | staves: gūðcyning(g head)]
+    - alliteration [pass] (head_stave_matched): Head stave 'g' on 'gūðcyning' matches the preceding line.
+    - positions [pass] (positions_in_range): 5 syllables, expected 2-8.
 ```

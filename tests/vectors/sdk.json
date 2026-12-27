@@ -1,10 +1,10 @@
 {
   "vector_format": 1,
   "suite": "sdk",
-  "wurda": "0.10.0",
+  "wurda": "0.11.0",
   "inputs": {
-    "alphabet_rules": "2026.12.10",
-    "morphology_tables": "2026.12.10",
+    "alphabet_rules": "2026.12.11",
+    "morphology_tables": "2026.12.12",
     "packs": [
       "gem-pro 2026.10.01-1"
     ]
@@ -3073,7 +3073,7 @@
                   "version": "1.0.0"
                 }
               },
-              "rule_pack_version": "2026.12.10",
+              "rule_pack_version": "2026.12.11",
               "text": "ᛊᚹᛖᚱᛞᚨ",
               "trace": [],
               "transliteration": "swerda",
@@ -6987,7 +6987,7 @@
               "version": "1.0.0"
             }
           },
-          "rule_pack_version": "2026.12.10",
+          "rule_pack_version": "2026.12.11",
           "text": "ᚺᚢᛞᚨᛉ",
           "trace": [
             {
@@ -7216,7 +7216,7 @@
               "version": "1.0.0"
             }
           },
-          "rule_pack_version": "2026.12.10",
+          "rule_pack_version": "2026.12.11",
           "text": "ᛗᛖᚲᛁᛃᚨᛊ᛫ᚨᚷᛃᛟ",
           "trace": [],
           "transliteration": "mekijas·agjo",
@@ -7255,7 +7255,7 @@
               "version": "1.0.0"
             }
           },
-          "rule_pack_version": "2026.12.10",
+          "rule_pack_version": "2026.12.11",
           "transliteration": "hildiz",
           "warnings": [],
           "words": [
@@ -7608,7 +7608,7 @@
             "kind": "reconstructed"
           },
           "pairing": null,
-          "rule_pack_version": "2026.12.10",
+          "rule_pack_version": "2026.12.11",
           "transliteration": "hildiz",
           "warnings": [],
           "words": []
@@ -7628,7 +7628,7 @@
         "result": {
           "output": "hildiz",
           "reverse": false,
-          "rule_pack_version": "2026.12.10",
+          "rule_pack_version": "2026.12.11",
           "script": "elder-futhark"
         }
       }
@@ -7938,7 +7938,7 @@
                 "elder.dagaz"
               ]
             },
-            "rule_pack_version": "2026.12.10"
+            "rule_pack_version": "2026.12.11"
           },
           {
             "font_note": "Needs a font with the Unicode Gothic block, such as Noto Sans Gothic.",
@@ -8243,7 +8243,7 @@
                 "got.sampi"
               ]
             },
-            "rule_pack_version": "2026.12.10"
+            "rule_pack_version": "2026.12.11"
           },
           {
             "id": "medieval-runes",
@@ -8587,7 +8587,7 @@
                 "med.l-dotted"
               ]
             },
-            "rule_pack_version": "2026.12.10"
+            "rule_pack_version": "2026.12.11"
           },
           {
             "id": "younger-futhark.long-branch",
@@ -8774,7 +8774,7 @@
                 "yf-lb.yr"
               ]
             },
-            "rule_pack_version": "2026.12.10"
+            "rule_pack_version": "2026.12.11"
           },
           {
             "id": "younger-futhark.short-twig",
@@ -8961,7 +8961,7 @@
                 "yf-st.yr"
               ]
             },
-            "rule_pack_version": "2026.12.10"
+            "rule_pack_version": "2026.12.11"
           },
           {
             "font_note": "Staveless runes have no separate Unicode code points (L2/24-129). Install BabelStone Runic Staveless (OFL 1.1, which maps m to U+16D8 and R to U+16E6) or another compatible staveless font to display staveless shapes.",
@@ -9149,7 +9149,377 @@
                 "yf-sl.yr"
               ]
             },
-            "rule_pack_version": "2026.12.10"
+            "rule_pack_version": "2026.12.11"
+          },
+          {
+            "id": "anglo-frisian-futhorc",
+            "letters": [
+              {
+                "aett": 1,
+                "char": "ᚠ",
+                "disputed": false,
+                "id": "fu.feoh",
+                "sounds": [
+                  "f"
+                ],
+                "translit": "f"
+              },
+              {
+                "aett": 1,
+                "char": "ᚢ",
+                "disputed": false,
+                "id": "fu.ur",
+                "sounds": [
+                  "u"
+                ],
+                "translit": "u"
+              },
+              {
+                "aett": 1,
+                "char": "ᚦ",
+                "disputed": false,
+                "id": "fu.thorn",
+                "sounds": [
+                  "θ"
+                ],
+                "translit": "þ"
+              },
+              {
+                "aett": 1,
+                "char": "ᚩ",
+                "disputed": false,
+                "id": "fu.os",
+                "sounds": [
+                  "o"
+                ],
+                "translit": "o"
+              },
+              {
+                "aett": 1,
+                "char": "ᚱ",
+                "disputed": false,
+                "id": "fu.rad",
+                "sounds": [
+                  "r"
+                ],
+                "translit": "r"
+              },
+              {
+                "aett": 1,
+                "char": "ᚳ",
+                "disputed": false,
+                "id": "fu.cen",
+                "sounds": [
+                  "k",
+                  "tʃ"
+                ],
+                "translit": "c"
+              },
+              {
+                "aett": 1,
+                "char": "ᚷ",
+                "disputed": false,
+                "id": "fu.gyfu",
+                "sounds": [
+                  "g",
+                  "j"
+                ],
+                "translit": "g"
+              },
+              {
+                "aett": 1,
+                "char": "ᚹ",
+                "disputed": false,
+                "id": "fu.wynn",
+                "sounds": [
+                  "w"
+                ],
+                "translit": "w"
+              },
+              {
+                "aett": 2,
+                "char": "ᚻ",
+                "disputed": false,
+                "id": "fu.haegl",
+                "sounds": [
+                  "x"
+                ],
+                "translit": "h"
+              },
+              {
+                "aett": 2,
+                "char": "ᚾ",
+                "disputed": false,
+                "id": "fu.nyd",
+                "sounds": [
+                  "n"
+                ],
+                "translit": "n"
+              },
+              {
+                "aett": 2,
+                "char": "ᛁ",
+                "disputed": false,
+                "id": "fu.is",
+                "sounds": [
+                  "i"
+                ],
+                "translit": "i"
+              },
+              {
+                "aett": 2,
+                "char": "ᛡ",
+                "disputed": false,
+                "id": "fu.ger",
+                "sounds": [],
+                "translit": "j"
+              },
+              {
+                "aett": 2,
+                "char": "ᛇ",
+                "disputed": false,
+                "id": "fu.eoh",
+                "sounds": [],
+                "translit": "ï"
+              },
+              {
+                "aett": 2,
+                "char": "ᛈ",
+                "disputed": false,
+                "id": "fu.peorth",
+                "sounds": [
+                  "p"
+                ],
+                "translit": "p"
+              },
+              {
+                "aett": 2,
+                "char": "ᛉ",
+                "disputed": false,
+                "id": "fu.eolhx",
+                "sounds": [],
+                "translit": "x"
+              },
+              {
+                "aett": 2,
+                "char": "ᛋ",
+                "disputed": false,
+                "id": "fu.sigel",
+                "sounds": [
+                  "s"
+                ],
+                "translit": "s"
+              },
+              {
+                "aett": 3,
+                "char": "ᛏ",
+                "disputed": false,
+                "id": "fu.tir",
+                "sounds": [
+                  "t"
+                ],
+                "translit": "t"
+              },
+              {
+                "aett": 3,
+                "char": "ᛒ",
+                "disputed": false,
+                "id": "fu.beorc",
+                "sounds": [
+                  "b"
+                ],
+                "translit": "b"
+              },
+              {
+                "aett": 3,
+                "char": "ᛖ",
+                "disputed": false,
+                "id": "fu.eh",
+                "sounds": [
+                  "e"
+                ],
+                "translit": "e"
+              },
+              {
+                "aett": 3,
+                "char": "ᛗ",
+                "disputed": false,
+                "id": "fu.mann",
+                "sounds": [
+                  "m"
+                ],
+                "translit": "m"
+              },
+              {
+                "aett": 3,
+                "char": "ᛚ",
+                "disputed": false,
+                "id": "fu.lagu",
+                "sounds": [
+                  "l"
+                ],
+                "translit": "l"
+              },
+              {
+                "aett": 3,
+                "char": "ᛝ",
+                "disputed": false,
+                "id": "fu.ing",
+                "sounds": [
+                  "ŋ"
+                ],
+                "translit": "ŋ"
+              },
+              {
+                "aett": 3,
+                "char": "ᛟ",
+                "disputed": false,
+                "id": "fu.ethel",
+                "sounds": [
+                  "ø"
+                ],
+                "translit": "œ"
+              },
+              {
+                "aett": 3,
+                "char": "ᛞ",
+                "disputed": false,
+                "id": "fu.daeg",
+                "sounds": [
+                  "d"
+                ],
+                "translit": "d"
+              },
+              {
+                "aett": null,
+                "char": "ᚪ",
+                "disputed": false,
+                "id": "fu.ac",
+                "sounds": [
+                  "a"
+                ],
+                "translit": "a"
+              },
+              {
+                "aett": null,
+                "char": "ᚫ",
+                "disputed": false,
+                "id": "fu.aesc",
+                "sounds": [
+                  "ɛ"
+                ],
+                "translit": "æ"
+              },
+              {
+                "aett": null,
+                "char": "ᚣ",
+                "disputed": false,
+                "id": "fu.yr",
+                "sounds": [
+                  "y"
+                ],
+                "translit": "y"
+              },
+              {
+                "aett": null,
+                "char": "ᛠ",
+                "disputed": false,
+                "id": "fu.ear",
+                "sounds": [],
+                "translit": "êa"
+              },
+              {
+                "aett": null,
+                "char": "ᛣ",
+                "disputed": false,
+                "id": "fu.calc",
+                "sounds": [],
+                "translit": "k"
+              },
+              {
+                "aett": null,
+                "char": "ᛤ",
+                "disputed": false,
+                "id": "fu.cealc",
+                "sounds": [],
+                "translit": "ᴋ"
+              },
+              {
+                "aett": null,
+                "char": "ᚸ",
+                "disputed": false,
+                "id": "fu.gar",
+                "sounds": [],
+                "translit": "ḡ"
+              }
+            ],
+            "name": "Anglo-Saxon futhorc",
+            "row_orders": {
+              "standard": [
+                "fu.feoh",
+                "fu.ur",
+                "fu.thorn",
+                "fu.os",
+                "fu.rad",
+                "fu.cen",
+                "fu.gyfu",
+                "fu.wynn",
+                "fu.haegl",
+                "fu.nyd",
+                "fu.is",
+                "fu.ger",
+                "fu.eoh",
+                "fu.peorth",
+                "fu.eolhx",
+                "fu.sigel",
+                "fu.tir",
+                "fu.beorc",
+                "fu.eh",
+                "fu.mann",
+                "fu.lagu",
+                "fu.ing",
+                "fu.ethel",
+                "fu.daeg",
+                "fu.ac",
+                "fu.aesc",
+                "fu.yr",
+                "fu.ear",
+                "fu.calc",
+                "fu.cealc",
+                "fu.gar"
+              ],
+              "thames": [
+                "fu.feoh",
+                "fu.ur",
+                "fu.thorn",
+                "fu.os",
+                "fu.rad",
+                "fu.cen",
+                "fu.gyfu",
+                "fu.wynn",
+                "fu.haegl",
+                "fu.nyd",
+                "fu.is",
+                "fu.ger",
+                "fu.eoh",
+                "fu.peorth",
+                "fu.eolhx",
+                "fu.sigel",
+                "fu.tir",
+                "fu.beorc",
+                "fu.eh",
+                "fu.ing",
+                "fu.daeg",
+                "fu.lagu",
+                "fu.mann",
+                "fu.ethel",
+                "fu.ac",
+                "fu.aesc",
+                "fu.yr",
+                "fu.ear"
+              ]
+            },
+            "rule_pack_version": "2026.12.11"
           }
         ]
       }
@@ -9177,6 +9547,15 @@
                 "runes-lido-2025"
               ],
               "target": "elder-futhark",
+              "version": "1.0.0"
+            },
+            {
+              "id": "futhorc.old-english",
+              "sources": [
+                "runes-find-data",
+                "page-1984"
+              ],
+              "target": "anglo-frisian-futhorc",
               "version": "1.0.0"
             },
             {
@@ -9393,9 +9772,41 @@
                 "id": "younger-futhark.staveless.standard",
                 "version": "1.0.0"
               }
+            },
+            {
+              "basis": {
+                "kind": "inscriptions",
+                "text": "This rendering writes normalised Old English in the Anglo-Saxon futhorc with the spelling habits of finds from the 7th to the 11th century (RuneS find data, OE numbers). Dictionary spelling is mostly West Saxon, while most finds are Northumbrian or Mercian and often older, so a word can look different on a real object: bēacn is becun on the Falstone stone and bekun on Thornhill 3.",
+                "text_id": "basis.ang.futhorc"
+              },
+              "default_direction": "ltr",
+              "default_max_alternatives": 4,
+              "default_separator": "none",
+              "id": "ang.futhorc",
+              "orthography": {
+                "id": "futhorc.old-english",
+                "version": "1.0.0"
+              },
+              "phonology": {
+                "id": "ang.wiktionary",
+                "version": "1.0.0"
+              },
+              "transliteration": {
+                "id": "anglo-frisian-futhorc.standard",
+                "version": "1.0.0"
+              }
             }
           ],
           "phonology": [
+            {
+              "id": "ang.wiktionary",
+              "sources": [
+                "wiktionary-ang",
+                "runes-find-data"
+              ],
+              "target": "ang",
+              "version": "1.0.0"
+            },
             {
               "id": "gem-pro.wiktionary",
               "sources": [
@@ -9423,8 +9834,14 @@
               "version": "1.0.0"
             }
           ],
-          "rule_pack_version": "2026.12.10",
+          "rule_pack_version": "2026.12.11",
           "transliteration": [
+            {
+              "id": "anglo-frisian-futhorc.standard",
+              "sources": [],
+              "target": "anglo-frisian-futhorc",
+              "version": "1.0.0"
+            },
             {
               "id": "elder-futhark.standard",
               "sources": [],
@@ -9472,22 +9889,22 @@
       "response": {
         "ok": true,
         "result": {
-          "alphabet_rule_pack_version": "2026.12.10",
-          "alphabet_version": "0.3.0",
+          "alphabet_rule_pack_version": "2026.12.11",
+          "alphabet_version": "0.4.0",
           "attribution": [
             "English Wiktionary contributors via kaikki.org (wiktextract; Tatu Ylonen, LREC 2022) and Wurda contributors, CC BY-SA 4.0"
           ],
-          "lexicon_version": "0.6.0",
+          "lexicon_version": "0.7.0",
           "licences": [
             "CC BY-SA 4.0"
           ],
-          "morphology_table_pack_version": "2026.12.10",
-          "morphology_version": "0.4.0",
+          "morphology_table_pack_version": "2026.12.12",
+          "morphology_version": "0.5.0",
           "packs": [
             {
-              "alphabet_rule_pack": "2026.12.10",
+              "alphabet_rule_pack": "2026.12.11",
               "attribution": "English Wiktionary contributors via kaikki.org (wiktextract; Tatu Ylonen, LREC 2022) and Wurda contributors, CC BY-SA 4.0",
-              "builder_version": "0.6.0",
+              "builder_version": "0.7.0",
               "counts": {
                 "descendants": 33930,
                 "entries": 29,
@@ -9504,7 +9921,7 @@
                 "gem-pro"
               ],
               "licence": "CC BY-SA 4.0",
-              "morphology_table_pack": "2026.12.10",
+              "morphology_table_pack": "2026.12.12",
               "orthography_majors": {
                 "gem-pro.elder-futhark": 1
               },
@@ -9519,9 +9936,9 @@
               ]
             }
           ],
-          "prosody_rule_pack_version": "2026.12.5",
-          "prosody_version": "0.2.0",
-          "sdk_version": "0.10.0",
+          "prosody_rule_pack_version": "2026.12.6",
+          "prosody_version": "0.3.0",
+          "sdk_version": "0.11.0",
           "warnings": []
         }
       }
@@ -9883,6 +10300,7 @@
               "id": "germanic_long_line",
               "name": "Germanic long line",
               "native_languages": [
+                "ang",
                 "gem-pro",
                 "non"
               ],
@@ -9890,7 +10308,8 @@
               "sources": [
                 "Sievers 1893, §18.1, p. 36",
                 "Marold 2011, pp. 74-75, 86",
-                "Pettit 2023, p. 20 n. 26"
+                "Pettit 2023, p. 20 n. 26",
+                "Schipper 1910, §§21-23, 33-35, pp. 30-35, 46-54 (Old English)"
               ],
               "stanza_lines": 2
             },
@@ -9928,7 +10347,7 @@
               "stanza_lines": 8
             }
           ],
-          "rule_pack_version": "2026.12.5"
+          "rule_pack_version": "2026.12.6"
         }
       }
     },
@@ -10081,7 +10500,7 @@
             "horna",
             "tawido"
           ],
-          "rule_pack_version": "2026.12.5",
+          "rule_pack_version": "2026.12.6",
           "source": {
             "inscription": null,
             "kind": "composition",
@@ -10472,7 +10891,7 @@
             }
           ],
           "not_found_words": [],
-          "rule_pack_version": "2026.12.5",
+          "rule_pack_version": "2026.12.6",
           "source": {
             "inscription": null,
             "kind": "composition",
@@ -10602,7 +11021,7 @@
             "wilagaz",
             "hateka"
           ],
-          "rule_pack_version": "2026.12.5",
+          "rule_pack_version": "2026.12.6",
           "source": {
             "inscription": null,
             "kind": "composition",
@@ -10729,7 +11148,7 @@
               "version": "1.0.0"
             }
           },
-          "rule_pack_version": "2026.12.10",
+          "rule_pack_version": "2026.12.11",
           "text": "ᛋᛏᛅᛁᚾ",
           "trace": [
             {
@@ -10915,7 +11334,7 @@
               "version": "1.0.0"
             }
           },
-          "rule_pack_version": "2026.12.10",
+          "rule_pack_version": "2026.12.11",
           "text": "ᛌᛐᛆᛁᚿ",
           "trace": [],
           "transliteration": "stain",
@@ -10961,7 +11380,7 @@
               "version": "1.0.0"
             }
           },
-          "rule_pack_version": "2026.12.10",
+          "rule_pack_version": "2026.12.11",
           "transliteration": "kunukR",
           "warnings": [
             {

@@ -28,8 +28,17 @@ pub struct LanguageSettings {
     pub reads_without_words: bool,
     /// Prosody has verse rules for the language, so verse words are looked up in the lexicon.
     pub verse_rules: bool,
+    /// In verse, the lexicon tells which words begin with an unstressed prefix (Old English
+    /// `for-bærnan`), so that the stave is read from the syllable after it.
+    pub verse_prefixes: bool,
     /// The name builder supports the language.
     pub names: bool,
+    /// Letters that were written for each other. A query with the first one is also tried with the
+    /// second (Old English manuscripts use `ð` and `þ` for the same sounds, packs have `þ`).
+    pub letter_variants: &'static [(char, char)],
+    /// `entry` lists the search spellings of the pack as other spellings of the word. Off where the
+    /// packs also keep abbreviations and inflected forms there (Gothic `gþ` for `guþ`).
+    pub other_spellings: bool,
     /// Alliteration, rhyme and metre say that they do not support the language.
     pub no_prosody: bool,
 }
@@ -47,7 +56,10 @@ const PLAIN: LanguageSettings = LanguageSettings {
     forms_on_demand: false,
     reads_without_words: false,
     verse_rules: false,
+    verse_prefixes: false,
     names: false,
+    letter_variants: &[],
+    other_spellings: false,
     no_prosody: false,
 };
 
@@ -77,6 +89,18 @@ const LANGUAGES: &[LanguageSettings] = &[
         ..PLAIN
     },
     LanguageSettings {
+        code: "ang",
+        default_pairing: Some("ang.futhorc"),
+        forms_on_demand: true,
+        reads_without_words: true,
+        typed_letters: &[("th", "þ")],
+        verse_rules: true,
+        verse_prefixes: true,
+        letter_variants: &[('ð', 'þ'), ('Ð', 'Þ'), ('ƿ', 'w'), ('Ƿ', 'W')],
+        other_spellings: true,
+        ..PLAIN
+    },
+    LanguageSettings {
         code: "got",
         default_pairing: Some("got.gothic"),
         write_variants: &["got.gothic", "got.elder-futhark"],
@@ -94,6 +118,16 @@ pub fn language_settings(code: &str) -> &'static LanguageSettings {
     LANGUAGES.iter().find(|l| l.code == code).unwrap_or(&PLAIN)
 }
 
+/// Returns `text` with the letters of the packs, when that differs from what was typed.
+pub fn with_pack_letters(code: &str, text: &str) -> Option<String> {
+    let variants = language_settings(code).letter_variants;
+    if !text.contains(|c| variants.iter().any(|&(from, _)| from == c)) {
+        return None;
+    }
+    let to_pack = |c| variants.iter().find(|v| v.0 == c).map_or(c, |v| v.1);
+    Some(text.chars().map(to_pack).collect())
+}
+
 /// Settings of every language that accepts the letters of its own script as input.
 pub(crate) fn languages_with_input_script()
 -> impl Iterator<Item = (&'static LanguageSettings, &'static str)> {
@@ -104,7 +138,21 @@ pub(crate) fn languages_with_input_script()
 
 #[cfg(test)]
 mod tests {
-    use super::language_settings;
+    use super::{LANGUAGES, language_settings, with_pack_letters};
+
+    #[test]
+    fn only_old_english_shows_other_spellings() {
+        for language in LANGUAGES {
+            assert_eq!(language.other_spellings, language.code == "ang");
+        }
+    }
+
+    #[test]
+    fn eth_counts_as_thorn_in_old_english_only() {
+        assert_eq!(with_pack_letters("ang", "ðing").as_deref(), Some("þing"));
+        assert_eq!(with_pack_letters("ang", "þing"), None);
+        assert_eq!(with_pack_letters("non", "við"), None);
+    }
 
     #[test]
     fn unknown_languages_get_plain_settings() {

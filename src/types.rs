@@ -761,6 +761,9 @@ pub struct EntryDetail {
     pub language: String,
     /// Headword lemma without leading asterisk.
     pub lemma: String,
+    /// Other spellings that find the entry in a search, in letters or in runes.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub other_spellings: Vec<String>,
     /// Part of speech.
     pub pos: Pos,
     /// Optional affix classification.
@@ -1984,6 +1987,9 @@ pub struct EntryDetailWithContext {
     pub language: String,
     /// Headword lemma without leading asterisk.
     pub lemma: String,
+    /// Other spellings that find the entry in a search, in letters or in runes.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub other_spellings: Vec<String>,
     /// Part of speech.
     pub pos: Pos,
     /// Optional affix classification.
@@ -2793,7 +2799,7 @@ pub struct MetreWordInput {
 /// Provide exactly one of `text`, `words`, or `inscription`.
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub struct MetreRequest {
-    /// Language code (`gem-pro` or `non`; defaults to `gem-pro`).
+    /// Language code (`gem-pro`, `non` or `ang`; defaults to `gem-pro`).
     #[serde(default)]
     pub language: Option<String>,
     /// Optional single metre ID to check; omitted checks every loaded metre.

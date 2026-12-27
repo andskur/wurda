@@ -16,11 +16,11 @@ use wurda_lexicon::{
 };
 use wurda_lexicon_builder::{
     BuildConfig, BuildError, BuildExtraOptions, BuildMode, BuildReport, BuildRequest,
-    CuratedChange, CuratedFile, CuratedReview, CuratedSource, DataRepoLayout, DescendantInput,
-    EntryInput, EtymologyInput, EtymologyLinkInput, ExtractError, FactInput, FormInput,
-    FormOverrideInput, GlossInput, IdMap, MAX_PACK_BYTES, ReviewInput, ReviewersFile, SenseInput,
-    SourceInput, WorksFile, extract_gz_to_zst, load_curated_dir, run_build_with_options,
-    sha256_file, validate_language_tag,
+    ClarkHallSource, CuratedChange, CuratedFile, CuratedReview, CuratedSource, DataRepoLayout,
+    DescendantInput, EntryInput, EtymologyInput, EtymologyLinkInput, ExtractError, FactInput,
+    FormInput, FormOverrideInput, GlossInput, IdMap, MAX_PACK_BYTES, PINNED_CLARK_HALL_SHA256,
+    ReviewInput, ReviewersFile, SenseInput, SourceInput, WorksFile, extract_gz_to_zst,
+    load_curated_dir, run_build_with_options, sha256_file, validate_language_tag,
 };
 use wurda_morphology::Morphology;
 use wurda_morphology::authoring::compile_data_dir;
@@ -75,6 +75,12 @@ pub struct BuildLexiconArgs {
     /// Digital text whose verses attest inflected forms (TEI, for languages with a `text` setting).
     #[arg(long, value_name = "FILE")]
     pub text: Option<PathBuf>,
+    /// Text of Clark Hall's Old English dictionary (Project Gutenberg no. 31543, UTF-8 file).
+    #[arg(long, value_name = "FILE")]
+    pub clark_hall: Option<PathBuf>,
+    /// Checksum of a different Clark Hall text, for test packs. Only with `--preview`.
+    #[arg(long, value_name = "SHA256", requires_all = ["clark_hall", "preview"])]
+    pub clark_hall_sha256: Option<String>,
     /// Pack of another language to link words to.
     #[arg(long, value_name = "FILE")]
     pub cross_pack: Option<PathBuf>,
@@ -234,7 +240,10 @@ pub fn run_build_cmd(cli: &Cli, args: &BuildArgs) -> Result<(), CliError> {
     let mut repo = DataRepoLayout::from_root(&repo_root, &language);
     repo.config_path = args.config.clone();
 
-    for path in [&args.text, &args.cross_pack].into_iter().flatten() {
+    for path in [&args.text, &args.clark_hall, &args.cross_pack]
+        .into_iter()
+        .flatten()
+    {
         if !path.is_file() {
             return Err(CliError::data(format!("missing file '{}'", path.display())));
         }
@@ -257,6 +266,13 @@ pub fn run_build_cmd(cli: &Cli, args: &BuildArgs) -> Result<(), CliError> {
         zoega: None,
         cross_pack: args.cross_pack.as_deref(),
         text: args.text.as_deref(),
+        clark_hall: args.clark_hall.as_deref().map(|path| ClarkHallSource {
+            path,
+            sha256: args
+                .clark_hall_sha256
+                .as_deref()
+                .unwrap_or(PINNED_CLARK_HALL_SHA256),
+        }),
     };
     let out =
         run_build_with_options(&request, MAX_PACK_BYTES, &extra).map_err(|err| match err {

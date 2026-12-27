@@ -31,6 +31,15 @@ Gothic (`got`) lexicon packs combine:
 - **English Wiktionary** via pinned `kaikki.org` extracts (`wiktextract`), licensed under **CC BY-SA 4.0**.
 - **The Gothic Bible**, only in packs with verses: spellings and verse numbers from Wilhelm Streitberg, *Die gotische Bibel* (2nd ed., Heidelberg 1919), in the digital edition of [Project Wulfila](https://www.wulfila.be/gothic/), University of Antwerp. A pack stores which spelling occurs, its first verse, and the number of verses. It holds neither the running text nor any word analysis. The first published pack has no verses. The build tool refuses a release build with verses until Project Wulfila has agreed to this use.
 
+## Old English Sources
+
+Old English (`ang`) lexicon packs combine:
+
+- **English Wiktionary** via pinned `kaikki.org` extracts (`wiktextract`), licensed under **CC BY-SA 4.0**. The built pack carries `CC BY-SA 4.0`.
+- **John R. Clark Hall**, *A Concise Anglo-Saxon Dictionary* (2nd ed., Cambridge 1916), public domain, in the text of Project Gutenberg eBook 31543. The builder removes the Project Gutenberg header and licence text.
+
+The verse rules for Old English follow **Jakob Schipper**, *A History of English Versification* (Oxford: Clarendon Press, 1910), public domain.
+
 ## Old Gutnish Word List
 
 The Old Gutnish (`gmq-ogt`) lexicon pack is built from a word list in `wurda-lexicon-data` and combines:

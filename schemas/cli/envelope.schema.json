@@ -2059,6 +2059,12 @@
             "null"
           ]
         },
+        "other_spellings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
         "cross_links": {
           "type": "array",
           "items": {
@@ -6550,59 +6556,6 @@
         }
       }
     },
-    "TextOccurrence": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "text",
-        "verses",
-        "places",
-        "fit"
-      ],
-      "properties": {
-        "text": {
-          "type": "string"
-        },
-        "verses": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "places": {
-          "type": "integer",
-          "minimum": 1
-        },
-        "fit": {
-          "type": "string",
-          "enum": [
-            "exact",
-            "several_cells",
-            "several_words"
-          ]
-        }
-      }
-    },
-    "TextSource": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "name",
-        "edition",
-        "url"
-      ],
-      "properties": {
-        "name": {
-          "type": "string"
-        },
-        "edition": {
-          "type": "string"
-        },
-        "url": {
-          "type": "string"
-        }
-      }
-    },
     "Coordinates": {
       "type": "object",
       "additionalProperties": false,
@@ -6714,6 +6667,59 @@
           "items": {
             "$ref": "#/$defs/InscriptionLineInfo"
           }
+        }
+      }
+    },
+    "TextOccurrence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "text",
+        "verses",
+        "places",
+        "fit"
+      ],
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "verses": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "places": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "fit": {
+          "type": "string",
+          "enum": [
+            "exact",
+            "several_cells",
+            "several_words"
+          ]
+        }
+      }
+    },
+    "TextSource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "edition",
+        "url"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "edition": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
         }
       }
     }

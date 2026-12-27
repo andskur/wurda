@@ -502,6 +502,18 @@ Component-specific implementation and data decisions live in each engine reposit
   5. The gates stay as they were in `0.8.0`. Gothic adds `17,199 B` to `wurda_wasm_bg.wasm` (`658,919 B` `gzip -9` on Linux after `wasm-opt`), of the `25,000 B` agreed for it.
 - **Spec section:** [docs/budgets.md](budgets.md), [docs/book/src/cli-guide.md](book/src/cli-guide.md), [docs/book/src/sdk.md](book/src/sdk.md)
 
+## 2026-12-25: Old English, two dictionaries in one pack, and the wasm gates
+
+- **Question:** How Old English words from two dictionaries are shown, how people type them, where tables come from, and how much the browser engine may grow.
+- **Choice:**
+  1. One pack holds Wiktionary and Clark Hall (1916), with a limit of 7 MB for Old English only (maintainer decision). Every word and sense names its source.
+  2. Spellings that a dictionary gives for the same word are not entries. They lead to the entry, which lists them in `other_spellings`. Only Old English shows them: Gothic packs also keep abbreviations (`gþ` for `guþ`) and inflected forms as search spellings.
+  3. `ð` and `ƿ` are read as `þ` and `w` by a setting in `languages.rs`. A hit for the respelled query comes first on equal scores, because `ðing` would otherwise find *dung* (also spelled *ding*) before *þing*.
+  4. A word that only Clark Hall has gets a table when its last part or its ending gives a safe class. The forms are made on demand and not stored.
+  5. In verse, the dictionary tells which words begin with an unstressed prefix. This is on for Old English only, so Proto-Germanic results do not change.
+  6. The browser engine is `671,042 B` `gzip -9` with Old English, `12,123 B` more than with Gothic. It already uses the copy of `unicode-normalization` without compatibility tables and `wasm-opt`, so the gate rises from `660,000 B` to `675,000 B`. The ceiling stays `700,000 B` (maintainer decision of 2026-12-24).
+- **Spec section:** [docs/budgets.md](budgets.md), [docs/book/src/cli-guide.md](book/src/cli-guide.md), [docs/book/src/sdk.md](book/src/sdk.md)
+
 ## 2026-12-25: Old Gutnish as a companion pack of Old Norse
 
 - **Question:** How should words from Gotland's medieval law and saga appear, when Old Gutnish is close to Old Norse but not the same, and the Old Norse pack is almost at its size limit?
