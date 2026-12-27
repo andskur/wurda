@@ -56,7 +56,7 @@ By default, `wurda kennings` returns only items with `kind: "kenning"`. Pass `--
 
 ## Building a `WURDARL\0` pack (`authoring`)
 
-```sh
+```text
 wurda build rune-lore \
   --corpus /path/to/wurda-rune-lore \
   --lexicon /path/to/wurda-lexicon-non.wpk \
