@@ -991,6 +991,7 @@ fn golden_real_signed_packs_full_inscriptions() {
             let wr = core
                 .write(&wurda::WriteRequest {
                     text_or_id: hit.entry_id.clone(),
+                    slot: None,
                     pairing: None,
                     separator: None,
                     direction: None,
@@ -1039,6 +1040,7 @@ fn golden_real_signed_packs_full_inscriptions() {
     let ek_write = core
         .write(&wurda::WriteRequest {
             text_or_id: "gem-pro/ek-1".to_owned(),
+            slot: None,
             pairing: None,
             separator: None,
             direction: None,
@@ -1164,6 +1166,7 @@ fn spelling_and_form_labels_fixture_matrix() {
     let ek_write = core_with
         .write(&wurda::WriteRequest {
             text_or_id: "gem-pro/ek-1".to_owned(),
+            slot: None,
             pairing: None,
             separator: None,
             direction: None,
@@ -1302,6 +1305,7 @@ fn spelling_and_form_labels_fixture_matrix() {
     let free_write = core_with
         .write(&wurda::WriteRequest {
             text_or_id: "ek".to_owned(),
+            slot: None,
             pairing: None,
             separator: None,
             direction: None,

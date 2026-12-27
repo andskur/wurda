@@ -15,6 +15,7 @@ use wurda_morphology::{
 use crate::core::{CoreInner, default_pairing, default_pairing_for_language, map_pairing_ref};
 use crate::errors::{ErrorCode, ErrorDetails, ErrorSpan, WurdaError};
 use crate::inscriptions::PackedInscription;
+use crate::languages::language_settings;
 use crate::limits::{
     DEFAULT_LANGUAGE, DEFAULT_PAIRING, DEFAULT_SCRIPT, MAX_ID_OR_LEMMA_CHARS, check_max_chars,
     is_entry_id, require_non_empty,
@@ -161,6 +162,18 @@ fn find_pack_with_name_elements<'a>(
     language: Option<&str>,
 ) -> Result<(&'a Pack, &'a NameElementsData, String), WurdaError> {
     let target_lang = language.unwrap_or(DEFAULT_LANGUAGE);
+    if !language_settings(target_lang).names {
+        return Err(WurdaError {
+            code: ErrorCode::NotAvailable,
+            message: format!(
+                "name generation is only available for Proto-Germanic (gem-pro), not '{target_lang}'"
+            ),
+            details: Box::new(ErrorDetails {
+                field: Some("language".to_owned()),
+                ..ErrorDetails::default()
+            }),
+        });
+    }
     let pack_indices = target_pack_indices(inner, Some(target_lang))?;
     let pack = &inner.packs[pack_indices[0]].pack;
     let Some(data) = pack.name_elements_data() else {
@@ -730,9 +743,11 @@ pub(crate) fn build_name(inner: &CoreInner, req: &NameRequest) -> Result<NameRes
                 .into_iter()
                 .map(|f| ParadigmForm {
                     form: f.text,
+                    runic_text: None,
                     origin: crate::types::FormOrigin::Generated,
                     rune_keys: Vec::new(),
                     label: form_label.clone(),
+                    in_text: None,
                 })
                 .collect(),
         })

@@ -34,6 +34,7 @@ fn exercise(core: &Core) {
     })));
     let _ = black_box(core.write(black_box(&WriteRequest {
         text_or_id: "hundaz".into(),
+        slot: None,
         pairing: None,
         separator: None,
         direction: None,

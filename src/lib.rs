@@ -14,14 +14,18 @@ pub mod errors;
 #[doc(hidden)]
 pub mod inscriptions;
 pub mod labels;
+#[doc(hidden)]
+pub mod languages;
 pub mod limits;
 mod metre_ops;
 mod names_ops;
 mod ops;
 mod prosody_ops;
+mod regional;
 pub mod release;
 #[doc(hidden)]
 pub mod rundata_fmt;
+mod text_ops;
 pub mod types;
 
 pub use crate::core::Core;
@@ -39,16 +43,17 @@ pub use crate::release::{
 pub use crate::types::{
     AlliterateRequest, AlliterateResponse, AlternativeInfo, AnalyseRequest, AnalyseResponse,
     AnalysisHit, AnalysisSource, Attestation, AttestationContext, AttestationKind,
-    AttestationSource, AttestsDetailResponse, AttestsResponse, BasisInfo, BasisKind,
-    CandidateSourceKind, CompareAlliterationGroup, CompareAmbiguous, CompareAttestation,
-    CompareCaseScope, CompareCases, CompareRequest, CompareResponse, CompareResult,
-    CompareRhymeGroup, CompareRime, CompareWord, CoreConfig, CoreInfo, DescendantInfo, Direction,
-    EntryDetail, EntryDetailWithContext, EntryEtymologySummary, EntryGloss, EntryRequest,
-    EntryResponse, EntryResponseWithContext, EntrySense, EntrySummary, EtymologyLinkInfo,
-    EtymologyRelation, EtymologyResponse, EtymologyStepInfo, FormOrigin, Gender, GlyphInfo,
-    InscriptionDatingInfo, InscriptionDetail, InscriptionDetailWithSpans, InscriptionFindPlace,
-    InscriptionObjectInfo, InscriptionReadingInfo, InscriptionSourceInfo, InscriptionSummary,
-    InscriptionTokenInfo, InscriptionTokenLinkInfo, InscriptionTokenWithSpan,
+    AttestationSource, AttestsDetailResponse, AttestsQuery, AttestsResponse, BasisInfo, BasisKind,
+    CandidateSourceKind, CarvedOnSample, CarvedOnSummary, CarvedSpellingCount,
+    CompareAlliterationGroup, CompareAmbiguous, CompareAttestation, CompareCaseScope, CompareCases,
+    CompareRequest, CompareResponse, CompareResult, CompareRhymeGroup, CompareRime, CompareWord,
+    ComputedSpelling, CoreConfig, CoreInfo, CrossLinkDirection, CrossLinkInfo, DescendantInfo,
+    Direction, EntryDetail, EntryDetailWithContext, EntryEtymologySummary, EntryGloss,
+    EntryRequest, EntryResponse, EntryResponseWithContext, EntrySense, EntrySummary,
+    EtymologyLinkInfo, EtymologyRelation, EtymologyResponse, EtymologyStepInfo, FormOrigin, Gender,
+    GlyphInfo, InscriptionDatingInfo, InscriptionDetail, InscriptionDetailWithSpans,
+    InscriptionFindPlace, InscriptionObjectInfo, InscriptionReadingInfo, InscriptionSourceInfo,
+    InscriptionSummary, InscriptionTokenInfo, InscriptionTokenLinkInfo, InscriptionTokenWithSpan,
     InscriptionsCountsSummary, InscriptionsListResponse, InscriptionsPackSummary, InstalledPack,
     LetterSummary, MetreAssumption, MetreCheckItem, MetreDivision, MetreInscriptionCitation,
     MetreLine, MetreLineRole, MetreListItem, MetreListResponse, MetreRequest, MetreResponse,
@@ -59,10 +64,12 @@ pub use crate::types::{
     NameSecondElementListItem, NameWarningInfo, PackCountsSummary, PackSourceSummary, PackSummary,
     PairingRefInfo, PairingSummary, ParadigmForm, ParadigmResponse, ParadigmRow, Pos,
     ProfileRefInfo, ProfileSummary, ProfilesResponse, ProsodyHit, ReadCandidate, ReadRequest,
-    ReadResponse, ReadWord, ReviewInfo, ReviewStatus, RhymeKindInfo, RhymeRequest, RhymeResponse,
-    RimeInfo, RuleToggleInfo, ScriptSummary, SearchHit, SearchMatchKind, SearchMode, SearchRequest,
-    SearchResponse, Separator, SourceInfo, StaveInfo, TraceStage, TraceStepInfo, TranslitRequest,
-    TranslitResponse, UpdatePlan, WarningInfo, WarningKind, WriteRequest, WriteResponse,
+    ReadResponse, ReadWord, RegionalEvidence, RegionalWord, ReviewInfo, ReviewStatus,
+    RhymeKindInfo, RhymeRequest, RhymeResponse, RimeInfo, RuleToggleInfo, RunicSpellingInfo,
+    ScriptSummary, SearchHit, SearchMatchKind, SearchMode, SearchRequest, SearchResponse,
+    Separator, SourceInfo, StaveInfo, TextEvidence, TextFit, TextForm, TextInfo, TextOccurrence,
+    TextSource, TextWordRef, TraceStage, TraceStepInfo, TranslitRequest, TranslitResponse,
+    UpdatePlan, VariantRendering, WarningInfo, WarningKind, WriteRequest, WriteResponse,
 };
 
 /// Returns the crate version string.

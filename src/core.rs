@@ -14,6 +14,7 @@ use crate::errors::{ErrorCode, ErrorDetails, WurdaError};
 use crate::inscriptions::{
     InscriptionsPack, InscriptionsSourceMeta, PackedInscription, PackedToken, PackedTokenLink,
 };
+use crate::languages::language_settings;
 use crate::limits::{DEFAULT_PAIRING, DEFAULT_SCRIPT};
 use crate::metre_ops;
 use crate::names_ops;
@@ -21,9 +22,9 @@ use crate::ops;
 use crate::prosody_ops;
 use crate::types::{
     AlliterateRequest, AlliterateResponse, AnalyseRequest, AnalyseResponse, Attestation,
-    AttestsDetailResponse, AttestsResponse, BasisInfo, CompareRequest, CompareResponse, CoreConfig,
-    CoreInfo, EntryRequest, EntryResponse, EntryResponseWithContext, EtymologyResponse,
-    InscriptionDetail, InscriptionDetailWithSpans, InscriptionSourceInfo,
+    AttestsDetailResponse, AttestsQuery, AttestsResponse, BasisInfo, CompareRequest,
+    CompareResponse, CoreConfig, CoreInfo, EntryRequest, EntryResponse, EntryResponseWithContext,
+    EtymologyResponse, InscriptionDetail, InscriptionDetailWithSpans, InscriptionSourceInfo,
     InscriptionsCountsSummary, InscriptionsListResponse, InscriptionsPackSummary, InstalledPack,
     LetterSummary, MetreListResponse, MetreRequest, MetreResponse, NameElementsResponse,
     NameRequest, NameResponse, PackCountsSummary, PackSourceSummary, PackSummary, PairingRefInfo,
@@ -232,7 +233,12 @@ impl Core {
                         "pack '{}' rune keys for '{}' used orthography major {}, but loaded rule pack has {}; reading will fall back to expansion",
                         meta.data_version, pairing_id, pack_major, loaded_str
                     ));
-                    disabled_runekeys.insert((pairing.orthography.id.clone(), loaded_str));
+                    let key_ns = alphabet
+                        .orthography_profiles()
+                        .iter()
+                        .find(|o| o.id == pairing.orthography.id)
+                        .map_or(pairing.orthography.id.as_str(), |o| o.key_namespace());
+                    disabled_runekeys.insert((key_ns.to_owned(), loaded_str));
                 }
             }
 
@@ -486,6 +492,13 @@ impl Core {
             .collect()
     }
 
+    /// Returns the pairing of `language` whose script `text` is written in. Text in no script of the
+    /// language gets the default pairing, and so does any text of a language without letters of its
+    /// own as input, such as Old Norse.
+    pub fn pairing_for_text(&self, language: &str, text: &str) -> Option<String> {
+        pairing_for_text(&self.inner.alphabet, language, text)
+    }
+
     /// Lists all language-to-script pairings in the loaded Alphabet rule pack.
     pub fn pairings(&self) -> Vec<PairingSummary> {
         self.inner
@@ -510,6 +523,7 @@ impl Core {
                     version: p.version.clone(),
                     target: p.language.clone(),
                     sources: p.sources.clone(),
+                    key_family: None,
                 })
                 .collect(),
             orthography: alpha
@@ -520,6 +534,7 @@ impl Core {
                     version: o.version.clone(),
                     target: o.script.clone(),
                     sources: o.sources.clone(),
+                    key_family: o.key_family.clone(),
                 })
                 .collect(),
             transliteration: alpha
@@ -530,6 +545,7 @@ impl Core {
                     version: t.version.clone(),
                     target: t.script.clone(),
                     sources: Vec::new(),
+                    key_family: None,
                 })
                 .collect(),
         }
@@ -577,6 +593,16 @@ impl Core {
         language: Option<&str>,
     ) -> Result<AttestsDetailResponse, WurdaError> {
         ops::attests_full(&self.inner, id_or_lemma, language)
+    }
+
+    /// Resolves an entry ID or headword lemma with optional country/region filters and pagination.
+    pub fn attests_full_query(
+        &self,
+        id_or_lemma: &str,
+        language: Option<&str>,
+        query: &AttestsQuery,
+    ) -> Result<AttestsDetailResponse, WurdaError> {
+        ops::attests_full_query(&self.inner, id_or_lemma, language, query)
     }
 
     /// Returns a full inscription record with exact UTF-8 byte spans for every token.
@@ -638,10 +664,62 @@ impl Core {
     }
 }
 
+/// Returns the pairing of `language` whose script `text` is written in, or the default pairing.
+///
+/// Only a language with an `input_script` has its script detected. The scripts of other languages
+/// share letters (short-twig and medieval runes), so one letter does not tell them apart.
+pub(crate) fn pairing_for_text(alphabet: &Alphabet, language: &str, text: &str) -> Option<String> {
+    let default = default_pairing_for_language(alphabet, language)?;
+    if language_settings(language).input_script.is_none() {
+        return Some(default.to_owned());
+    }
+    let writes_text = |pairing: &PairingInfo| {
+        let script = pairing.id.split_once('.').map(|(_, s)| s);
+        alphabet
+            .scripts()
+            .iter()
+            .filter(|s| Some(s.id.as_str()) == script)
+            .flat_map(|s| &s.letters)
+            .any(|l| {
+                l.char
+                    .as_ref()
+                    .and_then(|c| c.chars().next())
+                    .is_some_and(|c| text.contains(c))
+            })
+    };
+    let prefix = format!("{language}.");
+    let of_language = || {
+        alphabet
+            .pairings()
+            .iter()
+            .filter(|p| p.id.starts_with(&prefix))
+    };
+    let default_fits = of_language()
+        .find(|p| p.id == default)
+        .is_some_and(writes_text);
+    if default_fits {
+        return Some(default.to_owned());
+    }
+    of_language()
+        .find(|p| writes_text(p))
+        .map(|p| p.id.clone())
+        .or_else(|| Some(default.to_owned()))
+}
+
 pub(crate) fn default_pairing_for_language<'a>(
     alphabet: &'a Alphabet,
     language: &str,
 ) -> Option<&'a str> {
+    let preferred = language_settings(language).default_pairing;
+    if let Some(pref) = preferred
+        && let Some(found) = alphabet
+            .pairings()
+            .iter()
+            .find(|p| p.id == pref)
+            .map(|p| p.id.as_str())
+    {
+        return Some(found);
+    }
     let phon_ids: BTreeSet<&str> = alphabet
         .phonology_profiles()
         .iter()
@@ -730,6 +808,7 @@ fn map_script_summary(s: &ScriptInfo, rule_pack_version: &str) -> ScriptSummary 
             .collect(),
         row_orders: s.row_orders.clone(),
         rule_pack_version: rule_pack_version.to_owned(),
+        font_note: s.font_note.clone(),
     }
 }
 

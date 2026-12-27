@@ -275,6 +275,39 @@
         "metre": "germanic_long_line",
         "text": "ek erilaz sa wilagaz / hateka"
       }
+    },
+    {
+      "id": "write/non-steinn-long-branch",
+      "op": "write",
+      "request": {
+        "text_or_id": "steinn",
+        "pairing": "non.younger-futhark.long-branch",
+        "separator": null,
+        "direction": null,
+        "max_alternatives": 4,
+        "trace": true
+      }
+    },
+    {
+      "id": "write/non-steinn-staveless",
+      "op": "write",
+      "request": {
+        "text_or_id": "steinn",
+        "pairing": "non.younger-futhark.staveless",
+        "separator": null,
+        "direction": null,
+        "max_alternatives": 4,
+        "trace": false
+      }
+    },
+    {
+      "id": "read/non-kunukR-no-pack",
+      "op": "read",
+      "request": {
+        "runes": "ᚴᚢᚾᚢᚴᛦ",
+        "pairing": "non.younger-futhark.long-branch",
+        "max_candidates": 10
+      }
     }
   ]
 }

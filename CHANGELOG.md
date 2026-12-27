@@ -10,6 +10,80 @@ The format follows Keep a Changelog (`https://keepachangelog.com/en/1.1.0/`), an
 
 - Show photo credits, licences and source links in `wurda inscription` from an optional photo index (`--photos FILE`, or `inscription-photos.json` in the data directory), with an optional `photos` object in the JSON response.
 
+## [0.11.0] - 2026-12-27
+
+Engine crates are updated to `wurda-alphabet 0.4.0`, `wurda-morphology 0.5.0`, `wurda-prosody 0.3.0`, `wurda-lexicon 0.7.0`, and `wurda-lexicon-builder 0.7.0`.
+
+### Added
+
+- Old English (`ang`) in the Anglo-Saxon futhorc: `search`, `entry`, `forms`, `analyse`, `write`, `read`, `translit`, `alliterate`, `rhyme`, `metre`, and `compare`. Packs combine Wiktionary with Clark Hall's dictionary of 1916 (`wurda build lexicon --clark-hall`).
+- `other_spellings` on Old English entries, `ð` and `ƿ` as input for `þ` and `w`, and verb table rows without a person.
+- `metre` takes the stave of a word with an unstressed prefix from the syllable after it when the dictionary knows the parts (Old English only), and its suggested commands name the language.
+- `wurda build inscriptions` reads `script`, `orthography`, and `letters` from the `config/source.json` of a corpus, so a corpus can be in the Anglo-Saxon futhorc. Without them it stays with the Elder Futhark.
+
+### Changed
+
+- `wurda build lexicon --preview` accepts `--clark-hall-sha256` for test packs.
+- The `gzip -9` gate for `wurda_wasm_bg.wasm` rises from `675,000 B` to `685,000 B`, because Old English and the search order of Old Norse both add to the engine (`679,565 B` together, ceiling `700,000 B`).
+
+## [0.10.0] - 2026-12-26
+
+Engine crates are updated to `wurda-lexicon 0.6.0` and `wurda-lexicon-builder 0.6.0`. `wurda-alphabet` stays at `0.3.0`, `wurda-morphology` at `0.4.0`, and `wurda-prosody` at `0.2.0`.
+
+### Added
+
+- `SearchMatchKind::HeadwordVariant` (`"headword_variant"` in JSON) for headword matches found through a language spelling variant.
+- Variant lookup fallbacks in `entry` and `analyse` when no exact match is found (using `Pack::by_lemma_variants` and `Pack::by_form_variants` for Old Norse packs).
+
+### Changed
+
+- Old Norse (`non`) and companion packs linked through `related_language` (such as Old Gutnish) use five-step English gloss ordering: strip brackets, split at semicolons and commas, skip leading `to`, `a`, `an`, `the`, and drop trailing full stops and Norse example clauses. Within a step, entries in both dictionaries (Wiktionary and Zoega) come before single-dictionary entries, non-poetic entries come before poetic, alternative, or reconstructed ones, larger entries come first, and Old Norse precedes Old Gutnish. Other languages can opt in via `RANKED_GLOSS_LANGUAGES` in `wurda-lexicon`. Proto-Germanic and Gothic search results and scores do not change.
+- Old Norse queries try spelling variants at query time without changing `fold_term` or released packs: `œ`/`ø`/`ǿ`/`oe`, `ft`/`pt`, and initial negative prefix `ó-`/`ú-` (when length is at least 4, the raw query starts with accented `ó`/`ú`, and the target shares that initial). `ö` stays folded to `o` so it continues to match `ǫ`. Exact matches come first, then variants, then typos.
+- Raise the `wurda_wasm_bg.wasm` `gzip -9` gate in `.github/workflows/budgets.yml` from `660,000 B` to `675,000 B` (local build `667,483 B` after `wasm-opt -O1`, below the `685,000 B` limit and `700,000 B` ceiling).
+
+## [0.9.0] - 2026-12-26
+
+Engine crates are updated to `wurda-alphabet 0.3.0`, `wurda-morphology 0.4.0`, `wurda-lexicon 0.5.0`, and `wurda-lexicon-builder 0.5.0`. `wurda-prosody` remains at `0.2.0`.
+
+### Added
+
+- Gothic (`got`): the Gothic alphabet and an Elder Futhark convention, input in Gothic letters or with `th` and `hw`, and forms that the source has outside the table (`other_forms`).
+- Verses for Gothic packs that have them: a form is marked as attested with its verse in the Gothic Bible (`in_text`, `text`). The first published Gothic pack has no verses, so its table forms are reconstructed.
+- `Core::pairing_for_text`, and the options `--text` and `--cross-pack` of `wurda build lexicon`.
+
+### Changed
+
+- The operations (`entry`, `write`, `search`, `analyse`, `read` and others) and the choice of a script in the command line take their rules for each language from one settings table (`src/languages.rs`). Results for Proto-Germanic, Old Norse and Old Gutnish do not change.
+- `name`, `alliterate`, `rhyme` and `metre` answer `not_available` for Gothic, which has no verse rules or name elements.
+
+## [0.8.0] - 2026-12-25
+
+Engine crates are updated to `wurda-alphabet 0.2.0`, `wurda-morphology 0.3.0`, `wurda-lexicon 0.4.0`, and `wurda-lexicon-builder 0.4.0`. `wurda-prosody` remains at `0.2.0`.
+
+### Added
+
+- Support Old Norse (`non`) with four rune choices (long-branch, short-twig, staveless, and medieval), lexicon format `2.3`, and inscriptions format `2.1` (requiring `wurda 0.8.0` or newer).
+- Open the optional Old Gutnish pack (`gmq-ogt`) beside Old Norse: `entry` lists the linked words from Gotland with their places in *Guta lag* and *Guta saga* (`regional`), Gutnish words have their own entries (`text_evidence`), and `search` and `analyse` with `--lang non` find Gutnish forms and meanings after the Old Norse ones.
+- Show how a word was carved on Gotland: `regional[].carved_on` on the Old Norse entry and `carved_on` on the Gutnish one, from any open inscriptions pack.
+- Medieval carvings, from Gotland or elsewhere, do not mark a Younger Futhark spelling as attested, and `R` (ᛦ) is no longer taken for `r` (ᚱ) when a spelling is compared with the stones.
+- Write Gutnish headwords in medieval runes with the *s* and *y* of Gotland's own medieval inscriptions (ᛋ and ᚤ), and mark a headword in runes as attested when an inscription from Gotland carries that spelling.
+- `attests` lists the inscriptions from Gotland that carry a Gutnish word, with the same filters as for Old Norse.
+- Medieval inscriptions attest spellings in medieval runes. An inscription without a readable word no longer has a note about drawn runes.
+- Glosses in the language of the edition are printed after the English meaning (`in the edition: ...`). A search that matches one shows the English meaning.
+
+### Fixed
+
+- Draw Maeshowe `o` as ᚮ and map only `ô` to `ø` (ᚯ), adding a note when a carved `ø` uses the three-stroke form.
+- Document the unsettled regional convention for Faroes (`FR`), Shetland (`Sh`), Isle of Man (`IM`), Ireland (`IR`), Scotland (`Sc`), and England (`E`).
+- Show country names for Faroes (`FR`) and Italy (`IT`), label Norwegian-only translations `[Norska]`, and use plain English labels for medieval rune alternatives in `wurda write` instead of codes like `med.g-k`.
+- Show year ranges beside Rundata dating wording for Viking Age and medieval inscriptions without changing Proto-Norse or continental records.
+
+### Changed
+
+- Pin `binaryen` `version_134.a` with SHA-256 verification in CI workflows.
+- Build the Swift library with link-time optimisation, which Cargo had skipped because the crate was built as two library types at once. The library is much smaller, with no change in its interface.
+- Build the WebAssembly and Swift libraries with a copy of `unicode-normalization` that leaves out the compatibility tables (`vendor/unicode-normalization`). `wurda_wasm_bg.wasm` stays well under the `660,000 B` CI gate and `700,000 B` ceiling, with no change in results.
+
 ## [0.7.0] - 2026-12-24
 
 Engine crates remain at `wurda-alphabet 0.1.0`, `wurda-morphology 0.2.0`, `wurda-lexicon 0.3.0`, `wurda-lexicon-builder 0.3.0`, and `wurda-prosody 0.2.0`. Signed data packs are [`2026.10.01-3`](https://github.com/andskur/wurda-lexicon-data/releases/tag/2026.10.01-3) (format `2.2`), [`2026.12.20-1`](https://github.com/andskur/wurda-inscriptions/releases/tag/2026.12.20-1) (Scandinavia, format `1.0`), and [`2026.12.24-2`](https://github.com/andskur/wurda-inscriptions-continental/releases/tag/2026.12.24-2) (Germany and neighbours, format `2.0`, `146,436 B`). `wurda/wasm` (`wurda-wasm`) and `wurda/swift` (`wurda-ffi`) remain `publish = false` and unpublished on crates.io.

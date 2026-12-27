@@ -165,6 +165,7 @@ fn fixture_pack_size_and_core_ops_smoke() {
     assert_eq!(
         core.write(&WriteRequest {
             text_or_id: "hundaz".into(),
+            slot: None,
             pairing: Some("gem-pro.elder-futhark".into()),
             separator: None,
             direction: None,

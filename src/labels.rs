@@ -26,10 +26,13 @@ pub struct InscriptionRef {
 pub struct Label {
     /// Attestation classification.
     pub kind: LabelKind,
-    /// Attesting inscriptions (empty when reconstructed).
+    /// Attesting inscriptions (empty when reconstructed or dictionary-only).
     pub inscriptions: Vec<InscriptionRef>,
     /// Version of the inscriptions pack checked, or `None` before MS2.
     pub checked_against: Option<String>,
+    /// Dictionary sources attesting this entry when attested by a dictionary rather than inscriptions.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub dictionary_sources: Vec<String>,
 }
 
 impl Label {
@@ -39,6 +42,7 @@ impl Label {
             kind: LabelKind::Reconstructed,
             inscriptions: Vec::new(),
             checked_against: None,
+            dictionary_sources: Vec::new(),
         }
     }
 }

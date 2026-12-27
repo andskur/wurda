@@ -688,4 +688,95 @@ fn build_inscriptions_manifest_uses_corpus_source_metadata_and_format_min_sdk() 
             .contains("release_repo"),
         "expected release_repo in error message, got: {bad_err}"
     );
+
+    // Compressed v2.1 packs must require a newer SDK than released 0.7.0.
+    let out_compressed = tmp.path().join("out-continental-zstd");
+    let res_compressed = run_cli(
+        &[
+            "--json",
+            "build",
+            "inscriptions",
+            "--corpus",
+            corpus.to_str().expect("utf8"),
+            "--lexicon",
+            lex_wpk.to_str().expect("utf8"),
+            "--out",
+            out_compressed.to_str().expect("utf8"),
+            "--data-version",
+            "2026.12.24-3",
+            "--compress",
+        ],
+        &[],
+    );
+    assert_eq!(
+        res_compressed.status.code(),
+        Some(0),
+        "stdout: {}\nstderr: {}",
+        String::from_utf8_lossy(&res_compressed.stdout),
+        String::from_utf8_lossy(&res_compressed.stderr)
+    );
+    let manifest_v21: Value = serde_json::from_slice(
+        &fs::read(out_compressed.join("manifest.json")).expect("read v2.1 manifest"),
+    )
+    .expect("parse v2.1 manifest");
+    assert_eq!(manifest_v21["packs"][0]["format"], "2.1");
+    assert_eq!(manifest_v21["min_sdk"], "0.8.0");
+}
+
+#[test]
+fn build_inscriptions_reads_a_corpus_in_another_script() {
+    let tmp = TempDir::new("ins-futhorc");
+    let lex_wpk = build_fixture_lexicon(tmp.path());
+    let corpus = tmp.path().join("futhorc-corpus");
+    write_corpus(&corpus, "gem-pro/swerda-1", false);
+
+    // The letters c and œ have a rune in the Anglo-Saxon row only, and this source writes j as ᴊ.
+    let record_path = corpus.join("inscriptions/dr-207.json");
+    let record = fs::read_to_string(&record_path)
+        .expect("read record")
+        .replace("harja -?", "cœᴊ -?")
+        .replace("\"raw\": \"harja\"", "\"raw\": \"cœᴊ\"")
+        .replace("\"harja\"", "\"cœj\"")
+        .replace("\"end\": 5", "\"end\": 6")
+        .replace("\"start\": 6", "\"start\": 7")
+        .replace("\"end\": 8", "\"end\": 9");
+    fs::write(&record_path, record).expect("write record");
+
+    let build = |out: &str| {
+        run_cli(
+            &[
+                "--json",
+                "build",
+                "inscriptions",
+                "--corpus",
+                corpus.to_str().expect("utf8"),
+                "--lexicon",
+                lex_wpk.to_str().expect("utf8"),
+                "--out",
+                tmp.path().join(out).to_str().expect("utf8"),
+                "--data-version",
+                "2026.12.25-1",
+            ],
+            &[],
+        )
+    };
+    assert_eq!(build("out-elder").status.code(), Some(5));
+
+    let config_path = corpus.join("config/source.json");
+    let mut config: Value =
+        serde_json::from_slice(&fs::read(&config_path).expect("read config")).expect("json");
+    config["script"] = json!("anglo-frisian-futhorc");
+    config["orthography"] = json!("futhorc.old-english");
+    fs::write(&config_path, config.to_string()).expect("write config");
+    assert_eq!(build("out-letters").status.code(), Some(5));
+
+    config["letters"] = json!({ "ᴊ": "j" });
+    fs::write(&config_path, config.to_string()).expect("write config");
+    let res = build("out-futhorc");
+    assert_eq!(
+        res.status.code(),
+        Some(0),
+        "stdout: {}",
+        String::from_utf8_lossy(&res.stdout)
+    );
 }

@@ -214,7 +214,12 @@ fn print_metre_response(
         if has_period && !printed_modern_header && m.usage == MetreUsage::ModernUse {
             printed_modern_header = true;
             write_stdout_line("")?;
-            write_stdout_line(&styler.wrap("1", "Later Norse metres (modern use)"))?;
+            let header = if res.language == "gem-pro" {
+                "Later Norse metres (modern use)"
+            } else {
+                "Norse metres (modern use)"
+            };
+            write_stdout_line(&styler.wrap("1", header))?;
         } else if idx > 0 {
             write_stdout_line("")?;
         }

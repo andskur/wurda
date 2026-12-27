@@ -16,6 +16,38 @@ Lexicon packs built from `wurda-lexicon-data` and the verification fixture in `t
 
 Because Wiktionary material is licensed under **CC BY-SA 4.0**, modified or redistributed lexicon packs and derived dataset files must retain attribution and ShareAlike terms under CC BY-SA 4.0, while the surrounding `wurda` code remains `MPL-2.0`.
 
+## Old Norse Dictionary Sources
+
+Old Norse (`non`) lexicon packs combine:
+
+- **English Wiktionary** (`https://en.wiktionary.org/`) via pinned `kaikki.org` extracts (`wiktextract`), licensed under **CC BY-SA 4.0**. The built Old Norse pack carries `CC BY-SA 4.0`.
+- **Geir T. Zoëga**, *A Concise Dictionary of Old Icelandic* (Oxford: Clarendon Press, 1910): the 1910 book is in the public domain. Scans by **Sean Crist** and the **Germanic Lexicon Project**; digital text via **Northvegr**, **Tim Stridmann**, and the npm package `old-icelandic-zoega` 1.2.5 (`https://github.com/stscoundrel/old-icelandic-zoega`, code under MIT). No licence is stated for the digital text.
+- No Rundata content is included in the Old Norse lexicon pack.
+
+## Gothic Sources
+
+Gothic (`got`) lexicon packs combine:
+
+- **English Wiktionary** via pinned `kaikki.org` extracts (`wiktextract`), licensed under **CC BY-SA 4.0**.
+- **The Gothic Bible**, only in packs with verses: spellings and verse numbers from Wilhelm Streitberg, *Die gotische Bibel* (2nd ed., Heidelberg 1919), in the digital edition of [Project Wulfila](https://www.wulfila.be/gothic/), University of Antwerp. A pack stores which spelling occurs, its first verse, and the number of verses. It holds neither the running text nor any word analysis. The first published pack has no verses. The build tool refuses a release build with verses until Project Wulfila has agreed to this use.
+
+## Old English Sources
+
+Old English (`ang`) lexicon packs combine:
+
+- **English Wiktionary** via pinned `kaikki.org` extracts (`wiktextract`), licensed under **CC BY-SA 4.0**. The built pack carries `CC BY-SA 4.0`.
+- **John R. Clark Hall**, *A Concise Anglo-Saxon Dictionary* (2nd ed., Cambridge 1916), public domain, in the text of Project Gutenberg eBook 31543. The builder removes the Project Gutenberg header and licence text.
+
+The verse rules for Old English follow **Jakob Schipper**, *A History of English Versification* (Oxford: Clarendon Press, 1910), public domain.
+
+## Old Gutnish Word List
+
+The Old Gutnish (`gmq-ogt`) lexicon pack is built from a word list in `wurda-lexicon-data` and combines:
+
+- **Hugo Pipping**, *Guta lag och Guta saga jämte ordbok* (Copenhagen, 1905-1907), public domain text ([scan](https://archive.org/details/gutalagochgutas00pippgoog)): headwords, forms, places, and Swedish meanings.
+- English meanings translated from Pipping's Swedish by Wurda contributors, licensed under **CC BY-SA 4.0**.
+- **Adolf Noreen**, *Altschwedische Grammatik* (Halle, 1904), public domain text ([scan](https://archive.org/details/altschwedischegr00noreuoft)), cited for the sound rules that link the words to Old Norse.
+
 ## Morphological Reference Material (`MIT`)
 
 Morphological tables and curated lexicon entries incorporate forms and paradigm logic from **ProtoGermanicDictionary** by Andrey Skurlatov ([commit `6879580`](https://github.com/andskur/ProtoGermanicDictionary/tree/6879580a97fd882f0593ff50e8986458472231ce), `MIT` License, [LICENSE](https://github.com/andskur/ProtoGermanicDictionary/blob/6879580a97fd882f0593ff50e8986458472231ce/LICENSE)):
@@ -57,6 +89,7 @@ Optional inscriptions packs (`WURDAIP\0`) built from `wurda-inscriptions` are ba
 - Required attribution line emitted by every human CLI output displaying inscription data:
   `Based on the Scandinavian Runic-text Database, Uppsala University (ODbL), https://www.uu.se/institution/nordiska-sprak/forskning/projekt/samnordisk-runtextdatabas`.
 - The corpus data remains separate from the `MPL-2.0` Rust code and the `CC BY-SA 4.0` Wiktionary lexicon packs.
+- Viking Age inscriptions packs follow the same separation and attribution rules under **ODbL 1.0** and **DbCL 1.0**. No corpus data is placed inside the Old Norse lexicon pack; links between dictionary headwords and stones are resolved only when both packs are open together. Always refer to the derived output as based on the Scandinavian Runic-text Database, never as Rundata itself.
 
 ## Runic Rule and Corpus Editions (`wurda-alphabet`)
 

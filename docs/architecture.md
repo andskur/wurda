@@ -51,7 +51,7 @@ Milestone 0 and Milestone 1 are complete and under pre-release verification acro
 - First build: the four engines and the CLI. The engines stay ready for wasm, Swift and Kotlin from day one, with a wasm compile check in CI.
 - Identical output for identical input on every platform, checked in CI.
 - Works offline on devices.
-- Engines without data under 500 KB gzipped as wasm (decided and enforced in CI; `433,265 B` measured locally with all four engines and format 2.0 `ruzstd`, see [budgets.md](budgets.md)).
+- Engines without data as wasm under the 24 December 2026 budget decision (enforced in CI, see [budgets.md](budgets.md) and [decisions.md](decisions.md)): `wurda-wasm-probe` under 600,000 B gzipped (`530,000 B` CI gate; `510,527 B` local / `512,039 B` Linux CI) and `wurda_wasm_bg.wasm` under 700,000 B gzipped with optimization before `660,000 B` (`630,000 B` CI gate; `619,266 B` local / `619,514 B` Linux CI).
 - Proto-Germanic pack under 5 MB with all forms (decided and met in format 2.0 at `4,703,602 B`; enforced in `wurda-lexicon-builder` and locally via `WURDA_FULL_PGMC_PACK`, see [budgets.md](budgets.md)).
 - Search and lookup under 10 ms on a mid-range phone (decided and enforced in CI; see [budgets.md](budgets.md)).
 - Every component usable on its own, with its own tests and releases.

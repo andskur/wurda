@@ -314,8 +314,8 @@ fn core() -> Core {
 #[test]
 fn core_info_reports_prosody_versions() {
     let info = core().info();
-    assert_eq!(info.prosody_version, "0.2.0");
-    assert_eq!(info.prosody_rule_pack_version, "2026.12.5");
+    assert_eq!(info.prosody_version, "0.3.0");
+    assert_eq!(info.prosody_rule_pack_version, "2026.12.6");
 }
 
 #[test]

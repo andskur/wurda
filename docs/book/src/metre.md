@@ -15,7 +15,9 @@ Every metre returns one of four verdicts: `fits`, `close`, `does_not_fit`, or `c
 
 Proto-Germanic (`--lang gem-pro`, the default) is checked against all six metres. Only `germanic_long_line` is reported as a form of the period and listed first. Matches against the five later Norse metres carry the label `modern_use` ("modern use of a later Norse metre").
 
-When a Proto-Germanic lexicon pack is loaded, `wurda metre` looks up each word for its part of speech, lists words not found in the lexicon, and prints matching `wurda alliterate` or `wurda rhyme` commands for failed staves or rhymes. Words in the cited list of normally unstressed words stay unstressed when typed as plain text with no entry ID and no user stress mark, even if the dictionary also has a stressed homograph; in that case an `unstressed_word_clash` note names the word and explains how to mark it as stressed. An explicit entry ID, an accepted inscription link, or a manual stress mark always wins. In human output, repeated `assumed_stressed` notes are grouped onto one line listing the words. The `--json` output keeps one assumption item per word.
+Old English (`--lang ang`) has the same long line as its form of the period, and there the rhythm is judged too. The Norse metres carry the label "modern use of a Norse metre". The dictionary tells which words begin with an unstressed prefix, so the stave of *forbærnan* is `b`. When a finite verb stands before the noun that alliterates, as in *cwæð hē gūðcyning* (*Beowulf* 199), the noun counts as the head stave and a `verb_before_head_stave` note says so. The lengthened line with three stresses in each half is not a form of its own.
+
+When a Proto-Germanic or Old English lexicon pack is loaded, `wurda metre` looks up each word for its part of speech, lists words not found in the lexicon, and prints matching `wurda alliterate` or `wurda rhyme` commands for failed staves or rhymes. Words in the cited list of normally unstressed words stay unstressed when typed as plain text with no entry ID and no user stress mark, even if the dictionary also has a stressed homograph; in that case an `unstressed_word_clash` note names the word and explains how to mark it as stressed. An explicit entry ID, an accepted inscription link, or a manual stress mark always wins. In human output, repeated `assumed_stressed` notes are grouped onto one line listing the words. The `--json` output keeps one assumption item per word.
 
 When a text has fewer lines than one full stanza and passes the checked rules so far, the human output says `Fits so far (N of M lines)` (or `Close so far (N of M lines)`) while keeping the JSON verdict (`fits` or `close`) and `fragment: true`.
 
@@ -39,6 +41,12 @@ Check an Old Norse stanza with `--lang non`:
 
 ```sh
 wurda --lang non metre --metre ljodahattr "Deyr fé / deyja frændr / deyr sjálfr it sama / ek veit einn / at aldri deyr / dómr um dauðan hvern"
+```
+
+Check a line from *Beowulf* with `--lang ang`:
+
+```sh
+wurda --lang ang metre "on flōdes ǣht / feor gewītan"
 ```
 
 Read input from a UTF-8 file:
