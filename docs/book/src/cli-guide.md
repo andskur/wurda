@@ -1090,7 +1090,7 @@ Pass `--lang ofs` to `search`, `entry`, `forms`, `analyse`, `write`, `read`, `tr
 - **Tables:** only words with a table in English Wiktionary have one.
 - **Script:** Old Frisian manuscripts are in Latin letters, so writing the words in the Anglo-Frisian futhorc is a convention of Wurda and is always marked so.
 
-The examples below use a preview pack of Old Frisian and the released Proto-Germanic pack.
+The examples below use the signed Old Frisian pack (`ofs-2026.12.26-1`) and the released Proto-Germanic pack.
 
 ```txt
 $ wurda --lang ofs entry kening
