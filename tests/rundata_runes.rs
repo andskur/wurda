@@ -190,7 +190,7 @@ fn golden_viking_age_u19_ir1_u11() {
     let note11 = r_u11.runes_note.as_deref().expect("u-11 note");
     assert!(note11.contains("…") && note11.contains("-"), "{note11}");
     assert!(note11.contains("Parentheses ()"), "{note11}");
-    assert!(!note11.contains("Latin capitals"), "{note11}");
+    assert!(!note11.contains("Latin text"), "{note11}");
     assert!(!note11.contains("first reading"), "{note11}");
 
     // List and full agree with detail.
@@ -328,7 +328,7 @@ fn special_signs_damage_cipher_latin_variants_and_rows() {
             .runes_note
             .as_deref()
             .unwrap()
-            .contains("Latin capitals")
+            .contains("Latin text kept as Latin.")
     );
 
     let slash = core.inscription("slash").expect("slash");
@@ -454,7 +454,7 @@ fn medieval_norwegian_maeshowe_gotland_and_unmapped() {
         g_note.contains("No rune in the source's key for z"),
         "{g_note}"
     );
-    assert!(g_note.contains("Latin capitals"), "{g_note}");
+    assert!(g_note.contains("Latin text"), "{g_note}");
 
     let latin_only = core.inscription("latin-only").unwrap();
     assert!(latin_only.runes.is_none());
@@ -502,6 +502,304 @@ fn early_capital_a_ng_and_highlight_spans() {
     let runes = full.runes.as_deref().unwrap();
     assert_eq!(&runes[sp.start..sp.end], "ᛜᛡ");
     assert_eq!(full.tokens[0].token.runes.as_deref(), Some("ᛜᛡ"));
+}
+
+#[test]
+fn review_regressions_line_breaks_variants_fallbacks_and_spans() {
+    // 1. dr-399: mid-word ¶ split across section lines must not insert a space.
+    let mut dr399 = mk_ins(
+        "viking-age",
+        "dr-399",
+        "DR 399",
+        &[],
+        vec![
+            ("§A", None, "viking", vec!["þ(e)n(s)(a) : ef", "tir :"]),
+            ("§B", None, "viking", vec!["(a)(u)(þ)", "biarnar :"]),
+        ],
+    );
+    dr399.transliteration = "§A þ(e)n(s)(a) : ef¶tir : §B (a)(u)(þ)¶biarnar :".to_owned();
+    // 2. dr-357: §AP/§AQ keeps only §AP, and hed¶erA stays joined.
+    let mut dr357 = mk_ins(
+        "scandinavia",
+        "dr-357",
+        "DR 357",
+        &[],
+        vec![
+            ("§AP", None, "proto_norse", vec!["ekA hed", "erA"]),
+            ("§AQ", None, "proto_norse", vec!["ekA hed", "erA"]),
+            ("§B", None, "proto_norse", vec!["ginoronoz"]),
+        ],
+    );
+    dr357.transliteration = "§AP ekA hed¶erA §AQ ekA hed¶erA §B ginoronoz".to_owned();
+    // 3. u-fv1978-226: §P §QA §QB keeps only §P.
+    let u226 = mk_ins(
+        "viking-age",
+        "u-fv1978-226",
+        "U Fv1978;226",
+        &[],
+        vec![
+            ("§P", Some("P"), "viking", vec!["riti"]),
+            ("§QA", Some("Q"), "viking", vec!["stan"]),
+            ("§QB", Some("Q"), "viking", vec!["þiahn"]),
+        ],
+    );
+    // 4. hs-7: §PA §B §QA §B renders §B once.
+    let hs7 = mk_ins(
+        "viking-age",
+        "hs-7",
+        "Hs 7",
+        &[],
+        vec![
+            ("§PA", Some("P"), "viking", vec!["uksa"]),
+            ("§B", None, "viking", vec!["suaþ"]),
+            ("§QA", Some("Q"), "viking", vec!["uksa"]),
+            ("§B", None, "viking", vec!["suaþ"]),
+        ],
+    );
+    // 5. dr-104: a/b spanning a line break must not leak trailing `t`.
+    let mut dr104 = mk_ins(
+        "medieval",
+        "dr-104",
+        "DR 104",
+        &[],
+        vec![(
+            "§A",
+            None,
+            "medieval",
+            vec!["e^rlo^fa^n^e", "t/r^el^ka^fe^n^a", "t"],
+        )],
+    );
+    dr104.transliteration = "§A e^rlo^fa^n^e¶t/r^el^ka^fe^n^a¶t".to_owned();
+    // 6. dr-207a: damage-only first slash alternative falls back to next readable reading.
+    let dr207a = mk_ins(
+        "scandinavia",
+        "dr-207a",
+        "DR 207a",
+        &[],
+        vec![("§A", None, "proto_norse", vec![".../awiñs/lw?(k)"])],
+    );
+    // 7. gr-29 and gr-57: damage-only §P falls back to §Q.
+    let gr29 = mk_ins(
+        "medieval",
+        "gr-29",
+        "GR 29",
+        &[],
+        vec![
+            ("§P", Some("P"), "medieval", vec!["??"]),
+            ("§Q", Some("Q"), "medieval", vec!["io^{P}"]),
+        ],
+    );
+    let gr57 = mk_ins(
+        "medieval",
+        "gr-57",
+        "GR 57",
+        &[],
+        vec![
+            ("§P", Some("P"), "medieval", vec!["----"]),
+            ("§Q", Some("Q"), "medieval", vec!["aki a"]),
+        ],
+    );
+    // 8. ol-nor2003-26: early capital H renders as ᚺ.
+    let ol = mk_ins(
+        "scandinavia",
+        "ol-nor2003-26",
+        "Öl NOR2003;26",
+        &[],
+        vec![("§A", None, "proto_norse", vec!["' HAin '"])],
+    );
+    // 9. Early tokens in skipped §Q reading keep spans inside kept §P (Tune, IK241, EM85;123).
+    let mut tune = mk_ins(
+        "scandinavia",
+        "n-kj72",
+        "N KJ72",
+        &[],
+        vec![
+            (
+                "§PB",
+                Some("P"),
+                "proto_norse",
+                vec!["þ(r)ijoz dohtriz", "arbija"],
+            ),
+            (
+                "§QB",
+                Some("Q"),
+                "proto_norse",
+                vec!["þrijoz dohtriz", "arbija"],
+            ),
+        ],
+    );
+    tune.transliteration = "§PB þ(r)ijoz dohtriz ¶ arbija §QB þrijoz dohtriz ¶ arbija".to_owned();
+    for (idx, raw) in ["þrijoz", "dohtriz", "arbija"].into_iter().enumerate() {
+        let qpos = tune.transliteration.rfind(raw).unwrap() as u32;
+        tune.tokens.push(PackedToken {
+            index: idx as u32,
+            section: "§QB".to_owned(),
+            raw: raw.to_owned(),
+            span_start: qpos,
+            span_end: qpos + raw.len() as u32,
+            normalised: Some(raw.to_owned()),
+            rune_key: None,
+            fvn: None,
+            is_name: false,
+            links: Vec::new(),
+        });
+    }
+    let mut ik241 = mk_ins(
+        "scandinavia",
+        "dr-ik241-1",
+        "DR IK241,1",
+        &[],
+        vec![
+            ("§P", Some("P"), "proto_norse", vec!["e^erilaz"]),
+            ("§Q", Some("Q"), "proto_norse", vec!["e^| |^erilaz"]),
+        ],
+    );
+    let q_ik = ik241.transliteration.rfind("|^erilaz").unwrap() as u32;
+    ik241.tokens.push(PackedToken {
+        index: 0,
+        section: "§Q".to_owned(),
+        raw: "|^erilaz".to_owned(),
+        span_start: q_ik,
+        span_end: q_ik + "|^erilaz".len() as u32,
+        normalised: Some("erilaz".to_owned()),
+        rune_key: None,
+        fvn: None,
+        is_name: false,
+        links: Vec::new(),
+    });
+    let mut em123 = mk_ins(
+        "scandinavia",
+        "dr-em85-123",
+        "DR EM85;123",
+        &[],
+        vec![
+            ("§P", Some("P"), "proto_norse", vec!["alugod"]),
+            ("§Q", Some("Q"), "proto_norse", vec!["alu god"]),
+        ],
+    );
+    let q_em = em123.transliteration.rfind("alu").unwrap() as u32;
+    em123.tokens.push(PackedToken {
+        index: 0,
+        section: "§Q".to_owned(),
+        raw: "alu".to_owned(),
+        span_start: q_em,
+        span_end: q_em + "alu".len() as u32,
+        normalised: Some("alu".to_owned()),
+        rune_key: None,
+        fvn: None,
+        is_name: false,
+        links: Vec::new(),
+    });
+
+    let core_v = open_corpus("viking-age", vec![dr399, u226, hs7]);
+    assert_eq!(
+        core_v.inscription("dr-399").unwrap().runes.as_deref(),
+        Some("ᚦ(ᛂ)ᚾ(ᛋ)(ᛅ) ᛬ ᛂᚠᛏᛁᚱ ᛬ / (ᛅ)(ᚢ)(ᚦ)ᛒᛁᛅᚱᚾᛅᚱ ᛬")
+    );
+    assert_eq!(
+        core_v.inscription("u-fv1978-226").unwrap().runes.as_deref(),
+        Some("ᚱᛁᛏᛁ")
+    );
+    assert_eq!(
+        core_v.inscription("hs-7").unwrap().runes.as_deref(),
+        Some("ᚢᚴᛋᛅ / ᛋᚢᛅᚦ")
+    );
+
+    let core_m = open_corpus("medieval", vec![dr104, gr29, gr57]);
+    assert_eq!(
+        core_m.inscription("dr-104").unwrap().runes.as_deref(),
+        Some("ᛂᚱᛚᚮᚠᛆᚿᛂᛏ")
+    );
+    let g29 = core_m.inscription("gr-29").unwrap();
+    assert_eq!(g29.runes.as_deref(), Some("ᛁᚮP"));
+    assert!(
+        g29.runes_note
+            .as_deref()
+            .unwrap()
+            .contains("Only the first reading")
+    );
+    assert!(
+        g29.runes_note
+            .as_deref()
+            .unwrap()
+            .contains("Latin text kept as Latin.")
+    );
+    let g57 = core_m.inscription("gr-57").unwrap();
+    assert_eq!(g57.runes.as_deref(), Some("ᛆᚴᛁ ᛆ"));
+    assert!(
+        g57.runes_note
+            .as_deref()
+            .unwrap()
+            .contains("Only the first reading")
+    );
+
+    let core_e = open_corpus("scandinavia", vec![dr357, dr207a, ol, tune, ik241, em123]);
+    let r357 = core_e.inscription("dr-357").unwrap();
+    assert_eq!(r357.runes.as_deref(), Some("ᛖᚲᛡ ᚺᛖᛞᛖᚱᛡ / ᚷᛁᚾᛟᚱᛟᚾᛟᛉ"));
+    assert!(
+        r357.runes_note
+            .as_deref()
+            .unwrap()
+            .contains("Only the first reading")
+    );
+
+    let r207a = core_e.inscription("dr-207a").unwrap();
+    assert_eq!(r207a.runes.as_deref(), Some("ᚨᚹᛁᛜᛊ"));
+    assert!(
+        r207a
+            .runes_note
+            .as_deref()
+            .unwrap()
+            .contains("Only the first reading")
+    );
+
+    let rol = core_e.inscription("ol-nor2003-26").unwrap();
+    assert_eq!(rol.runes.as_deref(), Some("' ᚺᛡᛁᚾ '"));
+
+    let rt = core_e.inscription_full("n-kj72").unwrap();
+    let tr = rt.runes.as_deref().unwrap();
+    assert_eq!(rt.tokens[0].token.runes.as_deref(), Some("ᚦ(ᚱ)ᛁᛃᛟᛉ"));
+    assert_eq!(
+        &tr[rt.tokens[0].runes_span.unwrap().start..rt.tokens[0].runes_span.unwrap().end],
+        "ᚦ(ᚱ)ᛁᛃᛟᛉ"
+    );
+    assert_eq!(rt.tokens[1].token.runes.as_deref(), Some("ᛞᛟᚺᛏᚱᛁᛉ"));
+    assert_eq!(rt.tokens[2].token.runes.as_deref(), Some("ᚨᚱᛒᛁᛃᚨ"));
+
+    let rik = core_e.inscription_full("dr-ik241-1").unwrap();
+    let sp_ik = rik.tokens[0].runes_span.expect("ik241 span");
+    assert_eq!(
+        &rik.runes.as_deref().unwrap()[sp_ik.start..sp_ik.end],
+        "ᛖᚱᛁᛚᚨᛉ"
+    );
+
+    let rem = core_e.inscription_full("dr-em85-123").unwrap();
+    let sp_em = rem.tokens[0].runes_span.expect("em123 span");
+    assert_eq!(
+        &rem.runes.as_deref().unwrap()[sp_em.start..sp_em.end],
+        "ᚨᛚᚢ"
+    );
+
+    // Verify `?` note is emitted when `?` is present.
+    let q_ins = open_corpus(
+        "viking-age",
+        vec![mk_ins(
+            "viking-age",
+            "q-1",
+            "Q 1",
+            &[],
+            vec![("§A", None, "viking", vec!["a?b"])],
+        )],
+    );
+    assert!(
+        q_ins
+            .inscription("q-1")
+            .unwrap()
+            .runes_note
+            .as_deref()
+            .unwrap()
+            .contains("? = unidentified rune.")
+    );
 }
 
 /// Full-pack audit invoked manually when local released packs are available.
@@ -556,7 +854,7 @@ fn audit_full_released_packs() {
                 for ch in runes.chars() {
                     if ch.is_alphabetic()
                         && !(('\u{16A0}'..='\u{16F8}').contains(&ch))
-                        && !note.contains("Latin capitals")
+                        && !note.contains("Latin text")
                     {
                         bad_chars.push((row.id.clone(), ch, runes.clone()));
                         break;

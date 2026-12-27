@@ -29,6 +29,7 @@ const FLAG_LATIN: u16 = 1 << 6;
 const FLAG_OTHER_READINGS: u16 = 1 << 7;
 const FLAG_OTHER_DIVIDER: u16 = 1 << 8;
 const FLAG_MAESHOWE_OE: u16 = 1 << 9;
+const FLAG_QUESTION: u16 = 1 << 10;
 
 pub(crate) fn is_medieval_corpus(corpus: &str) -> bool {
     corpus == MEDIEVAL_CORPUS_ID || corpus == GOTLAND_MEDIEVAL_CORPUS_ID
@@ -130,7 +131,7 @@ fn lookup(ch: char, table: &str) -> Option<char> {
 const VIKING_BASE_LB: &str = "fᚠuᚢþᚦoᚬąᚬrᚱkᚴhᚼnᚾiᛁaᛅsᛋtᛏbᛒmᛘlᛚRᛦʀᛦ";
 const VIKING_EXTRA: &str = "eᛂgᚵyᚤdᛑðᚧAᛡDᛞEᛖGᚷHᚺMᛗOᛟpᛔæᛅcᛌwᚹ";
 const MEDIEVAL_TABLE: &str = "fᚠuᚢþᚦoᚮôᚮrᚱkᚴhᚼnᚿiᛁaᛆAᛆsᛌtᛏbᛒmᛘlᛚyᛦRᛦʀᛦeᛂgᚵdᛑpᛔYᚤæᛅøᚯvᚡðᚧcᛋNᚾGᚶLᛛ";
-const EARLY_TABLE: &str = "fᚠuᚢþᚦaᚨrᚱkᚲgᚷwᚹhᚺnᚾiᛁjᛃïᛇpᛈzᛉRᛉsᛊtᛏbᛒeᛖmᛗlᛚŋᛜñᛜoᛟdᛞAᛡ";
+const EARLY_TABLE: &str = "fᚠuᚢþᚦaᚨrᚱkᚲgᚷwᚹhᚺHᚺnᚾiᛁjᛃïᛇpᛈzᛉRᛉsᛊtᛏbᛒeᛖmᛗlᛚŋᛜñᛜoᛟdᛞAᛡ";
 
 fn map_char(ch: char, mode: ScriptMode, flags: &mut RenderFlags) -> Option<char> {
     match mode {
@@ -196,6 +197,8 @@ fn map_char(ch: char, mode: ScriptMode, flags: &mut RenderFlags) -> Option<char>
     }
 }
 
+const DIVIDERS: &str = "·:+×¤'÷᛫᛬᛭";
+
 fn section_variant(sec: &PackedSection, any_vg: bool) -> (&str, Option<&str>) {
     let bare = sec.label.strip_prefix('§').unwrap_or(&sec.label);
     if let Some(vg) = sec.variant_group.as_deref() {
@@ -205,37 +208,90 @@ fn section_variant(sec: &PackedSection, any_vg: bool) -> (&str, Option<&str>) {
             .unwrap_or(bare);
         return (side, Some(vg));
     }
-    if any_vg
-        && let Some(first) = bare.chars().next()
-        && matches!(first, 'P' | 'Q' | 'R' | 'S')
-    {
-        let n = first.len_utf8();
-        return (&bare[n..], Some(&bare[..n]));
+    if any_vg {
+        for v in ["P", "Q", "R", "S"] {
+            if let Some(s) = bare.strip_prefix(v) {
+                return (s, Some(v));
+            }
+            if bare.len() >= 2
+                && let Some(s) = bare.strip_suffix(v)
+            {
+                return (s, Some(v));
+            }
+        }
     }
     (bare, None)
 }
 
-fn keep_section(sections: &[PackedSection], idx: usize, any_vg: bool) -> bool {
+fn has_variant_groups(sections: &[PackedSection]) -> bool {
+    if sections.iter().any(|s| s.variant_group.is_some()) {
+        return true;
+    }
+    for (i, a) in sections.iter().enumerate() {
+        let (sa, Some(va)) = section_variant(a, true) else {
+            continue;
+        };
+        for b in &sections[i + 1..] {
+            let (sb, Some(vb)) = section_variant(b, true) else {
+                continue;
+            };
+            if va != vb && (sa == sb || sa.is_empty() || sb.is_empty()) {
+                return true;
+            }
+        }
+    }
+    false
+}
+
+fn keep_section(
+    sections: &[PackedSection],
+    idx: usize,
+    any_vg: bool,
+    target_vg: Option<&str>,
+) -> bool {
     if !any_vg {
         return true;
     }
-    let (side, Some(v)) = section_variant(&sections[idx], true) else {
-        return true;
+    let (side, var) = section_variant(&sections[idx], true);
+    let Some(v) = var else {
+        return !sections[..idx]
+            .iter()
+            .any(|prev| prev.label == sections[idx].label);
     };
+    if let Some(want) = target_vg {
+        return v == want;
+    }
     !sections.iter().any(|other| {
         let (os, ov) = section_variant(other, true);
-        os == side && ov.is_some_and(|w| w < v)
+        ov.is_some_and(|w| w < v && (os == side || os.is_empty()))
     })
 }
 
+fn alt_has_alpha(s: &str, mut in_braces: bool) -> bool {
+    for c in s.chars() {
+        if c == '{' || c == '}' {
+            in_braces = c == '{';
+        } else if !in_braces {
+            if c.is_whitespace() {
+                break;
+            }
+            if c.is_alphabetic() {
+                return true;
+            }
+        }
+    }
+    false
+}
+
+#[inline(never)]
 fn render_line(
     line: &str,
     mode: ScriptMode,
-    in_braces: &mut bool,
     flags: &mut RenderFlags,
     out: &mut String,
     byte_map: &mut Option<Vec<usize>>,
 ) {
+    let mut in_braces = false;
     let bytes = line.as_bytes();
     let len = bytes.len();
     if let Some(map) = byte_map.as_mut() {
@@ -245,6 +301,10 @@ fn render_line(
 
     let mut paren_depth: usize = 0;
     let mut bracket_depth: usize = 0;
+    let mut word_start = out.len();
+    let mut word_flags = flags.bits;
+    let mut word_p = paren_depth;
+    let mut word_b = bracket_depth;
     let mut last_ch = out.chars().last();
     let mut i = 0;
 
@@ -253,9 +313,23 @@ fn render_line(
         let mut next_i = i + ch.len_utf8();
 
         if ch == '{' || ch == '}' {
-            *in_braces = ch == '{';
-        } else if !*in_braces && ch == '/' {
+            in_braces = ch == '{';
+        } else if !in_braces && ch == '/' {
             flags.set(FLAG_OTHER_READINGS);
+            if !out[word_start..].chars().any(is_rune_letter)
+                && alt_has_alpha(&line[next_i..], in_braces)
+            {
+                out.truncate(word_start);
+                flags.bits = word_flags | FLAG_OTHER_READINGS;
+                paren_depth = word_p;
+                bracket_depth = word_b;
+                last_ch = out.chars().last();
+                if let Some(m) = byte_map.as_mut() {
+                    m[i..next_i].fill(out.len());
+                }
+                i = next_i;
+                continue;
+            }
             let stop_paren = paren_depth > 0;
             let mut skip_brace = false;
             let mut p_skip: usize = 0;
@@ -293,7 +367,7 @@ fn render_line(
                 next_i += 1;
             }
             let emit = if next_i - i >= 2 {
-                if !*in_braces {
+                if !in_braces {
                     flags.set(FLAG_LACUNA);
                 }
                 '…'
@@ -307,8 +381,8 @@ fn render_line(
                 next_i += '¶'.len_utf8();
             }
             let next_ch = line[next_i..].chars().next();
-            let inside = last_ch.is_some_and(|c| !c.is_whitespace())
-                && next_ch.is_some_and(|c| !c.is_whitespace());
+            let inside = last_ch.is_some_and(|c| !c.is_whitespace() && !DIVIDERS.contains(c))
+                && next_ch.is_some_and(|c| !c.is_whitespace() && !DIVIDERS.contains(c));
             if !inside
                 && next_ch.is_some_and(|c| !c.is_whitespace())
                 && !out.is_empty()
@@ -316,9 +390,13 @@ fn render_line(
             {
                 out.push(' ');
                 last_ch = Some(' ');
+                word_start = out.len();
+                word_flags = flags.bits;
+                word_p = paren_depth;
+                word_b = bracket_depth;
             }
         } else if matches!(ch, '^' | '|' | '`' | '´' | '°' | '¬')
-            || (!*in_braces && matches!(ch, '<' | '>'))
+            || (!in_braces && matches!(ch, '<' | '>'))
         {
             // Stripped Rundata markup / cipher angle brackets.
         } else if ch.is_whitespace() {
@@ -326,7 +404,11 @@ fn render_line(
                 out.push(' ');
                 last_ch = Some(' ');
             }
-        } else if *in_braces {
+            word_start = out.len();
+            word_flags = flags.bits;
+            word_p = paren_depth;
+            word_b = bracket_depth;
+        } else if in_braces {
             if ch.is_alphanumeric() {
                 flags.set(FLAG_LATIN);
             }
@@ -361,15 +443,30 @@ fn render_line(
                 last_ch = Some(ch);
             }
         } else {
+            let mut reset_word = false;
             let emit = match ch {
-                '·' => '᛫',
-                ':' => '᛬',
-                '+' => '᛭',
+                '·' => {
+                    reset_word = true;
+                    '᛫'
+                }
+                ':' => {
+                    reset_word = true;
+                    '᛬'
+                }
+                '+' => {
+                    reset_word = true;
+                    '᛭'
+                }
                 '-' => {
                     flags.set(FLAG_UNREADABLE);
                     '-'
                 }
+                '?' => {
+                    flags.set(FLAG_QUESTION);
+                    '?'
+                }
                 '÷' => {
+                    reset_word = true;
                     flags.set(FLAG_OTHER_DIVIDER);
                     '÷'
                 }
@@ -377,10 +474,21 @@ fn render_line(
                     flags.add_unmapped(ch);
                     '…'
                 }),
-                other => other,
+                other => {
+                    if DIVIDERS.contains(other) {
+                        reset_word = true;
+                    }
+                    other
+                }
             };
             out.push(emit);
             last_ch = Some(emit);
+            if reset_word {
+                word_start = out.len();
+                word_flags = flags.bits;
+                word_p = paren_depth;
+                word_b = bracket_depth;
+            }
         }
 
         if let Some(m) = byte_map.as_mut() {
@@ -415,6 +523,7 @@ fn push_char_list(out: &mut String, prefix: &str, chars: &str, suffix: &str) {
     out.push_str(suffix);
 }
 
+#[inline(never)]
 fn build_note(ins: &PackedInscription, flags: &RenderFlags) -> String {
     let mut out = String::from("Rendered from the transliteration in ");
     let variant_clause = if ins.rune_variant.is_empty() {
@@ -461,11 +570,12 @@ fn build_note(ins: &PackedInscription, flags: &RenderFlags) -> String {
         ),
         (FLAG_LACUNA, "… = damaged or missing."),
         (FLAG_UNREADABLE, "- = one unreadable rune."),
+        (FLAG_QUESTION, "? = unidentified rune."),
         (
             FLAG_BRACKETS,
             "Parentheses () mark uncertain runes and brackets [] mark restored readings.",
         ),
-        (FLAG_LATIN, "Latin capitals kept as Latin."),
+        (FLAG_LATIN, "Latin text kept as Latin."),
         (
             FLAG_OTHER_READINGS,
             "Only the first reading is shown; the source gives others.",
@@ -512,9 +622,170 @@ fn script_mode_for_section(ins: &PackedInscription, sec_period: &str) -> ScriptM
     }
 }
 
+fn find_section_span(
+    translit: &str,
+    sec: &PackedSection,
+    cursor: &mut usize,
+) -> Option<(usize, usize)> {
+    let first = sec.lines.first()?.text.as_str();
+    let rel = translit.get(*cursor..)?.find(first)?;
+    let start = *cursor + rel;
+    let mut end = start + first.len();
+    for pl in &sec.lines[1..] {
+        let ln = pl.text.as_str();
+        let next_rel = translit.get(end..)?.find(ln)?;
+        let gap = translit.get(end..end + next_rel)?;
+        if !gap.chars().all(|c| c.is_whitespace() || c == '¶') {
+            return None;
+        }
+        end += next_rel + ln.len();
+    }
+    *cursor = end;
+    Some((start, end))
+}
+
+#[inline(never)]
+fn find_rune_seq_span(hay: &str, needle: &str) -> Option<(usize, usize)> {
+    if let Some(s) = hay.find(needle) {
+        return Some((s, s + needle.len()));
+    }
+    let first_r = needle.chars().find(|&c| is_rune_letter(c))?;
+    for (start, ch) in hay.char_indices() {
+        if ch != first_r {
+            continue;
+        }
+        let mut idx = start + ch.len_utf8();
+        let mut end = idx;
+        let mut matched = true;
+        let mut saw_first = false;
+        for r in needle.chars() {
+            if !is_rune_letter(r) {
+                continue;
+            }
+            if !saw_first {
+                saw_first = true;
+                continue;
+            }
+            let mut found = false;
+            while let Some(c) = hay[idx..].chars().next() {
+                idx += c.len_utf8();
+                if c == r {
+                    end = idx;
+                    found = true;
+                    break;
+                }
+                if !matches!(c, '(' | ')' | '[' | ']' | ' ') {
+                    break;
+                }
+            }
+            if !found {
+                matched = false;
+                break;
+            }
+        }
+        if matched {
+            return Some((start, end));
+        }
+    }
+    None
+}
+
+#[inline(never)]
+fn render_sections(
+    ins: &PackedInscription,
+    any_vg: bool,
+    target_vg: Option<&str>,
+    want_spans: bool,
+    per_token: &mut [(Option<String>, Option<ErrorSpan>)],
+) -> (String, RenderFlags) {
+    let mut flags = RenderFlags::default();
+    if target_vg.is_some() {
+        flags.set(FLAG_OTHER_READINGS);
+    }
+    let mut out = String::new();
+    let mut local_map = want_spans.then(Vec::new);
+    let mut cursor: usize = 0;
+
+    if ins.sections.is_empty() {
+        let mode = script_mode_for_section(ins, &ins.dating.period);
+        let mut no_map = None;
+        render_line(
+            &ins.transliteration,
+            mode,
+            &mut flags,
+            &mut out,
+            &mut no_map,
+        );
+        while out.ends_with(' ') {
+            out.pop();
+        }
+    } else {
+        for (idx, sec) in ins.sections.iter().enumerate() {
+            let span = find_section_span(&ins.transliteration, sec, &mut cursor);
+            if !keep_section(&ins.sections, idx, any_vg, target_vg) {
+                flags.set(FLAG_OTHER_READINGS);
+                continue;
+            }
+            let mode = script_mode_for_section(ins, &sec.period);
+            let saved = out.len();
+            if saved > 0 {
+                out.push_str(" / ");
+            }
+            let sec_start = out.len();
+
+            let owned;
+            let (sec_text, sec_src) = if let Some((s, e)) = span {
+                (&ins.transliteration[s..e], Some((s, e)))
+            } else {
+                let mut buf = String::new();
+                for pl in &sec.lines {
+                    if !buf.is_empty() {
+                        buf.push(' ');
+                    }
+                    buf.push_str(&pl.text);
+                }
+                owned = buf;
+                (owned.as_str(), None)
+            };
+
+            render_line(sec_text, mode, &mut flags, &mut out, &mut local_map);
+            while out.len() > sec_start && out.ends_with(' ') {
+                out.pop();
+            }
+
+            if let (Some(m), Some((ls, le))) = (local_map.as_ref(), sec_src) {
+                for (tidx, tok) in ins.tokens.iter().enumerate() {
+                    let ts = tok.span_start as usize;
+                    let te = tok.span_end as usize;
+                    if ts >= ls && te >= ts && te <= le {
+                        let os = m.get(ts - ls).copied().unwrap_or(0).min(out.len());
+                        let oe = m.get(te - ls).copied().unwrap_or(os).min(out.len());
+                        if oe > os && out.is_char_boundary(os) && out.is_char_boundary(oe) {
+                            let slice = out[os..oe].trim();
+                            if slice.chars().any(is_rune_letter) {
+                                let lead = out[os..oe].len() - out[os..oe].trim_start().len();
+                                let s = os + lead;
+                                let e = s + slice.len();
+                                per_token[tidx] =
+                                    (Some(slice.to_owned()), Some(ErrorSpan { start: s, end: e }));
+                            }
+                        }
+                    }
+                }
+            }
+
+            if out.len() <= sec_start || out[sec_start..].bytes().all(|b| b.is_ascii_whitespace()) {
+                out.truncate(saved);
+            }
+        }
+    }
+    (out, flags)
+}
+
 /// Renders an inscription's runes, note, empty reason, and optional token highlight spans.
 /// Non-Rundata corpora (continental, old-english) join their pre-computed line runes with `" / "`
 /// and leave `runes_note` and `runes_reason` as `None` so output stays byte-for-byte identical.
+#[inline(never)]
 pub(crate) fn render_inscription(
     ins: &PackedInscription,
     compute_spans: bool,
@@ -546,97 +817,32 @@ pub(crate) fn render_inscription(
         };
     }
 
-    let mut flags = RenderFlags::default();
     let want_spans = compute_spans && ins.corpus == DEFAULT_V1_CORPUS_ID;
-    let any_vg = ins.sections.iter().any(|s| s.variant_group.is_some());
+    let any_vg = has_variant_groups(&ins.sections);
     let mut out = String::new();
-    let mut local_map = want_spans.then(Vec::new);
-    let mut cursor: usize = 0;
-
-    if ins.sections.is_empty() {
-        let mut in_braces = false;
-        let mode = script_mode_for_section(ins, &ins.dating.period);
-        let mut no_map = None;
-        render_line(
-            &ins.transliteration,
-            mode,
-            &mut in_braces,
-            &mut flags,
-            &mut out,
-            &mut no_map,
-        );
-        while out.ends_with(' ') {
-            out.pop();
+    let mut flags = RenderFlags::default();
+    for target in [None, Some("Q"), Some("R"), Some("S")] {
+        if target.is_some()
+            && (!any_vg
+                || !ins
+                    .sections
+                    .iter()
+                    .any(|s| section_variant(s, true).1 == target))
+        {
+            continue;
         }
-    } else {
-        for (idx, sec) in ins.sections.iter().enumerate() {
-            if !keep_section(&ins.sections, idx, any_vg) {
-                flags.set(FLAG_OTHER_READINGS);
-                continue;
-            }
-            let mode = script_mode_for_section(ins, &sec.period);
-            let mut in_braces = false;
-            let saved = out.len();
-            if saved > 0 {
-                out.push_str(" / ");
-            }
-            let sec_start = out.len();
-
-            for pl in &sec.lines {
-                let line = pl.text.as_str();
-                if out.len() > sec_start && !out.ends_with(' ') {
-                    out.push(' ');
-                }
-                render_line(
-                    line,
-                    mode,
-                    &mut in_braces,
-                    &mut flags,
-                    &mut out,
-                    &mut local_map,
-                );
-                while out.len() > sec_start && out.ends_with(' ') {
-                    out.pop();
-                }
-                if let Some(m) = local_map.as_ref() {
-                    let src_idx = ins.transliteration[cursor..]
-                        .find(line)
-                        .map(|rel| {
-                            let abs = cursor + rel;
-                            cursor = abs + line.len();
-                            abs
-                        })
-                        .or_else(|| ins.transliteration.find(line));
-                    if let Some(ls) = src_idx {
-                        let le = ls + line.len();
-                        for (tidx, tok) in ins.tokens.iter().enumerate() {
-                            let ts = tok.span_start as usize;
-                            let te = tok.span_end as usize;
-                            if ts >= ls && te <= le {
-                                let os = m.get(ts - ls).copied().unwrap_or(0).min(out.len());
-                                let oe = m.get(te - ls).copied().unwrap_or(os).min(out.len());
-                                if oe > os && out.is_char_boundary(os) && out.is_char_boundary(oe) {
-                                    let slice = out[os..oe].trim();
-                                    if slice.chars().any(is_rune_letter) {
-                                        let lead =
-                                            out[os..oe].len() - out[os..oe].trim_start().len();
-                                        let s = os + lead;
-                                        let e = s + slice.len();
-                                        per_token[tidx] = (
-                                            Some(slice.to_owned()),
-                                            Some(ErrorSpan { start: s, end: e }),
-                                        );
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            if out.len() <= sec_start || out[sec_start..].bytes().all(|b| b.is_ascii_whitespace()) {
-                out.truncate(saved);
-            }
+        if want_spans {
+            per_token.fill((None, None));
+        }
+        let (cand_out, cand_flags) =
+            render_sections(ins, any_vg, target, want_spans, &mut per_token);
+        let has_rune = cand_out.chars().any(is_rune_letter);
+        if target.is_none() || has_rune {
+            out = cand_out;
+            flags = cand_flags;
+        }
+        if has_rune {
+            break;
         }
     }
 
@@ -653,6 +859,35 @@ pub(crate) fn render_inscription(
             runes_reason: Some(reason.to_owned()),
             per_token,
         };
+    }
+
+    if want_spans {
+        let mut dummy_flags = RenderFlags::default();
+        let mut no_map = None;
+        for (tidx, tok) in ins.tokens.iter().enumerate() {
+            if per_token[tidx].0.is_some() {
+                continue;
+            }
+            let mut tok_runes = String::new();
+            render_line(
+                &tok.raw,
+                ScriptMode::Early,
+                &mut dummy_flags,
+                &mut tok_runes,
+                &mut no_map,
+            );
+            let trimmed = tok_runes.trim();
+            if trimmed.chars().any(is_rune_letter) {
+                if let Some((s, e)) = find_rune_seq_span(&out, trimmed) {
+                    per_token[tidx] = (
+                        Some(out[s..e].to_owned()),
+                        Some(ErrorSpan { start: s, end: e }),
+                    );
+                } else {
+                    per_token[tidx] = (Some(trimmed.to_owned()), None);
+                }
+            }
+        }
     }
 
     RenderedInscriptionRunes {

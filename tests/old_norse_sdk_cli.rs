@@ -2315,7 +2315,7 @@ fn stage6_medieval_runes_regional_rendering_braces_and_period_filter() {
             .as_deref()
             .is_some_and(|n| n.contains("Norwegian medieval convention")
                 && n.contains("()")
-                && n.contains("Latin capitals")),
+                && n.contains("Latin text")),
         "unexpected N 149 note: {:?}",
         n149.runes_note
     );

@@ -111,12 +111,14 @@ pub(crate) fn search(inner: &CoreInner, req: &SearchRequest) -> Result<SearchRes
                     }
                 }
             }
-            hits.sort_by(|a, b| {
+            let order = sort_indices(hits.len(), &|ia, ib| {
+                let (a, b) = (&hits[ia], &hits[ib]);
                 a.lemma
                     .to_lowercase()
                     .cmp(&b.lemma.to_lowercase())
                     .then_with(|| a.entry_id.cmp(&b.entry_id))
             });
+            let mut hits = reorder_by_indices(hits, &order);
             let mut truncated = false;
             if hits.len() > usize::from(effective_limit) {
                 truncated = true;
@@ -232,7 +234,8 @@ pub(crate) fn search(inner: &CoreInner, req: &SearchRequest) -> Result<SearchRes
         }
     }
 
-    hits.sort_by(|a, b| {
+    let order = sort_indices(hits.len(), &|ia, ib| {
+        let (a, b) = (&hits[ia], &hits[ib]);
         b.score
             .cmp(&a.score)
             .then_with(|| {
@@ -247,6 +250,7 @@ pub(crate) fn search(inner: &CoreInner, req: &SearchRequest) -> Result<SearchRes
             .then_with(|| a.lemma.chars().count().cmp(&b.lemma.chars().count()))
             .then_with(|| a.entry_id.cmp(&b.entry_id))
     });
+    let mut hits = reorder_by_indices(hits, &order);
     if hits.len() > usize::from(effective_limit) {
         truncated = true;
         hits.truncate(usize::from(effective_limit));
@@ -308,13 +312,15 @@ pub(crate) fn entry(inner: &CoreInner, req: &EntryRequest) -> Result<EntryRespon
             matches = variant_companion;
         }
     }
-    matches.sort_by(|a, b| {
+    let order = sort_indices(matches.len(), &|ia, ib| {
+        let (a, b) = (&matches[ia], &matches[ib]);
         a.1.lemma
             .chars()
             .count()
             .cmp(&b.1.lemma.chars().count())
             .then_with(|| a.1.id.cmp(&b.1.id))
     });
+    let matches = reorder_by_indices(matches, &order);
 
     match matches.len() {
         0 => Err(WurdaError::not_found(trimmed)),
@@ -717,7 +723,8 @@ pub(crate) fn analyse(
         analyses.retain(|a| a.source != AnalysisSource::Guess);
     }
 
-    analyses.sort_by(|a, b| {
+    let order = sort_indices(analyses.len(), &|ia, ib| {
+        let (a, b) = (&analyses[ia], &analyses[ib]);
         a.source
             .cmp(&b.source)
             .then_with(|| b.score.cmp(&a.score))
@@ -725,6 +732,7 @@ pub(crate) fn analyse(
             .then_with(|| a.slot.cmp(&b.slot))
             .then_with(|| a.entry_id.cmp(&b.entry_id))
     });
+    let analyses = reorder_by_indices(analyses, &order);
 
     Ok(AnalyseResponse {
         form: clean_form.to_owned(),
@@ -1734,12 +1742,13 @@ fn build_cross_links(
         }
     }
 
-    out.sort_by(|a, b| {
+    let order = sort_indices(out.len(), &|ia, ib| {
+        let (a, b) = (&out[ia], &out[ib]);
         a.direction
             .cmp(&b.direction)
             .then_with(|| a.entry_id.cmp(&b.entry_id))
     });
-    out
+    reorder_by_indices(out, &order)
 }
 
 /// The English gloss of a sense whose matching gloss, `matched`, is in the language of the edition.
@@ -2814,22 +2823,60 @@ fn attestation_sort_key(a: &Attestation) -> (u8, &str) {
     (rank, a.inscription_id.as_str())
 }
 
-fn dedupe_and_sort_attestations(mut items: Vec<Attestation>) -> Vec<Attestation> {
-    items.sort_by(|a, b| attestation_sort_key(a).cmp(&attestation_sort_key(b)));
-    let mut seen = BTreeSet::new();
-    items.retain(|a| seen.insert(a.inscription_id.clone()));
-    items
+#[inline(never)]
+pub(crate) fn sort_indices(
+    len: usize,
+    cmp: &dyn Fn(usize, usize) -> std::cmp::Ordering,
+) -> Vec<usize> {
+    let mut idx: Vec<usize> = (0..len).collect();
+    idx.sort_by(|&a, &b| cmp(a, b));
+    idx
 }
 
-fn dedupe_and_sort_attestation_contexts(
-    mut items: Vec<AttestationContext>,
-) -> Vec<AttestationContext> {
-    items.sort_by(|a, b| {
-        attestation_sort_key(&a.attestation).cmp(&attestation_sort_key(&b.attestation))
+pub(crate) fn reorder_by_indices<T>(items: Vec<T>, order: &[usize]) -> Vec<T> {
+    let mut slots: Vec<Option<T>> = items.into_iter().map(Some).collect();
+    let mut out = Vec::with_capacity(order.len());
+    for &i in order {
+        if let Some(v) = slots[i].take() {
+            out.push(v);
+        }
+    }
+    out
+}
+
+fn dedupe_and_sort_attestations(items: Vec<Attestation>) -> Vec<Attestation> {
+    let order = sort_indices(items.len(), &|a, b| {
+        attestation_sort_key(&items[a]).cmp(&attestation_sort_key(&items[b]))
     });
+    let mut slots: Vec<Option<Attestation>> = items.into_iter().map(Some).collect();
     let mut seen = BTreeSet::new();
-    items.retain(|a| seen.insert(a.attestation.inscription_id.clone()));
-    items
+    let mut out = Vec::with_capacity(order.len());
+    for i in order {
+        if let Some(a) = slots[i].take()
+            && seen.insert(a.inscription_id.clone())
+        {
+            out.push(a);
+        }
+    }
+    out
+}
+
+fn dedupe_and_sort_attestation_contexts(items: Vec<AttestationContext>) -> Vec<AttestationContext> {
+    let order = sort_indices(items.len(), &|a, b| {
+        attestation_sort_key(&items[a].attestation)
+            .cmp(&attestation_sort_key(&items[b].attestation))
+    });
+    let mut slots: Vec<Option<AttestationContext>> = items.into_iter().map(Some).collect();
+    let mut seen = BTreeSet::new();
+    let mut out = Vec::with_capacity(order.len());
+    for i in order {
+        if let Some(a) = slots[i].take()
+            && seen.insert(a.attestation.inscription_id.clone())
+        {
+            out.push(a);
+        }
+    }
+    out
 }
 
 fn tally_carved_spellings(items: &[Attestation], limit: usize) -> Vec<CarvedSpellingCount> {
@@ -2845,8 +2892,14 @@ fn tally_carved_spellings(items: &[Attestation], limit: usize) -> Vec<CarvedSpel
             *counts.entry(key).or_insert(0) += 1;
         }
     }
-    let mut pairs: Vec<(String, u32)> = counts.into_iter().collect();
-    pairs.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+    let pairs: Vec<(String, u32)> = counts.into_iter().collect();
+    let order = sort_indices(pairs.len(), &|a, b| {
+        pairs[b]
+            .1
+            .cmp(&pairs[a].1)
+            .then_with(|| pairs[a].0.cmp(&pairs[b].0))
+    });
+    let mut pairs = reorder_by_indices(pairs, &order);
     pairs.truncate(limit);
     pairs
         .into_iter()

@@ -3,7 +3,6 @@
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 
 use crate::core::Core;
-use crate::envelope::JsonEnvelope;
 use crate::errors::{ErrorCode, ErrorDetails, WurdaError};
 use crate::types::{
     AlliterateRequest, AnalyseRequest, CompareRequest, Direction, EntryRequest, MetreRequest,
@@ -635,22 +634,28 @@ pub fn kennings(core: &Core, request_json: &str) -> String {
     wrap_raw_json("kennings", core.kennings_json(&req))
 }
 
-fn wrap_ok_json(command: &str, result_json: &str) -> String {
+fn wrap_envelope(command: &str, ok: bool, result_json: &str, error_json: &str) -> String {
     let cmd_json = serde_json::to_string(command).unwrap_or_else(|_| "\"\"".to_owned());
-    let mut out = String::with_capacity(result_json.len() + cmd_json.len() + 64);
+    let mut out = String::with_capacity(result_json.len() + error_json.len() + cmd_json.len() + 64);
     out.push_str("{\"format\":1,\"wurda\":\"");
     out.push_str(crate::version());
     out.push_str("\",\"command\":");
     out.push_str(&cmd_json);
-    out.push_str(",\"ok\":true,\"result\":");
+    out.push_str(if ok {
+        ",\"ok\":true,\"result\":"
+    } else {
+        ",\"ok\":false,\"result\":"
+    });
     out.push_str(result_json);
-    out.push_str(",\"error\":null}");
+    out.push_str(",\"error\":");
+    out.push_str(error_json);
+    out.push('}');
     out
 }
 
 fn wrap_raw_json(command: &str, res: Result<String, WurdaError>) -> String {
     match res {
-        Ok(result_json) => wrap_ok_json(command, &result_json),
+        Ok(result_json) => wrap_envelope(command, true, &result_json, "null"),
         Err(err) => envelope_err(command, &err),
     }
 }
@@ -703,15 +708,17 @@ pub fn call(core: &Core, op: &str, request_json: &str) -> String {
 /// Serializes a successful operation payload into a canonical JSON envelope string.
 pub fn envelope_ok<T: Serialize>(command: &str, result: &T) -> String {
     match serde_json::to_string(result) {
-        Ok(json) => wrap_ok_json(command, &json),
+        Ok(json) => wrap_envelope(command, true, &json, "null"),
         Err(_) => "{\"format\":1,\"ok\":false}".to_owned(),
     }
 }
 
 /// Serializes an error payload into a canonical JSON envelope string.
 pub fn envelope_err(command: &str, err: &WurdaError) -> String {
-    serde_json::to_string(&JsonEnvelope::error(command, err))
-        .unwrap_or_else(|_| "{\"format\":1,\"ok\":false}".to_owned())
+    match serde_json::to_string(err) {
+        Ok(json) => wrap_envelope(command, false, "null", &json),
+        Err(_) => "{\"format\":1,\"ok\":false}".to_owned(),
+    }
 }
 
 fn invalid_request_err(command: &str, err: serde_json::Error) -> String {
