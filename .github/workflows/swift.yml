@@ -3,6 +3,14 @@ name: Swift XCFramework
 on:
   pull_request:
   workflow_dispatch:
+    inputs:
+      full:
+        description: Ignore green tree markers and run all targets, size gate, and iPhone Simulator
+        required: false
+        type: boolean
+        default: false
+  schedule:
+    - cron: "0 2 * * *"
   push:
     branches: [main]
 
@@ -12,10 +20,68 @@ concurrency:
 
 permissions:
   contents: read
+  actions: read
+  pull-requests: read
 
 jobs:
+  schedule-gate:
+    name: Nightly Change Gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      skip: ${{ steps.gate.outputs.skip }}
+    steps:
+      - name: Skip nightly run when main has not moved since last scheduled success
+        id: gate
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          GH_API_URL: ${{ github.api_url }}
+          GH_SERVER_URL: ${{ github.server_url }}
+          GH_REPOSITORY: ${{ github.repository }}
+          GH_SHA: ${{ github.sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "${EVENT_NAME}" != "schedule" ]; then
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          python3 - <<'PY'
+          import json, os, urllib.request
+          api_url = os.environ["GH_API_URL"].rstrip("/")
+          server_url = os.environ["GH_SERVER_URL"].rstrip("/")
+          repo = os.environ["GH_REPOSITORY"]
+          sha = os.environ["GH_SHA"]
+          token = os.environ["GH_TOKEN"]
+          out_path = os.environ["GITHUB_OUTPUT"]
+          sum_path = os.environ.get("GITHUB_STEP_SUMMARY")
+          url = f"{api_url}/repos/{repo}/actions/workflows/swift.yml/runs?event=schedule&status=success&branch=main&per_page=1"
+          req = urllib.request.Request(url, headers={
+              "Accept": "application/vnd.github+json",
+              "X-GitHub-Api-Version": "2022-11-28",
+              "Authorization": f"Bearer {token}",
+              "User-Agent": "wurda-nightly-gate",
+          })
+          skip = False
+          try:
+              with urllib.request.urlopen(req, timeout=15) as resp:
+                  runs = json.loads(resp.read().decode("utf-8")).get("workflow_runs") or []
+              if runs and runs[0].get("head_sha") == sha:
+                  skip = True
+                  run_id = runs[0].get("id")
+                  if sum_path:
+                      with open(sum_path, "a", encoding="utf-8") as fh:
+                          fh.write(f"Skipped nightly run: main has no commit since last scheduled success ([run {run_id}]({server_url}/{repo}/actions/runs/{run_id})).\n")
+          except Exception as exc:
+              print(f"schedule-gate: lookup failed, proceeding: {exc}")
+              skip = False
+          with open(out_path, "a", encoding="utf-8") as fh:
+              fh.write(f"skip={'true' if skip else 'false'}\n")
+          PY
+
   swift-xcframework:
     name: WurdaFFI XCFramework, Tests, and Size Gate
+    needs: schedule-gate
+    if: always() && needs.schedule-gate.outputs.skip != 'true'
     runs-on: xcode-27
     timeout-minutes: 45
     steps:
@@ -24,26 +90,137 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Determine mode and docs-only change
+        id: mode
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_FULL: ${{ inputs.full }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          GH_SHA: ${{ github.sha }}
+          GH_API_URL: ${{ github.api_url }}
+          GH_REPOSITORY: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request
+
+          event = os.environ["EVENT_NAME"]
+          base_ref = os.environ.get("BASE_REF", "")
+          ref_name = os.environ.get("REF_NAME", "")
+          input_full = os.environ.get("INPUT_FULL", "").strip().lower() == "true"
+          pr_number = os.environ.get("PR_NUMBER", "").strip()
+          push_before = os.environ.get("PUSH_BEFORE", "").strip()
+          sha = os.environ["GH_SHA"]
+          api_url = os.environ["GH_API_URL"].rstrip("/")
+          repo = os.environ["GH_REPOSITORY"]
+          token = os.environ.get("GH_TOKEN", "")
+          out_path = os.environ["GITHUB_OUTPUT"]
+          sum_path = os.environ.get("GITHUB_STEP_SUMMARY")
+
+          is_light = False
+          if event == "pull_request" and base_ref and base_ref != "main":
+              is_light = True
+          elif event == "workflow_dispatch" and ref_name != "main" and not input_full:
+              is_light = True
+
+          mode = "light" if is_light else "full"
+          job_key = f"swift-xcframework-xcode-27-{mode}"
+          targets = (
+              "aarch64-apple-darwin,aarch64-apple-ios-sim"
+              if is_light
+              else "aarch64-apple-ios,aarch64-apple-ios-sim,x86_64-apple-ios,aarch64-apple-darwin,x86_64-apple-darwin,aarch64-apple-watchos,aarch64-apple-watchos-sim"
+          )
+
+          docs_only = False
+          if event != "schedule" and not input_full:
+              headers = {
+                  "Accept": "application/vnd.github+json",
+                  "X-GitHub-Api-Version": "2022-11-28",
+                  "User-Agent": "wurda-docs-only-check",
+              }
+              if token:
+                  headers["Authorization"] = f"Bearer {token}"
+              try:
+                  files = None
+                  if event == "pull_request" and pr_number:
+                      url = f"{api_url}/repos/{repo}/pulls/{pr_number}/files?per_page=100"
+                      all_files = []
+                      complete = False
+                      for page in range(1, 4):
+                          req = urllib.request.Request(f"{url}&page={page}", headers=headers)
+                          with urllib.request.urlopen(req, timeout=15) as resp:
+                              batch = json.loads(resp.read().decode("utf-8"))
+                          if not isinstance(batch, list):
+                              break
+                          all_files.extend(batch)
+                          if len(batch) < 100:
+                              complete = True
+                              break
+                      if complete and all_files:
+                          files = [f.get("filename", "") for f in all_files if isinstance(f, dict)]
+                  elif event == "push" and push_before and push_before != "0" * 40:
+                      url = f"{api_url}/repos/{repo}/compare/{push_before}...{sha}"
+                      req = urllib.request.Request(url, headers=headers)
+                      with urllib.request.urlopen(req, timeout=15) as resp:
+                          data = json.loads(resp.read().decode("utf-8"))
+                      batch = data.get("files")
+                      total = data.get("total_commits", 0)
+                      if isinstance(batch, list) and batch and len(batch) < 300 and total <= 250:
+                          files = [f.get("filename", "") for f in batch if isinstance(f, dict)]
+                  if files and all(name and (name.startswith("docs/") or name.endswith(".md")) for name in files):
+                      docs_only = True
+                      print(f"docs-only change detected ({len(files)} file(s)); skipping builds.")
+                      if sum_path:
+                          with open(sum_path, "a", encoding="utf-8") as fh:
+                              fh.write(f"Skipped: documentation-only change ({len(files)} file(s)).\n")
+              except Exception as exc:
+                  print(f"docs-only check failed, running all builds: {exc}")
+                  docs_only = False
+
+          with open(out_path, "a", encoding="utf-8") as fh:
+              fh.write(f"mode={mode}\n")
+              fh.write(f"job_key={job_key}\n")
+              fh.write(f"targets={targets}\n")
+              fh.write(f"docs_only={'true' if docs_only else 'false'}\n")
+          print(f"Selected mode={mode} job_key={job_key} docs_only={docs_only}")
+          PY
+
+      - name: Check if identical tree already passed
+        id: green
+        if: steps.mode.outputs.docs_only != 'true'
+        uses: andskur/wurda-ci/.github/actions/already-green@66631040a5de14f017783450a4643086d57275f0 # already-green
+        with:
+          mode: check
+          job-key: ${{ steps.mode.outputs.job_key }}
+          bypass: ${{ inputs.full || github.event_name == 'schedule' }}
+
       - name: Check Xcode and SDK versions
+        if: steps.mode.outputs.docs_only != 'true' && steps.green.outputs.hit != 'true'
         run: |
           xcodebuild -version
           xcodebuild -showsdks
 
       - name: Read toolchain pin
         id: pin
+        if: steps.mode.outputs.docs_only != 'true' && steps.green.outputs.hit != 'true'
         run: |
           channel=$(sed -nE 's/^[[:space:]]*channel[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' rust-toolchain.toml | head -n 1)
           test -n "$channel"
           echo "channel=$channel" >> "$GITHUB_OUTPUT"
 
       - name: Install Rust toolchain and Apple targets
+        if: steps.mode.outputs.docs_only != 'true' && steps.green.outputs.hit != 'true'
         uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
         with:
           toolchain: ${{ steps.pin.outputs.channel }}
           components: rustfmt,clippy
-          targets: aarch64-apple-ios,aarch64-apple-ios-sim,x86_64-apple-ios,aarch64-apple-darwin,x86_64-apple-darwin,aarch64-apple-watchos,aarch64-apple-watchos-sim
+          targets: ${{ steps.mode.outputs.targets }}
 
       - name: Cache Rust build artifacts
+        if: steps.mode.outputs.docs_only != 'true' && steps.green.outputs.hit != 'true'
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: |
@@ -52,11 +229,13 @@ jobs:
           shared-key: "swift-xcframework"
 
       - name: Install cargo-deny
+        if: steps.mode.outputs.docs_only != 'true' && steps.green.outputs.hit != 'true'
         uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2
         with:
           tool: cargo-deny
 
       - name: Check wurda-ffi formatting, clippy, and deny
+        if: steps.mode.outputs.docs_only != 'true' && steps.green.outputs.hit != 'true'
         run: |
           cargo fmt --manifest-path swift/Cargo.toml -- --check
           cargo clippy --manifest-path swift/Cargo.toml --all-targets --locked -- -D warnings
@@ -64,22 +243,31 @@ jobs:
           cargo deny --manifest-path swift/Cargo.toml --config deny.toml --all-features --locked check advisories licenses bans sources
 
       - name: Build WurdaFFI.xcframework and check generated Swift and size gate
+        if: steps.mode.outputs.docs_only != 'true' && steps.green.outputs.hit != 'true'
         env:
           CARGO_TARGET_DIR: ${{ github.workspace }}/target-swift
+          WURDA_XCFRAMEWORK_TARGETS: ${{ steps.mode.outputs.mode == 'light' && steps.mode.outputs.targets || '' }}
+          RUN_MODE: ${{ steps.mode.outputs.mode }}
         run: |
           ./swift/scripts/build-xcframework.sh "${{ github.workspace }}/target-swift/xcframework"
           diff -u swift/generated/wurda_ffi.swift "${{ github.workspace }}/target-swift/xcframework/bindings/wurda_ffi.swift"
-          zip_bytes=$(stat -f%z "${{ github.workspace }}/target-swift/xcframework/WurdaFFI.xcframework.zip")
-          gate_bytes=10500000
-          echo "WurdaFFI.xcframework.zip: ${zip_bytes} B (gate <= ${gate_bytes} B)"
-          test "${zip_bytes}" -le "${gate_bytes}"
+          if [[ "${RUN_MODE}" == "full" ]]; then
+            zip_bytes=$(stat -f%z "${{ github.workspace }}/target-swift/xcframework/WurdaFFI.xcframework.zip")
+            gate_bytes=10500000
+            echo "WurdaFFI.xcframework.zip: ${zip_bytes} B (gate <= ${gate_bytes} B)"
+            test "${zip_bytes}" -le "${gate_bytes}"
+          else
+            echo "Skipping XCFramework size gate in light mode (subset of targets built)."
+          fi
 
       - name: Setup Node.js 22
+        if: steps.mode.outputs.docs_only != 'true' && steps.green.outputs.hit != 'true'
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
 
       - name: Build fixture pack and run Swift conformance tests (macOS)
+        if: steps.mode.outputs.docs_only != 'true' && steps.green.outputs.hit != 'true'
         env:
           CI: "true"
         run: |
@@ -94,6 +282,7 @@ jobs:
           swift test --package-path swift/tests
 
       - name: Run WurdaFFITests on iPhone Simulator
+        if: steps.mode.outputs.docs_only != 'true' && steps.green.outputs.hit != 'true' && steps.mode.outputs.mode == 'full'
         run: |
           sim_id=$(xcrun simctl list devices available -j | python3 -c '
           import json, sys
@@ -116,3 +305,39 @@ jobs:
             -scheme WurdaFFITests \
             -destination "platform=iOS Simulator,id=${sim_id}" \
             CODE_SIGNING_ALLOWED=NO
+
+      - name: Record green marker
+        if: success() && steps.mode.outputs.docs_only != 'true' && steps.green.outputs.hit != 'true'
+        uses: andskur/wurda-ci/.github/actions/already-green@66631040a5de14f017783450a4643086d57275f0 # already-green
+        with:
+          mode: record
+          job-key: ${{ steps.mode.outputs.job_key }}
+
+  report-nightly-failure:
+    name: Report Nightly Swift XCFramework Failure
+    needs: swift-xcframework
+    if: failure() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Open or update failure issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          TITLE="Nightly CI failed"
+          BODY=$(cat <<EOF
+          Scheduled nightly Swift XCFramework run failed on \`main\` (\`${{ github.sha }}\`).
+
+          - Run: ${RUN_URL}
+          - Event: \`${{ github.event_name }}\`
+          EOF
+          )
+          EXISTING=$(gh issue list -R "${{ github.repository }}" --state open --search '"Nightly CI failed" in:title' --json number,title --jq '[.[] | select(.title == "Nightly CI failed")][0].number // empty')
+          if [ -n "$EXISTING" ]; then
+            gh issue comment -R "${{ github.repository }}" "$EXISTING" --body "$BODY"
+          else
+            gh issue create -R "${{ github.repository }}" --title "$TITLE" --body "$BODY"
+          fi
