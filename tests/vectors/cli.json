@@ -1,10 +1,10 @@
 {
   "vector_format": 1,
   "suite": "cli",
-  "wurda": "0.11.0",
+  "wurda": "0.13.0",
   "inputs": {
-    "alphabet_rules": "2026.12.12",
-    "morphology_tables": "2026.12.12",
+    "alphabet_rules": "2026.12.13",
+    "morphology_tables": "2026.12.13",
     "packs": [
       "gem-pro 2026.10.01-1"
     ]
@@ -166,7 +166,7 @@
             ],
             "truncated": false
           },
-          "wurda": "0.11.0"
+          "wurda": "0.13.0"
         },
         "exit_code": 0
       }
@@ -941,7 +941,7 @@
                     "version": "1.0.0"
                   }
                 },
-                "rule_pack_version": "2026.12.12",
+                "rule_pack_version": "2026.12.13",
                 "text": "ᚺᛁᛚᛞᛁᛉ",
                 "trace": [],
                 "transliteration": "hildiz",
@@ -983,7 +983,7 @@
               ]
             }
           },
-          "wurda": "0.11.0"
+          "wurda": "0.13.0"
         },
         "exit_code": 0
       }
@@ -1022,7 +1022,7 @@
           "format": 1,
           "ok": false,
           "result": null,
-          "wurda": "0.11.0"
+          "wurda": "0.13.0"
         },
         "exit_code": 3
       }
@@ -1276,7 +1276,7 @@
               }
             ]
           },
-          "wurda": "0.11.0"
+          "wurda": "0.13.0"
         },
         "exit_code": 0
       }
@@ -1318,7 +1318,7 @@
           "format": 1,
           "ok": false,
           "result": null,
-          "wurda": "0.11.0"
+          "wurda": "0.13.0"
         },
         "exit_code": 3
       }
@@ -1360,7 +1360,7 @@
             ],
             "form": "swerdamaz"
           },
-          "wurda": "0.11.0"
+          "wurda": "0.13.0"
         },
         "exit_code": 0
       }
@@ -1442,7 +1442,7 @@
             "total": 3,
             "truncated": false
           },
-          "wurda": "0.11.0"
+          "wurda": "0.13.0"
         },
         "exit_code": 0
       }
@@ -1511,7 +1511,7 @@
             "total": 2,
             "truncated": false
           },
-          "wurda": "0.11.0"
+          "wurda": "0.13.0"
         },
         "exit_code": 0
       }
@@ -1581,7 +1581,7 @@
             "total": 2,
             "truncated": false
           },
-          "wurda": "0.11.0"
+          "wurda": "0.13.0"
         },
         "exit_code": 0
       }
@@ -1619,7 +1619,7 @@
             "total": 0,
             "truncated": false
           },
-          "wurda": "0.11.0"
+          "wurda": "0.13.0"
         },
         "exit_code": 0
       }
@@ -1674,7 +1674,7 @@
             "total": 1,
             "truncated": false
           },
-          "wurda": "0.11.0"
+          "wurda": "0.13.0"
         },
         "exit_code": 0
       }
@@ -1713,7 +1713,7 @@
           "format": 1,
           "ok": false,
           "result": null,
-          "wurda": "0.11.0"
+          "wurda": "0.13.0"
         },
         "exit_code": 3
       }
@@ -1821,7 +1821,7 @@
                 "version": "1.0.0"
               }
             },
-            "rule_pack_version": "2026.12.12",
+            "rule_pack_version": "2026.12.13",
             "text": "ᚺᛁᛚᛞᛁᛉ",
             "trace": [
               {
@@ -1905,7 +1905,7 @@
             "transliteration": "hildiz",
             "warnings": []
           },
-          "wurda": "0.11.0"
+          "wurda": "0.13.0"
         },
         "exit_code": 0
       }
@@ -1944,7 +1944,7 @@
           "format": 1,
           "ok": false,
           "result": null,
-          "wurda": "0.11.0"
+          "wurda": "0.13.0"
         },
         "exit_code": 2
       }
@@ -1988,7 +1988,7 @@
                 "version": "1.0.0"
               }
             },
-            "rule_pack_version": "2026.12.12",
+            "rule_pack_version": "2026.12.13",
             "transliteration": "hildiz",
             "warnings": [],
             "words": [
@@ -2322,7 +2322,7 @@
               }
             ]
           },
-          "wurda": "0.11.0"
+          "wurda": "0.13.0"
         },
         "exit_code": 0
       }
@@ -2346,10 +2346,10 @@
           "result": {
             "output": "hildiz",
             "reverse": false,
-            "rule_pack_version": "2026.12.12",
+            "rule_pack_version": "2026.12.13",
             "script": "elder-futhark"
           },
-          "wurda": "0.11.0"
+          "wurda": "0.13.0"
         },
         "exit_code": 0
       }
@@ -2891,7 +2891,7 @@
                   "elder.dagaz"
                 ]
               },
-              "rule_pack_version": "2026.12.12"
+              "rule_pack_version": "2026.12.13"
             },
             {
               "font_note": "Needs a font with the Unicode Gothic block, such as Noto Sans Gothic.",
@@ -3439,7 +3439,7 @@
                   "got.sampi"
                 ]
               },
-              "rule_pack_version": "2026.12.12"
+              "rule_pack_version": "2026.12.13"
             },
             {
               "id": "medieval-runes",
@@ -4044,7 +4044,7 @@
                   "med.l-dotted"
                 ]
               },
-              "rule_pack_version": "2026.12.12"
+              "rule_pack_version": "2026.12.13"
             },
             {
               "id": "younger-futhark.long-branch",
@@ -4375,7 +4375,7 @@
                   "yf-lb.yr"
                 ]
               },
-              "rule_pack_version": "2026.12.12"
+              "rule_pack_version": "2026.12.13"
             },
             {
               "id": "younger-futhark.short-twig",
@@ -4706,7 +4706,7 @@
                   "yf-st.yr"
                 ]
               },
-              "rule_pack_version": "2026.12.12"
+              "rule_pack_version": "2026.12.13"
             },
             {
               "font_note": "Staveless runes have no separate Unicode code points (L2/24-129). Install BabelStone Runic Staveless (OFL 1.1, which maps m to U+16D8 and R to U+16E6) or another compatible staveless font to display staveless shapes.",
@@ -5038,7 +5038,7 @@
                   "yf-sl.yr"
                 ]
               },
-              "rule_pack_version": "2026.12.12"
+              "rule_pack_version": "2026.12.13"
             },
             {
               "id": "anglo-frisian-futhorc",
@@ -5687,10 +5687,10 @@
                   "fu.ear"
                 ]
               },
-              "rule_pack_version": "2026.12.12"
+              "rule_pack_version": "2026.12.13"
             }
           ],
-          "wurda": "0.11.0"
+          "wurda": "0.13.0"
         },
         "exit_code": 0
       }
@@ -5734,6 +5734,14 @@
                 "sources": [
                   "runes-find-data",
                   "page-1984"
+                ],
+                "target": "anglo-frisian-futhorc",
+                "version": "1.0.0"
+              },
+              {
+                "id": "futhorc.old-frisian",
+                "sources": [
+                  "runes-find-data"
                 ],
                 "target": "anglo-frisian-futhorc",
                 "version": "1.0.0"
@@ -5975,6 +5983,29 @@
                   "id": "anglo-frisian-futhorc.standard",
                   "version": "1.0.0"
                 }
+              },
+              {
+                "basis": {
+                  "kind": "convention",
+                  "text": "This rendering is a convention of Wurda. The rune finds from Frisia date from about 400 to 950, and Old Frisian is known from manuscripts of about 1200 to 1550, so the words of the dictionaries were not written in runes. Each sound takes the rune it has in the Frisian finds where one shows it (RuneS find data), and otherwise the rune of the Old English finds.",
+                  "text_id": "basis.ofs.anglo-frisian-futhorc"
+                },
+                "default_direction": "ltr",
+                "default_max_alternatives": 4,
+                "default_separator": "none",
+                "id": "ofs.anglo-frisian-futhorc",
+                "orthography": {
+                  "id": "futhorc.old-frisian",
+                  "version": "1.0.0"
+                },
+                "phonology": {
+                  "id": "ofs.wiktionary",
+                  "version": "1.0.0"
+                },
+                "transliteration": {
+                  "id": "anglo-frisian-futhorc.standard",
+                  "version": "1.0.0"
+                }
               }
             ],
             "phonology": [
@@ -6012,9 +6043,19 @@
                 ],
                 "target": "non",
                 "version": "1.0.0"
+              },
+              {
+                "id": "ofs.wiktionary",
+                "sources": [
+                  "wiktionary-ofs",
+                  "richthofen-1840",
+                  "runes-find-data"
+                ],
+                "target": "ofs",
+                "version": "1.0.0"
               }
             ],
-            "rule_pack_version": "2026.12.12",
+            "rule_pack_version": "2026.12.13",
             "transliteration": [
               {
                 "id": "anglo-frisian-futhorc.standard",
@@ -6060,7 +6101,7 @@
               }
             ]
           },
-          "wurda": "0.11.0"
+          "wurda": "0.13.0"
         },
         "exit_code": 0
       }
@@ -6083,22 +6124,22 @@
           "format": 1,
           "ok": true,
           "result": {
-            "alphabet_rule_pack_version": "2026.12.12",
-            "alphabet_version": "0.4.0",
+            "alphabet_rule_pack_version": "2026.12.13",
+            "alphabet_version": "0.6.0",
             "attribution": [
               "English Wiktionary contributors via kaikki.org (wiktextract; Tatu Ylonen, LREC 2022) and Wurda contributors, CC BY-SA 4.0"
             ],
-            "lexicon_version": "0.7.0",
+            "lexicon_version": "0.9.0",
             "licences": [
               "CC BY-SA 4.0"
             ],
-            "morphology_table_pack_version": "2026.12.12",
-            "morphology_version": "0.5.0",
+            "morphology_table_pack_version": "2026.12.13",
+            "morphology_version": "0.6.0",
             "packs": [
               {
-                "alphabet_rule_pack": "2026.12.12",
+                "alphabet_rule_pack": "2026.12.13",
                 "attribution": "English Wiktionary contributors via kaikki.org (wiktextract; Tatu Ylonen, LREC 2022) and Wurda contributors, CC BY-SA 4.0",
-                "builder_version": "0.7.0",
+                "builder_version": "0.9.0",
                 "counts": {
                   "descendants": 33930,
                   "entries": 29,
@@ -6115,7 +6156,7 @@
                   "gem-pro"
                 ],
                 "licence": "CC BY-SA 4.0",
-                "morphology_table_pack": "2026.12.12",
+                "morphology_table_pack": "2026.12.13",
                 "orthography_majors": {
                   "gem-pro.elder-futhark": 1
                 },
@@ -6132,10 +6173,10 @@
             ],
             "prosody_rule_pack_version": "2026.12.6",
             "prosody_version": "0.3.0",
-            "sdk_version": "0.11.0",
+            "sdk_version": "0.13.0",
             "warnings": []
           },
-          "wurda": "0.11.0"
+          "wurda": "0.13.0"
         },
         "exit_code": 0
       }
@@ -6168,7 +6209,7 @@
             "output": "out/extracted.jsonl.zst",
             "total_read": 29
           },
-          "wurda": "0.11.0"
+          "wurda": "0.13.0"
         },
         "exit_code": 0
       }
@@ -6199,10 +6240,10 @@
             ],
             "path": "out/data_dir/fixture.wpk",
             "replaced": [],
-            "sha256": "c1d85e32c50fd7af3d77d981741aed4937fe53a21738c760199d05034ff5b413",
+            "sha256": "f8fb029ad8c5a67da26a9884d33f3181933b8d8d53ad43d39f085a674b76e6be",
             "signed": false
           },
-          "wurda": "0.11.0"
+          "wurda": "0.13.0"
         },
         "exit_code": 0
       }
@@ -6242,13 +6283,13 @@
             "manifest_path": "out/build/manifest.json",
             "mode": "preview",
             "pack_path": "out/build/wurda-lexicon-gem-pro-2026.10.01-1.wpk",
-            "pack_sha256": "c1d85e32c50fd7af3d77d981741aed4937fe53a21738c760199d05034ff5b413",
+            "pack_sha256": "f8fb029ad8c5a67da26a9884d33f3181933b8d8d53ad43d39f085a674b76e6be",
             "report_json_path": "out/build/report.json",
             "report_md_path": "out/build/report.md",
             "senses": 40,
             "sha256sums_path": "out/build/SHA256SUMS"
           },
-          "wurda": "0.11.0"
+          "wurda": "0.13.0"
         },
         "exit_code": 0
       }
@@ -6277,7 +6318,7 @@
             ],
             "path": "fixture"
           },
-          "wurda": "0.11.0"
+          "wurda": "0.13.0"
         },
         "exit_code": 0
       }
@@ -6301,7 +6342,7 @@
           "ok": true,
           "result": {
             "accepted_form_differences": 0,
-            "alphabet_rule_pack": "2026.12.12",
+            "alphabet_rule_pack": "2026.12.13",
             "ambiguous_records": [],
             "changed_fields": [],
             "counts": {
@@ -6341,7 +6382,7 @@
             "unsourced_changes": [],
             "without_class": []
           },
-          "wurda": "0.11.0"
+          "wurda": "0.13.0"
         },
         "exit_code": 0
       }
@@ -6373,7 +6414,7 @@
               }
             ]
           },
-          "wurda": "0.11.0"
+          "wurda": "0.13.0"
         },
         "exit_code": 0
       }
@@ -6405,7 +6446,7 @@
             "unsigned": false,
             "verified_packs": []
           },
-          "wurda": "0.11.0"
+          "wurda": "0.13.0"
         },
         "exit_code": 0
       }
@@ -6437,7 +6478,7 @@
             "unsigned": false,
             "verified_packs": []
           },
-          "wurda": "0.11.0"
+          "wurda": "0.13.0"
         },
         "exit_code": 0
       }
@@ -6468,7 +6509,7 @@
             "unsigned": true,
             "verified_packs": []
           },
-          "wurda": "0.11.0"
+          "wurda": "0.13.0"
         },
         "exit_code": 0
       }
@@ -6499,7 +6540,7 @@
             ],
             "suites": 1
           },
-          "wurda": "0.11.0"
+          "wurda": "0.13.0"
         },
         "exit_code": 0
       }
@@ -6528,7 +6569,7 @@
             ],
             "suites": 1
           },
-          "wurda": "0.11.0"
+          "wurda": "0.13.0"
         },
         "exit_code": 0
       }
@@ -6568,7 +6609,7 @@
           "format": 1,
           "ok": false,
           "result": null,
-          "wurda": "0.11.0"
+          "wurda": "0.13.0"
         },
         "exit_code": 4
       }
@@ -6607,7 +6648,7 @@
           "format": 1,
           "ok": false,
           "result": null,
-          "wurda": "0.11.0"
+          "wurda": "0.13.0"
         },
         "exit_code": 4
       }
@@ -6810,7 +6851,7 @@
               ]
             }
           },
-          "wurda": "0.11.0"
+          "wurda": "0.13.0"
         },
         "exit_code": 0
       }
@@ -6937,7 +6978,7 @@
             ],
             "rule_pack_version": "2026.12.6"
           },
-          "wurda": "0.11.0"
+          "wurda": "0.13.0"
         },
         "exit_code": 0
       }
@@ -7109,7 +7150,7 @@
             },
             "suggestions": []
           },
-          "wurda": "0.11.0"
+          "wurda": "0.13.0"
         },
         "exit_code": 0
       }
@@ -7513,7 +7554,7 @@
             },
             "suggestions": []
           },
-          "wurda": "0.11.0"
+          "wurda": "0.13.0"
         },
         "exit_code": 0
       }
@@ -7656,7 +7697,7 @@
                 "version": "1.0.0"
               }
             },
-            "rule_pack_version": "2026.12.12",
+            "rule_pack_version": "2026.12.13",
             "text": "ᚴᚢᚾᚢᚴᛦ",
             "trace": [
               {
@@ -7751,7 +7792,7 @@
             "transliteration": "kunukR",
             "warnings": []
           },
-          "wurda": "0.11.0"
+          "wurda": "0.13.0"
         },
         "exit_code": 0
       }
@@ -7879,7 +7920,7 @@
                 "version": "1.0.0"
               }
             },
-            "rule_pack_version": "2026.12.12",
+            "rule_pack_version": "2026.12.13",
             "text": "ᚽᛆᚱᛆᛚᛐᚱ",
             "trace": [
               {
@@ -7984,7 +8025,7 @@
               }
             ]
           },
-          "wurda": "0.11.0"
+          "wurda": "0.13.0"
         },
         "exit_code": 0
       }
@@ -8094,7 +8135,7 @@
                 "version": "1.0.0"
               }
             },
-            "rule_pack_version": "2026.12.12",
+            "rule_pack_version": "2026.12.13",
             "text": "ᛌᛐᛆᛁᚿ",
             "trace": [
               {
@@ -8185,7 +8226,7 @@
               }
             ]
           },
-          "wurda": "0.11.0"
+          "wurda": "0.13.0"
         },
         "exit_code": 0
       }
@@ -8231,7 +8272,7 @@
                 "version": "1.0.0"
               }
             },
-            "rule_pack_version": "2026.12.12",
+            "rule_pack_version": "2026.12.13",
             "transliteration": "kunukR",
             "warnings": [
               {
@@ -8325,7 +8366,7 @@
               }
             ]
           },
-          "wurda": "0.11.0"
+          "wurda": "0.13.0"
         },
         "exit_code": 0
       }

@@ -51,12 +51,7 @@ fn capitalize_first(s: &str) -> String {
 }
 
 fn gloss_preview(view: &EntryView) -> String {
-    view.record()
-        .senses
-        .first()
-        .and_then(|s| s.glosses.first())
-        .and_then(|g| view.pack().string(g.text))
-        .unwrap_or_default()
+    view.gloss_preview().unwrap_or_default()
 }
 
 fn lex_pos_to_morph(pos: LexPos) -> Option<MorphPos> {

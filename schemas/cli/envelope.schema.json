@@ -5120,6 +5120,122 @@
             "string",
             "null"
           ]
+        },
+        "photos": {
+          "description": "Photo credits by inscription ID. Command line tool only, when a photo index is loaded.",
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/InscriptionPhotoEntry"
+          }
+        }
+      }
+    },
+    "InscriptionPhotoEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "photos",
+        "link"
+      ],
+      "properties": {
+        "photos": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/InscriptionPhotoCredit"
+          }
+        },
+        "link": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/InscriptionPhotoLink"
+            }
+          ]
+        }
+      }
+    },
+    "InscriptionPhotoCredit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "file",
+        "remote_url",
+        "kind",
+        "creator",
+        "institution",
+        "licence",
+        "licence_url",
+        "source_name",
+        "source_url",
+        "also_shows"
+      ],
+      "properties": {
+        "file": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "remote_url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "kind": {
+          "enum": [
+            "photo",
+            "drawing",
+            "copy"
+          ]
+        },
+        "creator": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "institution": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "licence": {
+          "type": "string"
+        },
+        "licence_url": {
+          "type": "string"
+        },
+        "source_name": {
+          "type": "string"
+        },
+        "source_url": {
+          "type": "string"
+        },
+        "also_shows": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "InscriptionPhotoLink": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "label",
+        "url"
+      ],
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
         }
       }
     },

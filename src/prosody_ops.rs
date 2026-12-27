@@ -432,13 +432,7 @@ fn finalize_hits(
             let view = pack.entry_by_index(m.entry_idx)?;
             let gender = view.record().gender.as_ref().map(|g| Gender::from(g.value));
             let class = view.class();
-            let gloss_preview = view
-                .record()
-                .senses
-                .first()
-                .and_then(|s| s.glosses.first())
-                .and_then(|g| pack.string(g.text))
-                .unwrap_or_default();
+            let gloss_preview = view.gloss_preview().unwrap_or_default();
             let label = label_for_entry_view(inner, pack, &view);
             Some(ProsodyHit {
                 entry_id: m.entry_id,

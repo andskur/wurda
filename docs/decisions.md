@@ -514,6 +514,18 @@ Component-specific implementation and data decisions live in each engine reposit
   6. The browser engine is `671,042 B` `gzip -9` with Old English, `12,123 B` more than with Gothic. It already uses the copy of `unicode-normalization` without compatibility tables and `wasm-opt`, so the gate rises from `660,000 B` to `675,000 B`. The ceiling stays `700,000 B` (maintainer decision of 2026-12-24).
 - **Spec section:** [docs/budgets.md](budgets.md), [docs/book/src/cli-guide.md](book/src/cli-guide.md), [docs/book/src/sdk.md](book/src/sdk.md)
 
+## 2026-12-26: Old Frisian meanings and the wasm gate
+
+- **Question:** Most Old Frisian words have only a German meaning from a dictionary of 1840. How should the SDK and CLI show it, and how much may the browser engine grow?
+- **Choice:**
+  1. Keep German meanings as they are and name the language (`German: …`). An English meaning is preferred for previews. Nothing is translated.
+  2. Further spellings use `other_spellings`, as for Old English.
+  3. Make `labels::work_name` public, so that the CLI and apps show `Richthofen (1840)` and not a work key.
+  4. No verse rules: no source for Old Frisian verse was checked, so `metre`, `alliterate`, and `rhyme` say that they are not available.
+  5. The browser engine is `682,497 B` `gzip -9` with Old Frisian, `2,932 B` more than with Old English and the Old Norse search. The gates stay at `685,000 B` and `575,000 B` (probe, measured `572,727 B`), below the ceilings of `700,000 B` and `600,000 B` (maintainer decision of 2026-12-24).
+- **Reason:** A reader sees where each meaning comes from, and no meaning is guessed.
+- **Spec section:** [docs/budgets.md](budgets.md), [docs/book/src/sdk.md](book/src/sdk.md), [docs/book/src/cli-guide.md](book/src/cli-guide.md)
+
 ## 2026-12-25: Old Gutnish as a companion pack of Old Norse
 
 - **Question:** How should words from Gotland's medieval law and saga appear, when Old Gutnish is close to Old Norse but not the same, and the Old Norse pack is almost at its size limit?
@@ -526,3 +538,14 @@ Component-specific implementation and data decisions live in each engine reposit
 - **Runes:** Headwords are written with the Old Norse rules after a few sourced spelling changes. A headword with a sound that has no sourced rule is not written. The label is `attested` when an inscription of the same place carries a linked word in the same spelling, otherwise `reconstructed`.
 - **Medieval runes:** The rule pack takes its defaults for *s* and *y* from Norway (ᛌ, ᛦ). The transliterations of Gotland's medieval inscriptions in Rundata have `s` (ᛋ) 832 times, `c` (ᛌ) 9 times, and `y` (ᚤ) 159 times, so Gutnish headwords get ᛋ and ᚤ. Which regional convention applies follows from the inscription numbers that the pack names.
 - **Spec section:** [docs/book/src/sdk.md](book/src/sdk.md), [docs/book/src/cli-guide.md](book/src/cli-guide.md)
+
+## 2026-12-25: Show inscription photo credits from an optional photo index
+
+- **Question:** How the CLI and the bindings should show photos of inscriptions, when the photos are openly licensed files from several museums, each with its own creator and licence.
+- **Options:**
+  1. Put photos or photo credits inside the inscriptions pack.
+  2. Put the lookup into `Core`, so that every binding carries it.
+  3. Read a separate photo index (`photos.json`, format version 1, built in `wurda-inscriptions`) in the CLI, and let the web app and the Swift package read the same file themselves.
+- **Choice:** Option 3. `wurda inscription` reads `--photos FILE`, or `inscription-photos.json` in the data directory, and prints the credit, licence and source link of each photo. JSON output gets an optional `photos` object keyed by inscription ID. The photos themselves are not shown in the terminal.
+- **Reason:** Photos have other licences than the inscription data, so they must stay apart from the packs. The index is plain JSON, so the web app needs no engine code for it and `wurda_wasm_bg.wasm` does not grow. Existing JSON output does not change when no index is present.
+- **Spec section:** [docs/book/src/cli-guide.md](book/src/cli-guide.md)

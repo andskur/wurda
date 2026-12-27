@@ -27,6 +27,7 @@ pub struct EntryPrintOptions {
 }
 
 use super::dict::lang_display_name;
+use super::photos::{PhotoEntry, photo_lines};
 use super::{CliError, ColorMode, write_stdout_line};
 
 pub(crate) fn json_path(path: &Path) -> String {
@@ -161,6 +162,15 @@ pub fn print_entry(
             print_aligned_rows(&rows)
         }
         _ => Ok(()),
+    }
+}
+
+/// Meaning of a sense, with the language in front when it is not English.
+fn gloss_text(gloss: &wurda::types::EntryGloss) -> String {
+    match gloss.lang.as_str() {
+        "en" => gloss.text.clone(),
+        "de" => format!("German: {}", gloss.text),
+        other => format!("{other}: {}", gloss.text),
     }
 }
 
@@ -380,7 +390,12 @@ fn format_sense_glosses(sense: &EntrySense) -> String {
     match (main.is_empty(), original.is_empty()) {
         (false, false) => format!("{} (in the edition: {})", join(&main), join(&original)),
         (false, true) => join(&main),
-        (true, _) => join(&original),
+        // Prefix every non-English gloss with its language name when no English gloss is present.
+        (true, _) => original
+            .iter()
+            .map(|g| gloss_text(g))
+            .collect::<Vec<_>>()
+            .join("; "),
     }
 }
 
@@ -774,18 +789,23 @@ fn wrap_with_hanging_indent(first_prefix: &str, text: &str, max_width: usize) ->
     lines
 }
 
-pub fn print_inscription(d: &InscriptionDetailWithSpans, styler: &Styler) -> Result<(), CliError> {
+pub fn print_inscription(
+    d: &InscriptionDetailWithSpans,
+    photos: &BTreeMap<&str, &PhotoEntry>,
+    styler: &Styler,
+) -> Result<(), CliError> {
     let total = 1 + d.additional_matches.len();
-    print_single_inscription(d, styler, (total > 1).then_some((1, total)))?;
+    print_single_inscription(d, photos, styler, (total > 1).then_some((1, total)))?;
     for (idx, extra) in d.additional_matches.iter().enumerate() {
         write_stdout_line("")?;
-        print_single_inscription(extra, styler, Some((idx + 2, total)))?;
+        print_single_inscription(extra, photos, styler, Some((idx + 2, total)))?;
     }
     Ok(())
 }
 
 fn print_single_inscription(
     d: &InscriptionDetailWithSpans,
+    photos: &BTreeMap<&str, &PhotoEntry>,
     styler: &Styler,
     numbered: Option<(usize, usize)>,
 ) -> Result<(), CliError> {
@@ -900,6 +920,7 @@ fn print_single_inscription(
                     write_stdout_line(&format!("Runes [{}]: {r}{basis}", sec.label))?;
                 } else if let Some(reason) = &ln.runes_reason {
                     let msg = match reason.as_str() {
+                        "rune_shapes_disputed" => "not rendered (rune shapes disputed)",
                         "contains_latin_letters" => "not rendered (contains Latin letters)",
                         "frisian_or_non_elder_futhark_runes" => {
                             "not rendered (Frisian or non-Elder Futhark runes)"
@@ -959,6 +980,11 @@ fn print_single_inscription(
     }
     if let Some(url) = &d.source_url {
         write_stdout_line(&format!("Source page: {url}"))?;
+    }
+    if let Some(entry) = photos.get(d.id.as_str()) {
+        for line in photo_lines(entry) {
+            write_stdout_line(&line)?;
+        }
     }
     write_stdout_line(&d.source.attribution)?;
     Ok(())
@@ -3111,7 +3137,14 @@ fn format_source(src: &SourceInfo) -> String {
             url,
             dump_date,
         } => format!("Wiktionary: {page} ({url}, dump {dump_date})"),
-        SourceInfo::Work { work, locator } => format!("{work}, {locator}"),
+        SourceInfo::Work { work, locator } => {
+            if work == "richthofen-1840" {
+                let name = wurda::labels::work_name(work);
+                format!("{name}, {locator}")
+            } else {
+                format!("{work}, {locator}")
+            }
+        }
         SourceInfo::Inscription { inscription } => format!("Inscription: {inscription}"),
     }
 }

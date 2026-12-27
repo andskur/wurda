@@ -6,7 +6,7 @@ license = "MPL-2.0"
 publish = false
 
 [dependencies]
-wurda = { version = "0.11.0", path = "../..", default-features = false }
+wurda = { version = "0.13.0", path = "../..", default-features = false }
 
 [lints.rust]
 unsafe_code = "forbid"
@@ -21,4 +21,3 @@ strip = "symbols"
 [patch.crates-io]
 # Without the compatibility tables, which no engine uses (see its README).
 unicode-normalization = { path = "../../vendor/unicode-normalization" }
-wurda-alphabet = { git = "https://github.com/andskur/wurda-alphabet", rev = "09d1c865a640edd6b14d74a11131be1199de59b1" } # RUNE-LORE-STAGE-DEP
