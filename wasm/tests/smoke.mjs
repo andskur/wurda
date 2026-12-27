@@ -68,6 +68,12 @@ const cliParityCases = [
   ["info", () => wurda.info(), ["info"]],
   ["scripts", () => wurda.scripts(), ["scripts"]],
   ["profiles", () => wurda.profiles(), ["profiles"]],
+  ["rune (ᚠ, no rune-lore pack)", () => wurda.rune({ query: "ᚠ" }), ["rune", "ᚠ"]],
+  [
+    "rune (fehu elder-futhark, no rune-lore pack)",
+    () => wurda.rune({ query: "fehu", script: "elder-futhark" }),
+    ["rune", "fehu", "--script", "elder-futhark"],
+  ],
   [
     "search (gloss sword)",
     () => wurda.search({ query: "sword", language: "gem-pro", mode: "auto", limit: 0, typos: true }),

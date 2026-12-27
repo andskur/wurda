@@ -637,6 +637,22 @@ public static func `open`(packs: [Data], inscriptionsPack: Data?)throws  -> Wurd
 }
     
     /**
+     * Opens a `WurdaCore` from zero or more lexicon `.wpk` buffers, zero or more
+     * inscriptions `.wpk` buffers (`WURDAIP\0`), and an optional rune-lore `.wpk` buffer
+     * (`WURDARL\0`).
+     */
+public static func openAll(packs: [Data], inscriptionsPacks: [Data], runeLorePack: Data?)throws  -> WurdaCore  {
+    return try  FfiConverterTypeWurdaCore_lift(try rustCallWithError(FfiConverterTypeWurdaFfiError_lift) {
+        uniffiCallStatus in
+    uniffi_wurda_ffi_fn_constructor_wurdacore_open_all(
+        FfiConverterSequenceData.lower(packs),
+        FfiConverterSequenceData.lower(inscriptionsPacks),
+        FfiConverterOptionData.lower(runeLorePack),uniffiCallStatus
+    )
+})
+}
+    
+    /**
      * Opens a `WurdaCore` from zero or more lexicon `.wpk` buffers and zero or more
      * inscriptions `.wpk` buffers (`WURDAIP\0`).
      */
@@ -902,6 +918,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_wurda_ffi_checksum_constructor_wurdacore_open() != 32103) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_wurda_ffi_checksum_constructor_wurdacore_open_all() != 12216) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_wurda_ffi_checksum_constructor_wurdacore_open_multi() != 4314) {

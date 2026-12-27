@@ -60,11 +60,26 @@ impl WurdaCore {
         packs: Vec<Vec<u8>>,
         inscriptions_packs: Vec<Vec<u8>>,
     ) -> Result<Arc<Self>, WurdaFfiError> {
+        Self::open_all(packs, inscriptions_packs, None)
+    }
+
+    /// Opens a `WurdaCore` from zero or more lexicon `.wpk` buffers, zero or more
+    /// inscriptions `.wpk` buffers (`WURDAIP\0`), and an optional rune-lore `.wpk` buffer
+    /// (`WURDARL\0`).
+    #[uniffi::constructor]
+    pub fn open_all(
+        packs: Vec<Vec<u8>>,
+        inscriptions_packs: Vec<Vec<u8>>,
+        rune_lore_pack: Option<Vec<u8>>,
+    ) -> Result<Arc<Self>, WurdaFfiError> {
         let buffers: Vec<Arc<[u8]>> = packs.into_iter().map(Arc::from).collect();
         let ins_buffers: Vec<Arc<[u8]>> = inscriptions_packs.into_iter().map(Arc::from).collect();
         let mut config = CoreConfig::new(buffers);
         if !ins_buffers.is_empty() {
             config = config.with_inscriptions_packs(ins_buffers);
+        }
+        if let Some(rl) = rune_lore_pack {
+            config = config.with_rune_lore_pack(Arc::from(rl));
         }
         let core = Core::open(config).map_err(|err| WurdaFfiError::Envelope {
             envelope_json: envelope_err("open", &err),

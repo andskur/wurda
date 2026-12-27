@@ -1,7 +1,7 @@
 // GENERATED FILE - DO NOT EDIT.
 // Run `node wasm/scripts/generate-types.mjs` after editing schemas/cli/*.schema.json.
 
-export type WurdaCommand = "search" | "entry" | "forms" | "analyse" | "attests" | "inscription" | "inscriptions" | "name" | "name_elements" | "compare" | "alliterate" | "rhyme" | "metre" | "metres" | "write" | "read" | "translit" | "scripts" | "pairings" | "profiles" | "info" | "etymology" | "descendants" | "language_names" | "verify_release" | "verify_pack" | "data" | "data extract" | "data install" | "build" | "build lexicon" | "build inscriptions" | "validate" | "diff" | "sign" | "verify" | "vectors" | "vectors generate" | "vectors check" | "wurda";
+export type WurdaCommand = "search" | "entry" | "forms" | "analyse" | "attests" | "inscription" | "inscriptions" | "name" | "name_elements" | "compare" | "alliterate" | "rhyme" | "metre" | "metres" | "write" | "read" | "translit" | "scripts" | "pairings" | "profiles" | "info" | "etymology" | "descendants" | "language_names" | "verify_release" | "verify_pack" | "data" | "data extract" | "data install" | "build" | "build lexicon" | "build inscriptions" | "validate" | "diff" | "sign" | "verify" | "vectors" | "vectors generate" | "vectors check" | "wurda" | "rune" | "poem" | "kennings" | "build rune-lore";
 
 export interface EnvelopeOk<T, C extends WurdaCommand = WurdaCommand> {
   format: 1;
@@ -468,6 +468,7 @@ export interface ScriptLetter {
   aett: number | null;
   sounds: string[];
   disputed: boolean;
+  names?: ScriptLetterName[];
 }
 
 export interface ScriptSummary {
@@ -556,6 +557,7 @@ export interface InfoResult {
   licences: string[];
   attribution: string[];
   inscriptions_packs?: InscriptionsPackSummary[];
+  rune_lore_pack?: null | RuneLoreMeta;
 }
 
 export interface DataExtractResult {
@@ -1376,6 +1378,303 @@ export interface TextSource {
   url: string;
 }
 
+export interface ScriptLetterName {
+  name: string;
+  language: string;
+  source: string;
+  uncertain?: boolean;
+  description?: boolean;
+}
+
+export interface RuneLoreMeta {
+  data_version: string;
+  licence: string;
+  attribution: string;
+  poems: number;
+  kennings: number;
+  meanings: number;
+  works: number;
+}
+
+export interface LoreWork {
+  id: string;
+  title: string;
+  author: string;
+  year: string;
+  publication: string;
+  url: string | null;
+  licence: string;
+  opened: boolean;
+  notes: string | null;
+}
+
+export interface LoreSourceRef {
+  work_id: string;
+  locator: string | null;
+  cited_via: string | null;
+  note: string | null;
+}
+
+export interface LoreManuscript {
+  id: string;
+  name: string;
+  date: string | null;
+  repository: string | null;
+  url: string | null;
+  status: string;
+  notes: string | null;
+}
+
+export interface LoreEdition {
+  work_id: string;
+  locator: string;
+  url: string | null;
+  licence: string;
+  notes: string | null;
+}
+
+export interface LoreTranslation {
+  text: string | null;
+  note_translation: string | null;
+  status: string;
+  uncertain: boolean;
+  credit: string | null;
+  rights: string | null;
+  source_url: string | null;
+  archive_url: string | null;
+  open_licence: boolean | null;
+  reviewed_by: string | null;
+  reviewed_date: string | null;
+  note: string | null;
+  wurda_notes: string | null;
+}
+
+export interface LoreStanzaRune {
+  letter_id: string | null;
+  rune_in_source: string | null;
+  rune_name_in_source: string | null;
+  unmapped_reason: string | null;
+  note: string | null;
+}
+
+export interface LoreStanzaNote {
+  kind: string;
+  text: string;
+  normalised: string | null;
+  manuscript: string | null;
+  translations: Record<string, LoreTranslation>;
+  note: string | null;
+  sources: LoreSourceRef[];
+}
+
+export interface LoreVariant {
+  reading: string;
+  manuscript: string | null;
+  changes_meaning: boolean;
+  note: string | null;
+  sources: LoreSourceRef[];
+}
+
+export interface LoreStanza {
+  id: string;
+  order: number;
+  runes: LoreStanzaRune[];
+  edition_text: string;
+  edition_label: string;
+  edition_verbatim_punctuation: boolean;
+  normalised_text: string | null;
+  normalised_basis: string | null;
+  translations: Record<string, LoreTranslation>;
+  uncertain: boolean;
+  notes: string | null;
+  manuscript_basis: string | null;
+  stanza_notes: LoreStanzaNote[];
+  variants: LoreVariant[];
+  sources: LoreSourceRef[];
+}
+
+export interface LorePoemSummary {
+  id: string;
+  name: string;
+  native_name: string | null;
+  language: string;
+  date: string;
+  script_id: string;
+  stanza_count: number;
+}
+
+export interface LorePoem {
+  id: string;
+  name: string;
+  native_name: string | null;
+  language: string;
+  language_code: string | null;
+  date: string;
+  place: string;
+  script_id: string;
+  script_choice_note: string | null;
+  manuscripts: LoreManuscript[];
+  edition: LoreEdition;
+  sources: LoreSourceRef[];
+  notes: string | null;
+  stanzas: LoreStanza[];
+}
+
+export interface LoreStanzaMatch {
+  poem_id: string;
+  poem_name: string;
+  script_id: string;
+  stanza: LoreStanza;
+}
+
+export interface LoreGloss {
+  gloss: string | null;
+  note: string | null;
+}
+
+export interface LoreLexiconRef {
+  source_id: string;
+  ref: string;
+  gloss_excerpt: string | null;
+}
+
+export interface LoreExplanation {
+  proposal: string;
+  proposed_by: string;
+  note: string | null;
+  sources: LoreSourceRef[];
+}
+
+export interface LoreMeaning {
+  letter_id: string;
+  script_id: string;
+  status: string;
+  meanings: Record<string, LoreGloss>;
+  lexicon_refs: LoreLexiconRef[];
+  poem_refs: string[];
+  competing_explanations: LoreExplanation[];
+  unknown_reason: string | null;
+  sources: LoreSourceRef[];
+}
+
+export interface LoreKenningTranslation {
+  literal: string;
+  status: string;
+  reviewed_by: string | null;
+  reviewed_date: string | null;
+  note: string | null;
+}
+
+export interface LoreKenningWord {
+  surface: string;
+  role: string | null;
+  accepted_entry_ids: string[];
+  note: string | null;
+}
+
+export interface LoreKenning {
+  id: string;
+  source_kind: string;
+  stanza_id: string | null;
+  inscription_id: string | null;
+  inscription_signum: string | null;
+  letter_id: string | null;
+  unmapped_reason: string | null;
+  rune_value_note: string | null;
+  edition: string | null;
+  normalised: string;
+  manuscript: string | null;
+  kind: string;
+  kind_doubtful: boolean;
+  kind_note: string | null;
+  reading_uncertain: boolean;
+  uncertainty_note: string | null;
+  translations: Record<string, LoreKenningTranslation>;
+  words: LoreKenningWord[];
+  sources: LoreSourceRef[];
+}
+
+export interface RuneInscriptionRef {
+  inscription_id: string;
+  inscription_signum: string | null;
+  kenning_id: string;
+  expression: string;
+  rune_value_note: string | null;
+  sources: LoreSourceRef[];
+}
+
+export interface RuneFormSummary {
+  id: string;
+  char: string | null;
+  description: string | null;
+  region: string | null;
+  period: string | null;
+  source: string;
+}
+
+export interface RuneLinkSummary {
+  letter_id: string;
+  script_id: string;
+  char: string | null;
+  name: string | null;
+  kind: "same" | "name" | "sign" | "derived";
+  direction: "outgoing" | "incoming";
+  sources: string[];
+  note: string | null;
+}
+
+export interface RuneBlock {
+  script_id: string;
+  script_name: string;
+  letter_id: string;
+  char: string | null;
+  forms: RuneFormSummary[];
+  translit: string;
+  sounds: string[];
+  names: ScriptLetterName[];
+  meaning: null | LoreMeaning;
+  meaning_script_id: string | null;
+  stanzas: LoreStanzaMatch[];
+  kennings: LoreKenning[];
+  inscriptions: RuneInscriptionRef[];
+  related_runes: RuneLinkSummary[];
+}
+
+export interface RuneResult {
+  query: string;
+  pack_installed: boolean;
+  pack_missing_notice: string | null;
+  licence: string | null;
+  blocks: RuneBlock[];
+  sources: LoreWork[];
+}
+
+export interface PoemResult {
+  poems: LorePoemSummary[];
+  poem: null | LorePoem;
+  licence: string;
+  sources: LoreWork[];
+}
+
+export interface KenningsResult {
+  query: string;
+  include_all: boolean;
+  licence: string;
+  matched_letters: string[];
+  items: LoreKenning[];
+  sources: LoreWork[];
+}
+
+export interface BuildRuneLoreResult {
+  path: string;
+  size_bytes: number;
+  sha256: string;
+  poems: number;
+  kennings: number;
+  meanings: number;
+  works: number;
+}
+
 // --- Request types from schemas/cli/requests.schema.json ---
 
 export type SearchMode = "auto" | "headword" | "gloss";
@@ -1502,4 +1801,19 @@ export interface MetreRequest {
   words?: null | MetreWordInput[];
   inscription?: string | null;
   section?: string | null;
+}
+
+export interface RuneRequest {
+  query: string;
+  script?: string | null;
+}
+
+export interface PoemRequest {
+  id?: string | null;
+}
+
+export interface KenningsRequest {
+  query: string;
+  script?: string | null;
+  all?: boolean;
 }

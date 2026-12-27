@@ -28,6 +28,7 @@ use wurda_morphology::tags::Slot;
 
 use super::inscriptions_build::{BuildInscriptionsArgs, run_build_inscriptions};
 use super::output::{json_path, print_json_ok};
+use super::rune_lore_build::{BuildRuneLoreArgs, run_build_rune_lore};
 use super::{Cli, CliError, write_stdout_line};
 
 #[derive(Debug, Args)]
@@ -52,6 +53,8 @@ pub enum BuildCommands {
     Lexicon(BuildLexiconArgs),
     /// Validate an inscriptions corpus and build a WURDAIP inscriptions pack.
     Inscriptions(BuildInscriptionsArgs),
+    /// Validate a rune-lore corpus and build a WURDARL rune-lore pack.
+    RuneLore(BuildRuneLoreArgs),
 }
 
 #[derive(Debug, Args)]
@@ -191,6 +194,7 @@ pub fn run_build_cmd(cli: &Cli, args: &BuildArgs) -> Result<(), CliError> {
     let args = match &args.command {
         BuildCommands::Lexicon(a) => a,
         BuildCommands::Inscriptions(a) => return run_build_inscriptions(cli, a),
+        BuildCommands::RuneLore(a) => return run_build_rune_lore(cli, a),
     };
     if !args.config.is_file() {
         return Err(CliError::data(format!(

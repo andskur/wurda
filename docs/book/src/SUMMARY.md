@@ -3,6 +3,7 @@
 [Introduction](index.md)
 - [Installation and Data Packs](install.md)
 - [CLI Guide](cli-guide.md)
+- [Runes, Poems, and Kennings](rune-lore.md)
 - [Name Builder](names.md)
 - [Verse Metre Checker](metre.md)
 - [SDK Reference](sdk.md)

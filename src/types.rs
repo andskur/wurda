@@ -42,6 +42,8 @@ pub struct CoreConfig {
     pub inscriptions_pack: Option<Arc<[u8]>>,
     /// Additional inscriptions packs (`WURDAIP\0`), opened alongside `inscriptions_pack`.
     pub inscriptions_packs: Vec<Arc<[u8]>>,
+    /// Optional rune-lore pack (`WURDARL\0`) holding poems, kennings, and rune meanings.
+    pub rune_lore_pack: Option<Arc<[u8]>>,
     /// Whether to run section SHA-256 and FST verification when opening packs.
     pub verify_packs: bool,
 }
@@ -56,8 +58,15 @@ impl CoreConfig {
             prosody_rules: None,
             inscriptions_pack: None,
             inscriptions_packs: Vec::new(),
+            rune_lore_pack: None,
             verify_packs: true,
         }
+    }
+
+    /// Attaches an optional rune-lore pack (`WURDARL\0`) to this configuration.
+    pub fn with_rune_lore_pack(mut self, pack: Arc<[u8]>) -> Self {
+        self.rune_lore_pack = Some(pack);
+        self
     }
 
     /// Attaches an optional inscriptions pack (`WURDAIP\0`) to this configuration.
@@ -212,6 +221,9 @@ pub struct CoreInfo {
     /// Summaries of all loaded inscriptions packs in deterministic order.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub inscriptions_packs: Vec<InscriptionsPackSummary>,
+    /// Metadata for the loaded rune-lore pack, if installed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rune_lore_pack: Option<crate::rune_lore::RuneLoreMeta>,
     /// Deduplicated licences across loaded packs.
     pub licences: Vec<String>,
     /// Deduplicated attribution notices across loaded packs.
@@ -1329,6 +1341,23 @@ pub struct TranslitResponse {
     pub rule_pack_version: String,
 }
 
+/// Name record for a script letter.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LetterNameSummary {
+    /// Reconstructed, attested, or descriptive name string.
+    pub name: String,
+    /// Language tag (for example `gem-pro`, `non`, `ang`).
+    pub language: String,
+    /// Cited source key.
+    pub source: String,
+    /// Whether the name is uncertain.
+    #[serde(default)]
+    pub uncertain: bool,
+    /// Whether this entry is a modern description rather than a historical rune name.
+    #[serde(default)]
+    pub description: bool,
+}
+
 /// Summary of a script letter.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct LetterSummary {
@@ -1344,6 +1373,9 @@ pub struct LetterSummary {
     pub aett: Option<u8>,
     /// Whether the historical sound value is disputed.
     pub disputed: bool,
+    /// Historical names and optional modern descriptions for this letter.
+    #[serde(default)]
+    pub names: Vec<LetterNameSummary>,
 }
 
 /// Summary of an available historical script.

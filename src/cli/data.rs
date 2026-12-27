@@ -11,6 +11,7 @@ use clap::{Args, Subcommand};
 use serde_json::json;
 use wurda::ErrorCode;
 use wurda::inscriptions::{INSCRIPTIONS_PACK_MAGIC, InscriptionsPack};
+use wurda::rune_lore::{RUNE_LORE_PACK_MAGIC, RuneLorePack};
 use wurda_lexicon::{Pack, sha256_hex};
 
 use super::loader::{BUILTIN_RELEASE_PUBKEY, resolve_data_dir, verify_pack_signature_action};
@@ -123,6 +124,38 @@ fn run_data_install(cli: &Cli, args: &DataInstallArgs) -> Result<(), CliError> {
         write_stdout_line(&format!(
             "Installed inscriptions {data_version} -> {dest_str}"
         ))?;
+        if !replaced.is_empty() && !cli.quiet {
+            write_stdout_line(&format!("Replaced: {}", replaced.join(", ")))?;
+        }
+        if !cli.quiet {
+            write_stdout_line(&format!("sha256: {sha256}"))?;
+        }
+        return Ok(());
+    }
+
+    if bytes.starts_with(&RUNE_LORE_PACK_MAGIC) {
+        let opened = RuneLorePack::open(Arc::from(bytes.clone())).map_err(CliError::from_sdk)?;
+        let data_version = opened.meta().data_version.clone();
+        let (dest_dir, _) = resolve_data_dir(cli)?;
+        fs::create_dir_all(&dest_dir).map_err(data_err("failed creating data directory"))?;
+        let dest = dest_dir.join(file_name);
+        write_installed_file(&dest_dir, &dest, file_name, &bytes, sig_text.as_deref())?;
+        let replaced = remove_other_rune_lore_packs(&dest_dir, &dest)?;
+        let dest_str = json_path(&dest);
+        if cli.json {
+            return print_json_ok(
+                "data install",
+                &json!({
+                    "data_version": data_version,
+                    "languages": [],
+                    "path": dest_str,
+                    "sha256": sha256,
+                    "signed": sig_text.is_some(),
+                    "replaced": replaced,
+                }),
+            );
+        }
+        write_stdout_line(&format!("Installed rune-lore {data_version} -> {dest_str}"))?;
         if !replaced.is_empty() && !cli.quiet {
             write_stdout_line(&format!("Replaced: {}", replaced.join(", ")))?;
         }
@@ -251,7 +284,7 @@ fn remove_same_language_packs(
     let mut replaced = Vec::new();
     for path in paths {
         let Ok(bytes) = fs::read(&path) else { continue };
-        if bytes.starts_with(&INSCRIPTIONS_PACK_MAGIC) {
+        if bytes.starts_with(&INSCRIPTIONS_PACK_MAGIC) || bytes.starts_with(&RUNE_LORE_PACK_MAGIC) {
             continue;
         }
         let Ok(existing) = Pack::open(Arc::from(bytes)) else {
@@ -265,6 +298,31 @@ fn remove_same_language_packs(
         {
             remove_pack_and_sig(&path, &mut replaced)?;
         }
+    }
+    Ok(replaced)
+}
+
+fn remove_other_rune_lore_packs(dir: &Path, keep: &Path) -> Result<Vec<String>, CliError> {
+    let mut paths: Vec<PathBuf> = fs::read_dir(dir)
+        .map_err(data_err("failed scanning data directory"))?
+        .filter_map(Result::ok)
+        .map(|e| e.path())
+        .filter(|p| {
+            p != keep && p.is_file() && p.extension().and_then(|e| e.to_str()) == Some("wpk")
+        })
+        .collect();
+    paths.sort();
+
+    let mut replaced = Vec::new();
+    for path in paths {
+        let Ok(bytes) = fs::read(&path) else { continue };
+        if !bytes.starts_with(&RUNE_LORE_PACK_MAGIC) {
+            continue;
+        }
+        let Ok(_) = RuneLorePack::open(Arc::from(bytes)) else {
+            continue;
+        };
+        remove_pack_and_sig(&path, &mut replaced)?;
     }
     Ok(replaced)
 }

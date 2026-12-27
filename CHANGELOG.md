@@ -4,6 +4,20 @@ All notable changes to `wurda` are documented in this file.
 
 The format follows Keep a Changelog (`https://keepachangelog.com/en/1.1.0/`), and this project adheres to Semantic Versioning (`https://semver.org/spec/v2.0.0.html`).
 
+## [0.13.0] - 2026-12-27
+
+Engine crates are updated to `wurda-alphabet 0.6.0`, `wurda-morphology 0.6.0`, `wurda-lexicon 0.9.0`, and `wurda-lexicon-builder 0.9.0`. `wurda-prosody` remains at `0.3.0`.
+
+### Added
+
+- Rune-lore pack format (`WURDARL\0`, v1.1, zstd-compressed uniform tagged record table, `<= 250,000 B`) and `rune`, `poem`, `kennings`, and `wurda build rune-lore` commands across the SDK, CLI, WebAssembly bindings, and Swift bindings.
+- `LetterSummary.names` (with `name`, `language`, `source`, `uncertain`, and `description`), cross-alphabet `related_runes` links, `CoreConfig.rune_lore_pack`, and `CoreInfo.rune_lore_pack`.
+
+### Changed
+
+- Public structs `CoreConfig`, `LetterSummary`, and `CoreInfo` gain additive fields without `#[non_exhaustive]`.
+- Approved WebAssembly size checks: `wurda_wasm_bg.wasm` (`wasm-opt -O1 --converge`) rises from `685,000 B` to `695,000 B` (ceiling `700,000 B`), and `wurda-wasm-probe` in `examples/budget_bench.rs` rises from `575,000 B` to `585,000 B` (ceiling `600,000 B`).
+
 ## [0.12.0] - 2026-12-27
 
 Engine crates are updated to `wurda-alphabet 0.5.0`, `wurda-morphology 0.6.0`, `wurda-lexicon 0.8.0`, and `wurda-lexicon-builder 0.8.0`. `wurda-prosody` remains at `0.3.0`.

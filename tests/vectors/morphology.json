@@ -1,9 +1,9 @@
 {
   "vector_format": 1,
   "suite": "morphology",
-  "wurda": "0.12.0",
+  "wurda": "0.13.0",
   "inputs": {
-    "alphabet_rules": "2026.12.12",
+    "alphabet_rules": "2026.12.13",
     "morphology_tables": "2026.12.13",
     "packs": []
   },

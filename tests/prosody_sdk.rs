@@ -506,6 +506,7 @@ fn prosody_typed_errors() {
             prosody_rules: Some(Arc::from(b"bad-prosody".as_slice())),
             inscriptions_pack: None,
             inscriptions_packs: vec![],
+            rune_lore_pack: None,
             verify_packs: false,
         })
         .expect_err("bad prosody pack")

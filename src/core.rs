@@ -60,6 +60,7 @@ pub(crate) struct CoreInner {
     pub(crate) unstressed_words: Arc<UnstressedWordsMap>,
     pub(crate) packs: Vec<LoadedPack>,
     pub(crate) inscriptions: Vec<InscriptionsPack>,
+    pub(crate) rune_lore: Option<crate::rune_lore::RuneLorePack>,
     pub(crate) lang_to_pack: BTreeMap<String, usize>,
     pub(crate) warnings: Vec<String>,
 }
@@ -283,6 +284,11 @@ impl Core {
                 .then_with(|| a.meta().source.database.cmp(&b.meta().source.database))
         });
 
+        let rune_lore = match config.rune_lore_pack {
+            Some(bytes) => Some(crate::rune_lore::RuneLorePack::open(bytes)?),
+            None => None,
+        };
+
         Ok(Self {
             inner: Arc::new(CoreInner {
                 alphabet,
@@ -291,6 +297,7 @@ impl Core {
                 unstressed_words,
                 packs,
                 inscriptions,
+                rune_lore,
                 lang_to_pack,
                 warnings,
             }),
@@ -306,6 +313,7 @@ impl Core {
             prosody_rules: None,
             inscriptions_pack: None,
             inscriptions_packs: Vec::new(),
+            rune_lore_pack: None,
             verify_packs,
         })
     }
@@ -399,6 +407,17 @@ impl Core {
         }
         let inscriptions_pack = inscriptions_packs.first().cloned();
 
+        let rune_lore_pack = self.inner.rune_lore.as_ref().map(|rl| {
+            let meta = rl.meta();
+            if !meta.licence.is_empty() {
+                licence_set.insert(meta.licence.clone());
+            }
+            if !meta.attribution.is_empty() && attribution_set.insert(meta.attribution.clone()) {
+                attribution.push(meta.attribution.clone());
+            }
+            meta.clone()
+        });
+
         CoreInfo {
             sdk_version: crate::version().to_owned(),
             alphabet_version: wurda_alphabet::version().to_owned(),
@@ -411,6 +430,7 @@ impl Core {
             packs: pack_summaries,
             inscriptions_pack,
             inscriptions_packs,
+            rune_lore_pack,
             licences: licence_set.into_iter().collect(),
             attribution,
             warnings: self.inner.warnings.clone(),
@@ -438,6 +458,11 @@ impl Core {
         id: &str,
     ) -> Result<crate::descendants::DescendantsResponse, WurdaError> {
         ops::descendants(&self.inner, id)
+    }
+
+    #[cfg(feature = "bindings")]
+    pub(crate) fn inner_ref(&self) -> &CoreInner {
+        &self.inner
     }
 
     /// Returns stored paradigm forms in slot order for an entry ID.
@@ -804,6 +829,17 @@ fn map_script_summary(s: &ScriptInfo, rule_pack_version: &str) -> ScriptSummary 
                 sounds: l.sounds.clone(),
                 aett: l.aett,
                 disputed: l.disputed,
+                names: l
+                    .names
+                    .iter()
+                    .map(|n| crate::types::LetterNameSummary {
+                        name: n.name.clone(),
+                        language: n.language.clone(),
+                        source: n.source.clone(),
+                        uncertain: n.uncertain,
+                        description: n.description,
+                    })
+                    .collect(),
             })
             .collect(),
         row_orders: s.row_orders.clone(),

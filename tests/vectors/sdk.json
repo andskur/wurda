@@ -1,9 +1,9 @@
 {
   "vector_format": 1,
   "suite": "sdk",
-  "wurda": "0.12.0",
+  "wurda": "0.13.0",
   "inputs": {
-    "alphabet_rules": "2026.12.12",
+    "alphabet_rules": "2026.12.13",
     "morphology_tables": "2026.12.13",
     "packs": [
       "gem-pro 2026.10.01-1"
@@ -3073,7 +3073,7 @@
                   "version": "1.0.0"
                 }
               },
-              "rule_pack_version": "2026.12.12",
+              "rule_pack_version": "2026.12.13",
               "text": "ᛊᚹᛖᚱᛞᚨ",
               "trace": [],
               "transliteration": "swerda",
@@ -6987,7 +6987,7 @@
               "version": "1.0.0"
             }
           },
-          "rule_pack_version": "2026.12.12",
+          "rule_pack_version": "2026.12.13",
           "text": "ᚺᚢᛞᚨᛉ",
           "trace": [
             {
@@ -7216,7 +7216,7 @@
               "version": "1.0.0"
             }
           },
-          "rule_pack_version": "2026.12.12",
+          "rule_pack_version": "2026.12.13",
           "text": "ᛗᛖᚲᛁᛃᚨᛊ᛫ᚨᚷᛃᛟ",
           "trace": [],
           "transliteration": "mekijas·agjo",
@@ -7255,7 +7255,7 @@
               "version": "1.0.0"
             }
           },
-          "rule_pack_version": "2026.12.12",
+          "rule_pack_version": "2026.12.13",
           "transliteration": "hildiz",
           "warnings": [],
           "words": [
@@ -7608,7 +7608,7 @@
             "kind": "reconstructed"
           },
           "pairing": null,
-          "rule_pack_version": "2026.12.12",
+          "rule_pack_version": "2026.12.13",
           "transliteration": "hildiz",
           "warnings": [],
           "words": []
@@ -7628,7 +7628,7 @@
         "result": {
           "output": "hildiz",
           "reverse": false,
-          "rule_pack_version": "2026.12.12",
+          "rule_pack_version": "2026.12.13",
           "script": "elder-futhark"
         }
       }
@@ -7648,6 +7648,15 @@
                 "char": "ᚠ",
                 "disputed": false,
                 "id": "elder.fehu",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "gem-pro",
+                    "name": "*fehu",
+                    "source": "wikipedia-elder-futhark",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "f"
                 ],
@@ -7658,6 +7667,15 @@
                 "char": "ᚢ",
                 "disputed": false,
                 "id": "elder.uruz",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "gem-pro",
+                    "name": "*ūruz",
+                    "source": "wikipedia-elder-futhark",
+                    "uncertain": true
+                  }
+                ],
                 "sounds": [
                   "u"
                 ],
@@ -7668,6 +7686,15 @@
                 "char": "ᚦ",
                 "disputed": false,
                 "id": "elder.thurisaz",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "gem-pro",
+                    "name": "*þurisaz",
+                    "source": "wikipedia-elder-futhark",
+                    "uncertain": true
+                  }
+                ],
                 "sounds": [
                   "θ"
                 ],
@@ -7678,6 +7705,15 @@
                 "char": "ᚨ",
                 "disputed": false,
                 "id": "elder.ansuz",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "gem-pro",
+                    "name": "*ansuz",
+                    "source": "wikipedia-elder-futhark",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "a"
                 ],
@@ -7688,6 +7724,15 @@
                 "char": "ᚱ",
                 "disputed": false,
                 "id": "elder.raido",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "gem-pro",
+                    "name": "*raidō",
+                    "source": "wikipedia-elder-futhark",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "r"
                 ],
@@ -7698,6 +7743,15 @@
                 "char": "ᚲ",
                 "disputed": false,
                 "id": "elder.kaunan",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "gem-pro",
+                    "name": "*kauną",
+                    "source": "wikipedia-elder-futhark",
+                    "uncertain": true
+                  }
+                ],
                 "sounds": [
                   "k"
                 ],
@@ -7708,6 +7762,15 @@
                 "char": "ᚷ",
                 "disputed": false,
                 "id": "elder.gebo",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "gem-pro",
+                    "name": "*gebō",
+                    "source": "wikipedia-elder-futhark",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "g"
                 ],
@@ -7718,6 +7781,15 @@
                 "char": "ᚹ",
                 "disputed": false,
                 "id": "elder.wunjo",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "gem-pro",
+                    "name": "*wunjō",
+                    "source": "wikipedia-elder-futhark",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "w"
                 ],
@@ -7728,6 +7800,15 @@
                 "char": "ᚺ",
                 "disputed": false,
                 "id": "elder.hagalaz",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "gem-pro",
+                    "name": "*hagalaz",
+                    "source": "wikipedia-elder-futhark",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "x"
                 ],
@@ -7738,6 +7819,15 @@
                 "char": "ᚾ",
                 "disputed": false,
                 "id": "elder.naudiz",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "gem-pro",
+                    "name": "*naudiz",
+                    "source": "wikipedia-elder-futhark",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "n"
                 ],
@@ -7748,6 +7838,15 @@
                 "char": "ᛁ",
                 "disputed": false,
                 "id": "elder.isaz",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "gem-pro",
+                    "name": "*īsaz",
+                    "source": "wikipedia-elder-futhark",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "i"
                 ],
@@ -7758,6 +7857,15 @@
                 "char": "ᛃ",
                 "disputed": false,
                 "id": "elder.jera",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "gem-pro",
+                    "name": "*jēra-",
+                    "source": "wikipedia-elder-futhark",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "j"
                 ],
@@ -7768,6 +7876,22 @@
                 "char": "ᛇ",
                 "disputed": true,
                 "id": "elder.eihwaz",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "gem-pro",
+                    "name": "*ī(h)waz",
+                    "source": "wikipedia-eihwaz",
+                    "uncertain": true
+                  },
+                  {
+                    "description": false,
+                    "language": "gem-pro",
+                    "name": "*ē₂haz",
+                    "source": "wikipedia-eihwaz",
+                    "uncertain": true
+                  }
+                ],
                 "sounds": [],
                 "translit": "ï"
               },
@@ -7776,6 +7900,15 @@
                 "char": "ᛈ",
                 "disputed": false,
                 "id": "elder.pertho",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "gem-pro",
+                    "name": "*perþō",
+                    "source": "wikipedia-elder-futhark",
+                    "uncertain": true
+                  }
+                ],
                 "sounds": [
                   "p"
                 ],
@@ -7786,6 +7919,15 @@
                 "char": "ᛉ",
                 "disputed": false,
                 "id": "elder.algiz",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "gem-pro",
+                    "name": "*algiz",
+                    "source": "wikipedia-elder-futhark",
+                    "uncertain": true
+                  }
+                ],
                 "sounds": [
                   "z"
                 ],
@@ -7796,6 +7938,15 @@
                 "char": "ᛊ",
                 "disputed": false,
                 "id": "elder.sowilo",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "gem-pro",
+                    "name": "*sōwilō",
+                    "source": "wikipedia-elder-futhark",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "s"
                 ],
@@ -7806,6 +7957,15 @@
                 "char": "ᛏ",
                 "disputed": false,
                 "id": "elder.tiwaz",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "gem-pro",
+                    "name": "*tīwaz",
+                    "source": "wikipedia-elder-futhark",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "t"
                 ],
@@ -7816,6 +7976,15 @@
                 "char": "ᛒ",
                 "disputed": false,
                 "id": "elder.berkanan",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "gem-pro",
+                    "name": "*berkanan",
+                    "source": "wikipedia-elder-futhark",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "b"
                 ],
@@ -7826,6 +7995,15 @@
                 "char": "ᛖ",
                 "disputed": false,
                 "id": "elder.ehwaz",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "gem-pro",
+                    "name": "*ehwaz",
+                    "source": "wikipedia-elder-futhark",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "e",
                   "ɛ"
@@ -7837,6 +8015,15 @@
                 "char": "ᛗ",
                 "disputed": false,
                 "id": "elder.mannaz",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "gem-pro",
+                    "name": "*mannaz",
+                    "source": "wikipedia-elder-futhark",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "m"
                 ],
@@ -7847,6 +8034,15 @@
                 "char": "ᛚ",
                 "disputed": false,
                 "id": "elder.laguz",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "gem-pro",
+                    "name": "*laguz",
+                    "source": "wikipedia-elder-futhark",
+                    "uncertain": true
+                  }
+                ],
                 "sounds": [
                   "l"
                 ],
@@ -7857,6 +8053,15 @@
                 "char": "ᛜ",
                 "disputed": false,
                 "id": "elder.ingwaz",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "gem-pro",
+                    "name": "*ingwaz",
+                    "source": "wikipedia-elder-futhark",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "ŋ"
                 ],
@@ -7867,6 +8072,15 @@
                 "char": "ᛟ",
                 "disputed": false,
                 "id": "elder.othala",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "gem-pro",
+                    "name": "*ōþala-",
+                    "source": "wikipedia-elder-futhark",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "o"
                 ],
@@ -7877,6 +8091,15 @@
                 "char": "ᛞ",
                 "disputed": false,
                 "id": "elder.dagaz",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "gem-pro",
+                    "name": "*dagaz",
+                    "source": "wikipedia-elder-futhark",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "d"
                 ],
@@ -7938,7 +8161,7 @@
                 "elder.dagaz"
               ]
             },
-            "rule_pack_version": "2026.12.12"
+            "rule_pack_version": "2026.12.13"
           },
           {
             "font_note": "Needs a font with the Unicode Gothic block, such as Noto Sans Gothic.",
@@ -7949,6 +8172,15 @@
                 "char": "𐌰",
                 "disputed": false,
                 "id": "got.aza",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "got",
+                    "name": "aza",
+                    "source": "wikipedia-gothic-alphabet",
+                    "uncertain": true
+                  }
+                ],
                 "sounds": [
                   "a"
                 ],
@@ -7959,6 +8191,15 @@
                 "char": "𐌱",
                 "disputed": false,
                 "id": "got.bercna",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "got",
+                    "name": "bercna",
+                    "source": "wikipedia-gothic-alphabet",
+                    "uncertain": true
+                  }
+                ],
                 "sounds": [
                   "b"
                 ],
@@ -7969,6 +8210,15 @@
                 "char": "𐌲",
                 "disputed": false,
                 "id": "got.geuua",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "got",
+                    "name": "geuua",
+                    "source": "wikipedia-gothic-alphabet",
+                    "uncertain": true
+                  }
+                ],
                 "sounds": [
                   "g"
                 ],
@@ -7979,6 +8229,15 @@
                 "char": "𐌳",
                 "disputed": false,
                 "id": "got.daaz",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "got",
+                    "name": "daaz",
+                    "source": "wikipedia-gothic-alphabet",
+                    "uncertain": true
+                  }
+                ],
                 "sounds": [
                   "d"
                 ],
@@ -7989,6 +8248,15 @@
                 "char": "𐌴",
                 "disputed": false,
                 "id": "got.eyz",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "got",
+                    "name": "eyz",
+                    "source": "wikipedia-gothic-alphabet",
+                    "uncertain": true
+                  }
+                ],
                 "sounds": [
                   "e"
                 ],
@@ -7999,6 +8267,15 @@
                 "char": "𐌵",
                 "disputed": false,
                 "id": "got.quertra",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "got",
+                    "name": "quertra",
+                    "source": "wikipedia-gothic-alphabet",
+                    "uncertain": true
+                  }
+                ],
                 "sounds": [
                   "kʷ"
                 ],
@@ -8009,6 +8286,15 @@
                 "char": "𐌶",
                 "disputed": false,
                 "id": "got.ezec",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "got",
+                    "name": "ezec",
+                    "source": "wikipedia-gothic-alphabet",
+                    "uncertain": true
+                  }
+                ],
                 "sounds": [
                   "z"
                 ],
@@ -8019,6 +8305,15 @@
                 "char": "𐌷",
                 "disputed": false,
                 "id": "got.haal",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "got",
+                    "name": "haal",
+                    "source": "wikipedia-gothic-alphabet",
+                    "uncertain": true
+                  }
+                ],
                 "sounds": [
                   "x"
                 ],
@@ -8029,6 +8324,15 @@
                 "char": "𐌸",
                 "disputed": false,
                 "id": "got.thyth",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "got",
+                    "name": "thyth",
+                    "source": "wikipedia-gothic-alphabet",
+                    "uncertain": true
+                  }
+                ],
                 "sounds": [
                   "θ"
                 ],
@@ -8039,6 +8343,15 @@
                 "char": "𐌹",
                 "disputed": false,
                 "id": "got.iiz",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "got",
+                    "name": "iiz",
+                    "source": "wikipedia-gothic-alphabet",
+                    "uncertain": true
+                  }
+                ],
                 "sounds": [
                   "i"
                 ],
@@ -8049,6 +8362,15 @@
                 "char": "𐌺",
                 "disputed": false,
                 "id": "got.chozma",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "got",
+                    "name": "chozma",
+                    "source": "wikipedia-gothic-alphabet",
+                    "uncertain": true
+                  }
+                ],
                 "sounds": [
                   "k"
                 ],
@@ -8059,6 +8381,15 @@
                 "char": "𐌻",
                 "disputed": false,
                 "id": "got.laaz",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "got",
+                    "name": "laaz",
+                    "source": "wikipedia-gothic-alphabet",
+                    "uncertain": true
+                  }
+                ],
                 "sounds": [
                   "l"
                 ],
@@ -8069,6 +8400,15 @@
                 "char": "𐌼",
                 "disputed": false,
                 "id": "got.manna",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "got",
+                    "name": "manna",
+                    "source": "wikipedia-gothic-alphabet",
+                    "uncertain": true
+                  }
+                ],
                 "sounds": [
                   "m"
                 ],
@@ -8079,6 +8419,15 @@
                 "char": "𐌽",
                 "disputed": false,
                 "id": "got.noicz",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "got",
+                    "name": "noicz",
+                    "source": "wikipedia-gothic-alphabet",
+                    "uncertain": true
+                  }
+                ],
                 "sounds": [
                   "n"
                 ],
@@ -8089,6 +8438,15 @@
                 "char": "𐌾",
                 "disputed": false,
                 "id": "got.gaar",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "got",
+                    "name": "gaar",
+                    "source": "wikipedia-gothic-alphabet",
+                    "uncertain": true
+                  }
+                ],
                 "sounds": [
                   "j"
                 ],
@@ -8099,6 +8457,15 @@
                 "char": "𐌿",
                 "disputed": false,
                 "id": "got.uraz",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "got",
+                    "name": "uraz",
+                    "source": "wikipedia-gothic-alphabet",
+                    "uncertain": true
+                  }
+                ],
                 "sounds": [
                   "u"
                 ],
@@ -8109,6 +8476,15 @@
                 "char": "𐍀",
                 "disputed": false,
                 "id": "got.pertra",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "got",
+                    "name": "pertra",
+                    "source": "wikipedia-gothic-alphabet",
+                    "uncertain": true
+                  }
+                ],
                 "sounds": [
                   "p"
                 ],
@@ -8119,6 +8495,15 @@
                 "char": "𐍁",
                 "disputed": false,
                 "id": "got.koppa",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "grc",
+                    "name": "koppa",
+                    "source": "braune-1883",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [],
                 "translit": "[90]"
               },
@@ -8127,6 +8512,15 @@
                 "char": "𐍂",
                 "disputed": false,
                 "id": "got.reda",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "got",
+                    "name": "reda",
+                    "source": "wikipedia-gothic-alphabet",
+                    "uncertain": true
+                  }
+                ],
                 "sounds": [
                   "r"
                 ],
@@ -8137,6 +8531,15 @@
                 "char": "𐍃",
                 "disputed": false,
                 "id": "got.sugil",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "got",
+                    "name": "sugil",
+                    "source": "wikipedia-gothic-alphabet",
+                    "uncertain": true
+                  }
+                ],
                 "sounds": [
                   "s"
                 ],
@@ -8147,6 +8550,15 @@
                 "char": "𐍄",
                 "disputed": false,
                 "id": "got.tyz",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "got",
+                    "name": "tyz",
+                    "source": "wikipedia-gothic-alphabet",
+                    "uncertain": true
+                  }
+                ],
                 "sounds": [
                   "t"
                 ],
@@ -8157,6 +8569,15 @@
                 "char": "𐍅",
                 "disputed": false,
                 "id": "got.uuinne",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "got",
+                    "name": "uuinne",
+                    "source": "wikipedia-gothic-alphabet",
+                    "uncertain": true
+                  }
+                ],
                 "sounds": [
                   "w"
                 ],
@@ -8167,6 +8588,15 @@
                 "char": "𐍆",
                 "disputed": false,
                 "id": "got.fe",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "got",
+                    "name": "fe",
+                    "source": "wikipedia-gothic-alphabet",
+                    "uncertain": true
+                  }
+                ],
                 "sounds": [
                   "f"
                 ],
@@ -8177,6 +8607,15 @@
                 "char": "𐍇",
                 "disputed": false,
                 "id": "got.enguz",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "got",
+                    "name": "enguz",
+                    "source": "wikipedia-gothic-alphabet",
+                    "uncertain": true
+                  }
+                ],
                 "sounds": [
                   "kʰ"
                 ],
@@ -8187,6 +8626,15 @@
                 "char": "𐍈",
                 "disputed": false,
                 "id": "got.uuaer",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "got",
+                    "name": "uuaer",
+                    "source": "wikipedia-gothic-alphabet",
+                    "uncertain": true
+                  }
+                ],
                 "sounds": [
                   "xʷ"
                 ],
@@ -8197,6 +8645,15 @@
                 "char": "𐍉",
                 "disputed": false,
                 "id": "got.utal",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "got",
+                    "name": "utal",
+                    "source": "wikipedia-gothic-alphabet",
+                    "uncertain": true
+                  }
+                ],
                 "sounds": [
                   "o"
                 ],
@@ -8207,6 +8664,15 @@
                 "char": "𐍊",
                 "disputed": false,
                 "id": "got.sampi",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "grc",
+                    "name": "sampi",
+                    "source": "braune-1883",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [],
                 "translit": "[900]"
               }
@@ -8243,7 +8709,7 @@
                 "got.sampi"
               ]
             },
-            "rule_pack_version": "2026.12.12"
+            "rule_pack_version": "2026.12.13"
           },
           {
             "id": "medieval-runes",
@@ -8253,6 +8719,15 @@
                 "char": "ᚠ",
                 "disputed": false,
                 "id": "med.fe",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "non",
+                    "name": "fé",
+                    "source": "rundata",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "f"
                 ],
@@ -8263,6 +8738,15 @@
                 "char": "ᚢ",
                 "disputed": false,
                 "id": "med.ur",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "non",
+                    "name": "úr",
+                    "source": "rundata",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "u",
                   "w",
@@ -8275,6 +8759,15 @@
                 "char": "ᚦ",
                 "disputed": false,
                 "id": "med.thurs",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "non",
+                    "name": "þurs",
+                    "source": "rundata",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "θ"
                 ],
@@ -8285,6 +8778,15 @@
                 "char": "ᚮ",
                 "disputed": false,
                 "id": "med.os",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "non",
+                    "name": "óss",
+                    "source": "rundata",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "o",
                   "ɔ"
@@ -8296,6 +8798,15 @@
                 "char": "ᚱ",
                 "disputed": false,
                 "id": "med.reid",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "non",
+                    "name": "reið",
+                    "source": "rundata",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "r",
                   "ʀ"
@@ -8307,6 +8818,15 @@
                 "char": "ᚴ",
                 "disputed": false,
                 "id": "med.kaun",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "non",
+                    "name": "kaun",
+                    "source": "rundata",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "k",
                   "g"
@@ -8318,6 +8838,15 @@
                 "char": "ᚼ",
                 "disputed": false,
                 "id": "med.hagall",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "non",
+                    "name": "hagall",
+                    "source": "rundata",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "x"
                 ],
@@ -8328,6 +8857,15 @@
                 "char": "ᚿ",
                 "disputed": false,
                 "id": "med.naudr",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "non",
+                    "name": "nauðr",
+                    "source": "rundata",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "n"
                 ],
@@ -8338,6 +8876,15 @@
                 "char": "ᛁ",
                 "disputed": false,
                 "id": "med.iss",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "non",
+                    "name": "íss",
+                    "source": "rundata",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "i",
                   "j",
@@ -8350,6 +8897,15 @@
                 "char": "ᛆ",
                 "disputed": false,
                 "id": "med.ar",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "non",
+                    "name": "ár",
+                    "source": "rundata",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "a"
                 ],
@@ -8360,6 +8916,15 @@
                 "char": "ᛌ",
                 "disputed": false,
                 "id": "med.sol",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "non",
+                    "name": "sól",
+                    "source": "rundata",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "s"
                 ],
@@ -8370,6 +8935,15 @@
                 "char": "ᛏ",
                 "disputed": false,
                 "id": "med.tyr",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "non",
+                    "name": "týr",
+                    "source": "rundata",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "t",
                   "d"
@@ -8381,6 +8955,15 @@
                 "char": "ᛒ",
                 "disputed": false,
                 "id": "med.bjork",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "non",
+                    "name": "bjǫrk",
+                    "source": "rundata",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "b",
                   "p"
@@ -8392,6 +8975,15 @@
                 "char": "ᛘ",
                 "disputed": false,
                 "id": "med.madr",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "non",
+                    "name": "maðr",
+                    "source": "rundata",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "m"
                 ],
@@ -8402,6 +8994,15 @@
                 "char": "ᛚ",
                 "disputed": false,
                 "id": "med.logr",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "non",
+                    "name": "lǫgr",
+                    "source": "rundata",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "l"
                 ],
@@ -8412,6 +9013,15 @@
                 "char": "ᛦ",
                 "disputed": false,
                 "id": "med.yr",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "non",
+                    "name": "ýr",
+                    "source": "rundata",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "y",
                   "ʀ"
@@ -8423,6 +9033,15 @@
                 "char": "ᛂ",
                 "disputed": false,
                 "id": "med.e",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "non",
+                    "name": "stunginn íss",
+                    "source": "rundata",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "e"
                 ],
@@ -8433,6 +9052,15 @@
                 "char": "ᚵ",
                 "disputed": false,
                 "id": "med.g",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "non",
+                    "name": "stunginn kaun",
+                    "source": "rundata",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "g"
                 ],
@@ -8443,6 +9071,15 @@
                 "char": "ᛑ",
                 "disputed": false,
                 "id": "med.d",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "non",
+                    "name": "stunginn týr",
+                    "source": "rundata",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "d"
                 ],
@@ -8453,6 +9090,15 @@
                 "char": "ᛔ",
                 "disputed": false,
                 "id": "med.p",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "non",
+                    "name": "stunginn bjarkan",
+                    "source": "rundata",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "p"
                 ],
@@ -8463,6 +9109,15 @@
                 "char": "ᚤ",
                 "disputed": false,
                 "id": "med.y",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "non",
+                    "name": "stunginn úr",
+                    "source": "rundata",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "y"
                 ],
@@ -8473,6 +9128,15 @@
                 "char": "ᛅ",
                 "disputed": false,
                 "id": "med.ae",
+                "names": [
+                  {
+                    "description": true,
+                    "language": "non",
+                    "name": "æ",
+                    "source": "rundata",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "ɛ",
                   "e",
@@ -8485,6 +9149,15 @@
                 "char": "ᚯ",
                 "disputed": false,
                 "id": "med.oe",
+                "names": [
+                  {
+                    "description": true,
+                    "language": "non",
+                    "name": "ø",
+                    "source": "rundata",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "ø",
                   "ɔ"
@@ -8496,6 +9169,15 @@
                 "char": "ᚡ",
                 "disputed": false,
                 "id": "med.v",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "non",
+                    "name": "stunginn fé",
+                    "source": "rundata",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "w"
                 ],
@@ -8506,6 +9188,15 @@
                 "char": "ᚧ",
                 "disputed": false,
                 "id": "med.eth",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "non",
+                    "name": "stunginn þurs",
+                    "source": "rundata",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "θ"
                 ],
@@ -8516,6 +9207,15 @@
                 "char": "ᛋ",
                 "disputed": false,
                 "id": "med.s-long",
+                "names": [
+                  {
+                    "description": true,
+                    "language": "non",
+                    "name": "sól (long-branch)",
+                    "source": "rundata",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "s"
                 ],
@@ -8526,6 +9226,15 @@
                 "char": "ᚾ",
                 "disputed": false,
                 "id": "med.n-long",
+                "names": [
+                  {
+                    "description": true,
+                    "language": "non",
+                    "name": "nauðr (double-sided)",
+                    "source": "rundata",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "n"
                 ],
@@ -8536,6 +9245,15 @@
                 "char": "ᚶ",
                 "disputed": false,
                 "id": "med.eng",
+                "names": [
+                  {
+                    "description": true,
+                    "language": "non",
+                    "name": "G (medieval)",
+                    "source": "rundata",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "g",
                   "ŋ"
@@ -8547,6 +9265,15 @@
                 "char": "ᛛ",
                 "disputed": false,
                 "id": "med.l-dotted",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "non",
+                    "name": "stunginn lǫgr",
+                    "source": "rundata",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "l"
                 ],
@@ -8587,7 +9314,7 @@
                 "med.l-dotted"
               ]
             },
-            "rule_pack_version": "2026.12.12"
+            "rule_pack_version": "2026.12.13"
           },
           {
             "id": "younger-futhark.long-branch",
@@ -8597,6 +9324,15 @@
                 "char": "ᚠ",
                 "disputed": false,
                 "id": "yf-lb.fe",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "non",
+                    "name": "fé",
+                    "source": "wikipedia-younger-futhark",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "f"
                 ],
@@ -8607,6 +9343,15 @@
                 "char": "ᚢ",
                 "disputed": false,
                 "id": "yf-lb.ur",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "non",
+                    "name": "úr",
+                    "source": "wikipedia-younger-futhark",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "u"
                 ],
@@ -8617,6 +9362,15 @@
                 "char": "ᚦ",
                 "disputed": false,
                 "id": "yf-lb.thurs",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "non",
+                    "name": "þurs",
+                    "source": "wikipedia-younger-futhark",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "θ"
                 ],
@@ -8627,6 +9381,15 @@
                 "char": "ᚬ",
                 "disputed": false,
                 "id": "yf-lb.ass",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "non",
+                    "name": "áss",
+                    "source": "wikipedia-younger-futhark",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "o"
                 ],
@@ -8637,6 +9400,15 @@
                 "char": "ᚱ",
                 "disputed": false,
                 "id": "yf-lb.reid",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "non",
+                    "name": "reið",
+                    "source": "wikipedia-younger-futhark",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "r"
                 ],
@@ -8647,6 +9419,15 @@
                 "char": "ᚴ",
                 "disputed": false,
                 "id": "yf-lb.kaun",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "non",
+                    "name": "kaun",
+                    "source": "wikipedia-younger-futhark",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "k"
                 ],
@@ -8657,6 +9438,15 @@
                 "char": "ᚼ",
                 "disputed": false,
                 "id": "yf-lb.hagall",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "non",
+                    "name": "hagall",
+                    "source": "wikipedia-younger-futhark",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "x"
                 ],
@@ -8667,6 +9457,15 @@
                 "char": "ᚾ",
                 "disputed": false,
                 "id": "yf-lb.naudr",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "non",
+                    "name": "nauðr",
+                    "source": "wikipedia-younger-futhark",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "n"
                 ],
@@ -8677,6 +9476,15 @@
                 "char": "ᛁ",
                 "disputed": false,
                 "id": "yf-lb.iss",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "non",
+                    "name": "íss",
+                    "source": "wikipedia-younger-futhark",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "i"
                 ],
@@ -8687,6 +9495,15 @@
                 "char": "ᛅ",
                 "disputed": false,
                 "id": "yf-lb.ar",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "non",
+                    "name": "ár",
+                    "source": "wikipedia-younger-futhark",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "a"
                 ],
@@ -8697,6 +9514,15 @@
                 "char": "ᛋ",
                 "disputed": false,
                 "id": "yf-lb.sol",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "non",
+                    "name": "sól",
+                    "source": "wikipedia-younger-futhark",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "s"
                 ],
@@ -8707,6 +9533,15 @@
                 "char": "ᛏ",
                 "disputed": false,
                 "id": "yf-lb.tyr",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "non",
+                    "name": "týr",
+                    "source": "wikipedia-younger-futhark",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "t"
                 ],
@@ -8717,6 +9552,15 @@
                 "char": "ᛒ",
                 "disputed": false,
                 "id": "yf-lb.bjork",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "non",
+                    "name": "bjǫrk",
+                    "source": "wikipedia-younger-futhark",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "b"
                 ],
@@ -8727,6 +9571,15 @@
                 "char": "ᛘ",
                 "disputed": false,
                 "id": "yf-lb.madr",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "non",
+                    "name": "maðr",
+                    "source": "wikipedia-younger-futhark",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "m"
                 ],
@@ -8737,6 +9590,15 @@
                 "char": "ᛚ",
                 "disputed": false,
                 "id": "yf-lb.logr",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "non",
+                    "name": "lǫgr",
+                    "source": "wikipedia-younger-futhark",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "l"
                 ],
@@ -8747,6 +9609,15 @@
                 "char": "ᛦ",
                 "disputed": false,
                 "id": "yf-lb.yr",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "non",
+                    "name": "ýr",
+                    "source": "wikipedia-younger-futhark",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "ʀ"
                 ],
@@ -8774,7 +9645,7 @@
                 "yf-lb.yr"
               ]
             },
-            "rule_pack_version": "2026.12.12"
+            "rule_pack_version": "2026.12.13"
           },
           {
             "id": "younger-futhark.short-twig",
@@ -8784,6 +9655,15 @@
                 "char": "ᚠ",
                 "disputed": false,
                 "id": "yf-st.fe",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "non",
+                    "name": "fé",
+                    "source": "wikipedia-younger-futhark",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "f"
                 ],
@@ -8794,6 +9674,15 @@
                 "char": "ᚢ",
                 "disputed": false,
                 "id": "yf-st.ur",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "non",
+                    "name": "úr",
+                    "source": "wikipedia-younger-futhark",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "u"
                 ],
@@ -8804,6 +9693,15 @@
                 "char": "ᚦ",
                 "disputed": false,
                 "id": "yf-st.thurs",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "non",
+                    "name": "þurs",
+                    "source": "wikipedia-younger-futhark",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "θ"
                 ],
@@ -8814,6 +9712,15 @@
                 "char": "ᚭ",
                 "disputed": false,
                 "id": "yf-st.ass",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "non",
+                    "name": "áss",
+                    "source": "wikipedia-younger-futhark",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "o"
                 ],
@@ -8824,6 +9731,15 @@
                 "char": "ᚱ",
                 "disputed": false,
                 "id": "yf-st.reid",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "non",
+                    "name": "reið",
+                    "source": "wikipedia-younger-futhark",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "r"
                 ],
@@ -8834,6 +9750,15 @@
                 "char": "ᚴ",
                 "disputed": false,
                 "id": "yf-st.kaun",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "non",
+                    "name": "kaun",
+                    "source": "wikipedia-younger-futhark",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "k"
                 ],
@@ -8844,6 +9769,15 @@
                 "char": "ᚽ",
                 "disputed": false,
                 "id": "yf-st.hagall",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "non",
+                    "name": "hagall",
+                    "source": "wikipedia-younger-futhark",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "x"
                 ],
@@ -8854,6 +9788,15 @@
                 "char": "ᚿ",
                 "disputed": false,
                 "id": "yf-st.naudr",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "non",
+                    "name": "nauðr",
+                    "source": "wikipedia-younger-futhark",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "n"
                 ],
@@ -8864,6 +9807,15 @@
                 "char": "ᛁ",
                 "disputed": false,
                 "id": "yf-st.iss",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "non",
+                    "name": "íss",
+                    "source": "wikipedia-younger-futhark",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "i"
                 ],
@@ -8874,6 +9826,15 @@
                 "char": "ᛆ",
                 "disputed": false,
                 "id": "yf-st.ar",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "non",
+                    "name": "ár",
+                    "source": "wikipedia-younger-futhark",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "a"
                 ],
@@ -8884,6 +9845,15 @@
                 "char": "ᛌ",
                 "disputed": false,
                 "id": "yf-st.sol",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "non",
+                    "name": "sól",
+                    "source": "wikipedia-younger-futhark",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "s"
                 ],
@@ -8894,6 +9864,15 @@
                 "char": "ᛐ",
                 "disputed": false,
                 "id": "yf-st.tyr",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "non",
+                    "name": "týr",
+                    "source": "wikipedia-younger-futhark",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "t"
                 ],
@@ -8904,6 +9883,15 @@
                 "char": "ᛓ",
                 "disputed": false,
                 "id": "yf-st.bjork",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "non",
+                    "name": "bjǫrk",
+                    "source": "wikipedia-younger-futhark",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "b"
                 ],
@@ -8914,6 +9902,15 @@
                 "char": "ᛙ",
                 "disputed": false,
                 "id": "yf-st.madr",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "non",
+                    "name": "maðr",
+                    "source": "wikipedia-younger-futhark",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "m"
                 ],
@@ -8924,6 +9921,15 @@
                 "char": "ᛚ",
                 "disputed": false,
                 "id": "yf-st.logr",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "non",
+                    "name": "lǫgr",
+                    "source": "wikipedia-younger-futhark",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "l"
                 ],
@@ -8934,6 +9940,15 @@
                 "char": "ᛧ",
                 "disputed": false,
                 "id": "yf-st.yr",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "non",
+                    "name": "ýr",
+                    "source": "wikipedia-younger-futhark",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "ʀ"
                 ],
@@ -8961,7 +9976,7 @@
                 "yf-st.yr"
               ]
             },
-            "rule_pack_version": "2026.12.12"
+            "rule_pack_version": "2026.12.13"
           },
           {
             "font_note": "Staveless runes have no separate Unicode code points (L2/24-129). Install BabelStone Runic Staveless (OFL 1.1, which maps m to U+16D8 and R to U+16E6) or another compatible staveless font to display staveless shapes.",
@@ -8972,6 +9987,15 @@
                 "char": "ᚠ",
                 "disputed": false,
                 "id": "yf-sl.fe",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "non",
+                    "name": "fé",
+                    "source": "wikipedia-younger-futhark",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "f"
                 ],
@@ -8982,6 +10006,15 @@
                 "char": "ᚢ",
                 "disputed": false,
                 "id": "yf-sl.ur",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "non",
+                    "name": "úr",
+                    "source": "wikipedia-younger-futhark",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "u"
                 ],
@@ -8992,6 +10025,15 @@
                 "char": "ᚦ",
                 "disputed": false,
                 "id": "yf-sl.thurs",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "non",
+                    "name": "þurs",
+                    "source": "wikipedia-younger-futhark",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "θ"
                 ],
@@ -9002,6 +10044,15 @@
                 "char": "ᚭ",
                 "disputed": false,
                 "id": "yf-sl.ass",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "non",
+                    "name": "áss",
+                    "source": "wikipedia-younger-futhark",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "o"
                 ],
@@ -9012,6 +10063,15 @@
                 "char": "ᚱ",
                 "disputed": false,
                 "id": "yf-sl.reid",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "non",
+                    "name": "reið",
+                    "source": "wikipedia-younger-futhark",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "r"
                 ],
@@ -9022,6 +10082,15 @@
                 "char": "ᚴ",
                 "disputed": false,
                 "id": "yf-sl.kaun",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "non",
+                    "name": "kaun",
+                    "source": "wikipedia-younger-futhark",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "k"
                 ],
@@ -9032,6 +10101,15 @@
                 "char": "ᚽ",
                 "disputed": false,
                 "id": "yf-sl.hagall",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "non",
+                    "name": "hagall",
+                    "source": "wikipedia-younger-futhark",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "x"
                 ],
@@ -9042,6 +10120,15 @@
                 "char": "ᚿ",
                 "disputed": false,
                 "id": "yf-sl.naudr",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "non",
+                    "name": "nauðr",
+                    "source": "wikipedia-younger-futhark",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "n"
                 ],
@@ -9052,6 +10139,15 @@
                 "char": "ᛁ",
                 "disputed": false,
                 "id": "yf-sl.iss",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "non",
+                    "name": "íss",
+                    "source": "wikipedia-younger-futhark",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "i"
                 ],
@@ -9062,6 +10158,15 @@
                 "char": "ᛆ",
                 "disputed": false,
                 "id": "yf-sl.ar",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "non",
+                    "name": "ár",
+                    "source": "wikipedia-younger-futhark",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "a"
                 ],
@@ -9072,6 +10177,15 @@
                 "char": "ᛌ",
                 "disputed": false,
                 "id": "yf-sl.sol",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "non",
+                    "name": "sól",
+                    "source": "wikipedia-younger-futhark",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "s"
                 ],
@@ -9082,6 +10196,15 @@
                 "char": "ᛐ",
                 "disputed": false,
                 "id": "yf-sl.tyr",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "non",
+                    "name": "týr",
+                    "source": "wikipedia-younger-futhark",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "t"
                 ],
@@ -9092,6 +10215,15 @@
                 "char": "ᛓ",
                 "disputed": false,
                 "id": "yf-sl.bjork",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "non",
+                    "name": "bjǫrk",
+                    "source": "wikipedia-younger-futhark",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "b"
                 ],
@@ -9102,6 +10234,15 @@
                 "char": "ᛘ",
                 "disputed": false,
                 "id": "yf-sl.madr",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "non",
+                    "name": "maðr",
+                    "source": "wikipedia-younger-futhark",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "m"
                 ],
@@ -9112,6 +10253,15 @@
                 "char": "ᛚ",
                 "disputed": false,
                 "id": "yf-sl.logr",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "non",
+                    "name": "lǫgr",
+                    "source": "wikipedia-younger-futhark",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "l"
                 ],
@@ -9122,6 +10272,15 @@
                 "char": "ᛦ",
                 "disputed": false,
                 "id": "yf-sl.yr",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "non",
+                    "name": "ýr",
+                    "source": "wikipedia-younger-futhark",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "ʀ"
                 ],
@@ -9149,7 +10308,7 @@
                 "yf-sl.yr"
               ]
             },
-            "rule_pack_version": "2026.12.12"
+            "rule_pack_version": "2026.12.13"
           },
           {
             "id": "anglo-frisian-futhorc",
@@ -9159,6 +10318,15 @@
                 "char": "ᚠ",
                 "disputed": false,
                 "id": "fu.feoh",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "ang",
+                    "name": "feoh",
+                    "source": "wikipedia-anglo-saxon-runes",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "f"
                 ],
@@ -9169,6 +10337,15 @@
                 "char": "ᚢ",
                 "disputed": false,
                 "id": "fu.ur",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "ang",
+                    "name": "ūr",
+                    "source": "wikipedia-anglo-saxon-runes",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "u"
                 ],
@@ -9179,6 +10356,15 @@
                 "char": "ᚦ",
                 "disputed": false,
                 "id": "fu.thorn",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "ang",
+                    "name": "þorn",
+                    "source": "wikipedia-anglo-saxon-runes",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "θ"
                 ],
@@ -9189,6 +10375,15 @@
                 "char": "ᚩ",
                 "disputed": false,
                 "id": "fu.os",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "ang",
+                    "name": "ōs",
+                    "source": "wikipedia-anglo-saxon-runes",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "o"
                 ],
@@ -9199,6 +10394,15 @@
                 "char": "ᚱ",
                 "disputed": false,
                 "id": "fu.rad",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "ang",
+                    "name": "rād",
+                    "source": "wikipedia-anglo-saxon-runes",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "r"
                 ],
@@ -9209,6 +10413,15 @@
                 "char": "ᚳ",
                 "disputed": false,
                 "id": "fu.cen",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "ang",
+                    "name": "ċēn",
+                    "source": "wikipedia-anglo-saxon-runes",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "k",
                   "tʃ"
@@ -9220,6 +10433,15 @@
                 "char": "ᚷ",
                 "disputed": false,
                 "id": "fu.gyfu",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "ang",
+                    "name": "ġyfu",
+                    "source": "wikipedia-anglo-saxon-runes",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "g",
                   "j"
@@ -9231,6 +10453,15 @@
                 "char": "ᚹ",
                 "disputed": false,
                 "id": "fu.wynn",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "ang",
+                    "name": "wynn",
+                    "source": "wikipedia-anglo-saxon-runes",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "w"
                 ],
@@ -9241,6 +10472,15 @@
                 "char": "ᚻ",
                 "disputed": false,
                 "id": "fu.haegl",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "ang",
+                    "name": "hæġl",
+                    "source": "wikipedia-anglo-saxon-runes",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "x"
                 ],
@@ -9251,6 +10491,15 @@
                 "char": "ᚾ",
                 "disputed": false,
                 "id": "fu.nyd",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "ang",
+                    "name": "nȳd",
+                    "source": "wikipedia-anglo-saxon-runes",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "n"
                 ],
@@ -9261,6 +10510,15 @@
                 "char": "ᛁ",
                 "disputed": false,
                 "id": "fu.is",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "ang",
+                    "name": "īs",
+                    "source": "wikipedia-anglo-saxon-runes",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "i"
                 ],
@@ -9271,6 +10529,15 @@
                 "char": "ᛡ",
                 "disputed": false,
                 "id": "fu.ger",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "ang",
+                    "name": "ġēar",
+                    "source": "wikipedia-anglo-saxon-runes",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [],
                 "translit": "j"
               },
@@ -9279,6 +10546,15 @@
                 "char": "ᛇ",
                 "disputed": false,
                 "id": "fu.eoh",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "ang",
+                    "name": "ēoh",
+                    "source": "wikipedia-anglo-saxon-runes",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [],
                 "translit": "ï"
               },
@@ -9287,6 +10563,15 @@
                 "char": "ᛈ",
                 "disputed": false,
                 "id": "fu.peorth",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "ang",
+                    "name": "peorð",
+                    "source": "wikipedia-anglo-saxon-runes",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "p"
                 ],
@@ -9297,6 +10582,15 @@
                 "char": "ᛉ",
                 "disputed": false,
                 "id": "fu.eolhx",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "ang",
+                    "name": "eolhx",
+                    "source": "wikipedia-anglo-saxon-runes",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [],
                 "translit": "x"
               },
@@ -9305,6 +10599,15 @@
                 "char": "ᛋ",
                 "disputed": false,
                 "id": "fu.sigel",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "ang",
+                    "name": "siġel",
+                    "source": "wikipedia-anglo-saxon-runes",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "s"
                 ],
@@ -9315,6 +10618,15 @@
                 "char": "ᛏ",
                 "disputed": false,
                 "id": "fu.tir",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "ang",
+                    "name": "tīr",
+                    "source": "wikipedia-anglo-saxon-runes",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "t"
                 ],
@@ -9325,6 +10637,15 @@
                 "char": "ᛒ",
                 "disputed": false,
                 "id": "fu.beorc",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "ang",
+                    "name": "beorc",
+                    "source": "wikipedia-anglo-saxon-runes",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "b"
                 ],
@@ -9335,6 +10656,15 @@
                 "char": "ᛖ",
                 "disputed": false,
                 "id": "fu.eh",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "ang",
+                    "name": "eh",
+                    "source": "wikipedia-anglo-saxon-runes",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "e"
                 ],
@@ -9345,6 +10675,15 @@
                 "char": "ᛗ",
                 "disputed": false,
                 "id": "fu.mann",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "ang",
+                    "name": "mann",
+                    "source": "wikipedia-anglo-saxon-runes",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "m"
                 ],
@@ -9355,6 +10694,15 @@
                 "char": "ᛚ",
                 "disputed": false,
                 "id": "fu.lagu",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "ang",
+                    "name": "lagu",
+                    "source": "wikipedia-anglo-saxon-runes",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "l"
                 ],
@@ -9365,6 +10713,15 @@
                 "char": "ᛝ",
                 "disputed": false,
                 "id": "fu.ing",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "ang",
+                    "name": "ing",
+                    "source": "wikipedia-anglo-saxon-runes",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "ŋ"
                 ],
@@ -9375,6 +10732,15 @@
                 "char": "ᛟ",
                 "disputed": false,
                 "id": "fu.ethel",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "ang",
+                    "name": "ēþel",
+                    "source": "wikipedia-anglo-saxon-runes",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "ø"
                 ],
@@ -9385,6 +10751,15 @@
                 "char": "ᛞ",
                 "disputed": false,
                 "id": "fu.daeg",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "ang",
+                    "name": "dæġ",
+                    "source": "wikipedia-anglo-saxon-runes",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "d"
                 ],
@@ -9395,6 +10770,15 @@
                 "char": "ᚪ",
                 "disputed": false,
                 "id": "fu.ac",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "ang",
+                    "name": "āc",
+                    "source": "wikipedia-anglo-saxon-runes",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "a"
                 ],
@@ -9405,6 +10789,15 @@
                 "char": "ᚫ",
                 "disputed": false,
                 "id": "fu.aesc",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "ang",
+                    "name": "æsċ",
+                    "source": "wikipedia-anglo-saxon-runes",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "ɛ"
                 ],
@@ -9415,6 +10808,15 @@
                 "char": "ᚣ",
                 "disputed": false,
                 "id": "fu.yr",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "ang",
+                    "name": "ȳr",
+                    "source": "wikipedia-anglo-saxon-runes",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [
                   "y"
                 ],
@@ -9425,6 +10827,15 @@
                 "char": "ᛠ",
                 "disputed": false,
                 "id": "fu.ear",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "ang",
+                    "name": "ēar",
+                    "source": "wikipedia-anglo-saxon-runes",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [],
                 "translit": "êa"
               },
@@ -9433,6 +10844,15 @@
                 "char": "ᛣ",
                 "disputed": false,
                 "id": "fu.calc",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "ang",
+                    "name": "calc",
+                    "source": "wikipedia-anglo-saxon-runes",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [],
                 "translit": "k"
               },
@@ -9441,6 +10861,15 @@
                 "char": "ᛤ",
                 "disputed": false,
                 "id": "fu.cealc",
+                "names": [
+                  {
+                    "description": true,
+                    "language": "en",
+                    "name": "cealc",
+                    "source": "unicode-runic",
+                    "uncertain": true
+                  }
+                ],
                 "sounds": [],
                 "translit": "ᴋ"
               },
@@ -9449,6 +10878,15 @@
                 "char": "ᚸ",
                 "disputed": false,
                 "id": "fu.gar",
+                "names": [
+                  {
+                    "description": false,
+                    "language": "ang",
+                    "name": "gār",
+                    "source": "wikipedia-anglo-saxon-runes",
+                    "uncertain": false
+                  }
+                ],
                 "sounds": [],
                 "translit": "ḡ"
               }
@@ -9519,7 +10957,7 @@
                 "fu.ear"
               ]
             },
-            "rule_pack_version": "2026.12.12"
+            "rule_pack_version": "2026.12.13"
           }
         ]
       }
@@ -9875,7 +11313,7 @@
               "version": "1.0.0"
             }
           ],
-          "rule_pack_version": "2026.12.12",
+          "rule_pack_version": "2026.12.13",
           "transliteration": [
             {
               "id": "anglo-frisian-futhorc.standard",
@@ -9930,12 +11368,12 @@
       "response": {
         "ok": true,
         "result": {
-          "alphabet_rule_pack_version": "2026.12.12",
-          "alphabet_version": "0.5.0",
+          "alphabet_rule_pack_version": "2026.12.13",
+          "alphabet_version": "0.6.0",
           "attribution": [
             "English Wiktionary contributors via kaikki.org (wiktextract; Tatu Ylonen, LREC 2022) and Wurda contributors, CC BY-SA 4.0"
           ],
-          "lexicon_version": "0.8.0",
+          "lexicon_version": "0.9.0",
           "licences": [
             "CC BY-SA 4.0"
           ],
@@ -9943,9 +11381,9 @@
           "morphology_version": "0.6.0",
           "packs": [
             {
-              "alphabet_rule_pack": "2026.12.12",
+              "alphabet_rule_pack": "2026.12.13",
               "attribution": "English Wiktionary contributors via kaikki.org (wiktextract; Tatu Ylonen, LREC 2022) and Wurda contributors, CC BY-SA 4.0",
-              "builder_version": "0.8.0",
+              "builder_version": "0.9.0",
               "counts": {
                 "descendants": 33930,
                 "entries": 29,
@@ -9979,7 +11417,7 @@
           ],
           "prosody_rule_pack_version": "2026.12.6",
           "prosody_version": "0.3.0",
-          "sdk_version": "0.12.0",
+          "sdk_version": "0.13.0",
           "warnings": []
         }
       }
@@ -11189,7 +12627,7 @@
               "version": "1.0.0"
             }
           },
-          "rule_pack_version": "2026.12.12",
+          "rule_pack_version": "2026.12.13",
           "text": "ᛋᛏᛅᛁᚾ",
           "trace": [
             {
@@ -11375,7 +12813,7 @@
               "version": "1.0.0"
             }
           },
-          "rule_pack_version": "2026.12.12",
+          "rule_pack_version": "2026.12.13",
           "text": "ᛌᛐᛆᛁᚿ",
           "trace": [],
           "transliteration": "stain",
@@ -11421,7 +12859,7 @@
               "version": "1.0.0"
             }
           },
-          "rule_pack_version": "2026.12.12",
+          "rule_pack_version": "2026.12.13",
           "transliteration": "kunukR",
           "warnings": [
             {

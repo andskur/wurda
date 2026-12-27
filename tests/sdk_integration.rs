@@ -537,6 +537,7 @@ fn core_open_errors_cloning_and_threads() {
         prosody_rules: None,
         inscriptions_pack: None,
         inscriptions_packs: vec![],
+        rune_lore_pack: None,
         verify_packs: false,
     })
     .expect_err("bad rule pack");
@@ -549,6 +550,7 @@ fn core_open_errors_cloning_and_threads() {
         prosody_rules: None,
         inscriptions_pack: None,
         inscriptions_packs: vec![],
+        rune_lore_pack: None,
         verify_packs: false,
     })
     .expect_err("bad table pack");
@@ -561,6 +563,7 @@ fn core_open_errors_cloning_and_threads() {
         prosody_rules: Some(Arc::from(b"bad-prosody-pack".as_slice())),
         inscriptions_pack: None,
         inscriptions_packs: vec![],
+        rune_lore_pack: None,
         verify_packs: false,
     })
     .expect_err("bad prosody pack");
