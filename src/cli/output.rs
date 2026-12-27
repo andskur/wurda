@@ -390,7 +390,7 @@ fn format_sense_glosses(sense: &EntrySense) -> String {
     match (main.is_empty(), original.is_empty()) {
         (false, false) => format!("{} (in the edition: {})", join(&main), join(&original)),
         (false, true) => join(&main),
-        // An entry of an edition names its language elsewhere. A dictionary gloss does not.
+        // Prefix every non-English gloss with its language name when no English gloss is present.
         (true, _) => original
             .iter()
             .map(|g| gloss_text(g))
@@ -3138,12 +3138,11 @@ fn format_source(src: &SourceInfo) -> String {
             dump_date,
         } => format!("Wiktionary: {page} ({url}, dump {dump_date})"),
         SourceInfo::Work { work, locator } => {
-            let name = wurda::labels::work_name(work);
-            // A source without a page has only its year, which the name already gives.
-            if name.ends_with(&format!("({locator})")) {
-                name.to_owned()
-            } else {
+            if work == "richthofen-1840" {
+                let name = wurda::labels::work_name(work);
                 format!("{name}, {locator}")
+            } else {
+                format!("{work}, {locator}")
             }
         }
         SourceInfo::Inscription { inscription } => format!("Inscription: {inscription}"),

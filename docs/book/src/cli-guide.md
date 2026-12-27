@@ -804,7 +804,7 @@ On Gotland (Old Gutnish):
 Etymology: From the voiced Verner alternant of Proto-Germanic *ausô, from Proto-Indo-European *h₂ows- (“ear”). Compare Old Dutch, Old High German, and Old Saxon ōra, Old English ēare, Old Frisian āre, Gothic 𐌰𐌿𐍃𐍉 (ausō).
 Links: gem-pro: *ausô (gem-pro/auso-1), ine-pro: *h₂ows-, odt: -, goh: -, osx: ōra, ang: ēare, ofs: āre, got: 𐌰𐌿𐍃𐍉
 Descendants: is: eyra, fo: oyra, nn: øyra, nn: øyre, nn: øra, nn: øre, gmq-jmk: ǿre, ovd: ära, gmq-osw: ø̄ra, gmq-oda: ø̄ræ, gmq-ogt: oyra
-Sources: Wiktionary: eyra (https://en.wiktionary.org/wiki/eyra, dump 2026-10-01); Zoega (1910) (imported)
+Sources: Wiktionary: eyra (https://en.wiktionary.org/wiki/eyra, dump 2026-10-01); zoega-1910, 1910 (imported)
 ```
 
 The meaning is always that of the Gutnish word, which can differ from its Old Norse relative. `search` and `analyse` list Old Norse hits first and name the language of the others. `wurda --lang non search lamb --limit 3`:
@@ -922,7 +922,7 @@ Etymology: From Proto-Norse ᛊᛏᚨᛁᚾᚨᛉ (stainaʀ), from Proto-Germani
 Ultimately from Pre-Germanic *stoyh₂nos, o-grade of Proto-Indo-European *steyh₂- (“to stiffen”).
 Links: gmq-pro: ᛊᛏᚨᛁᚾᚨᛉ, gem-pro: *stainaz (gem-pro/stainaz-1), ang: stān, ofs: stēn, osx: stēn, goh: stein, got: 𐍃𐍄𐌰𐌹𐌽𐍃, ine-pro: *steyh₂-
 Descendants: is: steinn, fo: steinur, nrn: stenn, nrn: sten, nn: stein, gmq-jmk: stein, ovd: stien, gmq-osw: stēn, gmq-oda: stēn, gmq-ogt: stain, enm: steinen, enm: steynen
-Sources: Wiktionary: steinn (https://en.wiktionary.org/wiki/steinn, dump 2026-10-01); Zoega (1910) (imported)
+Sources: Wiktionary: steinn (https://en.wiktionary.org/wiki/steinn, dump 2026-10-01); zoega-1910, 1910 (imported)
 Carved on: 852 inscriptions (Bo Peterson1992, DR 1, DR 109, DR 110, DR 121) [Count of linked inscriptions in the loaded corpus.]
 Carved spellings: stain (372), stin (309), sten (54), stein (45), stan (38), stn (12); computed: steinn ᛋᛏᛅᛁᚾ
 Based on the Scandinavian Runic-text Database, Uppsala University (ODbL), https://www.uu.se/institution/nordiska-sprak/forskning/projekt/samnordisk-runtextdatabas
@@ -1024,7 +1024,7 @@ $ wurda --lang ang entry burhwita
 burhwita (ang/burhwita-1)  noun, masculine, n-stem  attested (Clark Hall (1916))
 Runes: ᛒᚢᚱᚻᚹᛁᛏᚪ (burhwita)  reconstructed
 1. town councillor
-Sources: Clark Hall (1916) (imported)
+Sources: clark-hall-1916, 1916 (imported)
 ```
 
 ```txt

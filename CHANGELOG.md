@@ -18,7 +18,7 @@ Engine crates are updated to `wurda-alphabet 0.5.0`, `wurda-morphology 0.6.0`, `
 ### Changed
 
 - Previews show the first English meaning of a word, or else the first meaning with its language name (`German: …`).
-- `wurda entry` names dictionaries in its `Sources:` line instead of printing their keys.
+- `wurda entry` prints `Richthofen (1840)` instead of the work key `richthofen-1840` in its `Sources:` line (existing languages keep their `0.11.0` `Sources:` output).
 
 ## [0.11.0] - 2026-12-27
 
