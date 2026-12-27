@@ -4,11 +4,21 @@ All notable changes to `wurda` are documented in this file.
 
 The format follows Keep a Changelog (`https://keepachangelog.com/en/1.1.0/`), and this project adheres to Semantic Versioning (`https://semver.org/spec/v2.0.0.html`).
 
-## [Unreleased]
+## [0.12.0] - 2026-12-27
+
+Engine crates are updated to `wurda-alphabet 0.5.0`, `wurda-morphology 0.6.0`, `wurda-lexicon 0.8.0`, and `wurda-lexicon-builder 0.8.0`. `wurda-prosody` remains at `0.3.0`.
 
 ### Added
 
+- Old Frisian (`ofs`) in the Anglo-Frisian futhorc, marked as a convention: `search`, `entry`, `forms`, `analyse`, `write`, `read`, `translit`, and `compare`. Packs combine Wiktionary with Richthofen's dictionary of 1840.
+- `labels::work_name`, the readable name of a dictionary that packs cite.
+- `other_spellings` on Old Frisian entries.
 - Show photo credits, licences and source links in `wurda inscription` from an optional photo index (`--photos FILE`, or `inscription-photos.json` in the data directory), with an optional `photos` object in the JSON response.
+
+### Changed
+
+- Previews show the first English meaning of a word, or else the first meaning with its language name (`German: …`).
+- `wurda entry` prints `Richthofen (1840)` instead of the work key `richthofen-1840` in its `Sources:` line (existing languages keep their `0.11.0` `Sources:` output).
 
 ## [0.11.0] - 2026-12-27
 

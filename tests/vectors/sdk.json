@@ -1,10 +1,10 @@
 {
   "vector_format": 1,
   "suite": "sdk",
-  "wurda": "0.11.0",
+  "wurda": "0.12.0",
   "inputs": {
-    "alphabet_rules": "2026.12.11",
-    "morphology_tables": "2026.12.12",
+    "alphabet_rules": "2026.12.12",
+    "morphology_tables": "2026.12.13",
     "packs": [
       "gem-pro 2026.10.01-1"
     ]
@@ -3073,7 +3073,7 @@
                   "version": "1.0.0"
                 }
               },
-              "rule_pack_version": "2026.12.11",
+              "rule_pack_version": "2026.12.12",
               "text": "ᛊᚹᛖᚱᛞᚨ",
               "trace": [],
               "transliteration": "swerda",
@@ -6987,7 +6987,7 @@
               "version": "1.0.0"
             }
           },
-          "rule_pack_version": "2026.12.11",
+          "rule_pack_version": "2026.12.12",
           "text": "ᚺᚢᛞᚨᛉ",
           "trace": [
             {
@@ -7216,7 +7216,7 @@
               "version": "1.0.0"
             }
           },
-          "rule_pack_version": "2026.12.11",
+          "rule_pack_version": "2026.12.12",
           "text": "ᛗᛖᚲᛁᛃᚨᛊ᛫ᚨᚷᛃᛟ",
           "trace": [],
           "transliteration": "mekijas·agjo",
@@ -7255,7 +7255,7 @@
               "version": "1.0.0"
             }
           },
-          "rule_pack_version": "2026.12.11",
+          "rule_pack_version": "2026.12.12",
           "transliteration": "hildiz",
           "warnings": [],
           "words": [
@@ -7608,7 +7608,7 @@
             "kind": "reconstructed"
           },
           "pairing": null,
-          "rule_pack_version": "2026.12.11",
+          "rule_pack_version": "2026.12.12",
           "transliteration": "hildiz",
           "warnings": [],
           "words": []
@@ -7628,7 +7628,7 @@
         "result": {
           "output": "hildiz",
           "reverse": false,
-          "rule_pack_version": "2026.12.11",
+          "rule_pack_version": "2026.12.12",
           "script": "elder-futhark"
         }
       }
@@ -7938,7 +7938,7 @@
                 "elder.dagaz"
               ]
             },
-            "rule_pack_version": "2026.12.11"
+            "rule_pack_version": "2026.12.12"
           },
           {
             "font_note": "Needs a font with the Unicode Gothic block, such as Noto Sans Gothic.",
@@ -8243,7 +8243,7 @@
                 "got.sampi"
               ]
             },
-            "rule_pack_version": "2026.12.11"
+            "rule_pack_version": "2026.12.12"
           },
           {
             "id": "medieval-runes",
@@ -8587,7 +8587,7 @@
                 "med.l-dotted"
               ]
             },
-            "rule_pack_version": "2026.12.11"
+            "rule_pack_version": "2026.12.12"
           },
           {
             "id": "younger-futhark.long-branch",
@@ -8774,7 +8774,7 @@
                 "yf-lb.yr"
               ]
             },
-            "rule_pack_version": "2026.12.11"
+            "rule_pack_version": "2026.12.12"
           },
           {
             "id": "younger-futhark.short-twig",
@@ -8961,7 +8961,7 @@
                 "yf-st.yr"
               ]
             },
-            "rule_pack_version": "2026.12.11"
+            "rule_pack_version": "2026.12.12"
           },
           {
             "font_note": "Staveless runes have no separate Unicode code points (L2/24-129). Install BabelStone Runic Staveless (OFL 1.1, which maps m to U+16D8 and R to U+16E6) or another compatible staveless font to display staveless shapes.",
@@ -9149,7 +9149,7 @@
                 "yf-sl.yr"
               ]
             },
-            "rule_pack_version": "2026.12.11"
+            "rule_pack_version": "2026.12.12"
           },
           {
             "id": "anglo-frisian-futhorc",
@@ -9519,7 +9519,7 @@
                 "fu.ear"
               ]
             },
-            "rule_pack_version": "2026.12.11"
+            "rule_pack_version": "2026.12.12"
           }
         ]
       }
@@ -9554,6 +9554,14 @@
               "sources": [
                 "runes-find-data",
                 "page-1984"
+              ],
+              "target": "anglo-frisian-futhorc",
+              "version": "1.0.0"
+            },
+            {
+              "id": "futhorc.old-frisian",
+              "sources": [
+                "runes-find-data"
               ],
               "target": "anglo-frisian-futhorc",
               "version": "1.0.0"
@@ -9795,6 +9803,29 @@
                 "id": "anglo-frisian-futhorc.standard",
                 "version": "1.0.0"
               }
+            },
+            {
+              "basis": {
+                "kind": "convention",
+                "text": "This rendering is a convention of Wurda. The rune finds from Frisia date from about 400 to 950, and Old Frisian is known from manuscripts of about 1200 to 1550, so the words of the dictionaries were not written in runes. Each sound takes the rune it has in the Frisian finds where one shows it (RuneS find data), and otherwise the rune of the Old English finds.",
+                "text_id": "basis.ofs.anglo-frisian-futhorc"
+              },
+              "default_direction": "ltr",
+              "default_max_alternatives": 4,
+              "default_separator": "none",
+              "id": "ofs.anglo-frisian-futhorc",
+              "orthography": {
+                "id": "futhorc.old-frisian",
+                "version": "1.0.0"
+              },
+              "phonology": {
+                "id": "ofs.wiktionary",
+                "version": "1.0.0"
+              },
+              "transliteration": {
+                "id": "anglo-frisian-futhorc.standard",
+                "version": "1.0.0"
+              }
             }
           ],
           "phonology": [
@@ -9832,9 +9863,19 @@
               ],
               "target": "non",
               "version": "1.0.0"
+            },
+            {
+              "id": "ofs.wiktionary",
+              "sources": [
+                "wiktionary-ofs",
+                "richthofen-1840",
+                "runes-find-data"
+              ],
+              "target": "ofs",
+              "version": "1.0.0"
             }
           ],
-          "rule_pack_version": "2026.12.11",
+          "rule_pack_version": "2026.12.12",
           "transliteration": [
             {
               "id": "anglo-frisian-futhorc.standard",
@@ -9889,22 +9930,22 @@
       "response": {
         "ok": true,
         "result": {
-          "alphabet_rule_pack_version": "2026.12.11",
-          "alphabet_version": "0.4.0",
+          "alphabet_rule_pack_version": "2026.12.12",
+          "alphabet_version": "0.5.0",
           "attribution": [
             "English Wiktionary contributors via kaikki.org (wiktextract; Tatu Ylonen, LREC 2022) and Wurda contributors, CC BY-SA 4.0"
           ],
-          "lexicon_version": "0.7.0",
+          "lexicon_version": "0.8.0",
           "licences": [
             "CC BY-SA 4.0"
           ],
-          "morphology_table_pack_version": "2026.12.12",
-          "morphology_version": "0.5.0",
+          "morphology_table_pack_version": "2026.12.13",
+          "morphology_version": "0.6.0",
           "packs": [
             {
-              "alphabet_rule_pack": "2026.12.11",
+              "alphabet_rule_pack": "2026.12.12",
               "attribution": "English Wiktionary contributors via kaikki.org (wiktextract; Tatu Ylonen, LREC 2022) and Wurda contributors, CC BY-SA 4.0",
-              "builder_version": "0.7.0",
+              "builder_version": "0.8.0",
               "counts": {
                 "descendants": 33930,
                 "entries": 29,
@@ -9921,7 +9962,7 @@
                 "gem-pro"
               ],
               "licence": "CC BY-SA 4.0",
-              "morphology_table_pack": "2026.12.12",
+              "morphology_table_pack": "2026.12.13",
               "orthography_majors": {
                 "gem-pro.elder-futhark": 1
               },
@@ -9938,7 +9979,7 @@
           ],
           "prosody_rule_pack_version": "2026.12.6",
           "prosody_version": "0.3.0",
-          "sdk_version": "0.11.0",
+          "sdk_version": "0.12.0",
           "warnings": []
         }
       }
@@ -11148,7 +11189,7 @@
               "version": "1.0.0"
             }
           },
-          "rule_pack_version": "2026.12.11",
+          "rule_pack_version": "2026.12.12",
           "text": "ᛋᛏᛅᛁᚾ",
           "trace": [
             {
@@ -11334,7 +11375,7 @@
               "version": "1.0.0"
             }
           },
-          "rule_pack_version": "2026.12.11",
+          "rule_pack_version": "2026.12.12",
           "text": "ᛌᛐᛆᛁᚿ",
           "trace": [],
           "transliteration": "stain",
@@ -11380,7 +11421,7 @@
               "version": "1.0.0"
             }
           },
-          "rule_pack_version": "2026.12.11",
+          "rule_pack_version": "2026.12.12",
           "transliteration": "kunukR",
           "warnings": [
             {

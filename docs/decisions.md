@@ -514,6 +514,18 @@ Component-specific implementation and data decisions live in each engine reposit
   6. The browser engine is `671,042 B` `gzip -9` with Old English, `12,123 B` more than with Gothic. It already uses the copy of `unicode-normalization` without compatibility tables and `wasm-opt`, so the gate rises from `660,000 B` to `675,000 B`. The ceiling stays `700,000 B` (maintainer decision of 2026-12-24).
 - **Spec section:** [docs/budgets.md](budgets.md), [docs/book/src/cli-guide.md](book/src/cli-guide.md), [docs/book/src/sdk.md](book/src/sdk.md)
 
+## 2026-12-26: Old Frisian meanings and the wasm gate
+
+- **Question:** Most Old Frisian words have only a German meaning from a dictionary of 1840. How should the SDK and CLI show it, and how much may the browser engine grow?
+- **Choice:**
+  1. Keep German meanings as they are and name the language (`German: …`). An English meaning is preferred for previews. Nothing is translated.
+  2. Further spellings use `other_spellings`, as for Old English.
+  3. Make `labels::work_name` public, so that the CLI and apps show `Richthofen (1840)` and not a work key.
+  4. No verse rules: no source for Old Frisian verse was checked, so `metre`, `alliterate`, and `rhyme` say that they are not available.
+  5. The browser engine is `682,497 B` `gzip -9` with Old Frisian, `2,932 B` more than with Old English and the Old Norse search. The gates stay at `685,000 B` and `575,000 B` (probe, measured `572,727 B`), below the ceilings of `700,000 B` and `600,000 B` (maintainer decision of 2026-12-24).
+- **Reason:** A reader sees where each meaning comes from, and no meaning is guessed.
+- **Spec section:** [docs/budgets.md](budgets.md), [docs/book/src/sdk.md](book/src/sdk.md), [docs/book/src/cli-guide.md](book/src/cli-guide.md)
+
 ## 2026-12-25: Old Gutnish as a companion pack of Old Norse
 
 - **Question:** How should words from Gotland's medieval law and saga appear, when Old Gutnish is close to Old Norse but not the same, and the Old Norse pack is almost at its size limit?

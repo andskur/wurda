@@ -101,6 +101,14 @@ const LANGUAGES: &[LanguageSettings] = &[
         ..PLAIN
     },
     LanguageSettings {
+        code: "ofs",
+        default_pairing: Some("ofs.anglo-frisian-futhorc"),
+        reads_without_words: true,
+        no_prosody: true,
+        other_spellings: true,
+        ..PLAIN
+    },
+    LanguageSettings {
         code: "got",
         default_pairing: Some("got.gothic"),
         write_variants: &["got.gothic", "got.elder-futhark"],
@@ -141,9 +149,12 @@ mod tests {
     use super::{LANGUAGES, language_settings, with_pack_letters};
 
     #[test]
-    fn only_old_english_shows_other_spellings() {
+    fn only_old_english_and_old_frisian_show_other_spellings() {
         for language in LANGUAGES {
-            assert_eq!(language.other_spellings, language.code == "ang");
+            assert_eq!(
+                language.other_spellings,
+                matches!(language.code, "ang" | "ofs")
+            );
         }
     }
 

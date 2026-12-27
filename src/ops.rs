@@ -93,13 +93,7 @@ pub(crate) fn search(inner: &CoreInner, req: &SearchRequest) -> Result<SearchRes
                     let pack = &inner.packs[idx].pack;
                     if let Some(view) = pack.entry(entry_id) {
                         let (gender, class) = view_meta(&view);
-                        let gloss_preview = view
-                            .record()
-                            .senses
-                            .first()
-                            .and_then(|s| s.glosses.first())
-                            .and_then(|g| pack.string(g.text))
-                            .unwrap_or_default();
+                        let gloss_preview = view.gloss_preview().unwrap_or_default();
                         let label = label_for_entry(inner, entry_id);
                         hits.push(SearchHit {
                             entry_id: view.id().to_owned(),
@@ -220,13 +214,7 @@ pub(crate) fn search(inner: &CoreInner, req: &SearchRequest) -> Result<SearchRes
                     continue;
                 }
                 let (gender, class) = view_meta(&view);
-                let gloss_preview = view
-                    .record()
-                    .senses
-                    .first()
-                    .and_then(|s| s.glosses.first())
-                    .and_then(|g| pack.string(g.text))
-                    .unwrap_or_default();
+                let gloss_preview = view.gloss_preview().unwrap_or_default();
                 let label = label_for_entry_view(inner, pack, &view);
                 hits.push(SearchHit {
                     entry_id: view.id().to_owned(),
@@ -1635,14 +1623,7 @@ fn dictionary_sources_for_view(pack: &Pack, view: &EntryView) -> Vec<String> {
         };
         let label = match src {
             LexSource::Wiktionary { .. } => "English Wiktionary".to_owned(),
-            LexSource::Work { work, .. } if work == "zoega-1910" => "Zoega (1910)".to_owned(),
-            LexSource::Work { work, .. } if work == "clark-hall-1916" => {
-                "Clark Hall (1916)".to_owned()
-            }
-            LexSource::Work { work, .. } if work == "pipping-1905" => {
-                "Pipping (1905-1907)".to_owned()
-            }
-            LexSource::Work { work, .. } => work,
+            LexSource::Work { work, .. } => crate::labels::work_name(&work).to_owned(),
             LexSource::Inscription { inscription } => inscription,
         };
         if !out.contains(&label) {
@@ -1712,7 +1693,7 @@ fn build_cross_links(
             if let Some(target_view) = loaded.pack.entry(target_id)
                 && seen.insert((CrossLinkDirection::Outgoing, target_view.id().to_owned()))
             {
-                let gloss_preview = first_gloss_preview(&loaded.pack, &target_view);
+                let gloss_preview = target_view.gloss_preview().unwrap_or_default();
                 out.push(CrossLinkInfo {
                     entry_id: target_view.id().to_owned(),
                     language: target_view.lang().unwrap_or_default().to_owned(),
@@ -1740,7 +1721,7 @@ fn build_cross_links(
             let Some(ref_view) = loaded.pack.entry(&referrer.id) else {
                 continue;
             };
-            let gloss_preview = first_gloss_preview(&loaded.pack, &ref_view);
+            let gloss_preview = ref_view.gloss_preview().unwrap_or_default();
             let relation = loaded.pack.etymology(&referrer.id).and_then(|ev| {
                 ev.resolved_links().ok().and_then(|links| {
                     links
@@ -1773,6 +1754,8 @@ fn build_cross_links(
 fn english_for_edition_gloss(pack: &Pack, view: &EntryView, matched: &str) -> Option<String> {
     pack.text_forms()?;
     let is_english = |g: &wurda_lexicon::Gloss| pack.string(g.lang).as_deref() == Some("en");
+    // The search puts the language in front of a gloss that is not English.
+    let matched = matched.split_once(": ").map_or(matched, |(_, text)| text);
     let sense = view.record().senses.iter().find(|s| {
         s.glosses
             .iter()
@@ -1780,15 +1763,6 @@ fn english_for_edition_gloss(pack: &Pack, view: &EntryView, matched: &str) -> Op
     })?;
     let english = sense.glosses.iter().find(|g| is_english(g))?;
     pack.string(english.text)
-}
-
-fn first_gloss_preview(pack: &Pack, view: &EntryView) -> String {
-    view.record()
-        .senses
-        .first()
-        .and_then(|s| s.glosses.first())
-        .and_then(|g| pack.string(g.text))
-        .unwrap_or_default()
 }
 
 fn build_morph_overrides(pack: &Pack, view: &EntryView) -> Vec<MorphOverride> {
@@ -3472,13 +3446,7 @@ fn summary_from_ref(inner: &CoreInner, pack: &Pack, r: EntryRef) -> EntrySummary
     let (gender, class, gloss_preview, label) = match pack.entry(&r.id) {
         Some(view) => {
             let (gender, class) = view_meta(&view);
-            let gloss = view
-                .record()
-                .senses
-                .first()
-                .and_then(|s| s.glosses.first())
-                .and_then(|g| pack.string(g.text))
-                .unwrap_or_default();
+            let gloss = view.gloss_preview().unwrap_or_default();
             let label = label_for_entry_view(inner, pack, &view);
             (gender, class, gloss, label)
         }
@@ -3506,7 +3474,7 @@ pub(crate) fn summary_for_view(inner: &CoreInner, pack: &Pack, view: &EntryView)
         pos: view.record().pos.into(),
         gender,
         class,
-        gloss_preview: first_gloss_preview(pack, view),
+        gloss_preview: view.gloss_preview().unwrap_or_default(),
         label: label_for_entry_view(inner, pack, view),
     }
 }

@@ -89,12 +89,20 @@ When no inscriptions pack is loaded, every `Label` stays `reconstructed` with `c
 
 - Old English (`ang`) adds the script `anglo-frisian-futhorc` and the pairing `ang.futhorc`.
 - `search`, `entry`, and `analyse` take `ð` for `þ` and `ƿ` for `w`. Hits for the respelled query come first when scores are equal.
-- `EntryDetail` and `EntryDetailWithContext` carry an optional `other_spellings: Vec<String>` with the spellings that the sources give for the same Old English word. It is left out when empty.
+- `EntryDetail` and `EntryDetailWithContext` carry an optional `other_spellings: Vec<String>` with the spellings that the sources give for the same Old English or Old Frisian word. It is left out when empty.
 - `Label.dictionary_sources` may hold `"English Wiktionary"` and `"Clark Hall (1916)"`.
 - A compound without a stored table gets its forms on demand from the class of its last part or its ending. `paradigm`, `search`, `analyse`, and `read` find these forms. Entries without a safe class carry `no_table_reason`.
 - Verb slots can have a number without a person (`Number=Sing` or `Number=Plur` with `VerbForm=Fin`), because the subjunctive and the plural have one form for all persons.
 - `metre` looks each word up, so that the stave falls after an unstressed prefix (`for-bærnan`). The assumption `verb_before_head_stave` marks a finite verb that stands before the head stave.
 - `name_elements` and `build_name` return `ErrorCode::NotAvailable` for Old English.
+
+## Old Frisian
+
+- Old Frisian (`ofs`) uses the pairing `ofs.anglo-frisian-futhorc`, whose `basis` is `convention`: the manuscripts are in Latin letters, and the Frisian runic finds are centuries older.
+- **Meanings in another language:** `EntryGloss.lang` can be `de`. Previews in `search`, `compare`, and lists show the first English meaning, or else the first meaning with its language name (`German: schwert`).
+- **Spellings:** `other_spellings` holds the further spellings of both dictionaries, and `search` finds them.
+- **Dictionary names:** `labels::work_name` turns a work key such as `richthofen-1840` into `Richthofen (1840)`. `Label.dictionary_sources` already holds the readable name.
+- `alliterate`, `rhyme`, `metre`, `name_elements`, and `build_name` return `ErrorCode::NotAvailable` for Old Frisian.
 
 ## Viking Age Inscriptions Packs (`WURDAIP` v2.1)
 

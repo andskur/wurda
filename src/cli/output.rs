@@ -165,6 +165,15 @@ pub fn print_entry(
     }
 }
 
+/// Meaning of a sense, with the language in front when it is not English.
+fn gloss_text(gloss: &wurda::types::EntryGloss) -> String {
+    match gloss.lang.as_str() {
+        "en" => gloss.text.clone(),
+        "de" => format!("German: {}", gloss.text),
+        other => format!("{other}: {}", gloss.text),
+    }
+}
+
 fn print_entry_detail(
     d: &EntryDetailWithContext,
     core: &Core,
@@ -381,7 +390,12 @@ fn format_sense_glosses(sense: &EntrySense) -> String {
     match (main.is_empty(), original.is_empty()) {
         (false, false) => format!("{} (in the edition: {})", join(&main), join(&original)),
         (false, true) => join(&main),
-        (true, _) => join(&original),
+        // Prefix every non-English gloss with its language name when no English gloss is present.
+        (true, _) => original
+            .iter()
+            .map(|g| gloss_text(g))
+            .collect::<Vec<_>>()
+            .join("; "),
     }
 }
 
@@ -906,6 +920,7 @@ fn print_single_inscription(
                     write_stdout_line(&format!("Runes [{}]: {r}{basis}", sec.label))?;
                 } else if let Some(reason) = &ln.runes_reason {
                     let msg = match reason.as_str() {
+                        "rune_shapes_disputed" => "not rendered (rune shapes disputed)",
                         "contains_latin_letters" => "not rendered (contains Latin letters)",
                         "frisian_or_non_elder_futhark_runes" => {
                             "not rendered (Frisian or non-Elder Futhark runes)"
@@ -3122,7 +3137,14 @@ fn format_source(src: &SourceInfo) -> String {
             url,
             dump_date,
         } => format!("Wiktionary: {page} ({url}, dump {dump_date})"),
-        SourceInfo::Work { work, locator } => format!("{work}, {locator}"),
+        SourceInfo::Work { work, locator } => {
+            if work == "richthofen-1840" {
+                let name = wurda::labels::work_name(work);
+                format!("{name}, {locator}")
+            } else {
+                format!("{work}, {locator}")
+            }
+        }
         SourceInfo::Inscription { inscription } => format!("Inscription: {inscription}"),
     }
 }

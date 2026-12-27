@@ -40,6 +40,13 @@ Old English (`ang`) lexicon packs combine:
 
 The verse rules for Old English follow **Jakob Schipper**, *A History of English Versification* (Oxford: Clarendon Press, 1910), public domain.
 
+## Old Frisian Dictionary Sources
+
+Old Frisian (`ofs`) lexicon packs combine:
+
+- **English Wiktionary** (`https://en.wiktionary.org/`) via a pinned `kaikki.org` extract, licensed under **CC BY-SA 4.0**. The built pack carries `CC BY-SA 4.0`.
+- **Karl von Richthofen**, *Altfriesisches Wörterbuch* (Göttingen, 1840), public domain, transcribed from the scan at the Internet Archive (`https://archive.org/details/b22007787`). Its meanings are German.
+
 ## Old Gutnish Word List
 
 The Old Gutnish (`gmq-ogt`) lexicon pack is built from a word list in `wurda-lexicon-data` and combines:
