@@ -635,14 +635,22 @@ pub fn kennings(core: &Core, request_json: &str) -> String {
     wrap_raw_json("kennings", core.kennings_json(&req))
 }
 
+fn wrap_ok_json(command: &str, result_json: &str) -> String {
+    let cmd_json = serde_json::to_string(command).unwrap_or_else(|_| "\"\"".to_owned());
+    let mut out = String::with_capacity(result_json.len() + cmd_json.len() + 64);
+    out.push_str("{\"format\":1,\"wurda\":\"");
+    out.push_str(crate::version());
+    out.push_str("\",\"command\":");
+    out.push_str(&cmd_json);
+    out.push_str(",\"ok\":true,\"result\":");
+    out.push_str(result_json);
+    out.push_str(",\"error\":null}");
+    out
+}
+
 fn wrap_raw_json(command: &str, res: Result<String, WurdaError>) -> String {
     match res {
-        Ok(result_json) => {
-            format!(
-                "{{\"format\":1,\"wurda\":\"{}\",\"command\":\"{command}\",\"ok\":true,\"result\":{result_json},\"error\":null}}",
-                crate::version()
-            )
-        }
+        Ok(result_json) => wrap_ok_json(command, &result_json),
         Err(err) => envelope_err(command, &err),
     }
 }
@@ -694,14 +702,25 @@ pub fn call(core: &Core, op: &str, request_json: &str) -> String {
 
 /// Serializes a successful operation payload into a canonical JSON envelope string.
 pub fn envelope_ok<T: Serialize>(command: &str, result: &T) -> String {
-    serde_json::to_string(&JsonEnvelope::ok(command, result))
-        .unwrap_or_else(|_| "{\"format\":1,\"ok\":false}".to_owned())
+    match serde_json::to_string(result) {
+        Ok(json) => wrap_ok_json(command, &json),
+        Err(_) => "{\"format\":1,\"ok\":false}".to_owned(),
+    }
 }
 
 /// Serializes an error payload into a canonical JSON envelope string.
 pub fn envelope_err(command: &str, err: &WurdaError) -> String {
     serde_json::to_string(&JsonEnvelope::error(command, err))
         .unwrap_or_else(|_| "{\"format\":1,\"ok\":false}".to_owned())
+}
+
+fn invalid_request_err(command: &str, err: serde_json::Error) -> String {
+    let wurda_err = WurdaError::new(
+        ErrorCode::InvalidInput,
+        format!("invalid request: {err}"),
+        ErrorDetails::default(),
+    );
+    envelope_err(command, &wurda_err)
 }
 
 fn run_json<I, O, F>(command: &str, request_json: &str, op: F) -> String
@@ -712,14 +731,7 @@ where
 {
     let input = match serde_json::from_str::<I>(request_json) {
         Ok(parsed) => parsed,
-        Err(err) => {
-            let wurda_err = WurdaError::new(
-                ErrorCode::InvalidInput,
-                format!("invalid request: {err}"),
-                ErrorDetails::default(),
-            );
-            return envelope_err(command, &wurda_err);
-        }
+        Err(err) => return invalid_request_err(command, err),
     };
     match op(input) {
         Ok(res) => envelope_ok(command, &res),

@@ -129,6 +129,10 @@ required-features = ["authoring"]
 name = "rune_lore_sdk_cli"
 required-features = ["authoring"]
 
+[[test]]
+name = "rundata_runes"
+required-features = ["authoring"]
+
 [[example]]
 name = "budget_bench"
 path = "examples/budget_bench.rs"

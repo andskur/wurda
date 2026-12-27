@@ -1504,12 +1504,10 @@ fn build_inscription_detail(
 ) -> InscriptionDetail {
     let is_v1_corp = ins.corpus == crate::inscriptions::DEFAULT_V1_CORPUS_ID;
     let rendered = crate::rundata_runes::render_inscription(ins, true);
-    let tokens = ins
-        .tokens
-        .iter()
-        .zip(rendered.per_token)
-        .map(|(tok, (runes, _span))| map_inscription_token(tok, runes))
-        .collect();
+    let mut tokens = Vec::with_capacity(ins.tokens.len());
+    for (tok, (runes, _span)) in ins.tokens.iter().zip(rendered.per_token) {
+        tokens.push(map_inscription_token(tok, runes));
+    }
     InscriptionDetail {
         id: ins.id.clone(),
         signum: ins.signum.clone(),
@@ -2649,19 +2647,17 @@ fn build_inscription_full(
 ) -> InscriptionDetailWithSpans {
     let is_v1_corp = ins.corpus == crate::inscriptions::DEFAULT_V1_CORPUS_ID;
     let rendered = crate::rundata_runes::render_inscription(ins, true);
-    let tokens = ins
-        .tokens
-        .iter()
-        .zip(rendered.per_token)
-        .map(|(tok, (tok_runes, runes_span))| InscriptionTokenWithSpan {
+    let mut tokens = Vec::with_capacity(ins.tokens.len());
+    for (tok, (tok_runes, runes_span)) in ins.tokens.iter().zip(rendered.per_token) {
+        tokens.push(InscriptionTokenWithSpan {
             token: map_inscription_token(tok, tok_runes),
             span: ErrorSpan {
                 start: tok.span_start as usize,
                 end: tok.span_end as usize,
             },
             runes_span,
-        })
-        .collect();
+        });
+    }
     InscriptionDetailWithSpans {
         id: ins.id.clone(),
         signum: ins.signum.clone(),
@@ -2770,35 +2766,36 @@ pub(crate) fn inscriptions(inner: &CoreInner) -> Result<InscriptionsListResponse
 }
 
 fn map_inscription_sections(ins: &PackedInscription) -> Vec<InscriptionSectionInfo> {
-    ins.sections
-        .iter()
-        .map(|s| InscriptionSectionInfo {
+    let mut out = Vec::with_capacity(ins.sections.len());
+    for s in &ins.sections {
+        let mut lines = Vec::with_capacity(s.lines.len());
+        for l in &s.lines {
+            let mut damage = Vec::with_capacity(l.damage.len());
+            for d in &l.damage {
+                damage.push(DamageSpan {
+                    kind: d.kind.clone(),
+                    start: d.start as usize,
+                    end: d.end as usize,
+                });
+            }
+            lines.push(InscriptionLineInfo {
+                index: l.index,
+                text: l.text.clone(),
+                cleaned: l.cleaned.clone(),
+                runes: l.runes.clone(),
+                runes_basis: l.runes_basis.clone(),
+                runes_reason: l.runes_reason.clone(),
+                damage,
+            });
+        }
+        out.push(InscriptionSectionInfo {
             label: s.label.clone(),
             variant_group: s.variant_group.clone(),
             period: s.period.clone(),
-            lines: s
-                .lines
-                .iter()
-                .map(|l| InscriptionLineInfo {
-                    index: l.index,
-                    text: l.text.clone(),
-                    cleaned: l.cleaned.clone(),
-                    runes: l.runes.clone(),
-                    runes_basis: l.runes_basis.clone(),
-                    runes_reason: l.runes_reason.clone(),
-                    damage: l
-                        .damage
-                        .iter()
-                        .map(|d| DamageSpan {
-                            kind: d.kind.clone(),
-                            start: d.start as usize,
-                            end: d.end as usize,
-                        })
-                        .collect(),
-                })
-                .collect(),
-        })
-        .collect()
+            lines,
+        });
+    }
+    out
 }
 
 const MEDIEVAL_PAIRING: &str = "non.medieval-runes";

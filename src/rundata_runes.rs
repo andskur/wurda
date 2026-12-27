@@ -73,7 +73,7 @@ impl VikingRow {
 struct RenderFlags {
     bits: u16,
     borrowed: u8,
-    unmapped: Vec<char>,
+    unmapped: String,
 }
 
 impl RenderFlags {
@@ -88,8 +88,15 @@ impl RenderFlags {
     }
 
     fn add_unmapped(&mut self, ch: char) {
-        if !self.unmapped.contains(&ch) {
-            self.unmapped.push(ch);
+        if !self.unmapped.contains(ch) {
+            let mut pos = self.unmapped.len();
+            for (idx, c) in self.unmapped.char_indices() {
+                if ch < c {
+                    pos = idx;
+                    break;
+                }
+            }
+            self.unmapped.insert(pos, ch);
         }
     }
 }
@@ -109,7 +116,6 @@ enum ScriptMode {
     Medieval(MedievalConvention),
 }
 
-/// Compact char-to-rune lookup over an interleaved `"kvkvk..."` string (half the WASM size of `&[(char, char)]`).
 fn lookup(ch: char, table: &str) -> Option<char> {
     let mut it = table.chars();
     while let (Some(k), Some(v)) = (it.next(), it.next()) {
@@ -126,71 +132,70 @@ const VIKING_EXTRA: &str = "eᛂgᚵyᚤdᛑðᚧAᛡDᛞEᛖGᚷHᚺMᛗOᛟp�
 const MEDIEVAL_TABLE: &str = "fᚠuᚢþᚦoᚮôᚮrᚱkᚴhᚼnᚿiᛁaᛆAᛆsᛌtᛏbᛒmᛘlᛚyᛦRᛦʀᛦeᛂgᚵdᛑpᛔYᚤæᛅøᚯvᚡðᚧcᛋNᚾGᚶLᛛ";
 const EARLY_TABLE: &str = "fᚠuᚢþᚦaᚨrᚱkᚲgᚷwᚹhᚺnᚾiᛁjᛃïᛇpᛈzᛉRᛉsᛊtᛏbᛒeᛖmᛗlᛚŋᛜñᛜoᛟdᛞAᛡ";
 
-fn map_viking_char(ch: char, row: VikingRow, flags: &mut RenderFlags) -> Option<char> {
-    if let Some(base) = lookup(ch, VIKING_BASE_LB) {
-        if row == VikingRow::LongBranch {
-            return Some(base);
+fn map_char(ch: char, mode: ScriptMode, flags: &mut RenderFlags) -> Option<char> {
+    match mode {
+        ScriptMode::Early => {
+            let rune = lookup(ch, EARLY_TABLE)?;
+            if ch == 'A' {
+                flags.set(FLAG_EARLY_CAP_A);
+            }
+            Some(rune)
         }
-        return Some(match ch {
-            'o' | 'ą' => 'ᚭ',
-            'h' => 'ᚽ',
-            'n' => 'ᚿ',
-            'a' => 'ᛆ',
-            's' => 'ᛌ',
-            't' => 'ᛐ',
-            'b' => 'ᛓ',
-            'm' if row == VikingRow::ShortTwig => 'ᛙ',
-            'R' | 'ʀ' if row == VikingRow::ShortTwig => 'ᛧ',
-            _ => base,
-        });
+        ScriptMode::Viking(row) => {
+            if let Some(base) = lookup(ch, VIKING_BASE_LB) {
+                if row == VikingRow::LongBranch {
+                    return Some(base);
+                }
+                return Some(match ch {
+                    'o' | 'ą' => 'ᚭ',
+                    'h' => 'ᚽ',
+                    'n' => 'ᚿ',
+                    'a' => 'ᛆ',
+                    's' => 'ᛌ',
+                    't' => 'ᛐ',
+                    'b' => 'ᛓ',
+                    'm' if row == VikingRow::ShortTwig => 'ᛙ',
+                    'R' | 'ʀ' if row == VikingRow::ShortTwig => 'ᛧ',
+                    _ => base,
+                });
+            }
+            let rune = lookup(ch, VIKING_EXTRA)?;
+            if matches!(ch, 'e' | 'g' | 'y' | 'd' | 'ð' | 'p') {
+                flags.set(FLAG_DOTTED);
+            }
+            flags.borrowed |= match ch {
+                'c' => BORROWED_C,
+                'p' => BORROWED_P,
+                'æ' => BORROWED_AE,
+                'w' => BORROWED_W,
+                _ => 0,
+            };
+            if row == VikingRow::Staveless {
+                flags.set(FLAG_STAVELESS_EXTRA);
+            }
+            Some(rune)
+        }
+        ScriptMode::Medieval(conv) => {
+            if conv == MedievalConvention::Maeshowe && ch == 'ø' {
+                flags.set(FLAG_MAESHOWE_OE);
+            }
+            let norm = match (conv, ch) {
+                (MedievalConvention::Maeshowe, 'ô') => 'ø',
+                (MedievalConvention::Standard, 's') => 'c',
+                (MedievalConvention::Standard, 'c') => 's',
+                (MedievalConvention::Standard, 'y') => 'Y',
+                (MedievalConvention::Standard, 'R' | 'ʀ') => 'y',
+                (_, other) => other,
+            };
+            let rune = lookup(norm, MEDIEVAL_TABLE)?;
+            if matches!(norm, 'e' | 'g' | 'd' | 'p' | 'Y' | 'v' | 'ð' | 'G' | 'L') {
+                flags.set(FLAG_DOTTED);
+            }
+            Some(rune)
+        }
     }
-    let rune = lookup(ch, VIKING_EXTRA)?;
-    if matches!(ch, 'e' | 'g' | 'y' | 'd' | 'ð' | 'p') {
-        flags.set(FLAG_DOTTED);
-    }
-    flags.borrowed |= match ch {
-        'c' => BORROWED_C,
-        'p' => BORROWED_P,
-        'æ' => BORROWED_AE,
-        'w' => BORROWED_W,
-        _ => 0,
-    };
-    if row == VikingRow::Staveless {
-        flags.set(FLAG_STAVELESS_EXTRA);
-    }
-    Some(rune)
 }
 
-fn map_medieval_char(ch: char, conv: MedievalConvention, flags: &mut RenderFlags) -> Option<char> {
-    if conv == MedievalConvention::Maeshowe && ch == 'ø' {
-        flags.set(FLAG_MAESHOWE_OE);
-    }
-    let norm = match (conv, ch) {
-        (MedievalConvention::Maeshowe, 'ô') => 'ø',
-        (MedievalConvention::Standard, 's') => 'c',
-        (MedievalConvention::Standard, 'c') => 's',
-        (MedievalConvention::Standard, 'y') => 'Y',
-        (MedievalConvention::Standard, 'R' | 'ʀ') => 'y',
-        (_, other) => other,
-    };
-    let rune = lookup(norm, MEDIEVAL_TABLE)?;
-    if matches!(norm, 'e' | 'g' | 'd' | 'p' | 'Y' | 'v' | 'ð' | 'G' | 'L') {
-        flags.set(FLAG_DOTTED);
-    }
-    Some(rune)
-}
-
-fn map_early_char(ch: char, flags: &mut RenderFlags) -> Option<char> {
-    let rune = lookup(ch, EARLY_TABLE)?;
-    if ch == 'A' {
-        flags.set(FLAG_EARLY_CAP_A);
-    }
-    Some(rune)
-}
-
-/// Splits a section's label and `variant_group` into `(side_key, Option<variant_letter>)`.
-/// Handles both `§PA`/`§QA` and `§BP`/`§BQ`, plus missing `variant_group` on `§R`/`§RA`/`§S`
-/// when other sections of the inscription already declare a `variant_group`.
 fn section_variant(sec: &PackedSection, any_vg: bool) -> (&str, Option<&str>) {
     let bare = sec.label.strip_prefix('§').unwrap_or(&sec.label);
     if let Some(vg) = sec.variant_group.as_deref() {
@@ -223,37 +228,29 @@ fn keep_section(sections: &[PackedSection], idx: usize, any_vg: bool) -> bool {
     })
 }
 
-/// Renders a single line, appending to `out` and recording source-byte -> output-byte offsets
-/// when `byte_map` is `Some`.
 fn render_line(
     line: &str,
     mode: ScriptMode,
     in_braces: &mut bool,
     flags: &mut RenderFlags,
     out: &mut String,
-    mut byte_map: Option<&mut Vec<usize>>,
+    byte_map: &mut Option<Vec<usize>>,
 ) {
     let bytes = line.as_bytes();
     let len = bytes.len();
-    if let Some(ref mut map) = byte_map {
+    if let Some(map) = byte_map.as_mut() {
         map.clear();
         map.resize(len + 1, out.len());
     }
 
     let mut paren_depth: usize = 0;
     let mut bracket_depth: usize = 0;
-    let mut last_ch: Option<char> = out.chars().last();
+    let mut last_ch = out.chars().last();
     let mut i = 0;
 
-    let push_ch = |out: &mut String, last: &mut Option<char>, c: char| {
-        out.push(c);
-        *last = Some(c);
-    };
-
     while let Some(ch) = line[i..].chars().next() {
-        let ch_len = ch.len_utf8();
         let before = out.len();
-        let mut next_i = i + ch_len;
+        let mut next_i = i + ch.len_utf8();
 
         if ch == '{' || ch == '}' {
             *in_braces = ch == '{';
@@ -264,7 +261,6 @@ fn render_line(
             let mut p_skip: usize = 0;
             let mut b_skip: usize = 0;
             while let Some(c) = line[next_i..].chars().next() {
-                let cl = c.len_utf8();
                 if c == '{' || c == '}' {
                     skip_brace = c == '{';
                 } else if !skip_brace
@@ -276,34 +272,38 @@ fn render_line(
                         '(' => p_skip += 1,
                         ')' if p_skip > 0 => p_skip -= 1,
                         ')' if paren_depth > 0 => {
-                            push_ch(out, &mut last_ch, ')');
+                            out.push(')');
+                            last_ch = Some(')');
                             paren_depth -= 1;
                         }
                         '[' => b_skip += 1,
                         ']' if b_skip > 0 => b_skip -= 1,
                         ']' if bracket_depth > 0 => {
-                            push_ch(out, &mut last_ch, ']');
+                            out.push(']');
+                            last_ch = Some(']');
                             bracket_depth -= 1;
                         }
                         _ => {}
                     }
                 }
-                next_i += cl;
+                next_i += c.len_utf8();
             }
         } else if ch == '.' {
             while next_i < len && bytes[next_i] == b'.' {
                 next_i += 1;
             }
-            if next_i - i >= 2 {
-                push_ch(out, &mut last_ch, '…');
+            let emit = if next_i - i >= 2 {
                 if !*in_braces {
                     flags.set(FLAG_LACUNA);
                 }
+                '…'
             } else {
-                push_ch(out, &mut last_ch, '.');
-            }
+                '.'
+            };
+            out.push(emit);
+            last_ch = Some(emit);
         } else if ch == '¶' {
-            while next_i < len && line[next_i..].starts_with('¶') {
+            while bytes[next_i..].starts_with("¶".as_bytes()) {
                 next_i += '¶'.len_utf8();
             }
             let next_ch = line[next_i..].chars().next();
@@ -312,17 +312,19 @@ fn render_line(
             if !inside
                 && next_ch.is_some_and(|c| !c.is_whitespace())
                 && !out.is_empty()
-                && !out.ends_with(' ')
+                && out.as_bytes().last() != Some(&b' ')
             {
-                push_ch(out, &mut last_ch, ' ');
+                out.push(' ');
+                last_ch = Some(' ');
             }
         } else if matches!(ch, '^' | '|' | '`' | '´' | '°' | '¬')
             || (!*in_braces && matches!(ch, '<' | '>'))
         {
             // Stripped Rundata markup / cipher angle brackets.
         } else if ch.is_whitespace() {
-            if !out.is_empty() && !out.ends_with(' ') {
-                push_ch(out, &mut last_ch, ' ');
+            if !out.is_empty() && out.as_bytes().last() != Some(&b' ') {
+                out.push(' ');
+                last_ch = Some(' ');
             }
         } else if *in_braces {
             if ch.is_alphanumeric() {
@@ -331,7 +333,8 @@ fn render_line(
             if ch == '÷' {
                 flags.set(FLAG_OTHER_DIVIDER);
             }
-            push_ch(out, &mut last_ch, ch);
+            out.push(ch);
+            last_ch = Some(ch);
         } else if ch == '(' || ch == '[' {
             if ch == '(' {
                 paren_depth += 1;
@@ -339,59 +342,54 @@ fn render_line(
                 bracket_depth += 1;
             }
             flags.set(FLAG_BRACKETS);
-            push_ch(out, &mut last_ch, ch);
+            out.push(ch);
+            last_ch = Some(ch);
         } else if ch == ')' || ch == ']' {
             let open = if ch == ')' {
                 paren_depth = paren_depth.saturating_sub(1);
-                '('
+                b'('
             } else {
                 bracket_depth = bracket_depth.saturating_sub(1);
-                '['
+                b'['
             };
-            if out.ends_with(open) {
+            if out.as_bytes().last() == Some(&open) {
                 out.pop();
                 last_ch = out.chars().last();
             } else {
                 flags.set(FLAG_BRACKETS);
-                push_ch(out, &mut last_ch, ch);
-            }
-        } else if ch == '·' {
-            push_ch(out, &mut last_ch, '᛫');
-        } else if ch == ':' {
-            push_ch(out, &mut last_ch, '᛬');
-        } else if ch == '+' {
-            push_ch(out, &mut last_ch, '᛭');
-        } else if ch == '-' {
-            flags.set(FLAG_UNREADABLE);
-            push_ch(out, &mut last_ch, '-');
-        } else if ch == '÷' {
-            flags.set(FLAG_OTHER_DIVIDER);
-            push_ch(out, &mut last_ch, '÷');
-        } else if ch.is_alphabetic() {
-            let mapped = match mode {
-                ScriptMode::Early => map_early_char(ch, flags),
-                ScriptMode::Viking(row) => map_viking_char(ch, row, flags),
-                ScriptMode::Medieval(conv) => map_medieval_char(ch, conv, flags),
-            };
-            if let Some(r) = mapped {
-                push_ch(out, &mut last_ch, r);
-            } else {
-                flags.add_unmapped(ch);
-                push_ch(out, &mut last_ch, '…');
+                out.push(ch);
+                last_ch = Some(ch);
             }
         } else {
-            push_ch(out, &mut last_ch, ch);
+            let emit = match ch {
+                '·' => '᛫',
+                ':' => '᛬',
+                '+' => '᛭',
+                '-' => {
+                    flags.set(FLAG_UNREADABLE);
+                    '-'
+                }
+                '÷' => {
+                    flags.set(FLAG_OTHER_DIVIDER);
+                    '÷'
+                }
+                _ if ch.is_alphabetic() => map_char(ch, mode, flags).unwrap_or_else(|| {
+                    flags.add_unmapped(ch);
+                    '…'
+                }),
+                other => other,
+            };
+            out.push(emit);
+            last_ch = Some(emit);
         }
 
-        if let Some(m) = byte_map.as_deref_mut() {
-            for slot in &mut m[i..next_i] {
-                *slot = before;
-            }
+        if let Some(m) = byte_map.as_mut() {
+            m[i..next_i].fill(before);
         }
         i = next_i;
     }
 
-    if let Some(map) = byte_map {
+    if let Some(map) = byte_map.as_mut() {
         map[len] = out.len();
     }
 }
@@ -403,10 +401,22 @@ fn push_clause(out: &mut String, clause: &str) {
     out.push_str(clause);
 }
 
-fn build_note(ins: &PackedInscription, flags: &mut RenderFlags) -> String {
-    let mut out = String::new();
-    let base_prefix = "Rendered from the transliteration in ";
-    out.push_str(base_prefix);
+fn push_char_list(out: &mut String, prefix: &str, chars: &str, suffix: &str) {
+    if chars.is_empty() {
+        return;
+    }
+    push_clause(out, prefix);
+    for (idx, ch) in chars.chars().enumerate() {
+        if idx > 0 {
+            out.push_str(", ");
+        }
+        out.push(ch);
+    }
+    out.push_str(suffix);
+}
+
+fn build_note(ins: &PackedInscription, flags: &RenderFlags) -> String {
+    let mut out = String::from("Rendered from the transliteration in ");
     let variant_clause = if ins.rune_variant.is_empty() {
         " (the source does not name a rune variant)"
     } else {
@@ -418,22 +428,21 @@ fn build_note(ins: &PackedInscription, flags: &mut RenderFlags) -> String {
         out.push_str(variant_clause);
         out.push('.');
     } else if is_medieval_corpus(&ins.corpus) {
-        let conv = medieval_convention_from_signum(&ins.signum);
         out.push_str("medieval runes (");
-        out.push_str(conv.label());
+        out.push_str(medieval_convention_from_signum(&ins.signum).label());
         out.push_str("); this is not a drawing of the inscription");
         out.push_str(variant_clause);
         out.push('.');
         if flags.has(FLAG_MAESHOWE_OE) {
             push_clause(
                 &mut out,
-                "In Maeshowe inscriptions, the carved sign for ø is a special form of ᚯ with three strokes; Unicode has no separate character for it.",
+                "In Maeshowe, ø has three strokes across ᚯ (not in Unicode).",
             );
         }
         if medieval_convention_unsettled(&ins.signum) {
             push_clause(
                 &mut out,
-                "The source does not state whether Norwegian or Danish/Swedish rune shapes were used for s and y in this region; Norwegian values are shown.",
+                "Regional s/y shapes are unstated; Norwegian values shown.",
             );
         }
     } else {
@@ -443,73 +452,51 @@ fn build_note(ins: &PackedInscription, flags: &mut RenderFlags) -> String {
     for (bit, msg) in [
         (
             FLAG_EARLY_CAP_A,
-            "Capital A is drawn as ᛡ; the source does not tell which of the two early shapes it is.",
+            "Capital A is drawn as ᛡ; the source does not tell which early shape it is.",
         ),
         (FLAG_DOTTED, "Includes dotted runes from the source's key."),
         (
             FLAG_STAVELESS_EXTRA,
-            "The staveless font has only the 16 base runes; dotted or extra runes fall back to standard runic shapes.",
+            "The staveless font has only the 16 base runes; dotted runes use standard shapes.",
         ),
-    ] {
-        if flags.has(bit) {
-            push_clause(&mut out, msg);
-        }
-    }
-    if (flags.borrowed & (BORROWED_C | BORROWED_P | BORROWED_AE)) != 0 {
-        push_clause(&mut out, "Viking Age key has no sign for ");
-        let mut first = true;
-        for (bit, ch) in [(BORROWED_C, 'c'), (BORROWED_P, 'p'), (BORROWED_AE, 'æ')] {
-            if (flags.borrowed & bit) != 0 {
-                if !first {
-                    out.push_str(", ");
-                }
-                out.push(ch);
-                first = false;
-            }
-        }
-        out.push_str("; medieval standard shapes are shown.");
-    }
-    if (flags.borrowed & BORROWED_W) != 0 {
-        push_clause(
-            &mut out,
-            "Viking Age key has no sign for w; the early shape ᚹ is shown.",
-        );
-    }
-    if !flags.unmapped.is_empty() {
-        for a in 0..flags.unmapped.len() {
-            for b in (a + 1)..flags.unmapped.len() {
-                if flags.unmapped[b] < flags.unmapped[a] {
-                    flags.unmapped.swap(a, b);
-                }
-            }
-        }
-        push_clause(&mut out, "No rune in the source's key for ");
-        for (idx, &ch) in flags.unmapped.iter().enumerate() {
-            if idx > 0 {
-                out.push_str(", ");
-            }
-            out.push(ch);
-        }
-        out.push_str(" (shown as …).");
-    }
-    for (bit, msg) in [
-        (FLAG_LACUNA, "… marks damaged or missing runes."),
-        (FLAG_UNREADABLE, "- marks one unreadable rune."),
+        (FLAG_LACUNA, "… = damaged or missing."),
+        (FLAG_UNREADABLE, "- = one unreadable rune."),
         (
             FLAG_BRACKETS,
             "Parentheses () mark uncertain runes and brackets [] mark restored readings.",
         ),
-        (FLAG_LATIN, "Latin capitals were carved in Latin letters."),
+        (FLAG_LATIN, "Latin capitals kept as Latin."),
         (
             FLAG_OTHER_READINGS,
             "Only the first reading is shown; the source gives others.",
         ),
-        (FLAG_OTHER_DIVIDER, "÷ marks other carved dividers."),
+        (FLAG_OTHER_DIVIDER, "÷ = other carved divider."),
     ] {
         if flags.has(bit) {
             push_clause(&mut out, msg);
         }
     }
+    let mut med = String::new();
+    for (bit, ch) in [(BORROWED_C, 'c'), (BORROWED_P, 'p'), (BORROWED_AE, 'æ')] {
+        if (flags.borrowed & bit) != 0 {
+            med.push(ch);
+        }
+    }
+    push_char_list(
+        &mut out,
+        "Viking Age key lacks ",
+        &med,
+        "; medieval standard shapes shown.",
+    );
+    if (flags.borrowed & BORROWED_W) != 0 {
+        push_clause(&mut out, "Viking Age key lacks w; early ᚹ shown.");
+    }
+    push_char_list(
+        &mut out,
+        "No rune in the source's key for ",
+        &flags.unmapped,
+        " (shown as …).",
+    );
     out
 }
 
@@ -532,98 +519,51 @@ pub(crate) fn render_inscription(
     ins: &PackedInscription,
     compute_spans: bool,
 ) -> RenderedInscriptionRunes {
+    let mut per_token = if compute_spans {
+        vec![(None, None); ins.tokens.len()]
+    } else {
+        Vec::new()
+    };
     if !is_rundata_corpus(&ins.corpus) {
-        let parts: Vec<&str> = ins
-            .sections
-            .iter()
-            .flat_map(|s| s.lines.iter())
-            .filter_map(|l| l.runes.as_deref())
-            .filter(|r| !r.is_empty())
-            .collect();
+        let mut out = String::new();
+        for sec in &ins.sections {
+            for ln in &sec.lines {
+                if let Some(r) = ln.runes.as_deref()
+                    && !r.is_empty()
+                {
+                    if !out.is_empty() {
+                        out.push_str(" / ");
+                    }
+                    out.push_str(r);
+                }
+            }
+        }
         return RenderedInscriptionRunes {
-            runes: (!parts.is_empty()).then(|| parts.join(" / ")),
+            runes: (!out.is_empty()).then_some(out),
             runes_note: None,
             runes_reason: None,
-            per_token: if compute_spans {
-                vec![(None, None); ins.tokens.len()]
-            } else {
-                Vec::new()
-            },
+            per_token,
         };
     }
 
     let mut flags = RenderFlags::default();
     let want_spans = compute_spans && ins.corpus == DEFAULT_V1_CORPUS_ID;
     let any_vg = ins.sections.iter().any(|s| s.variant_group.is_some());
-
     let mut out = String::new();
-    let mut line_spans: Vec<(usize, usize, Vec<usize>)> = Vec::new();
+    let mut local_map = want_spans.then(Vec::new);
     let mut cursor: usize = 0;
 
-    let mut render_section = |sec_period: &str, lines: &[crate::inscriptions::PackedLine]| {
-        let mode = script_mode_for_section(ins, sec_period);
-        let mut in_braces = false;
-        let mut sec_out = String::new();
-        let mut sec_maps: Vec<(usize, usize, Vec<usize>)> = Vec::new();
-        let base_off = out.len() + if out.is_empty() { 0 } else { 3 };
-
-        for pl in lines {
-            let line = pl.text.as_str();
-            if !sec_out.is_empty() && !sec_out.ends_with(' ') {
-                sec_out.push(' ');
-            }
-            let mut local_map = want_spans.then(Vec::new);
-            render_line(
-                line,
-                mode,
-                &mut in_braces,
-                &mut flags,
-                &mut sec_out,
-                local_map.as_mut(),
-            );
-            while sec_out.ends_with(' ') {
-                sec_out.pop();
-            }
-            if let Some(mut m) = local_map {
-                let src_idx = ins.transliteration[cursor..]
-                    .find(line)
-                    .map(|rel| {
-                        let abs = cursor + rel;
-                        cursor = abs + line.len();
-                        abs
-                    })
-                    .or_else(|| ins.transliteration.find(line));
-                if let Some(src_start) = src_idx {
-                    for slot in &mut m {
-                        *slot = base_off + (*slot).min(sec_out.len());
-                    }
-                    sec_maps.push((src_start, line.len(), m));
-                }
-            }
-        }
-
-        if sec_out.chars().any(|c| !c.is_whitespace()) {
-            if !out.is_empty() {
-                out.push_str(" / ");
-            }
-            out.push_str(&sec_out);
-            if want_spans {
-                line_spans.extend(sec_maps);
-            }
-        }
-    };
-
-    let mut skipped_variant = false;
     if ins.sections.is_empty() {
         let mut in_braces = false;
         let mode = script_mode_for_section(ins, &ins.dating.period);
+        let mut no_map = None;
         render_line(
             &ins.transliteration,
             mode,
             &mut in_braces,
             &mut flags,
             &mut out,
-            None,
+            &mut no_map,
         );
         while out.ends_with(' ') {
             out.pop();
@@ -631,14 +571,73 @@ pub(crate) fn render_inscription(
     } else {
         for (idx, sec) in ins.sections.iter().enumerate() {
             if !keep_section(&ins.sections, idx, any_vg) {
-                skipped_variant = true;
+                flags.set(FLAG_OTHER_READINGS);
                 continue;
             }
-            render_section(&sec.period, &sec.lines);
+            let mode = script_mode_for_section(ins, &sec.period);
+            let mut in_braces = false;
+            let saved = out.len();
+            if saved > 0 {
+                out.push_str(" / ");
+            }
+            let sec_start = out.len();
+
+            for pl in &sec.lines {
+                let line = pl.text.as_str();
+                if out.len() > sec_start && !out.ends_with(' ') {
+                    out.push(' ');
+                }
+                render_line(
+                    line,
+                    mode,
+                    &mut in_braces,
+                    &mut flags,
+                    &mut out,
+                    &mut local_map,
+                );
+                while out.len() > sec_start && out.ends_with(' ') {
+                    out.pop();
+                }
+                if let Some(m) = local_map.as_ref() {
+                    let src_idx = ins.transliteration[cursor..]
+                        .find(line)
+                        .map(|rel| {
+                            let abs = cursor + rel;
+                            cursor = abs + line.len();
+                            abs
+                        })
+                        .or_else(|| ins.transliteration.find(line));
+                    if let Some(ls) = src_idx {
+                        let le = ls + line.len();
+                        for (tidx, tok) in ins.tokens.iter().enumerate() {
+                            let ts = tok.span_start as usize;
+                            let te = tok.span_end as usize;
+                            if ts >= ls && te <= le {
+                                let os = m.get(ts - ls).copied().unwrap_or(0).min(out.len());
+                                let oe = m.get(te - ls).copied().unwrap_or(os).min(out.len());
+                                if oe > os && out.is_char_boundary(os) && out.is_char_boundary(oe) {
+                                    let slice = out[os..oe].trim();
+                                    if slice.chars().any(is_rune_letter) {
+                                        let lead =
+                                            out[os..oe].len() - out[os..oe].trim_start().len();
+                                        let s = os + lead;
+                                        let e = s + slice.len();
+                                        per_token[tidx] = (
+                                            Some(slice.to_owned()),
+                                            Some(ErrorSpan { start: s, end: e }),
+                                        );
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            if out.len() <= sec_start || out[sec_start..].bytes().all(|b| b.is_ascii_whitespace()) {
+                out.truncate(saved);
+            }
         }
-    }
-    if skipped_variant {
-        flags.set(FLAG_OTHER_READINGS);
     }
 
     if !out.chars().any(is_rune_letter) {
@@ -647,56 +646,18 @@ pub(crate) fn render_inscription(
         } else {
             "no_certain_runes"
         };
+        per_token.fill((None, None));
         return RenderedInscriptionRunes {
             runes: None,
             runes_note: None,
             runes_reason: Some(reason.to_owned()),
-            per_token: if compute_spans {
-                vec![(None, None); ins.tokens.len()]
-            } else {
-                Vec::new()
-            },
+            per_token,
         };
     }
 
-    let per_token = if want_spans {
-        ins.tokens
-            .iter()
-            .map(|tok| {
-                let ts = tok.span_start as usize;
-                let te = tok.span_end as usize;
-                let Some((ls, _, map)) = line_spans
-                    .iter()
-                    .find(|(ls, ll, _)| ts >= *ls && te <= ls + ll)
-                else {
-                    return (None, None);
-                };
-                let os = map.get(ts - ls).copied().unwrap_or(0).min(out.len());
-                let oe = map.get(te - ls).copied().unwrap_or(os).min(out.len());
-                if oe <= os || !out.is_char_boundary(os) || !out.is_char_boundary(oe) {
-                    return (None, None);
-                }
-                let slice = &out[os..oe];
-                let s = os + (slice.len() - slice.trim_start().len());
-                let e = oe.saturating_sub(slice.len() - slice.trim_end().len());
-                if e <= s || !out[s..e].chars().any(is_rune_letter) {
-                    return (None, None);
-                }
-                (
-                    Some(out[s..e].to_owned()),
-                    Some(ErrorSpan { start: s, end: e }),
-                )
-            })
-            .collect()
-    } else if compute_spans {
-        vec![(None, None); ins.tokens.len()]
-    } else {
-        Vec::new()
-    };
-
     RenderedInscriptionRunes {
         runes: Some(out),
-        runes_note: Some(build_note(ins, &mut flags)),
+        runes_note: Some(build_note(ins, &flags)),
         runes_reason: None,
         per_token,
     }

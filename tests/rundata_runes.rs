@@ -335,7 +335,7 @@ fn special_signs_damage_cipher_latin_variants_and_rows() {
     assert_eq!(slash.runes.as_deref(), Some("ᚹᚬᚾ -ᛁᚱ(ᚦ) […ᛁ(ᚴ)ᛅᚤ]"));
     let slash_note = slash.runes_note.as_deref().unwrap();
     assert!(slash_note.contains("Only the first reading is shown"));
-    assert!(slash_note.contains("w; the early shape ᚹ"));
+    assert!(slash_note.contains("w; early ᚹ"));
 
     let pqr = core.inscription("pqr").expect("pqr");
     assert_eq!(pqr.runes.as_deref(), Some("ᚴᚢᚾᛅᚱ ᛫ ᛅ ᛫ ᛘᚬᛏ ᚦᛁᛏᛅ"));
@@ -374,7 +374,7 @@ fn special_signs_damage_cipher_latin_variants_and_rows() {
             || (br_note.contains('p') && br_note.contains('c') && br_note.contains('æ')),
         "{br_note}"
     );
-    assert!(br_note.contains("w; the early shape ᚹ"), "{br_note}");
+    assert!(br_note.contains("w; early ᚹ"), "{br_note}");
 
     let orn = core.inscription("ornamental").expect("ornamental");
     assert_eq!(orn.runes.as_deref(), Some("ᛋᛏᛅᛁᚾ"));

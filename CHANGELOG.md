@@ -16,7 +16,7 @@ Engine crates remain unchanged (`wurda-alphabet 0.6.0`, `wurda-morphology 0.6.0`
 ### Changed
 
 - Unified Rundata inscription rune rendering (`scandinavia`, `viking-age`, `medieval`, `gotland-medieval`) draws from section lines instead of tokens across `inscription`, `inscription_full`, `inscriptions`, and `attestations`, keeping carved word dividers (`·` as `᛫`, `:` as `᛬`, `+` as `᛭`, and `×`/`¤`/`'`/`÷` verbatim), damage (`…`, `-`), brackets, cipher runes inside `< >`, and Latin capitals inside `{ }`, while taking only the first reading for `a/b` and `§P`/`§Q`/`§R` variants.
-- Viking Age inscriptions render dotted and extra runes from Rundata's key (`bskr_rdm.pdf` pp. 4–5) for display only without changing the 16-rune Younger Futhark rows in `wurda-alphabet`. Letters without a Viking Age sign (`p`, `æ`, `c` from medieval standard; `w` from early) and unmapped medieval letters (`q`, `x`, `z` as `…`) are explicitly noted in `runes_note`.
+- Viking Age inscriptions render dotted and extra runes from Rundata's key (`bskr_rdm.pdf` pp. 4-5) for display only without changing the 16-rune Younger Futhark rows in `wurda-alphabet`. Letters without a Viking Age sign (`p`, `æ`, `c` from medieval standard; `w` from early) and unmapped medieval letters (`q`, `x`, `z` as `…`) are explicitly noted in `runes_note`.
 - Early (`scandinavia`) inscriptions draw `ñ` as `ᛜ` and capital `A` as `ᛡ` with a note that the source does not distinguish the two early shapes, while preserving exact token highlight spans.
 - Continental and Old English inscriptions remain byte-for-byte unchanged.
 
