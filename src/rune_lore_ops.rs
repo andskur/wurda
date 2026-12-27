@@ -230,7 +230,8 @@ impl Core {
         let p = self.require_rune_lore_pack()?;
         let body = p.body();
         let raw_id = req.id.as_deref().map(str::trim).filter(|s| !s.is_empty());
-        let norm = raw_id.map(|id| {
+        let lower_id = raw_id.map(str::to_ascii_lowercase);
+        let norm = lower_id.as_deref().map(|id| {
             if id == "abecedarium" {
                 "abecedarium-nordmannicum"
             } else {
@@ -341,6 +342,14 @@ fn resolve_rune_query<'a>(
         return Err(WurdaError::invalid_input(
             Some("query"),
             "query must not be empty",
+        ));
+    }
+    if let Some(sid) = script
+        && !SCRIPT_ORDER.contains(&sid)
+    {
+        return Err(WurdaError::invalid_input(
+            Some("script"),
+            format!("unsupported runic script '{sid}'"),
         ));
     }
     let matches = find_matching_letters(alpha, query, script);
@@ -649,29 +658,31 @@ fn find_matching_letters<'a>(
 #[inline(never)]
 fn fold_name(s: &str) -> String {
     const MAP: &[(&str, &str)] = &[
-        ("áàāâäãąÁĀ", "a"),
-        ("æǽǣÆ", "ae"),
-        ("ċćčĊ", "c"),
-        ("ðÐ", "d"),
-        ("éèēêëęÉĒ", "e"),
-        ("ġğĠ", "g"),
-        ("íìīîïÍĪ", "i"),
-        ("óòōôöõǫøÓŌ", "o"),
-        ("œŒ", "oe"),
-        ("úùūûüÚŪ", "u"),
-        ("ýỳȳÿÝȲ", "y"),
-        ("þÞ", "th"),
+        ("áàāâäãą", "a"),
+        ("æǽǣ", "ae"),
+        ("ċćč", "c"),
+        ("ð", "d"),
+        ("éèēêëę", "e"),
+        ("ġğ", "g"),
+        ("íìīîï", "i"),
+        ("óòōôöõǫø", "o"),
+        ("œ", "oe"),
+        ("úùūûü", "u"),
+        ("ýỳȳÿ", "y"),
+        ("þ", "th"),
         ("₂", "2"),
     ];
     let mut out = String::with_capacity(s.len());
     for c in s.chars() {
-        if matches!(c, '*' | '-' | '(' | ')' | '\u{0300}'..='\u{036f}') {
-            continue;
-        }
-        if let Some((_, rep)) = MAP.iter().find(|(chars, _)| chars.contains(c)) {
-            out.push_str(rep);
-        } else {
-            out.extend(c.to_lowercase());
+        for lc in c.to_lowercase() {
+            if matches!(lc, '*' | '-' | '(' | ')' | '\u{0300}'..='\u{036f}') {
+                continue;
+            }
+            if let Some((_, rep)) = MAP.iter().find(|(chars, _)| chars.contains(lc)) {
+                out.push_str(rep);
+            } else {
+                out.push(lc);
+            }
         }
     }
     out

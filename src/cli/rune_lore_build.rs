@@ -19,11 +19,24 @@ use wurda_lexicon_builder::sha256_file;
 use super::output::{json_path, print_json_ok};
 use super::{Cli, CliError, write_stdout_line};
 
-const PACK_LICENCE: &str = "CC BY-SA 4.0 for curated poems, meanings, kennings, and notes; \
-EXCEPT the English translation of the Swedish rune poem (© Nordic Animism, used with permission, not covered by CC BY-SA 4.0).";
+const BASE_LICENCE: &str = "CC BY-SA 4.0 for curated poems, meanings, kennings, and notes";
+const BASE_ATTRIBUTION: &str = "Wurda rune-lore contributors (CC BY-SA 4.0)";
 
-const PACK_ATTRIBUTION: &str = "Wurda rune-lore contributors (CC BY-SA 4.0); \
-Swedish rune poem English translation © Nordic Animism (Rune Hjarnø Rasmussen), used with permission.";
+const VALID_TRANSLATION_STATUSES: &[&str] = &[
+    "unreviewed_wurda_translation",
+    "reviewed_wurda_translation",
+    "third_party_permission",
+    "untranslated_uncertain",
+];
+const VALID_MEANING_STATUSES: &[&str] = &["attested", "reconstructed", "disputed", "unknown"];
+const VALID_KENNING_SOURCE_KINDS: &[&str] = &["poem_stanza", "inscription"];
+const VALID_KENNING_KINDS: &[&str] = &["kenning", "description"];
+const VALID_KENNING_TRANS_STATUSES: &[&str] = &[
+    "unreviewed_wurda_translation",
+    "reviewed_wurda_translation",
+    "untranslated_uncertain",
+];
+const VALID_LEMMA_STATUSES: &[&str] = &["accepted", "candidate"];
 
 #[derive(Debug, Args)]
 pub struct BuildRuneLoreArgs {
@@ -42,11 +55,13 @@ pub struct BuildRuneLoreArgs {
 }
 
 #[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 struct RawWorksFile {
     works: Vec<RawWork>,
 }
 
 #[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 struct RawWork {
     id: String,
     title: String,
@@ -55,13 +70,20 @@ struct RawWork {
     publication: String,
     #[serde(default)]
     url: Option<String>,
+    #[serde(default)]
+    #[allow(dead_code)]
+    archive_url: Option<String>,
     licence: String,
     opened: bool,
+    #[serde(default)]
+    #[allow(dead_code)]
+    accessed: Option<String>,
     #[serde(default)]
     notes: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 struct RawSourceRef {
     work_id: String,
     #[serde(default)]
@@ -73,6 +95,7 @@ struct RawSourceRef {
 }
 
 #[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 struct RawManuscript {
     id: String,
     name: String,
@@ -88,6 +111,7 @@ struct RawManuscript {
 }
 
 #[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 struct RawEdition {
     work_id: String,
     locator: String,
@@ -99,6 +123,7 @@ struct RawEdition {
 }
 
 #[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 struct RawTranslation {
     #[serde(default)]
     text: Option<String>,
@@ -116,6 +141,7 @@ struct RawTranslation {
 }
 
 #[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 struct RawStanzaRune {
     #[serde(default)]
     letter_id: Option<String>,
@@ -130,6 +156,7 @@ struct RawStanzaRune {
 }
 
 #[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 struct RawStanzaText {
     edition: String,
     edition_label: String,
@@ -142,6 +169,7 @@ struct RawStanzaText {
 }
 
 #[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 struct RawStanzaNote {
     kind: String,
     text: String,
@@ -157,6 +185,7 @@ struct RawStanzaNote {
 }
 
 #[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 struct RawVariant {
     reading: String,
     #[serde(default)]
@@ -169,6 +198,7 @@ struct RawVariant {
 }
 
 #[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 struct RawStanza {
     id: String,
     order: u16,
@@ -189,6 +219,7 @@ struct RawStanza {
 }
 
 #[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 struct RawPoem {
     id: String,
     name: String,
@@ -211,8 +242,8 @@ struct RawPoem {
 }
 
 #[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 struct RawThirdPartyFile {
-    #[allow(dead_code)]
     id: String,
     poem_id: String,
     language: String,
@@ -222,10 +253,17 @@ struct RawThirdPartyFile {
     source_url: String,
     #[serde(default)]
     archive_url: Option<String>,
+    #[serde(default)]
+    #[allow(dead_code)]
+    accessed: Option<String>,
+    #[serde(default)]
+    #[allow(dead_code)]
+    notes: Option<String>,
     stanzas: Vec<RawThirdPartyStanza>,
 }
 
 #[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 struct RawThirdPartyStanza {
     stanza_id: String,
     text: String,
@@ -237,12 +275,17 @@ struct RawThirdPartyStanza {
 }
 
 #[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 struct RawMeaningsFile {
     script_id: String,
+    #[serde(default)]
+    #[allow(dead_code)]
+    alphabet_note: Option<String>,
     entries: Vec<RawMeaningEntry>,
 }
 
 #[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 struct RawGloss {
     #[serde(default)]
     gloss: Option<String>,
@@ -251,6 +294,7 @@ struct RawGloss {
 }
 
 #[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 struct RawLexiconRef {
     source_id: String,
     r#ref: String,
@@ -259,6 +303,7 @@ struct RawLexiconRef {
 }
 
 #[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 struct RawExplanation {
     proposal: String,
     proposed_by: String,
@@ -268,6 +313,7 @@ struct RawExplanation {
 }
 
 #[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 struct RawMeaningEntry {
     letter_id: String,
     status: String,
@@ -284,11 +330,25 @@ struct RawMeaningEntry {
 }
 
 #[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 struct RawKenningsFile {
+    #[serde(default)]
+    #[allow(dead_code)]
+    source_group: Option<String>,
+    #[serde(default)]
+    #[allow(dead_code)]
+    source_kind: Option<String>,
+    #[serde(default)]
+    #[allow(dead_code)]
+    description: Option<String>,
+    #[serde(default)]
+    #[allow(dead_code)]
+    classification_rule_ref: Option<String>,
     items: Vec<RawKenningItem>,
 }
 
 #[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 struct RawKenningExpr {
     #[serde(default)]
     edition: Option<String>,
@@ -298,6 +358,7 @@ struct RawKenningExpr {
 }
 
 #[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 struct RawKenningTrans {
     literal: String,
     status: String,
@@ -310,12 +371,17 @@ struct RawKenningTrans {
 }
 
 #[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 struct RawLemmaCandidate {
     entry_id: String,
     status: String,
+    #[serde(default)]
+    #[allow(dead_code)]
+    basis: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 struct RawKenningWord {
     surface: String,
     #[serde(default)]
@@ -327,6 +393,7 @@ struct RawKenningWord {
 }
 
 #[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 struct RawKenningItem {
     id: String,
     source_kind: String,
@@ -600,22 +667,85 @@ fn sorted_yaml_files(dir: &Path) -> Result<Vec<PathBuf>, CliError> {
     Ok(out)
 }
 
+fn check_enum(val: &str, allowed: &[&str], field: &str, ctx: &str) -> Result<(), CliError> {
+    if !allowed.contains(&val) {
+        return Err(CliError::build(
+            "invalid_status",
+            format!("{ctx}: invalid {field} '{val}'"),
+        ));
+    }
+    Ok(())
+}
+
+fn check_work_id(id: &str, work_ids: &BTreeSet<String>, ctx: &str) -> Result<(), CliError> {
+    if !work_ids.contains(id) {
+        return Err(CliError::build(
+            "unknown_work",
+            format!("{ctx}: unknown work_id '{id}'"),
+        ));
+    }
+    Ok(())
+}
+
 fn map_src(
     s: RawSourceRef,
     work_ids: &BTreeSet<String>,
     ctx: &str,
 ) -> Result<LoreSourceRef, CliError> {
-    if !work_ids.contains(&s.work_id) {
-        return Err(CliError::build(
-            "unknown_work",
-            format!("{ctx}: unknown work_id '{}'", s.work_id),
-        ));
+    check_work_id(&s.work_id, work_ids, ctx)?;
+    if let Some(via) = s.cited_via.as_deref() {
+        check_work_id(via, work_ids, &format!("{ctx} cited_via"))?;
     }
     Ok(LoreSourceRef {
         work_id: s.work_id,
         locator: s.locator,
         cited_via: s.cited_via,
         note: s.note,
+    })
+}
+
+fn derive_pack_licence_and_attribution(
+    third_party_cache: &BTreeMap<String, RawThirdPartyFile>,
+) -> (String, String) {
+    let mut restricted: Vec<&RawThirdPartyFile> = third_party_cache
+        .values()
+        .filter(|tp| !tp.open_licence)
+        .collect();
+    restricted
+        .sort_by(|a, b| (&a.poem_id, &a.language, &a.id).cmp(&(&b.poem_id, &b.language, &b.id)));
+    if restricted.is_empty() {
+        return (format!("{BASE_LICENCE}."), format!("{BASE_ATTRIBUTION}."));
+    }
+    let lic_parts: Vec<String> = restricted
+        .iter()
+        .map(|tp| {
+            format!(
+                "{} ({}) translation ({})",
+                tp.poem_id, tp.language, tp.rights
+            )
+        })
+        .collect();
+    let attr_parts: Vec<String> = restricted
+        .iter()
+        .map(|tp| {
+            format!(
+                "{} ({}) translation: {} ({})",
+                tp.poem_id, tp.language, tp.credit, tp.rights
+            )
+        })
+        .collect();
+    (
+        format!("{BASE_LICENCE}; EXCEPT {}.", lic_parts.join("; ")),
+        format!("{BASE_ATTRIBUTION}; {}.", attr_parts.join("; ")),
+    )
+}
+
+fn to_u16_count(n: usize, label: &str) -> Result<u16, CliError> {
+    u16::try_from(n).map_err(|_| {
+        CliError::build(
+            "pack_bounds",
+            format!("{label} count {n} exceeds u16::MAX ({})", u16::MAX),
+        )
     })
 }
 
@@ -629,16 +759,26 @@ fn year_to_string(v: serde_json::Value) -> String {
 
 pub fn run_build_rune_lore(cli: &Cli, args: &BuildRuneLoreArgs) -> Result<(), CliError> {
     let alpha = Alphabet::builtin();
-    let valid_letters: BTreeSet<String> = alpha
+    let valid_scripts: BTreeSet<String> = alpha.scripts().iter().map(|s| s.id.clone()).collect();
+    let letter_to_script: BTreeMap<String, String> = alpha
         .scripts()
         .iter()
-        .flat_map(|s| s.letters.iter().map(|l| l.id.clone()))
+        .flat_map(|s| s.letters.iter().map(move |l| (l.id.clone(), s.id.clone())))
         .collect();
     let check_letter = |lid: &str, ctx: &str| -> Result<(), CliError> {
-        if !valid_letters.contains(lid) {
+        if !letter_to_script.contains_key(lid) {
             return Err(CliError::build(
                 "unknown_letter",
                 format!("{ctx}: unknown letter_id '{lid}'"),
+            ));
+        }
+        Ok(())
+    };
+    let check_script = |sid: &str, ctx: &str| -> Result<(), CliError> {
+        if !valid_scripts.contains(sid) {
+            return Err(CliError::build(
+                "unknown_script",
+                format!("{ctx}: unknown script_id '{sid}'"),
             ));
         }
         Ok(())
@@ -658,20 +798,39 @@ pub fn run_build_rune_lore(cli: &Cli, args: &BuildRuneLoreArgs) -> Result<(), Cl
             loaded_packs.push((lang.clone(), pack.clone()));
         }
     }
-    let has_entry = |entry_id: &str| -> Option<bool> {
-        let (lang, _) = entry_id.split_once('/')?;
+    let check_entry_id = |entry_id: &str, ctx: &str| -> Result<(), CliError> {
+        let Some((lang, slug)) = entry_id.split_once('/') else {
+            return Err(CliError::build(
+                "invalid_entry_id",
+                format!("{ctx}: word link '{entry_id}' must use '<lang>/<id>' format"),
+            ));
+        };
+        if lang.is_empty() || slug.is_empty() {
+            return Err(CliError::build(
+                "invalid_entry_id",
+                format!("{ctx}: word link '{entry_id}' must use '<lang>/<id>' format"),
+            ));
+        }
         let matches: Vec<&Pack> = loaded_packs
             .iter()
             .filter(|(l, _)| l == lang)
             .map(|(_, p)| p)
             .collect();
         if matches.is_empty() {
-            return None;
+            return Err(CliError::build(
+                "missing_lexicon",
+                format!("{ctx}: no `{lang}` lexicon pack loaded via --lexicon for '{entry_id}'"),
+            ));
         }
-        Some(matches.iter().any(|p| p.entry(entry_id).is_some()))
+        if !matches.iter().any(|p| p.entry(entry_id).is_some()) {
+            return Err(CliError::build(
+                "unknown_entry_id",
+                format!("{ctx}: entry '{entry_id}' not found in supplied `{lang}` lexicon pack"),
+            ));
+        }
+        Ok(())
     };
-    let require_non_pack = loaded_packs.iter().any(|(l, _)| l == "non");
-    if !require_non_pack {
+    if !loaded_packs.iter().any(|(l, _)| l == "non") {
         return Err(CliError::build(
             "missing_lexicon",
             "at least one Old Norse (`non`) lexicon .wpk pack is required via --lexicon",
@@ -680,10 +839,16 @@ pub fn run_build_rune_lore(cli: &Cli, args: &BuildRuneLoreArgs) -> Result<(), Cl
 
     // 1. Works bibliography
     let works_raw: RawWorksFile = read_yaml(&args.corpus.join("sources/works.yaml"))?;
-    let mut works: Vec<LoreWork> = works_raw
-        .works
-        .into_iter()
-        .map(|w| LoreWork {
+    let mut work_ids = BTreeSet::new();
+    let mut works: Vec<LoreWork> = Vec::with_capacity(works_raw.works.len());
+    for w in works_raw.works {
+        if !work_ids.insert(w.id.clone()) {
+            return Err(CliError::build(
+                "duplicate_work",
+                format!("duplicate work id '{}'", w.id),
+            ));
+        }
+        works.push(LoreWork {
             id: w.id,
             title: w.title,
             author: w.author,
@@ -693,10 +858,9 @@ pub fn run_build_rune_lore(cli: &Cli, args: &BuildRuneLoreArgs) -> Result<(), Cl
             licence: w.licence,
             opened: w.opened,
             notes: w.notes,
-        })
-        .collect();
+        });
+    }
     works.sort_by(|a, b| a.id.cmp(&b.id));
-    let work_ids: BTreeSet<String> = works.iter().map(|w| w.id.clone()).collect();
 
     // 2. Third-party translations (load and strictly validate rights/credit/source_url)
     let mut third_party_cache: BTreeMap<String, RawThirdPartyFile> = BTreeMap::new();
@@ -713,6 +877,8 @@ pub fn run_build_rune_lore(cli: &Cli, args: &BuildRuneLoreArgs) -> Result<(), Cl
                 credit: existing.credit.clone(),
                 source_url: existing.source_url.clone(),
                 archive_url: existing.archive_url.clone(),
+                accessed: existing.accessed.clone(),
+                notes: existing.notes.clone(),
                 stanzas: existing
                     .stanzas
                     .iter()
@@ -745,6 +911,14 @@ pub fn run_build_rune_lore(cli: &Cli, args: &BuildRuneLoreArgs) -> Result<(), Cl
                 format!("{rel}: third-party translation is missing source_url"),
             ));
         }
+        for s in &tp.stanzas {
+            check_enum(
+                &s.status,
+                &["third_party_permission"],
+                "status",
+                &format!("{rel} stanza {}", s.stanza_id),
+            )?;
+        }
         let copy = RawThirdPartyFile {
             id: tp.id.clone(),
             poem_id: tp.poem_id.clone(),
@@ -754,6 +928,8 @@ pub fn run_build_rune_lore(cli: &Cli, args: &BuildRuneLoreArgs) -> Result<(), Cl
             credit: tp.credit.clone(),
             source_url: tp.source_url.clone(),
             archive_url: tp.archive_url.clone(),
+            accessed: tp.accessed.clone(),
+            notes: tp.notes.clone(),
             stanzas: tp
                 .stanzas
                 .iter()
@@ -772,10 +948,30 @@ pub fn run_build_rune_lore(cli: &Cli, args: &BuildRuneLoreArgs) -> Result<(), Cl
 
     // 3. Poems
     let mut poems = Vec::new();
+    let mut poem_ids = BTreeSet::new();
+    let mut stanza_ids = BTreeSet::new();
     for path in sorted_yaml_files(&args.corpus.join("poems"))? {
         let p: RawPoem = read_yaml(&path)?;
+        if !poem_ids.insert(p.id.clone()) {
+            return Err(CliError::build(
+                "duplicate_poem",
+                format!("duplicate poem id '{}'", p.id),
+            ));
+        }
+        check_script(&p.script_id, &format!("poem {}", p.id))?;
+        check_work_id(
+            &p.edition.work_id,
+            &work_ids,
+            &format!("poem {} edition", p.id),
+        )?;
         let mut stanzas = Vec::with_capacity(p.stanzas.len());
         for st in p.stanzas {
+            if !stanza_ids.insert(st.id.clone()) {
+                return Err(CliError::build(
+                    "duplicate_stanza",
+                    format!("duplicate stanza id '{}'", st.id),
+                ));
+            }
             let ctx = format!("poem {}", st.id);
             let mut runes = Vec::with_capacity(st.runes.len());
             for r in st.runes {
@@ -793,6 +989,12 @@ pub fn run_build_rune_lore(cli: &Cli, args: &BuildRuneLoreArgs) -> Result<(), Cl
 
             let mut translations = BTreeMap::new();
             for (lang, tr) in st.translations {
+                check_enum(
+                    &tr.status,
+                    VALID_TRANSLATION_STATUSES,
+                    "translation status",
+                    &ctx,
+                )?;
                 let mapped = if tr.status == "third_party_permission" {
                     let rel = tr.third_party_file.as_deref().ok_or_else(|| {
                         CliError::build(
@@ -858,6 +1060,12 @@ pub fn run_build_rune_lore(cli: &Cli, args: &BuildRuneLoreArgs) -> Result<(), Cl
             for sn in st.stanza_notes {
                 let mut sn_tr = BTreeMap::new();
                 for (lang, tr) in sn.translations {
+                    check_enum(
+                        &tr.status,
+                        VALID_TRANSLATION_STATUSES,
+                        "stanza note translation status",
+                        &ctx,
+                    )?;
                     sn_tr.insert(
                         lang,
                         LoreTranslation {
@@ -976,22 +1184,34 @@ pub fn run_build_rune_lore(cli: &Cli, args: &BuildRuneLoreArgs) -> Result<(), Cl
 
     // 4. Meanings
     let mut meanings = Vec::new();
+    let mut meaning_ids = BTreeSet::new();
     for path in sorted_yaml_files(&args.corpus.join("meanings"))? {
         let mf: RawMeaningsFile = read_yaml(&path)?;
+        check_script(&mf.script_id, &format!("meanings file {}", path.display()))?;
         for entry in mf.entries {
             let ctx = format!("meaning {}", entry.letter_id);
+            if !meaning_ids.insert(entry.letter_id.clone()) {
+                return Err(CliError::build(
+                    "duplicate_meaning",
+                    format!("duplicate meaning for letter_id '{}'", entry.letter_id),
+                ));
+            }
             check_letter(&entry.letter_id, &ctx)?;
+            if letter_to_script.get(&entry.letter_id).map(String::as_str)
+                != Some(mf.script_id.as_str())
+            {
+                return Err(CliError::build(
+                    "script_letter_mismatch",
+                    format!(
+                        "{ctx}: letter_id '{}' does not belong to script '{}'",
+                        entry.letter_id, mf.script_id
+                    ),
+                ));
+            }
+            check_enum(&entry.status, VALID_MEANING_STATUSES, "status", &ctx)?;
             for lr in &entry.lexicon_refs {
-                if (lr.r#ref.starts_with("non/") || lr.r#ref.starts_with("gem-pro/"))
-                    && has_entry(&lr.r#ref) == Some(false)
-                {
-                    return Err(CliError::build(
-                        "unknown_entry_id",
-                        format!(
-                            "{ctx}: lexicon_ref '{}' not found in supplied lexicon pack",
-                            lr.r#ref
-                        ),
-                    ));
+                if lr.source_id.starts_with("wurda-lexicon-") {
+                    check_entry_id(&lr.r#ref, &format!("{ctx} lexicon_ref"))?;
                 }
             }
             let mut competing = Vec::with_capacity(entry.competing_explanations.len());
@@ -1048,10 +1268,32 @@ pub fn run_build_rune_lore(cli: &Cli, args: &BuildRuneLoreArgs) -> Result<(), Cl
 
     // 5. Kennings (ONLY `accepted` word links emitted; candidates dropped!)
     let mut kennings = Vec::new();
+    let mut kenning_ids = BTreeSet::new();
     for path in sorted_yaml_files(&args.corpus.join("kennings"))? {
         let kf: RawKenningsFile = read_yaml(&path)?;
         for item in kf.items {
             let ctx = format!("kenning {}", item.id);
+            if !kenning_ids.insert(item.id.clone()) {
+                return Err(CliError::build(
+                    "duplicate_kenning",
+                    format!("duplicate kenning id '{}'", item.id),
+                ));
+            }
+            check_enum(
+                &item.source_kind,
+                VALID_KENNING_SOURCE_KINDS,
+                "source_kind",
+                &ctx,
+            )?;
+            check_enum(&item.kind, VALID_KENNING_KINDS, "kind", &ctx)?;
+            for tr in item.translations.values() {
+                check_enum(
+                    &tr.status,
+                    VALID_KENNING_TRANS_STATUSES,
+                    "translation status",
+                    &ctx,
+                )?;
+            }
             if let Some(lid) = item.letter_id.as_deref() {
                 check_letter(lid, &ctx)?;
             }
@@ -1059,23 +1301,9 @@ pub fn run_build_rune_lore(cli: &Cli, args: &BuildRuneLoreArgs) -> Result<(), Cl
             for w in item.words {
                 let mut accepted = Vec::new();
                 for cand in w.lemma_candidates {
+                    check_enum(&cand.status, VALID_LEMMA_STATUSES, "lemma status", &ctx)?;
                     if cand.status == "accepted" {
-                        if has_entry(&cand.entry_id) == Some(false) {
-                            return Err(CliError::build(
-                                "unknown_entry_id",
-                                format!(
-                                    "{ctx}: accepted word link '{}' not found in supplied lexicon pack",
-                                    cand.entry_id
-                                ),
-                            ));
-                        }
-                        if cand.entry_id.starts_with("non/") && has_entry(&cand.entry_id).is_none()
-                        {
-                            return Err(CliError::build(
-                                "missing_lexicon",
-                                format!("{ctx}: no `non` pack loaded for '{}'", cand.entry_id),
-                            ));
-                        }
+                        check_entry_id(&cand.entry_id, &ctx)?;
                         accepted.push(cand.entry_id);
                     }
                 }
@@ -1130,14 +1358,15 @@ pub fn run_build_rune_lore(cli: &Cli, args: &BuildRuneLoreArgs) -> Result<(), Cl
     }
     kennings.sort_by(|a, b| a.id.cmp(&b.id));
 
+    let (pack_licence, pack_attribution) = derive_pack_licence_and_attribution(&third_party_cache);
     let meta = RuneLoreMeta {
         data_version: args.data_version.clone(),
-        licence: PACK_LICENCE.to_owned(),
-        attribution: PACK_ATTRIBUTION.to_owned(),
-        poems: poems.len() as u16,
-        kennings: kennings.len() as u16,
-        meanings: meanings.len() as u16,
-        works: works.len() as u16,
+        licence: pack_licence.clone(),
+        attribution: pack_attribution.clone(),
+        poems: to_u16_count(poems.len(), "poems")?,
+        kennings: to_u16_count(kennings.len(), "kennings")?,
+        meanings: to_u16_count(meanings.len(), "meanings")?,
+        works: to_u16_count(works.len(), "works")?,
     };
 
     let mut idx_works = Vec::with_capacity(works.len());
@@ -1273,8 +1502,8 @@ pub fn run_build_rune_lore(cli: &Cli, args: &BuildRuneLoreArgs) -> Result<(), Cl
         file: file_name.clone(),
         size_bytes: pack_bytes.len(),
         sha256: sha256.clone(),
-        licence: PACK_LICENCE.to_owned(),
-        attribution: PACK_ATTRIBUTION.to_owned(),
+        licence: pack_licence,
+        attribution: pack_attribution,
         counts: meta,
         lexicon_packs_checked: checked_versions,
     };

@@ -302,7 +302,7 @@ fn synthetic_rune_lore_pack(version: &str) -> Vec<u8> {
                 inscription_ref_json: None,
                 json: serde_json::json!({
                     "id": "k1",
-                    "source_kind": "poem",
+                    "source_kind": "poem_stanza",
                     "stanza_id": "icelandic.1",
                     "inscription_id": null,
                     "inscription_signum": null,
@@ -338,7 +338,7 @@ fn synthetic_rune_lore_pack(version: &str) -> Vec<u8> {
                 inscription_ref_json: None,
                 json: serde_json::json!({
                     "id": "d1",
-                    "source_kind": "poem",
+                    "source_kind": "poem_stanza",
                     "stanza_id": "icelandic.1",
                     "inscription_id": null,
                     "inscription_signum": null,
@@ -575,7 +575,7 @@ stanzas:
         corpus.join("kennings/k.yaml"),
         r#"items:
   - id: k1
-    source_kind: poem
+    source_kind: poem_stanza
     stanza_id: swedish.1
     letter_id: med.fe
     expression:
@@ -675,4 +675,399 @@ stanzas:
         k["result"]["items"][0]["words"][0]["accepted_entry_ids"],
         serde_json::json!([])
     );
+
+    // Dynamic licence/attribution must reflect the loaded third-party file.
+    let manifest: Value =
+        serde_json::from_slice(&fs::read(out_dir.join("manifest.json")).unwrap()).unwrap();
+    assert!(
+        manifest["licence"]
+            .as_str()
+            .unwrap()
+            .contains("EXCEPT swedish (en) translation (R)")
+    );
+    assert!(manifest["attribution"].as_str().unwrap().contains("Credit"));
+    assert!(
+        !manifest["licence"]
+            .as_str()
+            .unwrap()
+            .contains("Nordic Animism")
+    );
+}
+
+fn frame_raw_rune_lore(version: &str, payload: &[u8]) -> Vec<u8> {
+    use sha2::{Digest, Sha256};
+    let compressed = zstd::bulk::compress(payload, 3).expect("zstd compress");
+    let hash = Sha256::digest(&compressed);
+    let mut out = Vec::new();
+    out.extend_from_slice(&wurda::rune_lore::RUNE_LORE_PACK_MAGIC);
+    out.extend_from_slice(&wurda::rune_lore::RUNE_LORE_FORMAT_MAJOR.to_le_bytes());
+    out.extend_from_slice(&wurda::rune_lore::RUNE_LORE_FORMAT_MINOR.to_le_bytes());
+    out.extend_from_slice(&(version.len() as u16).to_le_bytes());
+    out.extend_from_slice(version.as_bytes());
+    out.extend_from_slice(&hash);
+    out.extend_from_slice(&(compressed.len() as u32).to_le_bytes());
+    out.extend_from_slice(&compressed);
+    out
+}
+
+fn push_var(o: &mut Vec<u8>, mut n: usize) {
+    loop {
+        let mut b = (n & 0x7f) as u8;
+        n >>= 7;
+        if n != 0 {
+            b |= 0x80;
+        }
+        o.push(b);
+        if n == 0 {
+            break;
+        }
+    }
+}
+
+fn push_str(o: &mut Vec<u8>, s: &str) {
+    push_var(o, s.len());
+    o.extend_from_slice(s.as_bytes());
+}
+
+fn build_single_rec_payload(version: &str, tag: u8, json: &str, trailing: &[u8]) -> Vec<u8> {
+    let mut raw = Vec::new();
+    push_str(&mut raw, version);
+    push_str(&mut raw, "CC BY-SA 4.0");
+    push_str(&mut raw, "Test");
+    raw.extend_from_slice(&0u16.to_le_bytes());
+    raw.extend_from_slice(&0u16.to_le_bytes());
+    raw.extend_from_slice(&0u16.to_le_bytes());
+    raw.extend_from_slice(&0u16.to_le_bytes());
+    push_var(&mut raw, 1);
+    raw.push(tag);
+    push_str(&mut raw, "id1");
+    push_str(&mut raw, "");
+    push_str(&mut raw, "");
+    push_str(&mut raw, "");
+    push_str(&mut raw, json);
+    raw.extend_from_slice(trailing);
+    raw
+}
+
+#[test]
+fn rune_lore_rejects_corrupt_and_crafted_packs() {
+    let valid = synthetic_rune_lore_pack("2026.12.27-1");
+
+    // 1. Bad SHA-256 hash
+    let mut bad_hash = valid.clone();
+    let last = bad_hash.len() - 1;
+    bad_hash[last] ^= 0xff;
+    let err = RuneLorePack::open(Arc::from(bad_hash)).expect_err("bad hash");
+    assert_eq!(err.code, ErrorCode::PackHash);
+
+    // 2. Truncated pack
+    let truncated = valid[..valid.len() / 2].to_vec();
+    assert_eq!(
+        RuneLorePack::open(Arc::from(truncated))
+            .expect_err("truncated")
+            .code,
+        ErrorCode::Pack
+    );
+
+    // 3. Bad magic
+    let mut bad_magic = valid.clone();
+    bad_magic[0] = b'X';
+    assert_eq!(
+        RuneLorePack::open(Arc::from(bad_magic))
+            .expect_err("bad magic")
+            .code,
+        ErrorCode::Pack
+    );
+
+    // 4. Bad major and minor versions
+    let mut bad_major = valid.clone();
+    bad_major[8] = 9;
+    assert_eq!(
+        RuneLorePack::open(Arc::from(bad_major))
+            .expect_err("bad major")
+            .code,
+        ErrorCode::Pack
+    );
+    let mut bad_minor = valid.clone();
+    bad_minor[10] = 9;
+    assert_eq!(
+        RuneLorePack::open(Arc::from(bad_minor))
+            .expect_err("bad minor")
+            .code,
+        ErrorCode::Pack
+    );
+
+    // 5. Invalid record tag (> 6)
+    let bad_tag_raw = build_single_rec_payload("2026.12.27-1", 7, "{}", &[]);
+    let bad_tag = frame_raw_rune_lore("2026.12.27-1", &bad_tag_raw);
+    assert_eq!(
+        RuneLorePack::open(Arc::from(bad_tag))
+            .expect_err("tag > 6")
+            .code,
+        ErrorCode::Pack
+    );
+
+    // 6. Trailing bytes after record table inside decompressed payload
+    let trailing_raw = build_single_rec_payload("2026.12.27-1", 0, "{}", b"extra");
+    let trailing = frame_raw_rune_lore("2026.12.27-1", &trailing_raw);
+    assert_eq!(
+        RuneLorePack::open(Arc::from(trailing))
+            .expect_err("trailing")
+            .code,
+        ErrorCode::Pack
+    );
+
+    // 7. Oversize decompressed zstd payload (> 2 MiB)
+    let oversize_raw = vec![0u8; wurda::rune_lore::MAX_RUNE_LORE_DECOMPRESSED_BYTES + 1024];
+    let oversize = frame_raw_rune_lore("2026.12.27-1", &oversize_raw);
+    assert_eq!(
+        RuneLorePack::open(Arc::from(oversize))
+            .expect_err("oversize")
+            .code,
+        ErrorCode::Pack
+    );
+
+    // 8. Malformed JSON and JSON injection payload rejected by BOTH encoder and open()
+    for bad_json in [
+        "{not json",
+        r#"1},"ok":false,"injected":{"x":1"#,
+        r#"{"a":1} trailing"#,
+        r#"{"a":}"#,
+        r#"[1,2,3]"#,
+        r#"{"a":"bad\xescape"}"#,
+        r#"{"a":01}"#,
+        r#"{"a":1,}"#,
+    ] {
+        let crafted_raw = build_single_rec_payload("2026.12.27-1", 2, bad_json, &[]);
+        let crafted = frame_raw_rune_lore("2026.12.27-1", &crafted_raw);
+        assert_eq!(
+            RuneLorePack::open(Arc::from(crafted))
+                .expect_err(bad_json)
+                .code,
+            ErrorCode::Pack,
+            "open() must reject bad_json: {bad_json}"
+        );
+
+        let idx = RuneLoreIndex {
+            meta: RuneLoreMeta {
+                data_version: "2026.12.27-1".to_owned(),
+                licence: "CC BY-SA 4.0".to_owned(),
+                attribution: "Test".to_owned(),
+                poems: 0,
+                kennings: 0,
+                meanings: 0,
+                works: 1,
+            },
+            works: vec![("w".to_owned(), bad_json.to_owned())],
+            poems: vec![],
+            meanings: vec![],
+            kennings: vec![],
+        };
+        assert_eq!(
+            encode_rune_lore_index("2026.12.27-1", &idx)
+                .expect_err(bad_json)
+                .code,
+            ErrorCode::Pack,
+            "encoder must reject bad_json: {bad_json}"
+        );
+    }
+
+    // 9. Valid nested JSON object with escapes, floats, exponents, booleans, null passes
+    let valid_raw = build_single_rec_payload(
+        "2026.12.27-1",
+        2,
+        r#"{"s":"a\nb\u00e9","n":-1.5e+2,"arr":[true,false,null,0,{ }]}"#,
+        &[],
+    );
+    let valid_framed = frame_raw_rune_lore("2026.12.27-1", &valid_raw);
+    RuneLorePack::open(Arc::from(valid_framed)).expect("valid json object");
+}
+
+#[test]
+fn rune_lore_query_folding_case_insensitive_poem_and_script_validation() {
+    let bytes: Arc<[u8]> = Arc::from(synthetic_rune_lore_pack("2026.12.27-1"));
+    let core = Core::open(CoreConfig::new(vec![]).with_rune_lore_pack(bytes)).expect("open");
+
+    // Uppercase diacritic folding: `BJǪRK` matches `bjǫrk`, `Ø` matches `ø`.
+    let bjork: Value = serde_json::from_str(
+        &core
+            .rune_json(&RuneRequest {
+                query: "BJǪRK".to_owned(),
+                script: Some("younger-futhark.long-branch".to_owned()),
+            })
+            .expect("fold uppercase BJǪRK"),
+    )
+    .expect("json");
+    assert_eq!(bjork["blocks"].as_array().unwrap().len(), 1);
+    assert_eq!(bjork["blocks"][0]["letter_id"], "yf-lb.bjork");
+
+    let oe: Value = serde_json::from_str(
+        &core
+            .rune_json(&RuneRequest {
+                query: "Ø".to_owned(),
+                script: Some("medieval-runes".to_owned()),
+            })
+            .expect("fold uppercase Ø"),
+    )
+    .expect("json");
+    assert_eq!(oe["blocks"].as_array().unwrap().len(), 1);
+    assert_eq!(oe["blocks"][0]["letter_id"], "med.oe");
+
+    // Case-insensitive poem IDs (`Swedish`, `ABECEDARIUM`).
+    let sw: Value =
+        serde_json::from_str(&bindings::call(&core, "poem", r#"{"id":"Swedish"}"#)).unwrap();
+    assert_eq!(sw["ok"], true);
+    assert_eq!(sw["result"]["poem"]["id"], "swedish");
+    let abc: Value =
+        serde_json::from_str(&bindings::call(&core, "poem", r#"{"id":"ABECEDARIUM"}"#)).unwrap();
+    assert_eq!(abc["ok"], true);
+    assert_eq!(abc["result"]["poem"]["id"], "abecedarium-nordmannicum");
+
+    // Unsupported `--script` returns InvalidInput, not NotFound.
+    let err = core
+        .rune_json(&RuneRequest {
+            query: "ᚠ".to_owned(),
+            script: Some("gothic".to_owned()),
+        })
+        .expect_err("gothic unsupported");
+    assert_eq!(err.code, ErrorCode::InvalidInput);
+}
+
+#[test]
+fn build_rune_lore_strict_validation_and_dynamic_licence() {
+    let tmp = TmpDir::new("strict");
+    let non_wpk = tmp.0.join("non.wpk");
+    let non_bytes = wurda_lexicon_builder::PackWriter::write(&wurda_lexicon_builder::PackInput {
+        meta: wurda_lexicon_builder::PackMetaInput {
+            data_version: "non-test-1".to_owned(),
+            languages: vec!["non".to_owned()],
+            sources: vec![],
+            licence: "CC BY-SA 4.0".to_owned(),
+            attribution: "Test".to_owned(),
+            builder_version: "0.7.0".to_owned(),
+            alphabet_rule_pack: None,
+            morphology_table_pack: None,
+            orthography_majors: std::collections::BTreeMap::new(),
+        },
+        entries: vec![],
+        redirects: vec![],
+    })
+    .expect("write minimal non pack");
+    fs::write(&non_wpk, non_bytes).unwrap();
+
+    let make_corpus = |name: &str| {
+        let c = tmp.0.join(name);
+        for d in ["sources", "poems", "third-party", "meanings", "kennings"] {
+            fs::create_dir_all(c.join(d)).unwrap();
+        }
+        fs::write(
+            c.join("sources/works.yaml"),
+            "works:\n  - id: w1\n    title: T\n    author: A\n    year: 2026\n    publication: P\n    licence: CC0\n    opened: true\n",
+        )
+        .unwrap();
+        c
+    };
+
+    let run_build = |corpus: &PathBuf, out_name: &str| {
+        Command::new(wurda_bin())
+            .args([
+                "build",
+                "rune-lore",
+                "--corpus",
+                corpus.to_str().unwrap(),
+                "--lexicon",
+                non_wpk.to_str().unwrap(),
+                "--data-version",
+                "2026.12.27-1",
+                "--out",
+                tmp.0.join(out_name).to_str().unwrap(),
+            ])
+            .output()
+            .expect("run build")
+    };
+
+    // 1. Clean corpus without third-party files: dynamic licence omits Nordic Animism.
+    let clean = make_corpus("clean");
+    let ok = run_build(&clean, "out-clean");
+    assert!(
+        ok.status.success(),
+        "{}",
+        String::from_utf8_lossy(&ok.stderr)
+    );
+    let manifest: Value =
+        serde_json::from_slice(&fs::read(tmp.0.join("out-clean/manifest.json")).unwrap()).unwrap();
+    assert!(!manifest["licence"].as_str().unwrap().contains("EXCEPT"));
+    assert!(
+        !manifest["licence"]
+            .as_str()
+            .unwrap()
+            .contains("Nordic Animism")
+    );
+
+    // 2. Unknown YAML field rejected (`deny_unknown_fields`).
+    let bad_field = make_corpus("bad-field");
+    fs::write(
+        bad_field.join("sources/works.yaml"),
+        "works:\n  - id: w1\n    title: T\n    author: A\n    year: 2026\n    publication: P\n    licence: CC0\n    opened: true\n    typo_field: 123\n",
+    )
+    .unwrap();
+    assert!(!run_build(&bad_field, "out-bad-field").status.success());
+
+    // 3. Duplicate work ID rejected.
+    let dup_work = make_corpus("dup-work");
+    fs::write(
+        dup_work.join("sources/works.yaml"),
+        "works:\n  - id: w1\n    title: T\n    author: A\n    year: 2026\n    publication: P\n    licence: CC0\n    opened: true\n  - id: w1\n    title: T2\n    author: A\n    year: 2026\n    publication: P\n    licence: CC0\n    opened: true\n",
+    )
+    .unwrap();
+    assert!(!run_build(&dup_work, "out-dup-work").status.success());
+
+    // 4. Unknown edition.work_id rejected.
+    let bad_ed = make_corpus("bad-ed");
+    fs::write(
+        bad_ed.join("poems/p.yaml"),
+        "id: p\nname: P\nlanguage: ON\ndate: \"1200\"\nplace: NO\nscript_id: medieval-runes\nmanuscripts: []\nedition:\n  work_id: missing\n  locator: p.1\n  licence: PD\nsources:\n  - work_id: w1\nstanzas: []\n",
+    )
+    .unwrap();
+    assert!(!run_build(&bad_ed, "out-bad-ed").status.success());
+
+    // 5. Meaning letter_id from wrong script_id rejected.
+    let wrong_script = make_corpus("wrong-script");
+    fs::write(
+        wrong_script.join("meanings/m.yaml"),
+        "script_id: elder-futhark\nentries:\n  - letter_id: fu.feoh\n    status: attested\n    meanings:\n      en:\n        gloss: wealth\n    sources:\n      - work_id: w1\n",
+    )
+    .unwrap();
+    assert!(
+        !run_build(&wrong_script, "out-wrong-script")
+            .status
+            .success()
+    );
+
+    // 6. Invalid meaning status rejected.
+    let bad_status = make_corpus("bad-status");
+    fs::write(
+        bad_status.join("meanings/m.yaml"),
+        "script_id: elder-futhark\nentries:\n  - letter_id: elder.fehu\n    status: invented_status\n    meanings:\n      en:\n        gloss: wealth\n    sources:\n      - work_id: w1\n",
+    )
+    .unwrap();
+    assert!(!run_build(&bad_status, "out-bad-status").status.success());
+
+    // 7. Accepted `gem-pro/...` word link without a `gem-pro` lexicon pack rejected.
+    let missing_gem = make_corpus("missing-gem");
+    fs::write(
+        missing_gem.join("kennings/k.yaml"),
+        "items:\n  - id: k1\n    source_kind: poem_stanza\n    stanza_id: icelandic.1\n    letter_id: med.fe\n    expression:\n      normalised: x\n    kind: kenning\n    kind_doubtful: false\n    translations:\n      en:\n        literal: x\n        status: unreviewed_wurda_translation\n    words:\n      - surface: x\n        lemma_candidates:\n          - entry_id: gem-pro/fehu-1\n            status: accepted\n    sources:\n      - work_id: w1\n",
+    )
+    .unwrap();
+    assert!(!run_build(&missing_gem, "out-missing-gem").status.success());
+
+    // 8. Unprefixed accepted `entry_id` rejected.
+    let unprefixed = make_corpus("unprefixed");
+    fs::write(
+        unprefixed.join("kennings/k.yaml"),
+        "items:\n  - id: k1\n    source_kind: poem_stanza\n    stanza_id: icelandic.1\n    letter_id: med.fe\n    expression:\n      normalised: x\n    kind: kenning\n    kind_doubtful: false\n    translations:\n      en:\n        literal: x\n        status: unreviewed_wurda_translation\n    words:\n      - surface: x\n        lemma_candidates:\n          - entry_id: fehu-1\n            status: accepted\n    sources:\n      - work_id: w1\n",
+    )
+    .unwrap();
+    assert!(!run_build(&unprefixed, "out-unprefixed").status.success());
 }

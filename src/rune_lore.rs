@@ -267,6 +267,12 @@ pub fn encode_rune_lore_index(
 
     w_var(&mut raw, recs.len());
     for (tag, id, aux, keys, works, json) in &recs {
+        if !is_valid_json_object(json) {
+            return Err(rl_err(
+                "pack_encode",
+                format!("record tag {tag} id '{id}' json must be a valid JSON object"),
+            ));
+        }
         raw.push(*tag);
         w_str(&mut raw, id);
         w_str(&mut raw, aux);
@@ -362,8 +368,11 @@ fn decode_pack(bytes: &[u8]) -> Result<(RuneLoreMeta, Arc<[u8]>), WurdaError> {
         if p.slice(1).map_err(|()| bad())?[0] > MAX_RECORD_TAG {
             return Err(bad());
         }
-        for _ in 0..5 {
+        for _ in 0..4 {
             p.str_ref().map_err(|()| bad())?;
+        }
+        if !is_valid_json_object(p.str_ref().map_err(|()| bad())?) {
+            return Err(bad());
         }
     }
     if p.i != raw.len() {
@@ -450,6 +459,178 @@ fn w_var(o: &mut Vec<u8>, mut n: usize) {
 fn w_str(o: &mut Vec<u8>, s: &str) {
     w_var(o, s.len());
     o.extend_from_slice(s.as_bytes());
+}
+
+const MAX_JSON_DEPTH: usize = 32;
+
+/// Strict zero-allocation RFC 8259 validator ensuring each stored record
+/// fragment is exactly one valid JSON object with no trailing bytes.
+#[inline(never)]
+fn is_valid_json_object(s: &str) -> bool {
+    let mut j = JVal {
+        b: s.as_bytes(),
+        i: 0,
+    };
+    j.ws();
+    if j.peek() != Some(b'{') || j.val(0).is_err() {
+        return false;
+    }
+    j.ws();
+    j.i == j.b.len()
+}
+
+struct JVal<'a> {
+    b: &'a [u8],
+    i: usize,
+}
+
+impl<'a> JVal<'a> {
+    fn peek(&self) -> Option<u8> {
+        self.b.get(self.i).copied()
+    }
+
+    fn next(&mut self) -> Result<u8, ()> {
+        let c = self.peek().ok_or(())?;
+        self.i += 1;
+        Ok(c)
+    }
+
+    fn ws(&mut self) {
+        while let Some(b' ' | b'\t' | b'\r' | b'\n') = self.peek() {
+            self.i += 1;
+        }
+    }
+
+    fn lit(&mut self, expected: &[u8]) -> Result<(), ()> {
+        if self
+            .b
+            .get(self.i..)
+            .is_some_and(|r| r.starts_with(expected))
+        {
+            self.i += expected.len();
+            Ok(())
+        } else {
+            Err(())
+        }
+    }
+
+    fn string(&mut self) -> Result<(), ()> {
+        if self.next()? != b'"' {
+            return Err(());
+        }
+        while let Ok(c) = self.next() {
+            match c {
+                b'"' => return Ok(()),
+                b'\\' => match self.next()? {
+                    b'"' | b'\\' | b'/' | b'b' | b'f' | b'n' | b'r' | b't' => {}
+                    b'u' => {
+                        for _ in 0..4 {
+                            if !self.next()?.is_ascii_hexdigit() {
+                                return Err(());
+                            }
+                        }
+                    }
+                    _ => return Err(()),
+                },
+                0x00..=0x1f => return Err(()),
+                _ => {}
+            }
+        }
+        Err(())
+    }
+
+    fn number(&mut self) -> Result<(), ()> {
+        if self.peek() == Some(b'-') {
+            self.i += 1;
+        }
+        match self.next()? {
+            b'0' => {}
+            b'1'..=b'9' => {
+                while let Some(b'0'..=b'9') = self.peek() {
+                    self.i += 1;
+                }
+            }
+            _ => return Err(()),
+        }
+        if self.peek() == Some(b'.') {
+            self.i += 1;
+            if !self.next()?.is_ascii_digit() {
+                return Err(());
+            }
+            while let Some(b'0'..=b'9') = self.peek() {
+                self.i += 1;
+            }
+        }
+        if let Some(b'e' | b'E') = self.peek() {
+            self.i += 1;
+            if let Some(b'+' | b'-') = self.peek() {
+                self.i += 1;
+            }
+            if !self.next()?.is_ascii_digit() {
+                return Err(());
+            }
+            while let Some(b'0'..=b'9') = self.peek() {
+                self.i += 1;
+            }
+        }
+        Ok(())
+    }
+
+    #[inline(never)]
+    fn val(&mut self, depth: usize) -> Result<(), ()> {
+        if depth >= MAX_JSON_DEPTH {
+            return Err(());
+        }
+        self.ws();
+        match self.peek().ok_or(())? {
+            b'{' => {
+                self.i += 1;
+                self.ws();
+                if self.peek() == Some(b'}') {
+                    self.i += 1;
+                    return Ok(());
+                }
+                loop {
+                    self.ws();
+                    self.string()?;
+                    self.ws();
+                    if self.next()? != b':' {
+                        return Err(());
+                    }
+                    self.val(depth + 1)?;
+                    self.ws();
+                    match self.next()? {
+                        b',' => continue,
+                        b'}' => return Ok(()),
+                        _ => return Err(()),
+                    }
+                }
+            }
+            b'[' => {
+                self.i += 1;
+                self.ws();
+                if self.peek() == Some(b']') {
+                    self.i += 1;
+                    return Ok(());
+                }
+                loop {
+                    self.val(depth + 1)?;
+                    self.ws();
+                    match self.next()? {
+                        b',' => continue,
+                        b']' => return Ok(()),
+                        _ => return Err(()),
+                    }
+                }
+            }
+            b'"' => self.string(),
+            b't' => self.lit(b"true"),
+            b'f' => self.lit(b"false"),
+            b'n' => self.lit(b"null"),
+            b'-' | b'0'..=b'9' => self.number(),
+            _ => Err(()),
+        }
+    }
 }
 
 fn rl_err(pack_code: &str, message: impl Into<String>) -> WurdaError {

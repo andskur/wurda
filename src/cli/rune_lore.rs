@@ -102,23 +102,23 @@ pub fn run_rune(core: &Core, cli: &Cli, args: &RuneArgs) -> Result<(), CliError>
             write_stdout_line("names:")?;
             if let Some(names) = blk.get("names").and_then(Value::as_array) {
                 for n in names {
+                    let name = s(n, "name").unwrap_or("");
                     let mut tags = Vec::new();
+                    if b(n, "description") {
+                        tags.push("description");
+                    } else if name.starts_with('*') {
+                        tags.push("reconstructed");
+                    } else {
+                        tags.push("attested");
+                    }
                     if b(n, "uncertain") {
                         tags.push("uncertain");
                     }
-                    if b(n, "description") {
-                        tags.push("description");
-                    }
-                    let tag_str = if tags.is_empty() {
-                        String::new()
-                    } else {
-                        format!(" [{}]", tags.join(", "))
-                    };
                     write_stdout_line(&format!(
-                        "  {} ({}; source: {}){tag_str}",
-                        s(n, "name").unwrap_or(""),
+                        "  {name} ({}; source: {}) [{}]",
                         s(n, "language").unwrap_or(""),
-                        s(n, "source").unwrap_or("")
+                        s(n, "source").unwrap_or(""),
+                        tags.join(", ")
                     ))?;
                 }
             }
@@ -162,23 +162,27 @@ pub fn run_rune(core: &Core, cli: &Cli, args: &RuneArgs) -> Result<(), CliError>
                         s(sm, "script_id").unwrap_or(""),
                         s(st, "edition_text").unwrap_or("")
                     ))?;
-                    if let Some(tr) = st.get("translations").and_then(|t| t.get("en")) {
-                        let credit = s(tr, "credit")
-                            .map(|c| format!(" ({c})"))
-                            .unwrap_or_default();
-                        let rights = s(tr, "rights")
-                            .map(|r| format!(" [{r}]"))
-                            .unwrap_or_default();
-                        if let Some(txt) = s(tr, "text") {
-                            write_stdout_line(&format!(
-                                "    \"{txt}\" [{}]{credit}{rights}",
-                                s(tr, "status").unwrap_or("")
-                            ))?;
-                        } else if let Some(note) = s(tr, "note") {
-                            write_stdout_line(&format!(
-                                "    [{}]: {note}",
-                                s(tr, "status").unwrap_or("")
-                            ))?;
+                    if let Some(trs) = st.get("translations").and_then(Value::as_object) {
+                        for (lang, tr) in trs {
+                            let credit = s(tr, "credit")
+                                .map(|c| format!(" ({c})"))
+                                .unwrap_or_default();
+                            let rights = s(tr, "rights")
+                                .map(|r| format!(" [{r}]"))
+                                .unwrap_or_default();
+                            let status = s(tr, "status").unwrap_or("");
+                            let prefix = if lang == "en" {
+                                String::new()
+                            } else {
+                                format!("{lang}: ")
+                            };
+                            if let Some(txt) = s(tr, "text") {
+                                write_stdout_line(&format!(
+                                    "    {prefix}\"{txt}\" [{status}]{credit}{rights}"
+                                ))?;
+                            } else if let Some(note) = s(tr, "note") {
+                                write_stdout_line(&format!("    {prefix}[{status}]: {note}"))?;
+                            }
                         }
                     }
                 }
@@ -188,18 +192,27 @@ pub fn run_rune(core: &Core, cli: &Cli, args: &RuneArgs) -> Result<(), CliError>
             {
                 write_stdout_line("kennings:")?;
                 for k in kennings {
-                    let lit = k
-                        .get("translations")
-                        .and_then(|t| t.get("en"))
-                        .and_then(|en| s(en, "literal"))
-                        .unwrap_or("");
+                    let en = k.get("translations").and_then(|t| t.get("en"));
+                    let lit = en.and_then(|e| s(e, "literal")).unwrap_or("");
+                    let status = en.and_then(|e| s(e, "status")).unwrap_or("");
                     let src = s(k, "stanza_id")
                         .or_else(|| s(k, "inscription_signum"))
                         .or_else(|| s(k, "source_kind"))
                         .unwrap_or("");
+                    let mut meta = vec![src];
+                    if !status.is_empty() {
+                        meta.push(status);
+                    }
+                    if b(k, "kind_doubtful") {
+                        meta.push("doubtful");
+                    }
+                    if b(k, "reading_uncertain") {
+                        meta.push("uncertain");
+                    }
                     write_stdout_line(&format!(
-                        "  {}: \"{lit}\" ({src})",
-                        s(k, "normalised").unwrap_or("")
+                        "  {}: \"{lit}\" ({})",
+                        s(k, "normalised").unwrap_or(""),
+                        meta.join("; ")
                     ))?;
                 }
             }
@@ -309,29 +322,28 @@ pub fn run_poem(core: &Core, cli: &Cli, args: &PoemArgs) -> Result<(), CliError>
             if let Some(norm) = s(st, "normalised_text") {
                 write_stdout_line(&format!("  normalised: {norm}"))?;
             }
-            if let Some(tr) = st.get("translations").and_then(|t| t.get("en")) {
-                let credit = s(tr, "credit")
-                    .map(|c| format!(" ({c})"))
-                    .unwrap_or_default();
-                let rights = s(tr, "rights")
-                    .map(|r| format!(" [{r}]"))
-                    .unwrap_or_default();
-                let url = s(tr, "source_url")
-                    .map(|u| format!(" <{u}>"))
-                    .unwrap_or_default();
-                if let Some(txt) = s(tr, "text") {
-                    write_stdout_line(&format!(
-                        "  en [{}]{credit}{rights}{url}: {txt}",
-                        s(tr, "status").unwrap_or("")
-                    ))?;
-                } else if let Some(note) = s(tr, "note") {
-                    write_stdout_line(&format!(
-                        "  en [{}]: {note}",
-                        s(tr, "status").unwrap_or("")
-                    ))?;
-                }
-                if let Some(nt) = s(tr, "note_translation") {
-                    write_stdout_line(&format!("  note en: {nt}"))?;
+            if let Some(trs) = st.get("translations").and_then(Value::as_object) {
+                for (lang, tr) in trs {
+                    let credit = s(tr, "credit")
+                        .map(|c| format!(" ({c})"))
+                        .unwrap_or_default();
+                    let rights = s(tr, "rights")
+                        .map(|r| format!(" [{r}]"))
+                        .unwrap_or_default();
+                    let url = s(tr, "source_url")
+                        .map(|u| format!(" <{u}>"))
+                        .unwrap_or_default();
+                    let status = s(tr, "status").unwrap_or("");
+                    if let Some(txt) = s(tr, "text") {
+                        write_stdout_line(&format!(
+                            "  {lang} [{status}]{credit}{rights}{url}: {txt}"
+                        ))?;
+                    } else if let Some(note) = s(tr, "note") {
+                        write_stdout_line(&format!("  {lang} [{status}]: {note}"))?;
+                    }
+                    if let Some(nt) = s(tr, "note_translation") {
+                        write_stdout_line(&format!("  note {lang}: {nt}"))?;
+                    }
                 }
             }
             if let Some(notes) = st.get("stanza_notes").and_then(Value::as_array) {

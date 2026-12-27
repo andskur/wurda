@@ -134,7 +134,6 @@ fn run_data_install(cli: &Cli, args: &DataInstallArgs) -> Result<(), CliError> {
     }
 
     if bytes.starts_with(&RUNE_LORE_PACK_MAGIC) {
-        RuneLorePack::verify_bytes(&bytes).map_err(CliError::from_sdk)?;
         let opened = RuneLorePack::open(Arc::from(bytes.clone())).map_err(CliError::from_sdk)?;
         let data_version = opened.meta().data_version.clone();
         let (dest_dir, _) = resolve_data_dir(cli)?;
