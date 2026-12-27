@@ -538,3 +538,14 @@ Component-specific implementation and data decisions live in each engine reposit
 - **Runes:** Headwords are written with the Old Norse rules after a few sourced spelling changes. A headword with a sound that has no sourced rule is not written. The label is `attested` when an inscription of the same place carries a linked word in the same spelling, otherwise `reconstructed`.
 - **Medieval runes:** The rule pack takes its defaults for *s* and *y* from Norway (ᛌ, ᛦ). The transliterations of Gotland's medieval inscriptions in Rundata have `s` (ᛋ) 832 times, `c` (ᛌ) 9 times, and `y` (ᚤ) 159 times, so Gutnish headwords get ᛋ and ᚤ. Which regional convention applies follows from the inscription numbers that the pack names.
 - **Spec section:** [docs/book/src/sdk.md](book/src/sdk.md), [docs/book/src/cli-guide.md](book/src/cli-guide.md)
+
+## 2026-12-25: Show inscription photo credits from an optional photo index
+
+- **Question:** How the CLI and the bindings should show photos of inscriptions, when the photos are openly licensed files from several museums, each with its own creator and licence.
+- **Options:**
+  1. Put photos or photo credits inside the inscriptions pack.
+  2. Put the lookup into `Core`, so that every binding carries it.
+  3. Read a separate photo index (`photos.json`, format version 1, built in `wurda-inscriptions`) in the CLI, and let the web app and the Swift package read the same file themselves.
+- **Choice:** Option 3. `wurda inscription` reads `--photos FILE`, or `inscription-photos.json` in the data directory, and prints the credit, licence and source link of each photo. JSON output gets an optional `photos` object keyed by inscription ID. The photos themselves are not shown in the terminal.
+- **Reason:** Photos have other licences than the inscription data, so they must stay apart from the packs. The index is plain JSON, so the web app needs no engine code for it and `wurda_wasm_bg.wasm` does not grow. Existing JSON output does not change when no index is present.
+- **Spec section:** [docs/book/src/cli-guide.md](book/src/cli-guide.md)

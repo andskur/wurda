@@ -963,6 +963,30 @@ export interface InscriptionResult {
   rune_variant?: string[];
   rune_types_raw?: string | null;
   runes_note?: string | null;
+  photos?: Record<string, InscriptionPhotoEntry>;
+}
+
+export interface InscriptionPhotoEntry {
+  photos: InscriptionPhotoCredit[];
+  link: null | InscriptionPhotoLink;
+}
+
+export interface InscriptionPhotoCredit {
+  file: string | null;
+  remote_url: string | null;
+  kind: "photo" | "drawing" | "copy";
+  creator: string | null;
+  institution: string | null;
+  licence: string;
+  licence_url: string;
+  source_name: string;
+  source_url: string;
+  also_shows: string[];
+}
+
+export interface InscriptionPhotoLink {
+  label: string;
+  url: string;
 }
 
 export interface InscriptionSummary {

@@ -13,13 +13,14 @@ Engine crates are updated to `wurda-alphabet 0.5.0`, `wurda-morphology 0.6.0`, `
 - Old Frisian (`ofs`) in the Anglo-Frisian futhorc, marked as a convention: `search`, `entry`, `forms`, `analyse`, `write`, `read`, `translit`, and `compare`. Packs combine Wiktionary with Richthofen's dictionary of 1840.
 - `labels::work_name`, the readable name of a dictionary that packs cite.
 - `other_spellings` on Old Frisian entries.
+- Show photo credits, licences and source links in `wurda inscription` from an optional photo index (`--photos FILE`, or `inscription-photos.json` in the data directory), with an optional `photos` object in the JSON response.
 
 ### Changed
 
 - Previews show the first English meaning of a word, or else the first meaning with its language name (`German: …`).
 - `wurda entry` names dictionaries in its `Sources:` line instead of printing their keys.
 
-## [0.11.0] - Unreleased
+## [0.11.0] - 2026-12-27
 
 Engine crates are updated to `wurda-alphabet 0.4.0`, `wurda-morphology 0.5.0`, `wurda-prosody 0.3.0`, `wurda-lexicon 0.7.0`, and `wurda-lexicon-builder 0.7.0`.
 
