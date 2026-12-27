@@ -16,7 +16,7 @@ Engine crates are updated to `wurda-alphabet 0.6.0`, `wurda-morphology 0.6.0`, `
 ### Changed
 
 - Public structs `CoreConfig`, `LetterSummary`, and `CoreInfo` gain additive fields without `#[non_exhaustive]`.
-- Approved WebAssembly size checks: `wurda_wasm_bg.wasm` (`wasm-opt -O1 --converge`) rises from `685,000 B` to `692,000 B` (ceiling `700,000 B`), and `wurda-wasm-probe` in `examples/budget_bench.rs` rises from `575,000 B` to `585,000 B` (ceiling `600,000 B`).
+- Approved WebAssembly size checks: `wurda_wasm_bg.wasm` (`wasm-opt -O1 --converge`) rises from `685,000 B` to `695,000 B` (ceiling `700,000 B`), and `wurda-wasm-probe` in `examples/budget_bench.rs` rises from `575,000 B` to `585,000 B` (ceiling `600,000 B`).
 
 ## [0.12.0] - 2026-12-27
 
