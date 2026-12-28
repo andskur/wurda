@@ -935,6 +935,18 @@ fn print_single_inscription(
         }
     } else if let Some(runes) = &d.runes {
         write_stdout_line(&format!("Runes: {runes}"))?;
+    } else if let Some(reason) = &d.runes_reason {
+        let msg = match reason.as_str() {
+            "rune_shapes_disputed" => "not rendered (rune shapes disputed)",
+            "contains_latin_letters" => "not rendered (contains Latin letters)",
+            "frisian_or_non_elder_futhark_runes" => {
+                "not rendered (Frisian or non-Elder Futhark runes)"
+            }
+            "no_certain_runes" => "not rendered (no certain runes in source)",
+            "letter_without_rune" => "not rendered (a letter has no known rune)",
+            other => other,
+        };
+        write_stdout_line(&format!("Runes: {msg}"))?;
     }
     if let Some(note) = &d.runes_note {
         write_stdout_line(&format!("Note: {note}"))?;

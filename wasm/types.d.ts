@@ -819,6 +819,7 @@ export interface Attestation {
   sources: AttestationSource[];
   transliteration?: string;
   runes?: string | null;
+  runes_reason?: string | null;
   token_span?: Span;
   token_runes_span?: null | Span;
   corpus?: string | null;
@@ -965,6 +966,7 @@ export interface InscriptionResult {
   rune_variant?: string[];
   rune_types_raw?: string | null;
   runes_note?: string | null;
+  runes_reason?: string | null;
   photos?: Record<string, InscriptionPhotoEntry>;
 }
 
@@ -1000,6 +1002,7 @@ export interface InscriptionSummary {
   dating: InscriptionDatingInfo;
   transliteration: string;
   runes: string | null;
+  runes_reason?: string | null;
   attests_count: number;
   rune_variant?: string[];
   corpus?: string | null;

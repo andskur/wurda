@@ -25,6 +25,7 @@ mod regional;
 pub mod release;
 #[doc(hidden)]
 pub mod rundata_fmt;
+mod rundata_runes;
 pub mod rune_lore;
 #[cfg(feature = "bindings")]
 mod rune_lore_ops;

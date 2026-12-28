@@ -276,13 +276,15 @@ impl Core {
             inscriptions.push(ip);
         }
         // Order deterministically with Scandinavia first so pack load order never changes output.
-        inscriptions.sort_by(|a, b| {
-            (a.meta().corpus_id != crate::inscriptions::DEFAULT_V1_CORPUS_ID)
-                .cmp(&(b.meta().corpus_id != crate::inscriptions::DEFAULT_V1_CORPUS_ID))
-                .then_with(|| a.meta().corpus_id.cmp(&b.meta().corpus_id))
-                .then_with(|| a.meta().data_version.cmp(&b.meta().data_version))
-                .then_with(|| a.meta().source.database.cmp(&b.meta().source.database))
+        let order = crate::ops::sort_indices(inscriptions.len(), &|ia, ib| {
+            let (a, b) = (inscriptions[ia].meta(), inscriptions[ib].meta());
+            (a.corpus_id != crate::inscriptions::DEFAULT_V1_CORPUS_ID)
+                .cmp(&(b.corpus_id != crate::inscriptions::DEFAULT_V1_CORPUS_ID))
+                .then_with(|| a.corpus_id.cmp(&b.corpus_id))
+                .then_with(|| a.data_version.cmp(&b.data_version))
+                .then_with(|| a.source.database.cmp(&b.source.database))
         });
+        let inscriptions = crate::ops::reorder_by_indices(inscriptions, &order);
 
         let rune_lore = match config.rune_lore_pack {
             Some(bytes) => Some(crate::rune_lore::RuneLorePack::open(bytes)?),

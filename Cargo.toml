@@ -1,6 +1,6 @@
 [package]
 name = "wurda"
-version = "0.13.0"
+version = "0.14.0"
 edition = "2024"
 license = "MPL-2.0"
 description = "SDK facade and CLI for the Wurda open core"
@@ -127,6 +127,10 @@ required-features = ["authoring"]
 
 [[test]]
 name = "rune_lore_sdk_cli"
+required-features = ["authoring"]
+
+[[test]]
+name = "rundata_runes"
 required-features = ["authoring"]
 
 [[example]]
