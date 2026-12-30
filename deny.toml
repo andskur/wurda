@@ -35,7 +35,4 @@ highlight = "all"
 unknown-registry = "deny"
 unknown-git = "deny"
 allow-registry = ["https://github.com/rust-lang/crates.io-index"]
-allow-git = [
-    "https://github.com/andskur/wurda-alphabet.git", # VOICE-STAGE-DEP: remove on release
-    "https://github.com/andskur/wurda-voice.git", # VOICE-STAGE-DEP: remove on release
-]
+allow-git = []

@@ -59,13 +59,6 @@ jobs:
         with:
           persist-credentials: false
           submodules: recursive
-      - name: Ensure no staged git dependencies remain
-        shell: bash
-        run: |
-          if grep -n 'VOICE-STAGE-DEP' Cargo.toml deny.toml; then
-            echo "error: staged git dependency markers (VOICE-STAGE-DEP) must be removed before releasing" >&2
-            exit 1
-          fi
       - name: Install dist
         # we specify bash to get pipefail; it guards against the `curl` command
         # failing. otherwise `sh` won't catch that `curl` returned non-0
@@ -126,13 +119,6 @@ jobs:
         with:
           persist-credentials: false
           submodules: recursive
-      - name: Ensure no staged git dependencies remain
-        shell: bash
-        run: |
-          if grep -n 'VOICE-STAGE-DEP' Cargo.toml deny.toml; then
-            echo "error: staged git dependency markers (VOICE-STAGE-DEP) must be removed before releasing" >&2
-            exit 1
-          fi
       - name: Install Rust non-interactively if not already installed
         if: ${{ matrix.container }}
         run: |
@@ -192,13 +178,6 @@ jobs:
         with:
           persist-credentials: false
           submodules: recursive
-      - name: Ensure no staged git dependencies remain
-        shell: bash
-        run: |
-          if grep -n 'VOICE-STAGE-DEP' Cargo.toml deny.toml; then
-            echo "error: staged git dependency markers (VOICE-STAGE-DEP) must be removed before releasing" >&2
-            exit 1
-          fi
       - name: Install cached dist
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
@@ -249,13 +228,6 @@ jobs:
         with:
           persist-credentials: false
           submodules: recursive
-      - name: Ensure no staged git dependencies remain
-        shell: bash
-        run: |
-          if grep -n 'VOICE-STAGE-DEP' Cargo.toml deny.toml; then
-            echo "error: staged git dependency markers (VOICE-STAGE-DEP) must be removed before releasing" >&2
-            exit 1
-          fi
       - name: Install cached dist
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
@@ -321,10 +293,3 @@ jobs:
         with:
           persist-credentials: false
           submodules: recursive
-      - name: Ensure no staged git dependencies remain
-        shell: bash
-        run: |
-          if grep -n 'VOICE-STAGE-DEP' Cargo.toml deny.toml; then
-            echo "error: staged git dependency markers (VOICE-STAGE-DEP) must be removed before releasing" >&2
-            exit 1
-          fi
