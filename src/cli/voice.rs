@@ -1326,29 +1326,46 @@ impl Drop for DirCleanupGuard {
     }
 }
 
-struct FileCleanupGuard(PathBuf);
-impl Drop for FileCleanupGuard {
+struct InstallLockGuard {
+    file: Option<fs::File>,
+    path: PathBuf,
+}
+
+impl Drop for InstallLockGuard {
     fn drop(&mut self) {
-        let _ = fs::remove_file(&self.0);
+        // Release the OS lock before unlinking (required on Windows).
+        drop(self.file.take());
+        let _ = fs::remove_file(&self.path);
     }
 }
 
-fn acquire_install_lock(path: &Path) -> Result<FileCleanupGuard, CliError> {
-    OpenOptions::new()
+fn acquire_install_lock(path: &Path) -> Result<InstallLockGuard, CliError> {
+    let file = OpenOptions::new()
+        .read(true)
         .write(true)
-        .create_new(true)
+        .create(true)
+        .truncate(false)
         .open(path)
         .map_err(|e| {
-            if e.kind() == std::io::ErrorKind::AlreadyExists {
-                CliError::data(format!(
-                    "another voice pack install appears to be running (lock '{}'); remove it if stale",
-                    path.display()
-                ))
-            } else {
-                CliError::data(format!("failed creating install lock '{}': {e}", path.display()))
-            }
+            CliError::data(format!(
+                "failed creating install lock '{}': {e}",
+                path.display()
+            ))
         })?;
-    Ok(FileCleanupGuard(path.to_owned()))
+    file.try_lock().map_err(|e| match e {
+        std::fs::TryLockError::WouldBlock => CliError::data(format!(
+            "another voice pack install appears to be running (lock '{}')",
+            path.display()
+        )),
+        std::fs::TryLockError::Error(io_err) => CliError::data(format!(
+            "failed locking install lock '{}': {io_err}",
+            path.display()
+        )),
+    })?;
+    Ok(InstallLockGuard {
+        file: Some(file),
+        path: path.to_owned(),
+    })
 }
 
 #[cfg(not(feature = "speak"))]
@@ -1363,15 +1380,24 @@ fn http_fetch_bytes(_url: &str, _max_bytes: u64) -> Result<Vec<u8>, CliError> {
 }
 
 #[cfg(feature = "speak")]
-fn build_http_agent() -> ureq::Agent {
-    let config = ureq::Agent::config_builder()
+fn build_http_config() -> ureq::config::Config {
+    let tls = ureq::tls::TlsConfig::builder()
+        .provider(ureq::tls::TlsProvider::NativeTls)
+        .root_certs(ureq::tls::RootCerts::PlatformVerifier)
+        .build();
+    ureq::Agent::config_builder()
+        .tls_config(tls)
         .max_redirects(0)
         .http_status_as_error(false)
         .timeout_connect(Some(Duration::from_secs(15)))
         .timeout_recv_response(Some(Duration::from_secs(30)))
         .timeout_per_read(Some(Duration::from_secs(30)))
-        .build();
-    ureq::Agent::new_with_config(config)
+        .build()
+}
+
+#[cfg(feature = "speak")]
+fn build_http_agent() -> ureq::Agent {
+    ureq::Agent::new_with_config(build_http_config())
 }
 
 #[cfg(feature = "speak")]
@@ -1611,4 +1637,52 @@ pub fn try_install_pronunciation_json(
         }
     }
     Ok(true)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[cfg(feature = "speak")]
+    #[test]
+    fn http_agent_uses_native_tls_and_platform_verifier() {
+        let cfg = build_http_config();
+        assert_eq!(
+            cfg.tls_config().provider(),
+            ureq::tls::TlsProvider::NativeTls
+        );
+        assert!(matches!(
+            cfg.tls_config().root_certs(),
+            ureq::tls::RootCerts::PlatformVerifier
+        ));
+    }
+
+    #[test]
+    fn install_lock_blocks_concurrent_and_recovers_after_drop() {
+        let dir = std::env::temp_dir().join(format!(
+            "wurda-install-lock-test-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        fs::create_dir_all(&dir).unwrap();
+        let lock_path = dir.join("free-man-2.install.lock");
+
+        let guard = acquire_install_lock(&lock_path).expect("first lock should succeed");
+        let second = acquire_install_lock(&lock_path);
+        assert!(second.is_err(), "second concurrent lock should fail");
+
+        drop(guard);
+        assert!(
+            !lock_path.exists(),
+            "lock file should be removed after guard drops"
+        );
+
+        let third = acquire_install_lock(&lock_path);
+        assert!(third.is_ok(), "lock should succeed after previous drop");
+        drop(third);
+        let _ = fs::remove_dir_all(&dir);
+    }
 }
