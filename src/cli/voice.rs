@@ -1,6 +1,7 @@
 //! Voice commands: `pronounce`, `speak`, and resumable verified voice-pack installation.
 
 use std::collections::BTreeMap;
+use std::ffi::OsString;
 use std::fs;
 #[cfg(feature = "speak")]
 use std::fs::OpenOptions;
@@ -10,12 +11,14 @@ use std::io::Write;
 use std::path::{Component, Path, PathBuf};
 #[cfg(feature = "speak")]
 use std::process::Command;
+#[cfg(feature = "speak")]
+use std::time::Duration;
 
 use clap::Args;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use unicode_normalization::UnicodeNormalization;
-use wurda::{Core, ErrorCode, WurdaError};
+use wurda::{Core, ErrorCode};
 use wurda_pronounce::{
     PronounceOptions, PronounceStage, Pronouncer, SpokenOrigin, WordClass, WordPronunciation,
 };
@@ -60,7 +63,7 @@ pub struct SpeakArgs {
 /// Arguments for `wurda data install-voice`.
 #[derive(Debug, Args)]
 pub struct InstallVoiceArgs {
-    /// HTTPS/HTTP URL or local path to `manifest.json` (expects sibling `manifest.json.minisig`).
+    /// HTTPS URL or local path to `manifest.json` (expects sibling `manifest.json.minisig`).
     #[arg(long, value_name = "URL_OR_PATH")]
     pub manifest: Option<String>,
     /// Local directory containing `manifest.json`, `manifest.json.minisig`, and all pack files.
@@ -72,10 +75,25 @@ pub struct InstallVoiceArgs {
     /// Optional minisign public key file (defaults to embedded release public key).
     #[arg(long, value_name = "FILE")]
     pub pubkey: Option<PathBuf>,
+    /// Allow unsigned local `--from-dir` or manifest-path installs (never allowed for remote URLs).
+    #[arg(long)]
+    pub allow_unsigned: bool,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+struct WiktPronSource {
+    #[serde(default)]
+    name: Option<String>,
+    #[serde(default)]
+    dump_date: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
 struct WiktPronFile {
+    #[serde(default)]
+    licence: Option<String>,
+    #[serde(default)]
+    source: Option<WiktPronSource>,
     entries: Vec<WiktPronEntry>,
 }
 
@@ -144,8 +162,20 @@ pub struct PronounceOutput {
     pub ipa: Option<String>,
     pub spoken_ipa: Option<String>,
     pub origin: &'static str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub licence: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub attribution: Option<String>,
     pub words: Vec<PronounceWordOutput>,
     pub undecided: Vec<PronounceWordOutput>,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize)]
+struct VoiceSpeaker {
+    name: String,
+    source_dataset: String,
+    source_licence: String,
+    endorsed: bool,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -153,6 +183,8 @@ struct VoiceManifest {
     format_version: u32,
     pack_version: String,
     voice_id: String,
+    speaker: VoiceSpeaker,
+    notice: String,
     files: Vec<VoiceManifestFile>,
 }
 
@@ -218,42 +250,71 @@ fn load_optional_data_dir(cli: &Cli) -> Option<PathBuf> {
     resolve_data_dir(cli).ok().map(|(dir, _)| dir)
 }
 
-fn load_wiktionary_pron(data_dir: Option<&Path>, lang: &str) -> BTreeMap<String, WiktPronEntry> {
-    let mut out = BTreeMap::new();
-    let Some(dir) = data_dir else {
-        return out;
-    };
-    let path = dir.join(format!("pronunciation-{lang}.json"));
-    let Ok(raw) = fs::read_to_string(&path) else {
-        return out;
-    };
-    let Ok(parsed) = serde_json::from_str::<WiktPronFile>(&raw) else {
-        return out;
-    };
-    for entry in parsed.entries {
-        out.entry(normalize_lookup_key(&entry.lemma))
-            .or_insert(entry);
-    }
-    out
+#[derive(Debug, Default)]
+struct WiktPronData {
+    entries: BTreeMap<String, WiktPronEntry>,
+    licence: Option<String>,
+    source_name: Option<String>,
+    dump_date: Option<String>,
 }
 
-fn load_optional_hints(data_dir: Option<&Path>, lang: &str) -> BTreeMap<String, HintEntry> {
+fn load_wiktionary_pron(data_dir: Option<&Path>, lang: &str) -> Result<WiktPronData, CliError> {
+    let Some(dir) = data_dir else {
+        return Ok(WiktPronData::default());
+    };
+    let path = dir.join(format!("pronunciation-{lang}.json"));
+    let raw = match fs::read_to_string(&path) {
+        Ok(s) => s,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(WiktPronData::default()),
+        Err(e) => {
+            return Err(CliError::data(format!(
+                "failed reading '{}': {e}",
+                path.display()
+            )));
+        }
+    };
+    let parsed: WiktPronFile = serde_json::from_str(&raw)
+        .map_err(|e| CliError::data(format!("invalid JSON in '{}': {e}", path.display())))?;
+    let mut entries = BTreeMap::new();
+    for entry in parsed.entries {
+        entries
+            .entry(normalize_lookup_key(&entry.lemma))
+            .or_insert(entry);
+    }
+    Ok(WiktPronData {
+        entries,
+        licence: parsed.licence,
+        source_name: parsed.source.as_ref().and_then(|s| s.name.clone()),
+        dump_date: parsed.source.as_ref().and_then(|s| s.dump_date.clone()),
+    })
+}
+
+fn load_optional_hints(
+    data_dir: Option<&Path>,
+    lang: &str,
+) -> Result<BTreeMap<String, HintEntry>, CliError> {
     let mut out = BTreeMap::new();
     let Some(dir) = data_dir else {
-        return out;
+        return Ok(out);
     };
     let path = dir.join(format!("pronunciation-hints-{lang}.json"));
-    let Ok(raw) = fs::read_to_string(&path) else {
-        return out;
+    let raw = match fs::read_to_string(&path) {
+        Ok(s) => s,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(out),
+        Err(e) => {
+            return Err(CliError::data(format!(
+                "failed reading '{}': {e}",
+                path.display()
+            )));
+        }
     };
-    let Ok(parsed) = serde_json::from_str::<HintsFile>(&raw) else {
-        return out;
-    };
+    let parsed: HintsFile = serde_json::from_str(&raw)
+        .map_err(|e| CliError::data(format!("invalid JSON in '{}': {e}", path.display())))?;
     for entry in parsed.entries {
         out.entry(normalize_lookup_key(&entry.lemma))
             .or_insert(entry);
     }
-    out
+    Ok(out)
 }
 
 fn apply_hint(lang: &str, word: &str, hint: Option<&HintEntry>) -> (String, PronounceOptions) {
@@ -360,8 +421,9 @@ pub fn build_pronunciation(
     }
 
     let data_dir = load_optional_data_dir(cli);
-    let wikt = load_wiktionary_pron(data_dir.as_deref(), lang);
-    let hints = load_optional_hints(data_dir.as_deref(), lang);
+    let wikt_data = load_wiktionary_pron(data_dir.as_deref(), lang)?;
+    let wikt = &wikt_data.entries;
+    let hints = load_optional_hints(data_dir.as_deref(), lang)?;
 
     let mut words = Vec::new();
     let mut undecided = Vec::new();
@@ -427,40 +489,56 @@ pub fn build_pronunciation(
                         }
                     }
                     let origin = match sp.origin {
-                        SpokenOrigin::RulesSettledConvention => "rule",
-                        SpokenOrigin::WiktionaryPhonetic
-                        | SpokenOrigin::WiktionaryAllophones
-                        | SpokenOrigin::Rules => "wiktionary",
+                        SpokenOrigin::Rules | SpokenOrigin::RulesSettledConvention => "rule",
+                        SpokenOrigin::WiktionaryPhonetic | SpokenOrigin::WiktionaryAllophones => {
+                            "wiktionary"
+                        }
                     };
-                    if origin == "wiktionary" {
-                        any_wikt = true;
-                    } else {
-                        any_rule = true;
-                    }
                     if let Some(s_ipa) = &sp.ipa {
+                        if origin == "wiktionary" {
+                            any_wikt = true;
+                        } else {
+                            any_rule = true;
+                        }
                         display_joined.push_str(&disp);
                         spoken_joined.push_str(s_ipa);
+                        PronounceWordOutput {
+                            word: w.to_owned(),
+                            status: "pronounced",
+                            ipa: Some(disp),
+                            spoken_ipa: Some(s_ipa.clone()),
+                            label: "reconstructed",
+                            origin,
+                            notes,
+                            sources,
+                            refusal_rule: None,
+                            reason: None,
+                            resolved_lemma: res_lem,
+                            resolved_entry_id: res_id,
+                            resolved_slot: res_slot,
+                        }
                     } else {
                         all_ok = false;
-                    }
-                    PronounceWordOutput {
-                        word: w.to_owned(),
-                        status: if sp.ipa.is_some() {
-                            "pronounced"
-                        } else {
-                            "undecided"
-                        },
-                        ipa: Some(disp),
-                        spoken_ipa: sp.ipa,
-                        label: "reconstructed",
-                        origin,
-                        notes,
-                        sources,
-                        refusal_rule: None,
-                        reason: None,
-                        resolved_lemma: res_lem,
-                        resolved_entry_id: res_id,
-                        resolved_slot: res_slot,
+                        let item = PronounceWordOutput {
+                            word: w.to_owned(),
+                            status: "undecided",
+                            ipa: Some(disp),
+                            spoken_ipa: None,
+                            label: "reconstructed",
+                            origin: "undecided",
+                            notes,
+                            sources,
+                            refusal_rule: None,
+                            reason: Some(
+                                "Wiktionary entry could not be converted to a spoken form"
+                                    .to_owned(),
+                            ),
+                            resolved_lemma: res_lem,
+                            resolved_entry_id: res_id,
+                            resolved_slot: res_slot,
+                        };
+                        undecided.push(item.clone());
+                        item
                     }
                 } else {
                     match pronouncer.pronounce_word_with_options(lang, &input, &opts) {
@@ -537,6 +615,27 @@ pub fn build_pronunciation(
         (false, _, true) => "rule",
     };
 
+    let (licence, attribution) = if any_wikt {
+        let lic = wikt_data
+            .licence
+            .clone()
+            .unwrap_or_else(|| "CC BY-SA 4.0".to_owned());
+        let src_label = wikt_data
+            .source_name
+            .as_deref()
+            .unwrap_or("English Wiktionary contributors via kaikki.org");
+        let attr = if let Some(d) = &wikt_data.dump_date {
+            format!(
+                "{src_label} (dump {d}), {lic} (https://creativecommons.org/licenses/by-sa/4.0/)"
+            )
+        } else {
+            format!("{src_label}, {lic} (https://creativecommons.org/licenses/by-sa/4.0/)")
+        };
+        (Some(lic), Some(attr))
+    } else {
+        (None, None)
+    };
+
     Ok(PronounceOutput {
         input: text.to_owned(),
         language: lang.to_owned(),
@@ -544,6 +643,8 @@ pub fn build_pronunciation(
         ipa: if all_ok { Some(display_joined) } else { None },
         spoken_ipa: if all_ok { Some(spoken_joined) } else { None },
         origin: overall_origin,
+        licence,
+        attribution,
         words,
         undecided,
     })
@@ -551,76 +652,82 @@ pub fn build_pronunciation(
 
 pub fn run_pronounce(core: Option<&Core>, cli: &Cli, args: &PronounceArgs) -> Result<(), CliError> {
     let out = build_pronunciation(core, cli, &args.text)?;
+    if !out.undecided.is_empty() {
+        let msg = if out.words.len() == 1 {
+            let w = &out.undecided[0];
+            format!(
+                "{}: no answer ({}: {})",
+                w.word,
+                w.refusal_rule.as_deref().unwrap_or("undecided"),
+                w.reason.as_deref().unwrap_or("spelling does not decide it")
+            )
+        } else {
+            let details: Vec<String> = out
+                .undecided
+                .iter()
+                .map(|u| {
+                    format!(
+                        "{} ({})",
+                        u.word,
+                        u.reason.as_deref().unwrap_or("no answer")
+                    )
+                })
+                .collect();
+            format!("no answer for: {}", details.join(", "))
+        };
+        return Err(CliError::Sdk {
+            exit: 3,
+            err: sdk_error(ErrorCode::InvalidInput, msg),
+        });
+    }
     if cli.json {
         return print_json_ok("pronounce", &out);
     }
     if out.words.len() == 1 {
         let w = &out.words[0];
-        if w.status == "undecided" {
-            return Err(CliError::Sdk {
-                exit: 3,
-                err: sdk_error(
-                    ErrorCode::InvalidInput,
-                    format!(
-                        "{}: no answer ({}: {})",
-                        w.word,
-                        w.refusal_rule.as_deref().unwrap_or("undecided"),
-                        w.reason.as_deref().unwrap_or("spelling does not decide it")
-                    ),
-                ),
-            });
-        }
         let ipa = w.ipa.as_deref().unwrap_or("");
         let tail = if w.origin == "wiktionary" {
-            "reconstructed, from Wiktionary".to_owned()
+            let lic = out.licence.as_deref().unwrap_or("CC BY-SA 4.0");
+            format!("reconstructed, from Wiktionary ({lic})")
         } else if !args.no_trace && !w.notes.is_empty() {
             format!("reconstructed, by rule: {}", w.notes.join("; "))
         } else {
             "reconstructed, by rule".to_owned()
         };
         write_stdout_line(&format!("{}   /{ipa}/   {tail}", w.word))?;
+        if !cli.quiet
+            && let Some(attr) = &out.attribution
+        {
+            write_stdout_line(&format!("attribution: {attr}"))?;
+        }
         return Ok(());
     }
 
-    if let Some(full) = &out.ipa {
-        write_stdout_line(&format!(
-            "{}   /{full}/   reconstructed ({})",
-            out.input, out.origin
-        ))?;
-        if !args.no_trace {
-            for w in &out.words {
-                let ipa = w.ipa.as_deref().unwrap_or("");
-                let src = if w.origin == "wiktionary" {
-                    "Wiktionary".to_owned()
-                } else if !w.notes.is_empty() {
-                    format!("rule: {}", w.notes.join("; "))
-                } else {
-                    "rule".to_owned()
-                };
-                write_stdout_line(&format!("  {}   /{ipa}/   {src}", w.word))?;
-            }
+    let full = out.ipa.as_deref().unwrap_or("");
+    write_stdout_line(&format!(
+        "{}   /{full}/   reconstructed ({})",
+        out.input, out.origin
+    ))?;
+    if !args.no_trace {
+        for w in &out.words {
+            let ipa = w.ipa.as_deref().unwrap_or("");
+            let src = if w.origin == "wiktionary" {
+                let lic = out.licence.as_deref().unwrap_or("CC BY-SA 4.0");
+                format!("Wiktionary ({lic})")
+            } else if !w.notes.is_empty() {
+                format!("rule: {}", w.notes.join("; "))
+            } else {
+                "rule".to_owned()
+            };
+            write_stdout_line(&format!("  {}   /{ipa}/   {src}", w.word))?;
         }
-        Ok(())
-    } else {
-        let details: Vec<String> = out
-            .undecided
-            .iter()
-            .map(|u| {
-                format!(
-                    "{} ({})",
-                    u.word,
-                    u.reason.as_deref().unwrap_or("no answer")
-                )
-            })
-            .collect();
-        Err(CliError::Sdk {
-            exit: 3,
-            err: sdk_error(
-                ErrorCode::InvalidInput,
-                format!("no answer for: {}", details.join(", ")),
-            ),
-        })
     }
+    if !cli.quiet
+        && let Some(attr) = &out.attribution
+    {
+        write_stdout_line(&format!("attribution: {attr}"))?;
+    }
+    Ok(())
 }
 
 pub fn run_speak(core: Option<&Core>, cli: &Cli, args: &SpeakArgs) -> Result<(), CliError> {
@@ -703,6 +810,14 @@ fn run_speak_impl(core: Option<&Core>, cli: &Cli, args: &SpeakArgs) -> Result<()
     let settings = SpeakSettings::default();
     let mut engine = SpeechEngine::load(&voice_dir, settings.intra_threads)
         .map_err(|e| CliError::data(format!("failed loading voice pack: {e}")))?;
+    let notice = engine.meta().manifest.notice.clone();
+    let speaker = engine.meta().manifest.speaker.clone();
+    let speaker_json = serde_json::json!({
+        "name": speaker.name,
+        "source_dataset": speaker.source_dataset,
+        "source_licence": speaker.source_licence,
+        "endorsed": speaker.endorsed,
+    });
     let audio = if is_word {
         engine.speak_word(&spoken_ipa, &settings)
     } else {
@@ -712,6 +827,10 @@ fn run_speak_impl(core: Option<&Core>, cli: &Cli, args: &SpeakArgs) -> Result<()
         exit: 3,
         err: sdk_error(ErrorCode::InvalidInput, format!("speak failed: {e}")),
     })?;
+
+    if !cli.quiet {
+        eprintln!("note: {notice}");
+    }
 
     if let Some(out_path) = &args.out {
         write_wav_i16(out_path, &audio.samples, audio.sample_rate)
@@ -727,6 +846,8 @@ fn run_speak_impl(core: Option<&Core>, cli: &Cli, args: &SpeakArgs) -> Result<()
                     "sample_rate": audio.sample_rate,
                     "samples": audio.samples.len(),
                     "duration_sec": (audio.samples.len() as f64) / (audio.sample_rate as f64),
+                    "notice": notice,
+                    "speaker": speaker_json,
                 }),
             );
         }
@@ -756,6 +877,8 @@ fn run_speak_impl(core: Option<&Core>, cli: &Cli, args: &SpeakArgs) -> Result<()
                 "sample_rate": audio.sample_rate,
                 "samples": audio.samples.len(),
                 "duration_sec": (audio.samples.len() as f64) / (audio.sample_rate as f64),
+                "notice": notice,
+                "speaker": speaker_json,
             }),
         );
     }
@@ -876,6 +999,40 @@ fn resolve_pubkey(args: &InstallVoiceArgs) -> Result<Option<String>, CliError> {
     }
 }
 
+const MAX_MANIFEST_BYTES: u64 = 1024 * 1024;
+const MAX_MINISIG_BYTES: u64 = 64 * 1024;
+#[cfg(feature = "speak")]
+const MAX_REDIRECTS: usize = 5;
+
+fn validate_remote_url(url: &str) -> Result<(), CliError> {
+    if url.starts_with("https://") {
+        return Ok(());
+    }
+    let allow_loopback = std::env::var("WURDA_TEST_ALLOW_LOOPBACK_HTTP").as_deref() == Ok("1");
+    if allow_loopback && (url.starts_with("http://127.0.0.1:") || url.starts_with("http://[::1]:"))
+    {
+        return Ok(());
+    }
+    Err(CliError::Sdk {
+        exit: 3,
+        err: sdk_error(
+            ErrorCode::InvalidInput,
+            format!("remote voice downloads require https:// URLs (rejected '{url}')"),
+        ),
+    })
+}
+
+fn part_file_path(parts_root: &Path, rel: &Path) -> PathBuf {
+    let mut name = rel
+        .file_name()
+        .map(|n| n.to_os_string())
+        .unwrap_or_else(|| OsString::from("file"));
+    name.push(".part");
+    let mut out = parts_root.join(rel);
+    out.set_file_name(name);
+    out
+}
+
 pub fn run_install_voice(cli: &Cli, args: &InstallVoiceArgs) -> Result<(), CliError> {
     let dest_dir = resolve_voice_dir(cli, args.dest.as_deref())?;
     let pubkey = resolve_pubkey(args)?;
@@ -897,10 +1054,11 @@ pub fn run_install_voice(cli: &Cli, args: &InstallVoiceArgs) -> Result<(), CliEr
         (mb, sig, false, dir.to_string_lossy().into_owned())
     } else if let Some(manifest_src) = &args.manifest {
         if manifest_src.starts_with("https://") || manifest_src.starts_with("http://") {
-            let mb = http_fetch_bytes(manifest_src)?;
+            validate_remote_url(manifest_src)?;
+            let mb = http_fetch_bytes(manifest_src, MAX_MANIFEST_BYTES)?;
             let sig_url = format!("{manifest_src}.minisig");
             let sig = Some(
-                String::from_utf8(http_fetch_bytes(&sig_url)?)
+                String::from_utf8(http_fetch_bytes(&sig_url, MAX_MINISIG_BYTES)?)
                     .map_err(|_| CliError::signature("manifest signature is not valid UTF-8"))?,
             );
             let base = manifest_src
@@ -939,7 +1097,7 @@ pub fn run_install_voice(cli: &Cli, args: &InstallVoiceArgs) -> Result<(), CliEr
         });
     };
 
-    // Verify manifest signature when present (or mandatory for HTTP installs).
+    // Verify manifest signature: mandatory for remote installs; local unsigned requires --allow-unsigned.
     if let Some(sig) = &manifest_sig_text {
         let Some(ref key) = pubkey else {
             return Err(CliError::signature(
@@ -953,8 +1111,14 @@ pub fn run_install_voice(cli: &Cli, args: &InstallVoiceArgs) -> Result<(), CliEr
         return Err(CliError::signature(
             "remote voice manifest is missing its .minisig signature",
         ));
-    } else if !cli.quiet {
-        eprintln!("warning: unsigned local voice manifest installed without .minisig signature");
+    } else if args.allow_unsigned {
+        if !cli.quiet {
+            eprintln!("warning: installing unsigned local voice manifest (--allow-unsigned)");
+        }
+    } else {
+        return Err(CliError::signature(
+            "local voice manifest is missing its .minisig signature; pass --allow-unsigned to override",
+        ));
     }
 
     let manifest: VoiceManifest = serde_json::from_slice(&manifest_bytes)
@@ -966,35 +1130,71 @@ pub fn run_install_voice(cli: &Cli, args: &InstallVoiceArgs) -> Result<(), CliEr
         )));
     }
 
-    fs::create_dir_all(&dest_dir)
-        .map_err(|e| CliError::data(format!("failed creating '{}': {e}", dest_dir.display())))?;
+    let parent_dir = dest_dir.parent().ok_or_else(|| {
+        CliError::data(format!(
+            "voice destination '{}' has no parent directory",
+            dest_dir.display()
+        ))
+    })?;
+    let dest_name = dest_dir
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .ok_or_else(|| {
+            CliError::data(format!(
+                "voice destination '{}' has no directory name",
+                dest_dir.display()
+            ))
+        })?;
+    fs::create_dir_all(parent_dir)
+        .map_err(|e| CliError::data(format!("failed creating '{}': {e}", parent_dir.display())))?;
+
+    let parts_dir = parent_dir.join(format!("{dest_name}.parts"));
+    let staging_dir = parent_dir.join(format!("{dest_name}.staging.{}", std::process::id()));
+    let old_dir = parent_dir.join(format!("{dest_name}.old.{}", std::process::id()));
+    if staging_dir.exists() {
+        let _ = fs::remove_dir_all(&staging_dir);
+    }
+    fs::create_dir_all(&staging_dir)
+        .map_err(|e| CliError::data(format!("failed creating '{}': {e}", staging_dir.display())))?;
 
     let mut installed = Vec::with_capacity(manifest.files.len());
     for entry in &manifest.files {
         let rel = validate_safe_rel_path(&entry.path)?;
-        let target = dest_dir.join(&rel);
-        if let Some(parent) = target.parent() {
+        let staged_target = staging_dir.join(&rel);
+        if let Some(parent) = staged_target.parent() {
             fs::create_dir_all(parent).map_err(|e| {
                 CliError::data(format!("failed creating '{}': {e}", parent.display()))
             })?;
         }
 
-        // Reuse existing valid file if size and SHA-256 already match.
-        if target.is_file()
-            && let Ok((sz, hex)) = sha256_hex_file(&target)
+        // Reuse existing valid file from dest_dir when size and SHA-256 already match.
+        let existing_target = dest_dir.join(&rel);
+        if existing_target.is_file()
+            && let Ok((sz, hex)) = sha256_hex_file(&existing_target)
             && sz == entry.size
             && hex == entry.sha256.to_lowercase()
         {
+            if fs::hard_link(&existing_target, &staged_target).is_err() {
+                fs::copy(&existing_target, &staged_target).map_err(|e| {
+                    CliError::data(format!(
+                        "failed reusing '{}': {e}",
+                        existing_target.display()
+                    ))
+                })?;
+            }
             installed.push(entry.path.clone());
             continue;
         }
 
-        let part = target.with_extension(format!(
-            "{}.part",
-            target.extension().and_then(|e| e.to_str()).unwrap_or("bin")
-        ));
+        let part = part_file_path(&parts_dir, &rel);
+        if let Some(parent) = part.parent() {
+            fs::create_dir_all(parent).map_err(|e| {
+                CliError::data(format!("failed creating '{}': {e}", parent.display()))
+            })?;
+        }
         if base_is_http {
             let url = format!("{}/{}", base_str.trim_end_matches('/'), entry.path);
+            validate_remote_url(&url)?;
             http_download_resumable(&url, &part, entry.size)?;
         } else {
             let src = Path::new(&base_str).join(&rel);
@@ -1005,35 +1205,69 @@ pub fn run_install_voice(cli: &Cli, args: &InstallVoiceArgs) -> Result<(), CliEr
         let (actual_size, actual_sha) = sha256_hex_file(&part)?;
         if actual_size != entry.size {
             let _ = fs::remove_file(&part);
-            return Err(CliError::hash_err(format!(
+            let _ = fs::remove_dir_all(&staging_dir);
+            return Err(CliError::hash(format!(
                 "size mismatch for '{}': expected {} bytes, got {actual_size} bytes",
                 entry.path, entry.size
             )));
         }
         if actual_sha != entry.sha256.to_lowercase() {
             let _ = fs::remove_file(&part);
-            return Err(CliError::hash_err(format!(
+            let _ = fs::remove_dir_all(&staging_dir);
+            return Err(CliError::hash(format!(
                 "SHA-256 mismatch for '{}': expected {}, got {actual_sha}",
                 entry.path, entry.sha256
             )));
         }
-        fs::rename(&part, &target)
-            .map_err(|e| CliError::data(format!("failed moving '{}': {e}", target.display())))?;
+        fs::rename(&part, &staged_target).map_err(|e| {
+            let _ = fs::remove_dir_all(&staging_dir);
+            CliError::data(format!("failed staging '{}': {e}", staged_target.display()))
+        })?;
         installed.push(entry.path.clone());
     }
 
-    // Write manifest.json (and .minisig if present) atomically last.
-    let m_dest = dest_dir.join("manifest.json");
-    let m_tmp = dest_dir.join(".manifest.json.tmp");
-    fs::write(&m_tmp, &manifest_bytes)
-        .and_then(|()| fs::rename(&m_tmp, &m_dest))
-        .map_err(|e| CliError::data(format!("failed writing manifest.json: {e}")))?;
+    fs::write(staging_dir.join("manifest.json"), &manifest_bytes).map_err(|e| {
+        let _ = fs::remove_dir_all(&staging_dir);
+        CliError::data(format!("failed writing manifest.json: {e}"))
+    })?;
     if let Some(sig) = manifest_sig_text {
-        let s_dest = dest_dir.join("manifest.json.minisig");
-        let s_tmp = dest_dir.join(".manifest.json.minisig.tmp");
-        fs::write(&s_tmp, sig)
-            .and_then(|()| fs::rename(&s_tmp, &s_dest))
-            .map_err(|e| CliError::data(format!("failed writing manifest.json.minisig: {e}")))?;
+        fs::write(staging_dir.join("manifest.json.minisig"), sig).map_err(|e| {
+            let _ = fs::remove_dir_all(&staging_dir);
+            CliError::data(format!("failed writing manifest.json.minisig: {e}"))
+        })?;
+    }
+
+    // Atomic directory swap: move existing dest_dir aside, promote staging_dir, then remove old_dir.
+    if old_dir.exists() {
+        let _ = fs::remove_dir_all(&old_dir);
+    }
+    let had_old = dest_dir.exists();
+    if had_old {
+        fs::rename(&dest_dir, &old_dir).map_err(|e| {
+            let _ = fs::remove_dir_all(&staging_dir);
+            CliError::data(format!(
+                "failed moving previous voice pack aside '{}': {e}",
+                dest_dir.display()
+            ))
+        })?;
+    }
+    if let Err(e) = fs::rename(&staging_dir, &dest_dir) {
+        if had_old {
+            let _ = fs::rename(&old_dir, &dest_dir);
+        }
+        let _ = fs::remove_dir_all(&staging_dir);
+        return Err(CliError::data(format!(
+            "failed activating voice pack '{}': {e}",
+            dest_dir.display()
+        )));
+    }
+    if had_old {
+        let _ = fs::remove_dir_all(&old_dir);
+    }
+    let _ = fs::remove_dir_all(&parts_dir);
+
+    if !cli.quiet {
+        eprintln!("note: {}", manifest.notice);
     }
 
     if cli.json {
@@ -1045,6 +1279,8 @@ pub fn run_install_voice(cli: &Cli, args: &InstallVoiceArgs) -> Result<(), CliEr
                 "path": json_path(&dest_dir),
                 "files": installed,
                 "manifest_sha256": sha256_hex_bytes(&manifest_bytes),
+                "notice": manifest.notice,
+                "speaker": manifest.speaker,
             }),
         );
     }
@@ -1059,7 +1295,7 @@ pub fn run_install_voice(cli: &Cli, args: &InstallVoiceArgs) -> Result<(), CliEr
 }
 
 #[cfg(not(feature = "speak"))]
-fn http_fetch_bytes(_url: &str) -> Result<Vec<u8>, CliError> {
+fn http_fetch_bytes(_url: &str, _max_bytes: u64) -> Result<Vec<u8>, CliError> {
     Err(CliError::Sdk {
         exit: 4,
         err: sdk_error(
@@ -1070,15 +1306,74 @@ fn http_fetch_bytes(_url: &str) -> Result<Vec<u8>, CliError> {
 }
 
 #[cfg(feature = "speak")]
-fn http_fetch_bytes(url: &str) -> Result<Vec<u8>, CliError> {
-    let mut resp = ureq::get(url)
-        .call()
-        .map_err(|e| CliError::data(format!("download failed for '{url}': {e}")))?;
+fn build_http_agent() -> ureq::Agent {
+    let config = ureq::Agent::config_builder()
+        .max_redirects(0)
+        .http_status_as_error(false)
+        .timeout_connect(Some(Duration::from_secs(15)))
+        .timeout_recv_response(Some(Duration::from_secs(30)))
+        .timeout_per_read(Some(Duration::from_secs(30)))
+        .build();
+    ureq::Agent::new_with_config(config)
+}
+
+#[cfg(feature = "speak")]
+fn http_get_following_https(
+    url: &str,
+    range_header: Option<&str>,
+) -> Result<ureq::http::Response<ureq::Body>, CliError> {
+    let agent = build_http_agent();
+    let mut current = url.to_owned();
+    for _ in 0..=MAX_REDIRECTS {
+        validate_remote_url(&current)?;
+        let mut req = agent.get(&current);
+        if let Some(r) = range_header {
+            req = req.header("Range", r);
+        }
+        let resp = req
+            .call()
+            .map_err(|e| CliError::data(format!("download failed for '{current}': {e}")))?;
+        let status = resp.status().as_u16();
+        if matches!(status, 301 | 302 | 303 | 307 | 308) {
+            let loc = resp
+                .headers()
+                .get("location")
+                .and_then(|v| v.to_str().ok())
+                .ok_or_else(|| {
+                    CliError::data(format!(
+                        "redirect {status} missing Location for '{current}'"
+                    ))
+                })?;
+            validate_remote_url(loc)?;
+            current = loc.to_owned();
+            continue;
+        }
+        if status >= 400 {
+            return Err(CliError::data(format!(
+                "download failed for '{current}': HTTP {status}"
+            )));
+        }
+        return Ok(resp);
+    }
+    Err(CliError::data(format!(
+        "too many redirects downloading '{url}'"
+    )))
+}
+
+#[cfg(feature = "speak")]
+fn http_fetch_bytes(url: &str, max_bytes: u64) -> Result<Vec<u8>, CliError> {
+    let mut resp = http_get_following_https(url, None)?;
     let mut out = Vec::new();
     resp.body_mut()
         .as_reader()
+        .take(max_bytes + 1)
         .read_to_end(&mut out)
         .map_err(|e| CliError::data(format!("failed reading '{url}': {e}")))?;
+    if out.len() as u64 > max_bytes {
+        return Err(CliError::data(format!(
+            "response from '{url}' exceeded maximum allowed size of {max_bytes} bytes"
+        )));
+    }
     Ok(out)
 }
 
@@ -1094,37 +1389,79 @@ fn http_download_resumable(_url: &str, _part: &Path, _expected_size: u64) -> Res
 }
 
 #[cfg(feature = "speak")]
+fn verify_content_range(header: &str, expected_start: u64, expected_total: u64) -> bool {
+    let Some(spec) = header.trim().strip_prefix("bytes ") else {
+        return false;
+    };
+    let Some((range, total_str)) = spec.split_once('/') else {
+        return false;
+    };
+    let Some((start_str, end_str)) = range.split_once('-') else {
+        return false;
+    };
+    let (Ok(start), Ok(end), Ok(total)) = (
+        start_str.parse::<u64>(),
+        end_str.parse::<u64>(),
+        total_str.parse::<u64>(),
+    ) else {
+        return false;
+    };
+    start == expected_start && end >= start && end < total && total == expected_total
+}
+
+#[cfg(feature = "speak")]
 fn http_download_resumable(url: &str, part: &Path, expected_size: u64) -> Result<(), CliError> {
     let existing = fs::metadata(part).map(|m| m.len()).unwrap_or(0);
     if existing == expected_size && expected_size > 0 {
         return Ok(());
     }
-    let req = if existing > 0 && existing < expected_size {
-        ureq::get(url).header("Range", &format!("bytes={existing}-"))
+    let range_str = if existing > 0 && existing < expected_size {
+        Some(format!("bytes={existing}-"))
     } else {
-        ureq::get(url)
+        None
     };
-    let mut resp = req
-        .call()
-        .map_err(|e| CliError::data(format!("download failed for '{url}': {e}")))?;
+    let mut resp = http_get_following_https(url, range_str.as_deref())?;
     let status = resp.status().as_u16();
-    let mut file = if status == 206 && existing > 0 && existing < expected_size {
-        OpenOptions::new()
+    let (mut file, remaining) = if status == 206 && existing > 0 && existing < expected_size {
+        let cr = resp
+            .headers()
+            .get("content-range")
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("");
+        if !verify_content_range(cr, existing, expected_size) {
+            let _ = fs::remove_file(part);
+            return Err(CliError::data(format!(
+                "invalid Content-Range '{cr}' when resuming '{url}' at byte {existing}/{expected_size}"
+            )));
+        }
+        let f = OpenOptions::new()
             .append(true)
             .open(part)
-            .map_err(|e| CliError::data(format!("failed opening '{}': {e}", part.display())))?
+            .map_err(|e| CliError::data(format!("failed opening '{}': {e}", part.display())))?;
+        (f, expected_size - existing)
     } else {
-        fs::File::create(part)
-            .map_err(|e| CliError::data(format!("failed creating '{}': {e}", part.display())))?
+        let f = fs::File::create(part)
+            .map_err(|e| CliError::data(format!("failed creating '{}': {e}", part.display())))?;
+        (f, expected_size)
     };
-    let mut reader = resp.body_mut().as_reader();
+
+    let mut reader = resp.body_mut().as_reader().take(remaining + 1);
     let mut buf = [0u8; 64 * 1024];
+    let mut written = 0u64;
     loop {
         let n = reader
             .read(&mut buf)
             .map_err(|e| CliError::data(format!("download interrupted for '{url}': {e}")))?;
         if n == 0 {
             break;
+        }
+        written += n as u64;
+        if written > remaining {
+            drop(file);
+            let _ = fs::remove_file(part);
+            return Err(CliError::hash(format!(
+                "download for '{url}' exceeded expected size of {expected_size} bytes"
+            )));
         }
         file.write_all(&buf[..n])
             .map_err(|e| CliError::data(format!("failed writing '{}': {e}", part.display())))?;
@@ -1195,6 +1532,3 @@ pub fn try_install_pronunciation_json(
     }
     Ok(true)
 }
-
-#[allow(dead_code)]
-fn _unused_error_helper(_e: WurdaError) {}

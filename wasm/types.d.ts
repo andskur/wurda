@@ -1,7 +1,7 @@
 // GENERATED FILE - DO NOT EDIT.
 // Run `node wasm/scripts/generate-types.mjs` after editing schemas/cli/*.schema.json.
 
-export type WurdaCommand = "search" | "entry" | "forms" | "analyse" | "attests" | "inscription" | "inscriptions" | "name" | "name_elements" | "compare" | "alliterate" | "rhyme" | "metre" | "metres" | "write" | "read" | "translit" | "scripts" | "pairings" | "profiles" | "info" | "etymology" | "descendants" | "language_names" | "verify_release" | "verify_pack" | "data" | "data extract" | "data install" | "build" | "build lexicon" | "build inscriptions" | "validate" | "diff" | "sign" | "verify" | "vectors" | "vectors generate" | "vectors check" | "wurda" | "rune" | "poem" | "kennings" | "build rune-lore";
+export type WurdaCommand = "search" | "entry" | "forms" | "analyse" | "attests" | "inscription" | "inscriptions" | "name" | "name_elements" | "compare" | "alliterate" | "rhyme" | "metre" | "metres" | "write" | "read" | "translit" | "pronounce" | "speak" | "scripts" | "pairings" | "profiles" | "info" | "etymology" | "descendants" | "language_names" | "verify_release" | "verify_pack" | "data" | "data extract" | "data install" | "data install-voice" | "build" | "build lexicon" | "build inscriptions" | "validate" | "diff" | "sign" | "verify" | "vectors" | "vectors generate" | "vectors check" | "wurda" | "rune" | "poem" | "kennings" | "build rune-lore";
 
 export interface EnvelopeOk<T, C extends WurdaCommand = WurdaCommand> {
   format: 1;
@@ -1676,6 +1676,64 @@ export interface BuildRuneLoreResult {
   kennings: number;
   meanings: number;
   works: number;
+}
+
+export interface PronounceWord {
+  word: string;
+  status: "pronounced" | "undecided";
+  ipa: string | null;
+  spoken_ipa: string | null;
+  label: "reconstructed";
+  origin: "wiktionary" | "rule" | "undecided";
+  notes: string[];
+  sources: string[];
+  refusal_rule?: string;
+  reason?: string;
+  resolved_lemma?: string;
+  resolved_entry_id?: string;
+  resolved_slot?: string;
+}
+
+export interface VoiceSpeaker {
+  name: string;
+  source_dataset: string;
+  source_licence: string;
+  endorsed: boolean;
+}
+
+export interface PronounceResult {
+  input: string;
+  language: string;
+  label: "reconstructed";
+  ipa: string | null;
+  spoken_ipa: string | null;
+  origin: "wiktionary" | "rule" | "mixed" | "undecided";
+  licence?: string;
+  attribution?: string;
+  words: PronounceWord[];
+  undecided: PronounceWord[];
+}
+
+export interface SpeakResult {
+  input: string;
+  spoken_ipa: string;
+  label: "reconstructed";
+  out: string | null;
+  sample_rate: number;
+  samples: number;
+  duration_sec: number;
+  notice: string;
+  speaker: VoiceSpeaker;
+}
+
+export interface DataInstallVoiceResult {
+  voice_id: string;
+  pack_version: string;
+  path: string;
+  files: string[];
+  manifest_sha256: string;
+  notice: string;
+  speaker: VoiceSpeaker;
 }
 
 // --- Request types from schemas/cli/requests.schema.json ---

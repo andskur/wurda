@@ -154,6 +154,3 @@ unsafe_code = "forbid"
 inherits = "release"
 lto = "thin"
 
-[patch.crates-io]
-wurda-alphabet = { git = "https://github.com/andskur/wurda-alphabet.git", rev = "0cb7f8ddaba559301fd13a49c96b75b01c0ba37e" } # VOICE-STAGE-DEP: switch to crates.io 0.7.0 on release
-

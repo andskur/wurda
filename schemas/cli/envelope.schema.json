@@ -8480,6 +8480,17 @@
         "resolved_slot": { "type": "string" }
       }
     },
+    "VoiceSpeaker": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "source_dataset", "source_licence", "endorsed"],
+      "properties": {
+        "name": { "type": "string" },
+        "source_dataset": { "type": "string" },
+        "source_licence": { "type": "string" },
+        "endorsed": { "type": "boolean" }
+      }
+    },
     "PronounceResult": {
       "type": "object",
       "additionalProperties": false,
@@ -8500,6 +8511,8 @@
         "ipa": { "type": ["string", "null"] },
         "spoken_ipa": { "type": ["string", "null"] },
         "origin": { "type": "string", "enum": ["wiktionary", "rule", "mixed", "undecided"] },
+        "licence": { "type": "string" },
+        "attribution": { "type": "string" },
         "words": { "type": "array", "items": { "$ref": "#/$defs/PronounceWord" } },
         "undecided": { "type": "array", "items": { "$ref": "#/$defs/PronounceWord" } }
       }
@@ -8514,7 +8527,9 @@
         "out",
         "sample_rate",
         "samples",
-        "duration_sec"
+        "duration_sec",
+        "notice",
+        "speaker"
       ],
       "properties": {
         "input": { "type": "string" },
@@ -8523,7 +8538,9 @@
         "out": { "type": ["string", "null"] },
         "sample_rate": { "type": "integer", "minimum": 1 },
         "samples": { "type": "integer", "minimum": 1 },
-        "duration_sec": { "type": "number", "minimum": 0 }
+        "duration_sec": { "type": "number", "minimum": 0 },
+        "notice": { "type": "string" },
+        "speaker": { "$ref": "#/$defs/VoiceSpeaker" }
       }
     },
     "DataInstallVoiceResult": {
@@ -8534,14 +8551,18 @@
         "pack_version",
         "path",
         "files",
-        "manifest_sha256"
+        "manifest_sha256",
+        "notice",
+        "speaker"
       ],
       "properties": {
         "voice_id": { "type": "string" },
         "pack_version": { "type": "string" },
         "path": { "type": "string" },
         "files": { "type": "array", "items": { "type": "string" } },
-        "manifest_sha256": { "type": "string" }
+        "manifest_sha256": { "type": "string" },
+        "notice": { "type": "string" },
+        "speaker": { "$ref": "#/$defs/VoiceSpeaker" }
       }
     }
   }

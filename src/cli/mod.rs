@@ -281,14 +281,6 @@ impl CliError {
         }
     }
 
-    pub fn hash_err(message: impl Into<String>) -> Self {
-        Self::Sdk {
-            exit: 6,
-            err: sdk_error(ErrorCode::PackHash, message),
-        }
-    }
-
-    #[cfg(feature = "authoring")]
     pub fn hash(message: impl Into<String>) -> Self {
         Self::Sdk {
             exit: 6,
@@ -513,19 +505,11 @@ fn dispatch(cli: &Cli) -> Result<(), CliError> {
 
     match &cli.command {
         Commands::Pronounce(args) => {
-            let core = if !cli.pack.is_empty() {
-                Some(loader::load_core(cli)?)
-            } else {
-                loader::load_core(cli).ok()
-            };
+            let core = loader::load_core_optional(cli)?;
             return voice::run_pronounce(core.as_ref(), cli, args);
         }
         Commands::Speak(args) => {
-            let core = if !cli.pack.is_empty() {
-                Some(loader::load_core(cli)?)
-            } else {
-                loader::load_core(cli).ok()
-            };
+            let core = loader::load_core_optional(cli)?;
             return voice::run_speak(core.as_ref(), cli, args);
         }
         _ => {}

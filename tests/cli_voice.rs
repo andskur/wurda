@@ -90,7 +90,7 @@ fn pronounce_word_line_refusal_and_json_schema() {
     assert_eq!(env["result"]["label"], "reconstructed");
     assert_eq!(env["result"]["words"].as_array().unwrap().len(), 4);
 
-    // Undecided Old Frisian unmacroned word refuses with exit code 3.
+    // Undecided Old Frisian unmacroned word refuses with exit code 3 in both human and JSON mode.
     let out = Command::new(wurda_bin())
         .args([
             "--data",
@@ -107,6 +107,23 @@ fn pronounce_word_line_refusal_and_json_schema() {
     assert!(stderr.contains("fara"), "stderr={stderr}");
     assert!(stderr.contains("vowel length"), "stderr={stderr}");
 
+    let out = Command::new(wurda_bin())
+        .args([
+            "--data",
+            empty_data.to_str().unwrap(),
+            "--json",
+            "pronounce",
+            "fara",
+            "--lang",
+            "ofs",
+        ])
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(3));
+    let env = validate_envelope(&String::from_utf8(out.stdout).unwrap());
+    assert_eq!(env["ok"], false);
+    assert_eq!(env["command"], "pronounce");
+
     let _ = fs::remove_dir_all(&empty_data);
 }
 
@@ -114,11 +131,17 @@ fn pronounce_word_line_refusal_and_json_schema() {
 fn pronounce_prefers_installed_wiktionary_json() {
     let data = temp_dir("wikt");
     let wikt_json = serde_json::json!({
+        "licence": "CC BY-SA 4.0",
+        "source": {
+            "name": "English Wiktionary via kaikki.org (wiktextract)",
+            "dump_date": "2026-10-01"
+        },
         "entries": [
             {
                 "lemma": "dagaz",
                 "ipa": "/ˈdɑ.ɣɑz/",
-                "variants": [{ "ipa": "/ˈdɑ.ɣɑz/" }]
+                "variants": [{ "ipa": "/ˈdɑ.ɣɑz/" }],
+                "source": "enwiktionary:2026-10-01:Reconstruction:Proto-Germanic/dagaz"
             }
         ]
     });
@@ -147,9 +170,55 @@ fn pronounce_prefers_installed_wiktionary_json() {
     );
     let env = validate_envelope(&String::from_utf8(out.stdout).unwrap());
     assert_eq!(env["result"]["origin"], "wiktionary");
+    assert_eq!(env["result"]["licence"], "CC BY-SA 4.0");
+    assert!(
+        env["result"]["attribution"]
+            .as_str()
+            .unwrap()
+            .contains("2026-10-01")
+    );
     assert_eq!(env["result"]["words"][0]["origin"], "wiktionary");
     assert_eq!(env["result"]["words"][0]["label"], "reconstructed");
     assert_eq!(env["result"]["ipa"], "ˈdɑ.ɣɑz");
+
+    let out_human = Command::new(wurda_bin())
+        .args([
+            "--data",
+            data.to_str().unwrap(),
+            "pronounce",
+            "dagaz",
+            "--lang",
+            "gem-pro",
+        ])
+        .output()
+        .unwrap();
+    assert!(out_human.status.success());
+    let human_stdout = String::from_utf8(out_human.stdout).unwrap();
+    assert!(
+        human_stdout.contains("CC BY-SA 4.0"),
+        "stdout={human_stdout}"
+    );
+    assert!(human_stdout.contains("2026-10-01"), "stdout={human_stdout}");
+
+    // Malformed pronunciation-<lang>.json must fail rather than silently fall back.
+    fs::write(data.join("pronunciation-gem-pro.json"), b"{not valid json").unwrap();
+    let bad = Command::new(wurda_bin())
+        .args([
+            "--data",
+            data.to_str().unwrap(),
+            "pronounce",
+            "dagaz",
+            "--lang",
+            "gem-pro",
+        ])
+        .output()
+        .unwrap();
+    assert!(!bad.status.success());
+    assert!(
+        String::from_utf8_lossy(&bad.stderr).contains("invalid JSON"),
+        "stderr={}",
+        String::from_utf8_lossy(&bad.stderr)
+    );
 
     let _ = fs::remove_dir_all(&data);
 }
@@ -160,10 +229,19 @@ fn data_install_voice_verifies_hash_and_size_locally() {
     let dest = temp_dir("voice-dest");
     let payload = b"hello voice file".to_vec();
     fs::write(src.join("sample.bin"), &payload).unwrap();
+    let speaker = serde_json::json!({
+        "name": "Test Speaker",
+        "source_dataset": "Test Dataset",
+        "source_licence": "CC0-1.0",
+        "endorsed": false
+    });
+    let notice = "Synthetic test voice. Not endorsed.";
     let manifest = serde_json::json!({
         "format_version": 1,
         "pack_version": "test-1",
         "voice_id": "free-man-2",
+        "speaker": speaker,
+        "notice": notice,
         "files": [
             {
                 "path": "sample.bin",
@@ -178,9 +256,9 @@ fn data_install_voice_verifies_hash_and_size_locally() {
     )
     .unwrap();
 
-    let out = Command::new(wurda_bin())
+    // Unsigned local manifest must fail without --allow-unsigned.
+    let out_unsigned = Command::new(wurda_bin())
         .args([
-            "--json",
             "data",
             "install-voice",
             "--from-dir",
@@ -190,14 +268,93 @@ fn data_install_voice_verifies_hash_and_size_locally() {
         ])
         .output()
         .unwrap();
+    assert_eq!(out_unsigned.status.code(), Some(6));
+
+    let out = Command::new(wurda_bin())
+        .args([
+            "--json",
+            "data",
+            "install-voice",
+            "--from-dir",
+            src.to_str().unwrap(),
+            "--dest",
+            dest.to_str().unwrap(),
+            "--allow-unsigned",
+        ])
+        .output()
+        .unwrap();
     assert!(
         out.status.success(),
         "stderr: {}",
         String::from_utf8_lossy(&out.stderr)
     );
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(stderr.contains(notice), "stderr={stderr}");
     let env = validate_envelope(&String::from_utf8(out.stdout).unwrap());
     assert_eq!(env["command"], "data install-voice");
+    assert_eq!(env["result"]["notice"], notice);
+    assert_eq!(env["result"]["speaker"]["endorsed"], false);
     assert_eq!(fs::read(dest.join("sample.bin")).unwrap(), payload);
+
+    // Upgrade must swap directories atomically and drop files omitted by the new manifest.
+    let payload2 = b"second version".to_vec();
+    fs::write(src.join("next.bin"), &payload2).unwrap();
+    let manifest2 = serde_json::json!({
+        "format_version": 1,
+        "pack_version": "test-2",
+        "voice_id": "free-man-2",
+        "speaker": speaker,
+        "notice": notice,
+        "files": [
+            {
+                "path": "next.bin",
+                "size": payload2.len(),
+                "sha256": sha256_hex(&payload2),
+            }
+        ]
+    });
+    fs::write(
+        src.join("manifest.json"),
+        serde_json::to_vec(&manifest2).unwrap(),
+    )
+    .unwrap();
+    let out_upg = Command::new(wurda_bin())
+        .args([
+            "data",
+            "install-voice",
+            "--from-dir",
+            src.to_str().unwrap(),
+            "--dest",
+            dest.to_str().unwrap(),
+            "--allow-unsigned",
+        ])
+        .output()
+        .unwrap();
+    assert!(
+        out_upg.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&out_upg.stderr)
+    );
+    assert!(dest.join("next.bin").is_file());
+    assert!(
+        !dest.join("sample.bin").exists(),
+        "dropped file sample.bin should be removed after atomic swap"
+    );
+
+    // Plain http:// URL must be rejected.
+    let out_http = Command::new(wurda_bin())
+        .args([
+            "data",
+            "install-voice",
+            "--manifest",
+            "http://example.com/manifest.json",
+            "--dest",
+            dest.to_str().unwrap(),
+        ])
+        .output()
+        .unwrap();
+    assert_eq!(out_http.status.code(), Some(3));
+    assert!(String::from_utf8_lossy(&out_http.stderr).contains("https://"));
 
     // Tampered hash must fail with exit code 6.
     let bad_dest = temp_dir("voice-bad-dest");
@@ -216,6 +373,7 @@ fn data_install_voice_verifies_hash_and_size_locally() {
             src.to_str().unwrap(),
             "--dest",
             bad_dest.to_str().unwrap(),
+            "--allow-unsigned",
         ])
         .output()
         .unwrap();
@@ -237,6 +395,7 @@ fn data_install_voice_verifies_hash_and_size_locally() {
             src.to_str().unwrap(),
             "--dest",
             bad_dest.to_str().unwrap(),
+            "--allow-unsigned",
         ])
         .output()
         .unwrap();
@@ -306,10 +465,18 @@ fn speak_undecided_speaks_nothing_and_install_voice_resumes_http() {
     // Resumable HTTP test using a local TcpListener and a throwaway minisign test key.
     let payload = b"0123456789abcdefTESTDATA_RESUME_OK".to_vec();
     let half = payload.len() / 2;
+    let notice = "Synthetic HTTP test voice. Not endorsed.";
     let manifest = serde_json::json!({
         "format_version": 1,
         "pack_version": "http-test-1",
         "voice_id": "free-man-2",
+        "speaker": {
+            "name": "Test Speaker",
+            "source_dataset": "Test Dataset",
+            "source_licence": "CC0-1.0",
+            "endorsed": false
+        },
+        "notice": notice,
         "files": [
             {
                 "path": "chunk.bin",
@@ -330,15 +497,18 @@ fn speak_undecided_speaks_nothing_and_install_voice_resumes_http() {
     )
     .unwrap();
 
-    let dest = temp_dir("http-dest");
-    fs::write(dest.join("chunk.bin.part"), &payload[..half]).unwrap();
+    let dest_parent = temp_dir("http-parent");
+    let dest = dest_parent.join("free-man-2");
+    let parts = dest_parent.join("free-man-2.parts");
+    fs::create_dir_all(&parts).unwrap();
+    fs::write(parts.join("chunk.bin.part"), &payload[..half]).unwrap();
 
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let port = listener.local_addr().unwrap().port();
     let saw_range = Arc::new(AtomicBool::new(false));
     let saw_range_srv = Arc::clone(&saw_range);
     let m_srv = manifest_bytes.clone();
-    let s_srv = sig_text.into_bytes();
+    let s_srv = sig_text.clone().into_bytes();
     let p_srv = payload.clone();
 
     let srv = thread::spawn(move || {
@@ -398,8 +568,25 @@ fn speak_undecided_speaks_nothing_and_install_voice_resumes_http() {
         }
     });
 
+    // Without WURDA_TEST_ALLOW_LOOPBACK_HTTP=1, loopback http:// must also be rejected.
     let url = format!("http://127.0.0.1:{port}/manifest.json");
+    let out_blocked = Command::new(wurda_bin())
+        .args([
+            "data",
+            "install-voice",
+            "--manifest",
+            &url,
+            "--dest",
+            dest.to_str().unwrap(),
+            "--pubkey",
+            pub_path.to_str().unwrap(),
+        ])
+        .output()
+        .unwrap();
+    assert_eq!(out_blocked.status.code(), Some(3));
+
     let out = Command::new(wurda_bin())
+        .env("WURDA_TEST_ALLOW_LOOPBACK_HTTP", "1")
         .args([
             "--json",
             "data",
@@ -421,12 +608,88 @@ fn speak_undecided_speaks_nothing_and_install_voice_resumes_http() {
     );
     let env = validate_envelope(&String::from_utf8(out.stdout).unwrap());
     assert_eq!(env["command"], "data install-voice");
+    assert_eq!(env["result"]["notice"], notice);
     assert!(
         saw_range.load(Ordering::SeqCst),
         "server did not receive Range resume header"
     );
     assert_eq!(fs::read(dest.join("chunk.bin")).unwrap(), payload);
 
+    // Mismatched Content-Range on 206 resume must fail and remove the poisoned .part file.
+    let bad_parent = temp_dir("http-bad-cr");
+    let bad_dest = bad_parent.join("free-man-2");
+    let bad_parts = bad_parent.join("free-man-2.parts");
+    fs::create_dir_all(&bad_parts).unwrap();
+    fs::write(bad_parts.join("chunk.bin.part"), &payload[..half]).unwrap();
+    let listener2 = TcpListener::bind("127.0.0.1:0").unwrap();
+    let port2 = listener2.local_addr().unwrap().port();
+    let m2 = manifest_bytes;
+    let s2 = sig_text.into_bytes();
+    let p2 = payload;
+    let srv2 = thread::spawn(move || {
+        for _ in 0..3 {
+            let (mut stream, _) = listener2.accept().unwrap();
+            let mut reader = BufReader::new(stream.try_clone().unwrap());
+            let mut req_line = String::new();
+            reader.read_line(&mut req_line).unwrap();
+            loop {
+                let mut h = String::new();
+                if reader.read_line(&mut h).unwrap() == 0 || h == "\r\n" || h == "\n" {
+                    break;
+                }
+            }
+            if req_line.contains("/manifest.json.minisig ") {
+                let hdr = format!(
+                    "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                    s2.len()
+                );
+                stream.write_all(hdr.as_bytes()).unwrap();
+                stream.write_all(&s2).unwrap();
+            } else if req_line.contains("/manifest.json ") {
+                let hdr = format!(
+                    "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                    m2.len()
+                );
+                stream.write_all(hdr.as_bytes()).unwrap();
+                stream.write_all(&m2).unwrap();
+            } else if req_line.contains("/chunk.bin ") {
+                let body = &p2[1..];
+                let hdr = format!(
+                    "HTTP/1.1 206 Partial Content\r\nContent-Range: bytes 1-{}/{}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                    p2.len() - 1,
+                    p2.len(),
+                    body.len()
+                );
+                stream.write_all(hdr.as_bytes()).unwrap();
+                stream.write_all(body).unwrap();
+            }
+        }
+    });
+    let url2 = format!("http://127.0.0.1:{port2}/manifest.json");
+    let out_cr = Command::new(wurda_bin())
+        .env("WURDA_TEST_ALLOW_LOOPBACK_HTTP", "1")
+        .args([
+            "data",
+            "install-voice",
+            "--manifest",
+            &url2,
+            "--dest",
+            bad_dest.to_str().unwrap(),
+            "--pubkey",
+            pub_path.to_str().unwrap(),
+        ])
+        .output()
+        .unwrap();
+    srv2.join().unwrap();
+    assert!(!out_cr.status.success());
+    assert!(
+        String::from_utf8_lossy(&out_cr.stderr).contains("Content-Range"),
+        "stderr={}",
+        String::from_utf8_lossy(&out_cr.stderr)
+    );
+    assert!(!bad_parts.join("chunk.bin.part").exists());
+
     let _ = fs::remove_dir_all(&data);
-    let _ = fs::remove_dir_all(&dest);
+    let _ = fs::remove_dir_all(&dest_parent);
+    let _ = fs::remove_dir_all(&bad_parent);
 }

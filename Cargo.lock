@@ -2421,7 +2421,7 @@ dependencies = [
  "sha2 0.11.3",
  "unicode-normalization",
  "ureq",
- "wurda-alphabet",
+ "wurda-alphabet 0.6.0 (registry+https://github.com/rust-lang/crates.io-index)",
  "wurda-lexicon",
  "wurda-lexicon-builder",
  "wurda-morphology",
@@ -2430,6 +2430,21 @@ dependencies = [
  "wurda-speak",
  "zeroize",
  "zstd",
+]
+
+[[package]]
+name = "wurda-alphabet"
+version = "0.6.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5cc1533adf0741c5e15ec3c3213018e56523533bbe8c8e62a9907a55f330f1e0"
+dependencies = [
+ "jsonschema 0.66.1",
+ "postcard",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "toml",
+ "unicode-normalization",
 ]
 
 [[package]]
@@ -2485,7 +2500,7 @@ dependencies = [
  "thiserror",
  "toml",
  "unicode-normalization",
- "wurda-alphabet",
+ "wurda-alphabet 0.6.0 (registry+https://github.com/rust-lang/crates.io-index)",
  "wurda-lexicon",
  "wurda-morphology",
  "zstd",
@@ -2518,7 +2533,7 @@ dependencies = [
  "sha2 0.11.3",
  "toml",
  "unicode-normalization",
- "wurda-alphabet",
+ "wurda-alphabet 0.6.0 (git+https://github.com/andskur/wurda-alphabet.git?rev=0cb7f8ddaba559301fd13a49c96b75b01c0ba37e)",
 ]
 
 [[package]]
