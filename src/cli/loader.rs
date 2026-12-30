@@ -60,6 +60,47 @@ pub fn load_core(cli: &Cli) -> Result<Core, CliError> {
     Ok(core)
 }
 
+/// Load `Core` when packs are present, returning `Ok(None)` if the data directory is missing or empty.
+///
+/// Explicit `--pack` arguments, unreadable directories, invalid packs, and bad signatures still error.
+pub fn load_core_optional(cli: &Cli) -> Result<Option<Core>, CliError> {
+    if !cli.pack.is_empty() {
+        return load_core(cli).map(Some);
+    }
+    let (dir, _) = match resolve_data_dir(cli) {
+        Ok(pair) => pair,
+        Err(_) => return Ok(None),
+    };
+    let entries = match fs::read_dir(&dir) {
+        Ok(e) => e,
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(err) => {
+            return Err(CliError::data(format!(
+                "data directory '{}' unavailable ({err}); pass --pack FILE or set WURDA_DATA",
+                dir.display()
+            )));
+        }
+    };
+    let mut has_wpk = false;
+    for entry in entries {
+        let entry = entry.map_err(|err| {
+            CliError::data(format!(
+                "failed to read directory '{}': {err}",
+                dir.display()
+            ))
+        })?;
+        let path = entry.path();
+        if path.is_file() && path.extension().and_then(|e| e.to_str()) == Some("wpk") {
+            has_wpk = true;
+            break;
+        }
+    }
+    if !has_wpk {
+        return Ok(None);
+    }
+    load_core(cli).map(Some)
+}
+
 fn resolve_pack_paths(cli: &Cli) -> Result<(Vec<PathBuf>, bool), CliError> {
     if !cli.pack.is_empty() {
         for path in &cli.pack {
@@ -133,6 +174,8 @@ fn allows_packless(cli: &Cli) -> bool {
         Commands::Scripts
         | Commands::Profiles
         | Commands::Translit(_)
+        | Commands::Pronounce(_)
+        | Commands::Speak(_)
         | Commands::Info
         | Commands::Rune(_)
         | Commands::Poem(_)

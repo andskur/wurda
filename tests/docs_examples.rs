@@ -952,11 +952,42 @@ fn cli_guide_covers_all_commands_and_matches_live_outputs() {
                 .collect();
 
             let arg_refs: Vec<&str> = args.iter().map(String::as_str).collect();
+            if cmd_key == "data install-voice" && raw_cmd.contains("https://<host>/") {
+                executed_commands.insert(cmd_key);
+                continue;
+            }
             let output = if cmd_key == "sign" {
                 run_cli_stdin(&arg_refs, format!("{passphrase}\n").as_bytes())
             } else {
                 run_cli(&arg_refs, &isolated_env)
             };
+            if cmd_key == "speak" {
+                let stderr = String::from_utf8_lossy(&output.stderr);
+                assert_eq!(
+                    output.status.code(),
+                    Some(4),
+                    "expected exit 4 for unprovisioned `{raw_cmd}`, got {:?}: {stderr}",
+                    output.status.code()
+                );
+                assert!(
+                    stderr.contains("voice pack not installed")
+                        || stderr.contains("not enabled in this build"),
+                    "unexpected stderr for `{raw_cmd}`: {stderr}"
+                );
+                executed_commands.insert(cmd_key);
+                continue;
+            }
+            if cmd_key == "data install-voice" {
+                let stderr = String::from_utf8_lossy(&output.stderr);
+                assert!(
+                    !output.status.success()
+                        && (stderr.contains("manifest") || stderr.contains("not found")),
+                    "unexpected result for `{raw_cmd}` ({:?}): {stderr}",
+                    output.status.code()
+                );
+                executed_commands.insert(cmd_key);
+                continue;
+            }
             let stdout = stdout_str(&output);
             executed_commands.insert(cmd_key);
 

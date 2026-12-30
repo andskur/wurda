@@ -587,7 +587,43 @@ Verify a `.wpk` pack's bytes and section hashes (and `.minisig` if present) and 
 wurda --data /tmp/wurda-data data install dist/wurda-lexicon-gem-pro-2026.10.01-1.wpk
 ```
 
-Supports both lexicon (`WURDAPK\0`) and inscriptions (`WURDAIP\0`) packs. When a `.minisig` file sits next to the `.wpk`, it is verified against the embedded `BUILTIN_RELEASE_PUBKEY` (rejecting invalid signatures with exit `6`). Unsigned packs install with a stderr warning.
+Supports lexicon (`WURDAPK\0`), inscriptions (`WURDAIP\0`), rune-lore (`WURDARL\0`), and pronunciation JSON files (`pronunciation-<lang>.json`, `pronunciation-hints-<lang>.json`). When a `.minisig` file sits next to the file, it is verified against the embedded `BUILTIN_RELEASE_PUBKEY` (rejecting invalid signatures with exit `6`). Unsigned files install with a stderr warning.
+
+### `wurda pronounce`
+
+Pronounce a word, inflected form, or line into reconstructed phonetic spelling (IPA) for `gem-pro`, `non`, `got`, `ang`, or `ofs`. Works without any lexicon pack; checks installed `pronunciation-<lang>.json` (Wiktionary) first and falls back to cited rules from `wurda-pronounce`.
+
+```sh
+wurda pronounce ulfr --lang non
+# ulfr   /ˈulvr̩/   reconstructed, by rule: f between voiced sounds is v; r after a consonant is a syllable
+
+wurda pronounce "Deyr fé, deyja frændr" --lang non --json
+```
+
+All outputs are labelled `reconstructed`. No specialist has checked them. When spelling does not decide a sound, `wurda pronounce` returns no answer and the reason (exit `3`). Pass `--no-trace` to omit per-rule notes in human output.
+
+### `wurda speak`
+
+Speak text or phonetic spelling offline in 16 kHz mono 16-bit PCM (requires `--features speak` and the installed voice pack).
+
+```sh
+wurda speak ulfr --lang non
+wurda speak "Deyr fé, deyja frændr" --lang non --out line.wav
+wurda speak "wˈulɸɑz" --ipa --out wolf.wav
+```
+
+If any word has no answer from `wurda pronounce`, `wurda speak` names it and speaks nothing (exit `3`). If the voice pack is missing, it never downloads automatically: it prints the pack size (about 834 MB FP32), expected path, and the install command. Speech is computer-generated using Kokoro 82M (`em_alex`), WavLM (6 layers), and Thorsten-Voice 2022.10 kNN-VC; Thorsten Müller has not endorsed it.
+
+### `wurda data install-voice`
+
+Verify and install a voice pack into `<data_dir>/voice/free-man-2` (or `--dest DIR`).
+
+```sh
+wurda data install-voice --manifest https://<host>/manifest.json
+wurda data install-voice --from-dir /path/to/pack
+```
+
+Verifies the minisign signature on `manifest.json` (embedded release key, or `--pubkey FILE` for test keys; local unsigned installs require `--allow-unsigned`), requires `https://` for remote URLs, checks `Content-Range` when resuming `.part` files, checks file sizes and SHA-256 hashes of every file, locks against concurrent installs, and performs a staged directory swap (two renames with rollback on failure). See [Pronunciation and Speech](voice.md) for limits and licences.
 
 ---
 

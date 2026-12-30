@@ -6,6 +6,7 @@
 - [Runes, Poems, and Kennings](rune-lore.md)
 - [Name Builder](names.md)
 - [Verse Metre Checker](metre.md)
+- [Pronunciation and Speech](voice.md)
 - [SDK Reference](sdk.md)
 - [Swift Package](swift.md)
 - [Architecture](architecture.md)

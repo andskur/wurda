@@ -18,6 +18,9 @@ allow = [
     "Unicode-3.0",
     "Zlib",
 ]
+exceptions = [
+    { allow = ["CDLA-Permissive-2.0"], crate = "webpki-root-certs" },
+]
 confidence-threshold = 0.8
 
 [licenses.private]
@@ -32,4 +35,7 @@ highlight = "all"
 unknown-registry = "deny"
 unknown-git = "deny"
 allow-registry = ["https://github.com/rust-lang/crates.io-index"]
-allow-git = []
+allow-git = [
+    "https://github.com/andskur/wurda-alphabet.git", # VOICE-STAGE-DEP: remove on release
+    "https://github.com/andskur/wurda-voice.git", # VOICE-STAGE-DEP: remove on release
+]

@@ -21,6 +21,7 @@ mod runes;
 mod signing;
 #[cfg(feature = "authoring")]
 mod vectors;
+mod voice;
 
 use std::io::Write;
 use std::path::PathBuf;
@@ -44,6 +45,7 @@ use self::runes::{ReadArgs, TranslitArgs, WriteArgs};
 use self::signing::{SignArgs, VerifyArgs};
 #[cfg(feature = "authoring")]
 use self::vectors::VectorsArgs;
+use self::voice::{PronounceArgs, SpeakArgs};
 
 /// Terminal color preference.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
@@ -128,6 +130,10 @@ pub enum Commands {
     Poem(PoemArgs),
     /// Look up kennings (and optionally descriptions) for a rune.
     Kennings(KenningsArgs),
+    /// Pronounce text or a word into reconstructed phonetic spelling (IPA).
+    Pronounce(PronounceArgs),
+    /// Speak text or phonetic spelling offline (requires `--features speak` and voice pack).
+    Speak(SpeakArgs),
     /// List available historical scripts (versions, letter counts, and code-point ranges).
     Scripts,
     /// List language-to-script pairings and rule profiles.
@@ -188,6 +194,8 @@ impl Commands {
             Self::Rune(_) => "rune",
             Self::Poem(_) => "poem",
             Self::Kennings(_) => "kennings",
+            Self::Pronounce(_) => "pronounce",
+            Self::Speak(_) => "speak",
             Self::Scripts => "scripts",
             Self::Profiles => "profiles",
             Self::Info => "info",
@@ -197,6 +205,7 @@ impl Commands {
                 #[cfg(not(feature = "authoring"))]
                 data::DataCommands::Extract { .. } => "data extract",
                 data::DataCommands::Install(_) => "data install",
+                data::DataCommands::InstallVoice(_) => "data install-voice",
             },
             #[cfg(feature = "authoring")]
             Self::Build(b) => match &b.command {
@@ -272,7 +281,6 @@ impl CliError {
         }
     }
 
-    #[cfg(feature = "authoring")]
     pub fn hash(message: impl Into<String>) -> Self {
         Self::Sdk {
             exit: 6,
@@ -425,6 +433,8 @@ fn infer_command_from_args() -> Option<&'static str> {
             "rune" => return Some("rune"),
             "poem" => return Some("poem"),
             "kennings" => return Some("kennings"),
+            "pronounce" => return Some("pronounce"),
+            "speak" => return Some("speak"),
             "scripts" => return Some("scripts"),
             "profiles" => return Some("profiles"),
             "info" => return Some("info"),
@@ -432,6 +442,9 @@ fn infer_command_from_args() -> Option<&'static str> {
                 let mut rest = std::env::args().skip(2);
                 if rest.any(|a| a == "extract") {
                     return Some("data extract");
+                }
+                if std::env::args().skip(2).any(|a| a == "install-voice") {
+                    return Some("data install-voice");
                 }
                 if std::env::args().skip(2).any(|a| a == "install") {
                     return Some("data install");
@@ -490,6 +503,18 @@ fn dispatch(cli: &Cli) -> Result<(), CliError> {
         _ => {}
     }
 
+    match &cli.command {
+        Commands::Pronounce(args) => {
+            let core = loader::load_core_optional(cli)?;
+            return voice::run_pronounce(core.as_ref(), cli, args);
+        }
+        Commands::Speak(args) => {
+            let core = loader::load_core_optional(cli)?;
+            return voice::run_speak(core.as_ref(), cli, args);
+        }
+        _ => {}
+    }
+
     let core: Core = loader::load_core(cli)?;
     if let Some(pairing_id) = &cli.pairing {
         let is_read_none = matches!(cli.command, Commands::Read(_)) && pairing_id == "none";
@@ -520,6 +545,7 @@ fn dispatch(cli: &Cli) -> Result<(), CliError> {
         Commands::Rune(args) => rune_lore::run_rune(&core, cli, args),
         Commands::Poem(args) => rune_lore::run_poem(&core, cli, args),
         Commands::Kennings(args) => rune_lore::run_kennings(&core, cli, args),
+        Commands::Pronounce(_) | Commands::Speak(_) => Ok(()),
         Commands::Scripts => runes::run_scripts(&core, cli),
         Commands::Profiles => runes::run_profiles(&core, cli),
         Commands::Info => runes::run_info(&core, cli),

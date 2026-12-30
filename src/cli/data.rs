@@ -38,8 +38,10 @@ pub enum DataCommands {
         #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
         _args: Vec<String>,
     },
-    /// Verify a .wpk pack (and .minisig if present) and install it into the data directory.
+    /// Verify a .wpk pack or pronunciation JSON file (and .minisig if present) and install it.
     Install(DataInstallArgs),
+    /// Verify and install a voice pack (resumable for remote HTTP manifests).
+    InstallVoice(super::voice::InstallVoiceArgs),
 }
 
 #[derive(Debug, Args)]
@@ -69,10 +71,16 @@ pub fn run_data(cli: &Cli, args: &DataArgs) -> Result<(), CliError> {
             ),
         }),
         DataCommands::Install(a) => run_data_install(cli, a),
+        DataCommands::InstallVoice(a) => super::voice::run_install_voice(cli, a),
     }
 }
 
 fn run_data_install(cli: &Cli, args: &DataInstallArgs) -> Result<(), CliError> {
+    if let Some(name) = args.file.file_name().and_then(|n| n.to_str())
+        && super::voice::try_install_pronunciation_json(cli, &args.file, name)?
+    {
+        return Ok(());
+    }
     let file_name = args
         .file
         .file_name()

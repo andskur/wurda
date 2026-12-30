@@ -1,0 +1,69 @@
+# Pronunciation and Speech (`wurda-voice`)
+
+Wurda can pronounce and speak Proto-Germanic (`gem-pro`), Old Norse (`non`), Gothic (`got`), Old English (`ang`), and Old Frisian (`ofs`).
+
+## Limits to know first
+
+- **Reconstructed:** No recordings of these historical languages exist. Every pronunciation is labelled `reconstructed`, including attested words.
+- **Not checked by a specialist:** The rule tables, word hints, and Wiktionary-derived spoken forms have not been reviewed by a historical linguist.
+- **Made by a computer:** Speech is generated offline by Kokoro 82M (`em_alex`), WavLM (6 layers), and kNN-VC using Thorsten-Voice 2022.10 recordings. Thorsten Müller has not endorsed this project or this voice, and this voice must not be used to impersonate him (CC0 4a).
+- **No guessing:** When spelling does not decide a sound (for example, unmacroned Old Frisian headwords or undotted Old English `c`/`g` beside front vowels), `wurda pronounce` returns no answer with the reason (exit `3`), and `wurda speak` speaks nothing.
+
+## Commands
+
+### `wurda pronounce TEXT [--lang CODE]`
+
+Converts a word, inflected form, or line into reconstructed phonetic spelling (IPA):
+
+```sh
+wurda pronounce ulfr --lang non
+# ulfr   /ˈulvr̩/   reconstructed, by rule: f between voiced sounds is v; r after a consonant is a syllable
+
+wurda pronounce "Deyr fé, deyja frændr" --lang non --json
+```
+
+When `pronunciation-<lang>.json` (and optional `pronunciation-hints-<lang>.json`) is installed in the Wurda data directory, Wiktionary is checked first and shown as the origin (`from Wiktionary (CC BY-SA 4.0)` with attribution and dump date). Otherwise `wurda-pronounce` applies its cited rules (`by rule`). Old Norse spoken forms always follow the c. 1200 rule set. If any word cannot be decided, both human and `--json` output return an error and exit `3`.
+
+### `wurda speak TEXT [--lang CODE] [--out FILE] [--ipa]`
+
+Generates offline 16 kHz mono 16-bit PCM speech:
+
+```sh
+wurda speak ulfr --lang non
+wurda speak "Deyr fé, deyja frændr" --lang non --out line.wav
+wurda speak "wˈulɸɑz" --ipa --out wolf.wav
+```
+
+- Requires the `speak` Cargo feature (`cargo install wurda --features speak` or the speaking build).
+- Building with `--features speak` fetches prebuilt ONNX Runtime binaries at build time through `ort-sys`'s `download-binaries` feature (not available for Intel macOS `x86_64-apple-darwin`). For offline or reproducible builds, point `ORT_LIB_PATH` at a local ONNX Runtime library directory.
+- Never downloads the voice pack automatically. If the pack is missing, `wurda speak` prints the pack size (about 834 MB for the FP32 reference pack), the destination path, and the install command.
+- Every `speak` run prints the voice pack's synthetic-voice notice to stderr (and includes `notice` and `speaker` in `--json` output).
+- If any word has no answer from `wurda pronounce`, `wurda speak` names that word and speaks nothing.
+
+### Installing the voice pack
+
+```sh
+wurda data install-voice --from-dir /path/to/pack
+wurda data install-voice --manifest https://<host>/manifest.json
+```
+
+Remote installs require `https://` URLs (including across redirects), enforce connect and read timeouts and strict size caps, verify the minisign signature on `manifest.json` against the embedded Wurda release key (or `--pubkey FILE` for offline test keys), verify `Content-Range` when resuming `.part` files, check every file's size and SHA-256 digest, lock against concurrent installs, and perform a staged directory swap (two renames: old pack moved aside, staged pack moved into place, rolling back on failure) so dropped files are removed.
+
+Local `--from-dir` or manifest-path installs also require a `.minisig` signature unless `--allow-unsigned` is passed. Remote installs never allow unsigned manifests.
+
+Pronunciation JSON files (`pronunciation-<lang>.json` and optional `pronunciation-hints-<lang>.json`) install via `wurda data install <FILE>` with optional `.minisig` verification.
+
+## Licences and Attribution
+
+- **Engine crates (`wurda-pronounce`, `wurda-speak`, `wurda`):** `MPL-2.0`.
+- **Wiktionary pronunciation exports (`pronunciation-<lang>.json`):** `CC BY-SA 4.0` ([creativecommons.org/licenses/by-sa/4.0/](https://creativecommons.org/licenses/by-sa/4.0/)), extracted from English Wiktionary via `kaikki.org` (wiktextract), pinned dump `2026-10-01`. Kept separate from the engine crates and word packs.
+- **Voice pack (`free-man-2`, FP32 reference pack, ~834 MB):**
+  - `kokoro_d.onnx`, `kokoro_tokens.txt`, `em_alex.bin`: `Apache-2.0` (Kokoro 82M 1.0, `em_alex`).
+  - `wavlm_enc6.onnx`: `CC-BY-SA-3.0` (first 6 encoder layers of Microsoft `WavLM-Large.pt`; conservative licence choice).
+  - `hifigan_vocoder.onnx`: `MIT` (kNN-VC HiFi-GAN vocoder).
+  - `thorsten_pool.bin`: `CC0-1.0 AND CC-BY-SA-3.0` (WavLM layer-6 frames from CC0-1.0 Thorsten-Voice Dataset 2022.10, `DOI:10.5281/zenodo.7265581`).
+  - Full notices and licence texts ship in each pack as `ATTRIBUTION.md` and `LICENSES/`. The voice is computer-generated; Thorsten Müller has not endorsed this project or this voice, and it must not be used to impersonate him (CC0 4a).
+
+## Feature isolation
+
+Neither `wurda-pronounce` nor `wurda-speak` is enabled by `default` or `bindings`, so the WebAssembly (`wurda-wasm`) and Swift (`wurda-ffi`) builds do not grow.

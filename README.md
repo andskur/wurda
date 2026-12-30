@@ -140,13 +140,15 @@ Wurda is organized across seven repositories:
 | `wurda-morphology` | Paradigm generation and morphological analysis engine | MPL-2.0 |
 | `wurda-lexicon` | Binary `.wpk` pack reader, release manifest verifier, and pack builder | MPL-2.0 |
 | `wurda-prosody` | Alliteration and internal rhyme (prosody) engine | MPL-2.0 |
+| `wurda-voice` | Pronunciation rules (`wurda-pronounce`) and offline speech synthesis (`wurda-speak`) | MPL-2.0 |
 | `wurda-lexicon-data` | Pinned Wiktionary extract configuration, permanent entry IDs, and curated YAML layer | CC BY-SA 4.0 |
 | `wurda-ci` | Shared GitHub Actions workflows | MPL-2.0 |
 
 Crate features:
 
 - Default (`default = []`): Pure-Rust SDK library with zero runtime I/O, network, clock, randomness, or `unsafe` code; builds for `wasm32-unknown-unknown`.
-- `cli`: Enables the `wurda` command-line binary (`search`, `entry`, `forms`, `analyse`, `compare`, `attests`, `inscription`, `name`, `alliterate`, `rhyme`, `metre`, `write`, `read`, `translit`, `scripts`, `profiles`, `info`, `data install`).
+- `cli`: Enables the `wurda` command-line binary (`search`, `entry`, `forms`, `analyse`, `compare`, `attests`, `inscription`, `name`, `alliterate`, `rhyme`, `metre`, `write`, `read`, `translit`, `pronounce`, `scripts`, `profiles`, `info`, `data install`, `data install-voice`).
+- `speak`: Extends `cli` with offline speech synthesis (`wurda speak`) and resumable HTTP voice pack downloads.
 - `authoring`: Extends `cli` with data-pipeline, signing, and conformance subcommands (`data extract`, `build lexicon`, `build inscriptions`, `validate`, `diff`, `sign`, `verify`, `vectors generate`, `vectors check`).
 
 ## Documentation
