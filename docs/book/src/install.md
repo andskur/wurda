@@ -101,7 +101,19 @@ wurda data install wurda-inscriptions-medieval-2026.12.25-4.wpk
 wurda data install wurda-inscriptions-gotland-medieval-2026.12.25-4.wpk
 ```
 
-`wurda data install` is included in the normal `--features cli` build.
+`wurda data install` is included in the normal `--features cli` build and also accepts `pronunciation-<lang>.json` (and optional `pronunciation-hints-<lang>.json`) files.
+
+## Installing the Voice Pack
+
+Offline speech synthesis (`wurda speak`) requires the `speak` Cargo feature and a one-time voice pack download (about 834 MB for the FP32 reference pack). Wurda never downloads it automatically:
+
+```sh
+wurda data install-voice --manifest https://<host>/manifest.json
+# or from a local copy:
+wurda data install-voice --from-dir /path/to/voice-pack
+```
+
+The installer verifies the minisign signature on `manifest.json`, the size, and the SHA-256 hash of every file. Broken remote HTTP downloads resume automatically from `.part` files. See [Pronunciation and Speech](voice.md) for limits and licences.
 
 Manual fallback: copy each `.wpk` file and its `.minisig` file directly into the platform data directory (`~/.local/share/wurda` on Linux, `~/Library/Application Support/wurda` on macOS, `%APPDATA%\wurda` on Windows), or into the directory named by `WURDA_DATA`.
 

@@ -133,6 +133,8 @@ fn allows_packless(cli: &Cli) -> bool {
         Commands::Scripts
         | Commands::Profiles
         | Commands::Translit(_)
+        | Commands::Pronounce(_)
+        | Commands::Speak(_)
         | Commands::Info
         | Commands::Rune(_)
         | Commands::Poem(_)
