@@ -4,6 +4,24 @@ All notable changes to `wurda` are documented in this file.
 
 The format follows Keep a Changelog (`https://keepachangelog.com/en/1.1.0/`), and this project adheres to Semantic Versioning (`https://semver.org/spec/v2.0.0.html`).
 
+## [0.15.0] - 2026-12-30
+
+This release adds `wurda-pronounce 0.1.0` (which uses `wurda-alphabet 0.7.0`) and `wurda-speak 0.1.0`. `wurda`'s own core crates stay at `wurda-alphabet 0.6.0`, `wurda-morphology 0.6.0`, `wurda-lexicon 0.9.0`, `wurda-lexicon-builder 0.9.0`, and `wurda-prosody 0.3.0`.
+
+### Added
+
+- `wurda pronounce TEXT [--lang]` returning reconstructed phonetic spelling (IPA), rule traces, and Wiktionary attribution when `pronunciation-<lang>.json` is installed (all 5 languages: Proto-Germanic, Old Norse, Gothic, Old English, Old Frisian).
+- `wurda speak TEXT [--lang] [--out FILE]` and `--ipa` behind the optional `speak` cargo feature (not included in the normal prebuilt downloads or WebAssembly/Swift builds).
+- `wurda data install-voice` for HTTPS-only, signature-verified, SHA-256-checked, resumable installation of the flat FP32 reference voice pack (`2026.12.3`, about 834 MB).
+- `wurda data install` support for `pronunciation-<lang>.json` and `pronunciation-hints-<lang>.json`.
+- `docs/book/src/voice.md` documenting pronunciation, speech, licences, and limits.
+
+### Changed
+
+- Voice pack downloads configure `native-tls` with `RootCerts::PlatformVerifier` on `ureq` 3.6 and use an OS-backed `File::try_lock()` install lock so interrupted downloads resume without manual lock cleanup.
+- Building with `--features speak` fetches prebuilt ONNX Runtime binaries via `ort-sys` and does not work on Intel Macs without `ORT_LIB_PATH`. On Linux, building with `--features speak` requires GCC 13 or newer (`libstdc++` symbols such as `_M_replace_cold` and `__cxa_call_terminate`); Ubuntu 24.04 works while Debian bookworm (GCC 12) does not.
+- Removed staged git dependencies and the release-workflow staged dependency guards now that `wurda-alphabet 0.7.0`, `wurda-pronounce 0.1.0`, and `wurda-speak 0.1.0` are published on crates.io (`wurda` keeps `wurda-alphabet 0.6.0` directly to match `wurda-lexicon-builder 0.9.0`, while `wurda-pronounce 0.1.0` uses `wurda-alphabet 0.7.0`).
+
 ## [0.14.0] - 2026-12-27
 
 Engine crates remain unchanged (`wurda-alphabet 0.6.0`, `wurda-morphology 0.6.0`, `wurda-lexicon 0.9.0`, `wurda-lexicon-builder 0.9.0`, `wurda-prosody 0.3.0`).

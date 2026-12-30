@@ -105,7 +105,7 @@ wurda data install wurda-inscriptions-gotland-medieval-2026.12.25-4.wpk
 
 ## Installing the Voice Pack
 
-The normal prebuilt download does not include `wurda speak`. Offline speech synthesis (`wurda speak`) needs `cargo install wurda --features speak` and a one-time voice pack download (about 834 MB for the FP32 reference pack `2026.12.3`). Building with `--features speak` fetches prebuilt ONNX Runtime binaries at build time via `ort-sys` `download-binaries`. It does not work on Intel Macs (`x86_64-apple-darwin`) without supplying your own ONNX Runtime via `ORT_LIB_PATH`. Wurda never downloads the voice pack automatically:
+The normal prebuilt download does not include `wurda speak`. Offline speech synthesis (`wurda speak`) needs `cargo install wurda --features speak` and a one-time voice pack download (about 834 MB for the FP32 reference pack `2026.12.3`). Building with `--features speak` fetches prebuilt ONNX Runtime binaries at build time via `ort-sys` `download-binaries`. It does not work on Intel Macs (`x86_64-apple-darwin`) without supplying your own ONNX Runtime via `ORT_LIB_PATH`. On Linux, linking the prebuilt ONNX Runtime static library needs GCC 13 or newer (`libstdc++` symbols such as `_M_replace_cold` and `__cxa_call_terminate`); Ubuntu 24.04 works, while Debian bookworm (GCC 12) does not. Wurda never downloads the voice pack automatically:
 
 ```sh
 wurda data install-voice --manifest https://github.com/andskur/wurda-voice/releases/download/voice-free-man-2-2026.12.3/manifest.json

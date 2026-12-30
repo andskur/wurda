@@ -15,6 +15,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ee2b2e91eb5db869ce567ad25f44ac14e1e3d1017d9866214b4314c108909860"
 dependencies = [
  "cfg-if",
+ "getrandom 0.3.4",
  "getrandom 0.4.4",
  "once_cell",
  "serde",
@@ -2015,7 +2016,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "32497e9a4c7b38532efcdebeef879707aa9f794296a4f0244f6f69e9bc8574bd"
 dependencies = [
  "fastrand",
- "getrandom 0.4.4",
+ "getrandom 0.3.4",
  "once_cell",
  "rustix",
  "windows-sys 0.61.2",
@@ -2405,7 +2406,7 @@ checksum = "3ad82d2a33cdc9674dc7465672f271e096168fcdbe0f799d9e6db8c5892679dc"
 
 [[package]]
 name = "wurda"
-version = "0.14.0"
+version = "0.15.0"
 dependencies = [
  "clap",
  "directories",
@@ -2420,7 +2421,7 @@ dependencies = [
  "sha2 0.11.3",
  "unicode-normalization",
  "ureq",
- "wurda-alphabet 0.6.0 (registry+https://github.com/rust-lang/crates.io-index)",
+ "wurda-alphabet 0.6.0",
  "wurda-lexicon",
  "wurda-lexicon-builder",
  "wurda-morphology",
@@ -2448,8 +2449,9 @@ dependencies = [
 
 [[package]]
 name = "wurda-alphabet"
-version = "0.6.0"
-source = "git+https://github.com/andskur/wurda-alphabet.git?rev=0cb7f8ddaba559301fd13a49c96b75b01c0ba37e#0cb7f8ddaba559301fd13a49c96b75b01c0ba37e"
+version = "0.7.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c8caad83333ae7689bbb37b104c1633872efcbc85a9584c84ba984c255020f5a"
 dependencies = [
  "jsonschema 0.66.1",
  "postcard",
@@ -2499,7 +2501,7 @@ dependencies = [
  "thiserror",
  "toml",
  "unicode-normalization",
- "wurda-alphabet 0.6.0 (registry+https://github.com/rust-lang/crates.io-index)",
+ "wurda-alphabet 0.6.0",
  "wurda-lexicon",
  "wurda-morphology",
  "zstd",
@@ -2523,7 +2525,8 @@ dependencies = [
 [[package]]
 name = "wurda-pronounce"
 version = "0.1.0"
-source = "git+https://github.com/andskur/wurda-voice.git?rev=02946e3f6d0a8bc8c0d277316d57a71bc17668b4#02946e3f6d0a8bc8c0d277316d57a71bc17668b4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "88c537b3bf96b67ef5f1607e1e8419fdfffa4bb8d14cf278375a71af8a51fd03"
 dependencies = [
  "jsonschema 0.66.1",
  "postcard",
@@ -2532,7 +2535,7 @@ dependencies = [
  "sha2 0.11.3",
  "toml",
  "unicode-normalization",
- "wurda-alphabet 0.6.0 (git+https://github.com/andskur/wurda-alphabet.git?rev=0cb7f8ddaba559301fd13a49c96b75b01c0ba37e)",
+ "wurda-alphabet 0.7.0",
 ]
 
 [[package]]
@@ -2553,7 +2556,8 @@ dependencies = [
 [[package]]
 name = "wurda-speak"
 version = "0.1.0"
-source = "git+https://github.com/andskur/wurda-voice.git?rev=02946e3f6d0a8bc8c0d277316d57a71bc17668b4#02946e3f6d0a8bc8c0d277316d57a71bc17668b4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "691bc15f8961f21f78156b3613f4a9be91d07aac6e225332b57aac3247321ba2"
 dependencies = [
  "ort",
  "serde",
