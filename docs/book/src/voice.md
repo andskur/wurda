@@ -34,8 +34,8 @@ wurda speak "Deyr fé, deyja frændr" --lang non --out line.wav
 wurda speak "wˈulɸɑz" --ipa --out wolf.wav
 ```
 
-- Requires the `speak` Cargo feature (`cargo install wurda --features speak` or the speaking build).
-- Building with `--features speak` fetches prebuilt ONNX Runtime binaries at build time through `ort-sys`'s `download-binaries` feature (not available for Intel macOS `x86_64-apple-darwin`). For offline or reproducible builds, point `ORT_LIB_PATH` at a local ONNX Runtime library directory.
+- Requires the `speak` Cargo feature (`cargo install wurda --features speak`). The normal prebuilt download does not include `wurda speak`.
+- Building with `--features speak` fetches prebuilt ONNX Runtime binaries at build time through `ort-sys`'s `download-binaries` feature. It does not work on Intel Macs (`x86_64-apple-darwin`) without supplying your own ONNX Runtime library directory via `ORT_LIB_PATH`. For offline or reproducible builds, point `ORT_LIB_PATH` at a local ONNX Runtime library directory.
 - Never downloads the voice pack automatically. If the pack is missing, `wurda speak` prints the pack size (about 834 MB for the FP32 reference pack), the destination path, and the install command.
 - Every `speak` run prints the voice pack's synthetic-voice notice to stderr (and includes `notice` and `speaker` in `--json` output).
 - If any word has no answer from `wurda pronounce`, `wurda speak` names that word and speaks nothing.
@@ -43,8 +43,8 @@ wurda speak "wˈulɸɑz" --ipa --out wolf.wav
 ### Installing the voice pack
 
 ```sh
+wurda data install-voice --manifest https://github.com/andskur/wurda-voice/releases/download/voice-free-man-2-2026.12.3/manifest.json
 wurda data install-voice --from-dir /path/to/pack
-wurda data install-voice --manifest https://<host>/manifest.json
 ```
 
 Remote installs require `https://` URLs (including across redirects), enforce connect and read timeouts and strict size caps, verify the minisign signature on `manifest.json` against the embedded Wurda release key (or `--pubkey FILE` for offline test keys), verify `Content-Range` when resuming `.part` files, check every file's size and SHA-256 digest, lock against concurrent installs, and perform a staged directory swap (two renames: old pack moved aside, staged pack moved into place, rolling back on failure) so dropped files are removed.
@@ -62,7 +62,7 @@ Pronunciation JSON files (`pronunciation-<lang>.json` and optional `pronunciatio
   - `wavlm_enc6.onnx`: `CC-BY-SA-3.0` (first 6 encoder layers of Microsoft `WavLM-Large.pt`; conservative licence choice).
   - `hifigan_vocoder.onnx`: `MIT` (kNN-VC HiFi-GAN vocoder).
   - `thorsten_pool.bin`: `CC0-1.0 AND CC-BY-SA-3.0` (WavLM layer-6 frames from CC0-1.0 Thorsten-Voice Dataset 2022.10, `DOI:10.5281/zenodo.7265581`).
-  - Full notices and licence texts ship in each pack as `ATTRIBUTION.md` and `LICENSES/`. The voice is computer-generated; Thorsten Müller has not endorsed this project or this voice, and it must not be used to impersonate him (CC0 4a).
+  - Full notices and licence texts (`ATTRIBUTION.md`, `Apache-2.0.txt`, `CC-BY-SA-3.0.txt`, `CC0-1.0.txt`, `MIT-knn-vc.txt`) are listed with flat paths, sizes, and SHA-256 digests in `manifest.json` and installed directly alongside the model files. The voice is computer-generated; Thorsten Müller has not endorsed this project or this voice, and it must not be used to impersonate him (CC0 4a).
 
 ## Feature isolation
 

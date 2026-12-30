@@ -15,7 +15,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ee2b2e91eb5db869ce567ad25f44ac14e1e3d1017d9866214b4314c108909860"
 dependencies = [
  "cfg-if",
- "getrandom 0.3.4",
  "getrandom 0.4.4",
  "once_cell",
  "serde",
@@ -2016,7 +2015,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "32497e9a4c7b38532efcdebeef879707aa9f794296a4f0244f6f69e9bc8574bd"
 dependencies = [
  "fastrand",
- "getrandom 0.3.4",
+ "getrandom 0.4.4",
  "once_cell",
  "rustix",
  "windows-sys 0.61.2",
@@ -2524,7 +2523,7 @@ dependencies = [
 [[package]]
 name = "wurda-pronounce"
 version = "0.1.0"
-source = "git+https://github.com/andskur/wurda-voice.git?rev=902abb5aa2495cbaaec66f3fa6cf8cf6b75cbab6#902abb5aa2495cbaaec66f3fa6cf8cf6b75cbab6"
+source = "git+https://github.com/andskur/wurda-voice.git?rev=02946e3f6d0a8bc8c0d277316d57a71bc17668b4#02946e3f6d0a8bc8c0d277316d57a71bc17668b4"
 dependencies = [
  "jsonschema 0.66.1",
  "postcard",
@@ -2554,7 +2553,7 @@ dependencies = [
 [[package]]
 name = "wurda-speak"
 version = "0.1.0"
-source = "git+https://github.com/andskur/wurda-voice.git?rev=902abb5aa2495cbaaec66f3fa6cf8cf6b75cbab6#902abb5aa2495cbaaec66f3fa6cf8cf6b75cbab6"
+source = "git+https://github.com/andskur/wurda-voice.git?rev=02946e3f6d0a8bc8c0d277316d57a71bc17668b4#02946e3f6d0a8bc8c0d277316d57a71bc17668b4"
 dependencies = [
  "ort",
  "serde",

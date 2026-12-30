@@ -148,7 +148,7 @@ Crate features:
 
 - Default (`default = []`): Pure-Rust SDK library with zero runtime I/O, network, clock, randomness, or `unsafe` code; builds for `wasm32-unknown-unknown`.
 - `cli`: Enables the `wurda` command-line binary (`search`, `entry`, `forms`, `analyse`, `compare`, `attests`, `inscription`, `name`, `alliterate`, `rhyme`, `metre`, `write`, `read`, `translit`, `pronounce`, `scripts`, `profiles`, `info`, `data install`, `data install-voice`).
-- `speak`: Extends `cli` with offline speech synthesis (`wurda speak`) and resumable HTTP voice pack downloads.
+- `speak`: Extends `cli` with offline speech synthesis (`wurda speak`) and resumable HTTPS voice pack downloads. The normal prebuilt download does not include `wurda speak`; install it with `cargo install wurda --features speak`. It does not work on Intel Macs (`x86_64-apple-darwin`) without supplying your own ONNX Runtime via `ORT_LIB_PATH`.
 - `authoring`: Extends `cli` with data-pipeline, signing, and conformance subcommands (`data extract`, `build lexicon`, `build inscriptions`, `validate`, `diff`, `sign`, `verify`, `vectors generate`, `vectors check`).
 
 ## Documentation

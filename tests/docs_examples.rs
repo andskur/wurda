@@ -952,7 +952,7 @@ fn cli_guide_covers_all_commands_and_matches_live_outputs() {
                 .collect();
 
             let arg_refs: Vec<&str> = args.iter().map(String::as_str).collect();
-            if cmd_key == "data install-voice" && raw_cmd.contains("https://<host>/") {
+            if cmd_key == "data install-voice" && raw_cmd.contains("--manifest https://") {
                 executed_commands.insert(cmd_key);
                 continue;
             }

@@ -425,7 +425,12 @@ fn speak_missing_pack_or_feature_never_downloads() {
     #[cfg(feature = "speak")]
     {
         assert!(stderr.contains("834 MB"), "stderr={stderr}");
-        assert!(stderr.contains("install-voice"), "stderr={stderr}");
+        assert!(
+            stderr.contains(
+                "wurda data install-voice --manifest https://github.com/andskur/wurda-voice/releases/download/voice-free-man-2-2026.12.3/manifest.json"
+            ),
+            "stderr={stderr}"
+        );
         assert!(stderr.contains("never downloads"), "stderr={stderr}");
     }
     #[cfg(not(feature = "speak"))]
@@ -692,4 +697,142 @@ fn speak_undecided_speaks_nothing_and_install_voice_resumes_http() {
     let _ = fs::remove_dir_all(&data);
     let _ = fs::remove_dir_all(&dest_parent);
     let _ = fs::remove_dir_all(&bad_parent);
+}
+
+#[cfg(all(feature = "speak", feature = "authoring"))]
+#[test]
+fn install_voice_flat_github_release_layout_installs_all_11_files() {
+    use std::io::{BufRead, BufReader, Write};
+    use std::net::TcpListener;
+    use std::sync::Arc;
+    use std::thread;
+    use wurda_lexicon_builder::MinisignKeyPair;
+
+    let flat_files: Vec<(&str, Vec<u8>)> = vec![
+        ("kokoro_d.onnx", b"fake-kokoro".to_vec()),
+        ("kokoro_tokens.txt", b"a 1\n".to_vec()),
+        ("em_alex.bin", b"alex".to_vec()),
+        ("wavlm_enc6.onnx", b"fake-wavlm".to_vec()),
+        ("hifigan_vocoder.onnx", b"fake-vocoder".to_vec()),
+        ("thorsten_pool.bin", b"pool".to_vec()),
+        ("ATTRIBUTION.md", b"# Attribution\n".to_vec()),
+        ("Apache-2.0.txt", b"Apache License 2.0\n".to_vec()),
+        ("CC-BY-SA-3.0.txt", b"CC BY-SA 3.0\n".to_vec()),
+        ("CC0-1.0.txt", b"CC0 1.0\n".to_vec()),
+        ("MIT-knn-vc.txt", b"MIT License\n".to_vec()),
+    ];
+
+    let manifest_entries: Vec<serde_json::Value> = flat_files
+        .iter()
+        .map(|(name, bytes)| {
+            serde_json::json!({
+                "name": name,
+                "path": name,
+                "size": bytes.len(),
+                "sha256": sha256_hex(bytes),
+            })
+        })
+        .collect();
+    let manifest = serde_json::json!({
+        "format_version": 1,
+        "pack_version": "2026.12.3",
+        "voice_id": "free-man-2",
+        "speaker": {
+            "name": "Test Speaker",
+            "source_dataset": "Test Dataset",
+            "source_licence": "CC0-1.0",
+            "endorsed": false
+        },
+        "notice": "Synthetic flat release test voice.",
+        "files": manifest_entries,
+    });
+    let manifest_bytes = serde_json::to_vec(&manifest).unwrap();
+    let kp = MinisignKeyPair::from_seed([0x55; 32], *b"TESTKEYA");
+    let sig_bytes = kp
+        .sign_bytes(&manifest_bytes, "wurda-test-key", "flat-test")
+        .unwrap()
+        .into_bytes();
+
+    let prefix = "/releases/download/voice-free-man-2-2026.12.3/";
+    let mut routes: std::collections::BTreeMap<String, Vec<u8>> = std::collections::BTreeMap::new();
+    routes.insert(format!("{prefix}manifest.json"), manifest_bytes);
+    routes.insert(format!("{prefix}manifest.json.minisig"), sig_bytes);
+    for (name, bytes) in &flat_files {
+        routes.insert(format!("{prefix}{name}"), bytes.clone());
+    }
+    let total_reqs = routes.len();
+    let routes = Arc::new(routes);
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let routes_srv = Arc::clone(&routes);
+
+    let srv = thread::spawn(move || {
+        for _ in 0..total_reqs {
+            let (mut stream, _) = listener.accept().unwrap();
+            let mut reader = BufReader::new(stream.try_clone().unwrap());
+            let mut req_line = String::new();
+            reader.read_line(&mut req_line).unwrap();
+            loop {
+                let mut h = String::new();
+                if reader.read_line(&mut h).unwrap() == 0 || h == "\r\n" || h == "\n" {
+                    break;
+                }
+            }
+            let path = req_line.split_whitespace().nth(1).unwrap_or("");
+            if let Some(body) = routes_srv.get(path) {
+                let hdr = format!(
+                    "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                    body.len()
+                );
+                stream.write_all(hdr.as_bytes()).unwrap();
+                stream.write_all(body).unwrap();
+            } else {
+                stream
+                    .write_all(
+                        b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
+                    )
+                    .unwrap();
+            }
+        }
+    });
+
+    let tmp = temp_dir("flat-gh-release");
+    let pub_path = tmp.join("test.pub");
+    fs::write(
+        &pub_path,
+        format!("untrusted comment: test\n{}\n", kp.public_key_base64()),
+    )
+    .unwrap();
+    let dest = tmp.join("free-man-2");
+    let url = format!("http://127.0.0.1:{port}{prefix}manifest.json");
+    let out = Command::new(wurda_bin())
+        .env("WURDA_TEST_ALLOW_LOOPBACK_HTTP", "1")
+        .args([
+            "--json",
+            "data",
+            "install-voice",
+            "--manifest",
+            &url,
+            "--dest",
+            dest.to_str().unwrap(),
+            "--pubkey",
+            pub_path.to_str().unwrap(),
+        ])
+        .output()
+        .unwrap();
+    srv.join().unwrap();
+    assert!(
+        out.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    for (name, bytes) in &flat_files {
+        let installed = fs::read(dest.join(name))
+            .unwrap_or_else(|e| panic!("missing installed file {name}: {e}"));
+        assert_eq!(installed, *bytes, "content mismatch for {name}");
+    }
+    assert!(dest.join("manifest.json").is_file());
+    assert!(dest.join("manifest.json.minisig").is_file());
+
+    let _ = fs::remove_dir_all(&tmp);
 }
