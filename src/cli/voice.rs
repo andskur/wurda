@@ -29,6 +29,9 @@ use super::{Cli, CliError, sdk_error, write_stdout_line};
 /// Default installed voice pack subdirectory relative to the Wurda data directory.
 pub const DEFAULT_VOICE_PACK_SUBDIR: &str = "voice/free-man-2";
 
+/// Public GitHub Release manifest URL for the approved FP32 reference voice pack (`2026.12.3`).
+pub const DEFAULT_VOICE_MANIFEST_URL: &str = "https://github.com/andskur/wurda-voice/releases/download/voice-free-man-2-2026.12.3/manifest.json";
+
 /// Approximate size of the FP32 reference voice pack shown in install guidance.
 #[cfg(feature = "speak")]
 pub const VOICE_PACK_SIZE_LABEL: &str = "about 834 MB (FP32 reference pack)";
@@ -802,7 +805,7 @@ fn run_speak_impl(core: Option<&Core>, cli: &Cli, args: &SpeakArgs) -> Result<()
             err: sdk_error(
                 ErrorCode::NotAvailable,
                 format!(
-                    "voice pack not installed at '{}' ({VOICE_PACK_SIZE_LABEL}). Wurda never downloads automatically. Run: wurda data install-voice",
+                    "voice pack not installed at '{}' ({VOICE_PACK_SIZE_LABEL}). Wurda never downloads automatically. Run: wurda data install-voice --manifest {DEFAULT_VOICE_MANIFEST_URL}",
                     json_path(&voice_dir)
                 ),
             ),
@@ -1054,7 +1057,11 @@ pub fn run_install_voice(cli: &Cli, args: &InstallVoiceArgs) -> Result<(), CliEr
             None
         };
         (mb, sig, false, dir.to_string_lossy().into_owned())
-    } else if let Some(manifest_src) = &args.manifest {
+    } else {
+        let manifest_src = args
+            .manifest
+            .as_deref()
+            .unwrap_or(DEFAULT_VOICE_MANIFEST_URL);
         if manifest_src.starts_with("https://") || manifest_src.starts_with("http://") {
             validate_remote_url(manifest_src)?;
             let mb = http_fetch_bytes(manifest_src, MAX_MANIFEST_BYTES)?;
@@ -1066,7 +1073,7 @@ pub fn run_install_voice(cli: &Cli, args: &InstallVoiceArgs) -> Result<(), CliEr
             let base = manifest_src
                 .rsplit_once('/')
                 .map(|(b, _)| b.to_owned())
-                .unwrap_or_else(|| manifest_src.clone());
+                .unwrap_or_else(|| manifest_src.to_owned());
             (mb, sig, true, base)
         } else {
             let m_path = PathBuf::from(manifest_src);
@@ -1089,14 +1096,6 @@ pub fn run_install_voice(cli: &Cli, args: &InstallVoiceArgs) -> Result<(), CliEr
                 .unwrap_or_default();
             (mb, sig, false, base)
         }
-    } else {
-        return Err(CliError::Sdk {
-            exit: 2,
-            err: sdk_error(
-                ErrorCode::InvalidInput,
-                "pass --from-dir DIR or --manifest URL_OR_PATH (no default voice pack URL is published yet)",
-            ),
-        });
     };
 
     // Verify manifest signature: mandatory for remote installs; local unsigned requires --allow-unsigned.

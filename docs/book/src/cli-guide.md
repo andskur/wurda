@@ -619,7 +619,7 @@ If any word has no answer from `wurda pronounce`, `wurda speak` names it and spe
 Verify and install a voice pack into `<data_dir>/voice/free-man-2` (or `--dest DIR`).
 
 ```sh
-wurda data install-voice --manifest https://<host>/manifest.json
+wurda data install-voice --manifest https://github.com/andskur/wurda-voice/releases/download/voice-free-man-2-2026.12.3/manifest.json
 wurda data install-voice --from-dir /path/to/pack
 ```
 
