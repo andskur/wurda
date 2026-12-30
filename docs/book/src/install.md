@@ -113,7 +113,7 @@ wurda data install-voice --manifest https://<host>/manifest.json
 wurda data install-voice --from-dir /path/to/voice-pack
 ```
 
-Remote installs accept `https://` URLs only, verify the minisign signature on `manifest.json`, verify `Content-Range` when resuming `.part` files, check the size and SHA-256 hash of every file, and swap the finished directory into place atomically. Local unsigned packs are rejected unless `--allow-unsigned` is passed. See [Pronunciation and Speech](voice.md) for limits and licences.
+Remote installs accept `https://` URLs only, verify the minisign signature on `manifest.json`, verify `Content-Range` when resuming `.part` files, check the size and SHA-256 hash of every file, and swap the staged directory into place (two renames with rollback on failure). Local unsigned packs are rejected unless `--allow-unsigned` is passed. See [Pronunciation and Speech](voice.md) for limits and licences.
 
 Manual fallback: copy each `.wpk` file and its `.minisig` file directly into the platform data directory (`~/.local/share/wurda` on Linux, `~/Library/Application Support/wurda` on macOS, `%APPDATA%\wurda` on Windows), or into the directory named by `WURDA_DATA`.
 

@@ -47,7 +47,7 @@ wurda data install-voice --from-dir /path/to/pack
 wurda data install-voice --manifest https://<host>/manifest.json
 ```
 
-Remote installs require `https://` URLs (including across redirects), enforce connect and read timeouts and strict size caps, verify the minisign signature on `manifest.json` against the embedded Wurda release key (or `--pubkey FILE` for offline test keys), verify `Content-Range` when resuming `.part` files, check every file's size and SHA-256 digest, and swap the finished staging directory into place atomically so dropped files are removed.
+Remote installs require `https://` URLs (including across redirects), enforce connect and read timeouts and strict size caps, verify the minisign signature on `manifest.json` against the embedded Wurda release key (or `--pubkey FILE` for offline test keys), verify `Content-Range` when resuming `.part` files, check every file's size and SHA-256 digest, lock against concurrent installs, and perform a staged directory swap (two renames: old pack moved aside, staged pack moved into place, rolling back on failure) so dropped files are removed.
 
 Local `--from-dir` or manifest-path installs also require a `.minisig` signature unless `--allow-unsigned` is passed. Remote installs never allow unsigned manifests.
 

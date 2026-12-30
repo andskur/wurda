@@ -623,7 +623,7 @@ wurda data install-voice --manifest https://<host>/manifest.json
 wurda data install-voice --from-dir /path/to/pack
 ```
 
-Verifies the minisign signature on `manifest.json` (embedded release key, or `--pubkey FILE` for test keys; local unsigned installs require `--allow-unsigned`), requires `https://` for remote URLs, checks `Content-Range` when resuming `.part` files, checks file sizes and SHA-256 hashes of every file, and swaps the staging directory into place atomically. See [Pronunciation and Speech](voice.md) for limits and licences.
+Verifies the minisign signature on `manifest.json` (embedded release key, or `--pubkey FILE` for test keys; local unsigned installs require `--allow-unsigned`), requires `https://` for remote URLs, checks `Content-Range` when resuming `.part` files, checks file sizes and SHA-256 hashes of every file, locks against concurrent installs, and performs a staged directory swap (two renames with rollback on failure). See [Pronunciation and Speech](voice.md) for limits and licences.
 
 ---
 

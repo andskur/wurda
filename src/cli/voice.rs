@@ -3,7 +3,6 @@
 use std::collections::BTreeMap;
 use std::ffi::OsString;
 use std::fs;
-#[cfg(feature = "speak")]
 use std::fs::OpenOptions;
 use std::io::Read;
 #[cfg(feature = "speak")]
@@ -624,12 +623,15 @@ pub fn build_pronunciation(
             .source_name
             .as_deref()
             .unwrap_or("English Wiktionary contributors via kaikki.org");
-        let attr = if let Some(d) = &wikt_data.dump_date {
-            format!(
-                "{src_label} (dump {d}), {lic} (https://creativecommons.org/licenses/by-sa/4.0/)"
-            )
+        let lic_suffix = if lic == "CC BY-SA 4.0" {
+            "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/)".to_owned()
         } else {
-            format!("{src_label}, {lic} (https://creativecommons.org/licenses/by-sa/4.0/)")
+            lic.clone()
+        };
+        let attr = if let Some(d) = &wikt_data.dump_date {
+            format!("{src_label} (dump {d}), {lic_suffix}")
+        } else {
+            format!("{src_label}, {lic_suffix}")
         };
         (Some(lic), Some(attr))
     } else {
@@ -1149,6 +1151,8 @@ pub fn run_install_voice(cli: &Cli, args: &InstallVoiceArgs) -> Result<(), CliEr
         .map_err(|e| CliError::data(format!("failed creating '{}': {e}", parent_dir.display())))?;
 
     let parts_dir = parent_dir.join(format!("{dest_name}.parts"));
+    let lock_path = parent_dir.join(format!("{dest_name}.install.lock"));
+    let _lock_guard = acquire_install_lock(&lock_path)?;
     let staging_dir = parent_dir.join(format!("{dest_name}.staging.{}", std::process::id()));
     let old_dir = parent_dir.join(format!("{dest_name}.old.{}", std::process::id()));
     if staging_dir.exists() {
@@ -1156,6 +1160,7 @@ pub fn run_install_voice(cli: &Cli, args: &InstallVoiceArgs) -> Result<(), CliEr
     }
     fs::create_dir_all(&staging_dir)
         .map_err(|e| CliError::data(format!("failed creating '{}': {e}", staging_dir.display())))?;
+    let _staging_guard = DirCleanupGuard(Some(staging_dir.clone()));
 
     let mut installed = Vec::with_capacity(manifest.files.len());
     for entry in &manifest.files {
@@ -1186,6 +1191,22 @@ pub fn run_install_voice(cli: &Cli, args: &InstallVoiceArgs) -> Result<(), CliEr
             continue;
         }
 
+        // Reuse a previously verified file cached inside parts_dir (multi-file resume).
+        let cached_done = parts_dir.join(&rel);
+        if cached_done.is_file()
+            && let Ok((sz, hex)) = sha256_hex_file(&cached_done)
+            && sz == entry.size
+            && hex == entry.sha256.to_lowercase()
+        {
+            if fs::hard_link(&cached_done, &staged_target).is_err() {
+                fs::copy(&cached_done, &staged_target).map_err(|e| {
+                    CliError::data(format!("failed staging '{}': {e}", cached_done.display()))
+                })?;
+            }
+            installed.push(entry.path.clone());
+            continue;
+        }
+
         let part = part_file_path(&parts_dir, &rel);
         if let Some(parent) = part.parent() {
             fs::create_dir_all(parent).map_err(|e| {
@@ -1205,7 +1226,6 @@ pub fn run_install_voice(cli: &Cli, args: &InstallVoiceArgs) -> Result<(), CliEr
         let (actual_size, actual_sha) = sha256_hex_file(&part)?;
         if actual_size != entry.size {
             let _ = fs::remove_file(&part);
-            let _ = fs::remove_dir_all(&staging_dir);
             return Err(CliError::hash(format!(
                 "size mismatch for '{}': expected {} bytes, got {actual_size} bytes",
                 entry.path, entry.size
@@ -1213,38 +1233,37 @@ pub fn run_install_voice(cli: &Cli, args: &InstallVoiceArgs) -> Result<(), CliEr
         }
         if actual_sha != entry.sha256.to_lowercase() {
             let _ = fs::remove_file(&part);
-            let _ = fs::remove_dir_all(&staging_dir);
             return Err(CliError::hash(format!(
                 "SHA-256 mismatch for '{}': expected {}, got {actual_sha}",
                 entry.path, entry.sha256
             )));
         }
-        fs::rename(&part, &staged_target).map_err(|e| {
-            let _ = fs::remove_dir_all(&staging_dir);
-            CliError::data(format!("failed staging '{}': {e}", staged_target.display()))
+        // Keep verified file in parts_dir until the entire manifest finishes, so later failures resume cleanly.
+        fs::rename(&part, &cached_done).map_err(|e| {
+            CliError::data(format!("failed caching '{}': {e}", cached_done.display()))
         })?;
+        if fs::hard_link(&cached_done, &staged_target).is_err() {
+            fs::copy(&cached_done, &staged_target).map_err(|e| {
+                CliError::data(format!("failed staging '{}': {e}", staged_target.display()))
+            })?;
+        }
         installed.push(entry.path.clone());
     }
 
-    fs::write(staging_dir.join("manifest.json"), &manifest_bytes).map_err(|e| {
-        let _ = fs::remove_dir_all(&staging_dir);
-        CliError::data(format!("failed writing manifest.json: {e}"))
-    })?;
+    fs::write(staging_dir.join("manifest.json"), &manifest_bytes)
+        .map_err(|e| CliError::data(format!("failed writing manifest.json: {e}")))?;
     if let Some(sig) = manifest_sig_text {
-        fs::write(staging_dir.join("manifest.json.minisig"), sig).map_err(|e| {
-            let _ = fs::remove_dir_all(&staging_dir);
-            CliError::data(format!("failed writing manifest.json.minisig: {e}"))
-        })?;
+        fs::write(staging_dir.join("manifest.json.minisig"), sig)
+            .map_err(|e| CliError::data(format!("failed writing manifest.json.minisig: {e}")))?;
     }
 
-    // Atomic directory swap: move existing dest_dir aside, promote staging_dir, then remove old_dir.
+    // Staged directory swap (two renames): move old dest_dir aside, promote staging_dir, then remove old_dir.
     if old_dir.exists() {
         let _ = fs::remove_dir_all(&old_dir);
     }
     let had_old = dest_dir.exists();
     if had_old {
         fs::rename(&dest_dir, &old_dir).map_err(|e| {
-            let _ = fs::remove_dir_all(&staging_dir);
             CliError::data(format!(
                 "failed moving previous voice pack aside '{}': {e}",
                 dest_dir.display()
@@ -1252,15 +1271,20 @@ pub fn run_install_voice(cli: &Cli, args: &InstallVoiceArgs) -> Result<(), CliEr
         })?;
     }
     if let Err(e) = fs::rename(&staging_dir, &dest_dir) {
-        if had_old {
-            let _ = fs::rename(&old_dir, &dest_dir);
+        if had_old && let Err(rb_err) = fs::rename(&old_dir, &dest_dir) {
+            return Err(CliError::data(format!(
+                "failed activating voice pack '{}' ({e}) and rollback failed ({rb_err}); previous pack remains at '{}'",
+                dest_dir.display(),
+                old_dir.display()
+            )));
         }
-        let _ = fs::remove_dir_all(&staging_dir);
         return Err(CliError::data(format!(
             "failed activating voice pack '{}': {e}",
             dest_dir.display()
         )));
     }
+    let mut _staging_guard = _staging_guard;
+    _staging_guard.0 = None;
     if had_old {
         let _ = fs::remove_dir_all(&old_dir);
     }
@@ -1292,6 +1316,40 @@ pub fn run_install_voice(cli: &Cli, args: &InstallVoiceArgs) -> Result<(), CliEr
         json_path(&dest_dir)
     ))?;
     Ok(())
+}
+
+struct DirCleanupGuard(Option<PathBuf>);
+impl Drop for DirCleanupGuard {
+    fn drop(&mut self) {
+        if let Some(dir) = &self.0 {
+            let _ = fs::remove_dir_all(dir);
+        }
+    }
+}
+
+struct FileCleanupGuard(PathBuf);
+impl Drop for FileCleanupGuard {
+    fn drop(&mut self) {
+        let _ = fs::remove_file(&self.0);
+    }
+}
+
+fn acquire_install_lock(path: &Path) -> Result<FileCleanupGuard, CliError> {
+    OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(path)
+        .map_err(|e| {
+            if e.kind() == std::io::ErrorKind::AlreadyExists {
+                CliError::data(format!(
+                    "another voice pack install appears to be running (lock '{}'); remove it if stale",
+                    path.display()
+                ))
+            } else {
+                CliError::data(format!("failed creating install lock '{}': {e}", path.display()))
+            }
+        })?;
+    Ok(FileCleanupGuard(path.to_owned()))
 }
 
 #[cfg(not(feature = "speak"))]
@@ -1344,8 +1402,23 @@ fn http_get_following_https(
                         "redirect {status} missing Location for '{current}'"
                     ))
                 })?;
-            validate_remote_url(loc)?;
-            current = loc.to_owned();
+            let next_url = if loc.starts_with('/') && !loc.starts_with("//") {
+                let Some(scheme_end) = current.find("://") else {
+                    return Err(CliError::data(format!(
+                        "cannot resolve relative redirect '{loc}' against '{current}'"
+                    )));
+                };
+                let rest = &current[scheme_end + 3..];
+                let origin_end = rest
+                    .find('/')
+                    .map(|i| scheme_end + 3 + i)
+                    .unwrap_or(current.len());
+                format!("{}{loc}", &current[..origin_end])
+            } else {
+                loc.to_owned()
+            };
+            validate_remote_url(&next_url)?;
+            current = next_url;
             continue;
         }
         if status >= 400 {
@@ -1492,9 +1565,17 @@ pub fn try_install_pronunciation_json(
         cli.quiet,
         "installed",
     )?;
-    // Validate JSON parses cleanly before installing.
-    let _: serde_json::Value = serde_json::from_slice(&bytes)
+    // Validate JSON parses cleanly and matches expected pronunciation/hints shape before installing.
+    let val: serde_json::Value = serde_json::from_slice(&bytes)
         .map_err(|e| CliError::data(format!("invalid JSON in '{}': {e}", src_path.display())))?;
+    let valid_shape = val.get("format_version").and_then(|v| v.as_u64()).is_some()
+        && val.get("entries").and_then(|v| v.as_array()).is_some();
+    if !valid_shape {
+        return Err(CliError::data(format!(
+            "invalid pronunciation file shape in '{}': expected integer 'format_version' and array 'entries'",
+            src_path.display()
+        )));
+    }
     let (dest_dir, _) = resolve_data_dir(cli)?;
     fs::create_dir_all(&dest_dir)
         .map_err(|e| CliError::data(format!("failed creating data directory: {e}")))?;
