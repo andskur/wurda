@@ -27,7 +27,7 @@ Example output:
 ```json
 {
   "format": 1,
-  "wurda": "0.15.0",
+  "wurda": "0.16.0",
   "command": "analyse",
   "ok": true,
   "result": {
@@ -600,7 +600,7 @@ wurda --pack fixture.wpk info
 Example output:
 
 ```txt
-wurda 0.15.0 (alphabet 0.6.0, morphology 0.6.0, lexicon 0.9.0)
+wurda 0.16.0 (alphabet 0.6.0, morphology 0.6.0, lexicon 0.9.0)
 Rule/table packs: alphabet rules 2026.12.13, morphology tables 2026.12.13
 Packs
   2026.10.01-1   gem-pro   29 entries, 40 senses, 644 forms   CC BY-SA 4.0
@@ -613,7 +613,7 @@ Attribution: English Wiktionary contributors via kaikki.org (wiktextract; Tatu Y
 Output of `wurda info` with both signed packs loaded:
 
 ```txt
-wurda 0.15.0 (alphabet 0.6.0, morphology 0.6.0, lexicon 0.9.0)
+wurda 0.16.0 (alphabet 0.6.0, morphology 0.6.0, lexicon 0.9.0)
 Rule/table packs: alphabet rules 2026.12.13, morphology tables 2026.12.13
 Packs
   2026.10.01-2   gem-pro   5764 entries, 7790 senses, 178431 forms   CC BY-SA 4.0

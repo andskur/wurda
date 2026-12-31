@@ -4,6 +4,25 @@ All notable changes to `wurda` are documented in this file.
 
 The format follows Keep a Changelog (`https://keepachangelog.com/en/1.1.0/`), and this project adheres to Semantic Versioning (`https://semver.org/spec/v2.0.0.html`).
 
+## [0.16.0] - 2026-12-31
+
+Core crates remain at `wurda-alphabet 0.6.0`, `wurda-morphology 0.6.0`, `wurda-lexicon 0.9.0`, `wurda-lexicon-builder 0.9.0`, `wurda-prosody 0.3.0`, `wurda-pronounce 0.1.0`, and `wurda-speak 0.1.0`.
+
+### Added
+
+- Bindrune support on finds, writing, spans, input normalisation, JSON schemas, WebAssembly bindings, Swift bindings, and the CLI.
+- `data/bindrunes.tsv` and `data/ATTRIBUTION.md` containing own counts from Samnordisk runtextdatabas (Rundata, Uppsala University, 2014 text file), licensed under ODbL 1.0 and excluded from the MPL-2.0 code licence. Packed at build time via `build.rs` into a compact columnar binary.
+- `Core::bindrunes`, `bindings::bindrunes`, `Wurda.bindrunes` (WebAssembly), and `wurda bindrunes <SCRIPT>` (CLI) returning `{ script, combinations: [{ runes, letters, finds, drawn }], source }`.
+- `WriteRequest.bindrunes` (default `false`) and `--bindrunes` CLI flag to join non-overlapping adjacent `auto` rune pairs left to right within each word (including under `Separator::None`, across alternatives and variants). Supported for Elder Futhark, Younger Futhark long-branch and short-twig, and medieval runes; refuses staveless, futhorc, and Gothic with `invalid_input`.
+- `expand_span_to_bindrunes` public helper ensuring `runes_span`, `token_runes_span`, `find_rune_seq_span`, and CLI `highlight_span` never split a bindrune.
+
+### Changed
+
+- `src/rundata_runes.rs` emits `U+200D` (zero width joiner) for `^` strictly between rune letters in output (never next to spaces, dividers, brackets, gaps, or Latin letters, and never in staveless finds). Stripping `U+200D` matches `v0.15.0` byte-for-byte across all 6,597 finds in the five released inscription packs (906 finds now show bindrunes; 2,402 total occurrences; 350 distinct combinations, 225 without a drawn shape yet).
+- Rune inputs strip `U+200D` across `search`, `entry`, `analyse`, `write`, `read`, `transliterate`, `latin_query`, `rune`, and `kennings`.
+- Joined runes in written text are labelled `reconstructed` (never `attested`).
+- WebAssembly bindings size gate stepped from `695,000 B` to `700,000 B` after enabling `--low-memory-unused --strip-debug --strip-producers --strip-dwarf` in `budgets.yml` (Linux CI measured `699,575 B` gzip `-9`; probe `580,368 B` gzip `-9`).
+
 ## [0.15.0] - 2026-12-30
 
 This release adds `wurda-pronounce 0.1.0` (which uses `wurda-alphabet 0.7.0`) and `wurda-speak 0.1.0`. `wurda`'s own core crates stay at `wurda-alphabet 0.6.0`, `wurda-morphology 0.6.0`, `wurda-lexicon 0.9.0`, `wurda-lexicon-builder 0.9.0`, and `wurda-prosody 0.3.0`.
