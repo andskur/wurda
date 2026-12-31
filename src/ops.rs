@@ -891,23 +891,38 @@ pub(crate) fn write(inner: &CoreInner, req: &WriteRequest) -> Result<WriteRespon
                 matches!(req.separator, None | Some(wurda_alphabet::Separator::None))
                     && text.chars().any(char::is_whitespace);
             if needs_space_sep {
-                if let Ok(spaced) = inner.alphabet.write(&AlphaWriteRequest {
+                if let Ok(mut spaced) = inner.alphabet.write(&AlphaWriteRequest {
                     separator: Some(wurda_alphabet::Separator::Space),
                     trace: false,
                     ..alpha_req
-                }) && spaced.alternatives.len() == rendered.alternatives.len()
-                {
-                    for (alt, sp_alt) in rendered
-                        .alternatives
-                        .iter_mut()
-                        .zip(spaced.alternatives.iter())
+                }) {
+                    if pairing_id == MEDIEVAL_PAIRING
+                        && let Some((section, _)) = &local
                     {
-                        let (alt_joined, _) = crate::bindrunes::join_bindrunes_streaming(
-                            table_script,
-                            &sp_alt.text,
-                            None,
-                        );
-                        alt.text = alt_joined.replace(' ', "");
+                        regional::use_local_medieval_letters(section, &mut spaced);
+                    }
+                    if spaced.alternatives.len() == rendered.alternatives.len() {
+                        for (alt, sp_alt) in rendered
+                            .alternatives
+                            .iter_mut()
+                            .zip(spaced.alternatives.iter())
+                        {
+                            let (alt_joined, _) = crate::bindrunes::join_bindrunes_streaming(
+                                table_script,
+                                &sp_alt.text,
+                                None,
+                            );
+                            alt.text = alt_joined.replace(' ', "");
+                        }
+                    } else {
+                        for alt in &mut rendered.alternatives {
+                            let (alt_joined, _) = crate::bindrunes::join_bindrunes_streaming(
+                                table_script,
+                                &alt.text,
+                                None,
+                            );
+                            alt.text = alt_joined;
+                        }
                     }
                 } else {
                     for alt in &mut rendered.alternatives {
