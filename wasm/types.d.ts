@@ -1,7 +1,7 @@
 // GENERATED FILE - DO NOT EDIT.
 // Run `node wasm/scripts/generate-types.mjs` after editing schemas/cli/*.schema.json.
 
-export type WurdaCommand = "search" | "entry" | "forms" | "analyse" | "attests" | "inscription" | "inscriptions" | "name" | "name_elements" | "compare" | "alliterate" | "rhyme" | "metre" | "metres" | "write" | "read" | "translit" | "pronounce" | "speak" | "scripts" | "pairings" | "profiles" | "info" | "etymology" | "descendants" | "language_names" | "verify_release" | "verify_pack" | "data" | "data extract" | "data install" | "data install-voice" | "build" | "build lexicon" | "build inscriptions" | "validate" | "diff" | "sign" | "verify" | "vectors" | "vectors generate" | "vectors check" | "wurda" | "rune" | "poem" | "kennings" | "build rune-lore";
+export type WurdaCommand = "search" | "entry" | "forms" | "analyse" | "attests" | "inscription" | "inscriptions" | "name" | "name_elements" | "compare" | "alliterate" | "rhyme" | "metre" | "metres" | "write" | "read" | "translit" | "pronounce" | "speak" | "scripts" | "pairings" | "profiles" | "info" | "etymology" | "descendants" | "language_names" | "verify_release" | "verify_pack" | "data" | "data extract" | "data install" | "data install-voice" | "build" | "build lexicon" | "build inscriptions" | "validate" | "diff" | "sign" | "verify" | "vectors" | "vectors generate" | "vectors check" | "wurda" | "rune" | "poem" | "kennings" | "bindrunes" | "build rune-lore";
 
 export interface EnvelopeOk<T, C extends WurdaCommand = WurdaCommand> {
   format: 1;
@@ -1736,6 +1736,26 @@ export interface DataInstallVoiceResult {
   speaker: VoiceSpeaker;
 }
 
+export interface BindruneCombination {
+  runes: string;
+  letters: string;
+  finds: number;
+  drawn: boolean;
+}
+
+export interface BindrunesSource {
+  database: string;
+  institution: string;
+  licence: string;
+  note: string;
+}
+
+export interface BindrunesResult {
+  script: string;
+  combinations: BindruneCombination[];
+  source: BindrunesSource;
+}
+
 // --- Request types from schemas/cli/requests.schema.json ---
 
 export type SearchMode = "auto" | "headword" | "gloss";
@@ -1797,6 +1817,7 @@ export interface WriteRequest {
   direction?: null | Direction;
   max_alternatives?: number;
   trace?: boolean;
+  bindrunes?: boolean;
 }
 
 export interface ReadRequest {
@@ -1871,6 +1892,10 @@ export interface RuneRequest {
 
 export interface PoemRequest {
   id?: string | null;
+}
+
+export interface BindrunesRequest {
+  script: string;
 }
 
 export interface KenningsRequest {

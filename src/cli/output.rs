@@ -706,9 +706,10 @@ fn highlight_span(text: &str, span: ErrorSpan, styler: &Styler) -> String {
     {
         return text.to_owned();
     }
-    let before = &text[..span.start];
-    let mid = &text[span.start..span.end];
-    let after = &text[span.end..];
+    let (start, end) = wurda::expand_span_to_bindrunes(text, span.start, span.end);
+    let before = &text[..start];
+    let mid = &text[start..end];
+    let after = &text[end..];
     if styler.color {
         format!("{before}\x1b[1;7m{mid}\x1b[0m{after}")
     } else {
@@ -1886,6 +1887,42 @@ pub fn print_read(
 
 pub fn print_translit(res: &TranslitResponse) -> Result<(), CliError> {
     write_stdout_line(&res.output)
+}
+
+pub fn print_bindrunes(res: &wurda::BindrunesResponse, styler: &Styler) -> Result<(), CliError> {
+    write_stdout_line(&styler.wrap("1", &format!("Bindrunes ({})", res.script)))?;
+    if res.combinations.is_empty() {
+        write_stdout_line("No bindrune data for this script.")?;
+    } else {
+        let rows: Vec<[String; 4]> = res
+            .combinations
+            .iter()
+            .map(|c| {
+                let joined = c
+                    .runes
+                    .chars()
+                    .map(|ch| ch.to_string())
+                    .collect::<Vec<_>>()
+                    .join("\u{200D}");
+                [
+                    format!("  {joined}"),
+                    c.letters.clone(),
+                    format!("{} finds", c.finds),
+                    if c.drawn {
+                        "drawn".to_owned()
+                    } else {
+                        "no shape yet".to_owned()
+                    },
+                ]
+            })
+            .collect();
+        print_aligned_rows(&rows)?;
+    }
+    write_stdout_line(&format!(
+        "Source: {}, {} ({}).",
+        res.source.database, res.source.institution, res.source.licence
+    ))?;
+    Ok(())
 }
 
 pub fn print_scripts(scripts: &[ScriptSummary], styler: &Styler) -> Result<(), CliError> {
@@ -3415,6 +3452,24 @@ mod tests {
         assert_eq!(display_width("farnōdēdį̄"), 9);
         assert_eq!(display_width("gōdaizǫ̂"), 7);
         assert_eq!(display_width("farnōdēz"), 8);
+        assert_eq!(display_width("ᛆ\u{200D}ᚱ"), 2);
+        assert_eq!(super::display_width_ansi("\x1b[1mᛆ\u{200D}ᚱ\x1b[0m"), 2);
+    }
+
+    #[test]
+    fn highlight_span_keeps_bindrune_whole() {
+        let text = "ᚠ ᛆ\u{200D}ᚱ ᛌ";
+        let start = text.find('ᛆ').unwrap();
+        let plain = Styler { color: false };
+        let res = super::highlight_span(
+            text,
+            super::ErrorSpan {
+                start,
+                end: start + 'ᛆ'.len_utf8(),
+            },
+            &plain,
+        );
+        assert_eq!(res, "ᚠ [[ᛆ\u{200D}ᚱ]] ᛌ");
     }
 
     #[test]

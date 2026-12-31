@@ -40,7 +40,7 @@ use self::names::NameArgs;
 use self::output::print_json_error;
 use self::prosody::{AlliterateArgs, RhymeArgs};
 use self::rune_lore::{KenningsArgs, PoemArgs, RuneArgs};
-use self::runes::{ReadArgs, TranslitArgs, WriteArgs};
+use self::runes::{BindrunesArgs, ReadArgs, TranslitArgs, WriteArgs};
 #[cfg(feature = "authoring")]
 use self::signing::{SignArgs, VerifyArgs};
 #[cfg(feature = "authoring")]
@@ -136,6 +136,8 @@ pub enum Commands {
     Speak(SpeakArgs),
     /// List available historical scripts (versions, letter counts, and code-point ranges).
     Scripts,
+    /// List attested bindrune combinations for a script.
+    Bindrunes(BindrunesArgs),
     /// List language-to-script pairings and rule profiles.
     Profiles,
     /// Show crate versions, rule/table packs, loaded packs, and attribution.
@@ -197,6 +199,7 @@ impl Commands {
             Self::Pronounce(_) => "pronounce",
             Self::Speak(_) => "speak",
             Self::Scripts => "scripts",
+            Self::Bindrunes(_) => "bindrunes",
             Self::Profiles => "profiles",
             Self::Info => "info",
             Self::Data(d) => match &d.command {
@@ -436,6 +439,7 @@ fn infer_command_from_args() -> Option<&'static str> {
             "pronounce" => return Some("pronounce"),
             "speak" => return Some("speak"),
             "scripts" => return Some("scripts"),
+            "bindrunes" => return Some("bindrunes"),
             "profiles" => return Some("profiles"),
             "info" => return Some("info"),
             "data" => {
@@ -547,6 +551,7 @@ fn dispatch(cli: &Cli) -> Result<(), CliError> {
         Commands::Kennings(args) => rune_lore::run_kennings(&core, cli, args),
         Commands::Pronounce(_) | Commands::Speak(_) => Ok(()),
         Commands::Scripts => runes::run_scripts(&core, cli),
+        Commands::Bindrunes(args) => runes::run_bindrunes(&core, cli, args),
         Commands::Profiles => runes::run_profiles(&core, cli),
         Commands::Info => runes::run_info(&core, cli),
         Commands::Data(_) => Ok(()),

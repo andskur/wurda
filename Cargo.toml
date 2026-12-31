@@ -11,6 +11,8 @@ keywords = ["runes", "proto-germanic", "elder-futhark", "linguistics", "cli"]
 categories = ["command-line-utilities", "text-processing", "internationalization", "wasm"]
 include = [
     "/src/**",
+    "/data/**",
+    "/build.rs",
     "/docs/wurda-release.pub",
     "/README.md",
     "/LICENSE",
@@ -140,6 +142,10 @@ required-features = ["authoring"]
 
 [[test]]
 name = "rundata_runes"
+required-features = ["authoring"]
+
+[[test]]
+name = "bindrunes"
 required-features = ["authoring"]
 
 [[example]]

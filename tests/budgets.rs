@@ -171,6 +171,7 @@ fn fixture_pack_size_and_core_ops_smoke() {
             direction: None,
             max_alternatives: 0,
             trace: false,
+            bindrunes: false,
         })
         .expect("untraced write")
         .text,

@@ -67,6 +67,9 @@ const wurda = new Wurda([packBytes]);
 const cliParityCases = [
   ["info", () => wurda.info(), ["info"]],
   ["scripts", () => wurda.scripts(), ["scripts"]],
+  ["bindrunes (elder-futhark)", () => wurda.bindrunes("elder-futhark"), ["bindrunes", "elder-futhark"]],
+  ["bindrunes (medieval-runes)", () => wurda.bindrunes({ script: "medieval-runes" }), ["bindrunes", "medieval-runes"]],
+  ["bindrunes (staveless empty)", () => wurda.bindrunes("younger-futhark.staveless"), ["bindrunes", "younger-futhark.staveless"]],
   ["profiles", () => wurda.profiles(), ["profiles"]],
   ["rune (ᚠ, no rune-lore pack)", () => wurda.rune({ query: "ᚠ" }), ["rune", "ᚠ"]],
   [
@@ -148,6 +151,41 @@ const cliParityCases = [
         trace: false,
       }),
     ["--pairing", "non.younger-futhark.staveless", "write", "steinn", "--no-trace"],
+  ],
+  [
+    "write (medieval bindrunes on)",
+    () =>
+      wurda.write({
+        text_or_id: "Sigurðr ok Arnar",
+        pairing: "non.medieval-runes",
+        max_alternatives: 0,
+        trace: false,
+        bindrunes: true,
+      }),
+    ["--pairing", "non.medieval-runes", "write", "Sigurðr ok Arnar", "--alternatives", "0", "--no-trace", "--bindrunes"],
+  ],
+  [
+    "write (staveless bindrunes refused)",
+    () =>
+      wurda.write({
+        text_or_id: "steinn",
+        pairing: "non.younger-futhark.staveless",
+        max_alternatives: 0,
+        trace: false,
+        bindrunes: true,
+      }),
+    ["--pairing", "non.younger-futhark.staveless", "write", "steinn", "--alternatives", "0", "--no-trace", "--bindrunes"],
+    true,
+  ],
+  [
+    "read (ZWJ ignored)",
+    () => wurda.read({ runes: "ᛆ\u200Dᚱ", pairing: "non.medieval-runes", max_candidates: 5 }),
+    ["--pairing", "non.medieval-runes", "read", "ᛆ\u200Dᚱ", "--max", "5"],
+  ],
+  [
+    "translit (ZWJ ignored)",
+    () => wurda.transliterate({ text: "ᛆ\u200Dᚱ", script: "medieval-runes", reverse: false }),
+    ["--pairing", "non.medieval-runes", "translit", "ᛆ\u200Dᚱ"],
   ],
   [
     "read",

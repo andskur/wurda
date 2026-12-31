@@ -1223,6 +1223,7 @@ fn part0_fixture_runic_text_and_write_slot() {
                 direction: None,
                 max_alternatives: 0,
                 trace: false,
+                bindrunes: false,
             })
             .expect("write id");
         let w_slot = core
@@ -1234,6 +1235,7 @@ fn part0_fixture_runic_text_and_write_slot() {
                 direction: None,
                 max_alternatives: 0,
                 trace: false,
+                bindrunes: false,
             })
             .expect("write slot");
         let w_rt = core
@@ -1245,6 +1247,7 @@ fn part0_fixture_runic_text_and_write_slot() {
                 direction: None,
                 max_alternatives: 0,
                 trace: false,
+                bindrunes: false,
             })
             .expect("write runic_text");
         assert_eq!(w_id.text, w_slot.text, "{pairing}: id vs slot");
@@ -1262,6 +1265,7 @@ fn part0_fixture_runic_text_and_write_slot() {
         direction: None,
         max_alternatives: 0,
         trace: false,
+        bindrunes: false,
     });
     assert!(err.is_err(), "slot on free text must error");
 }
@@ -1324,6 +1328,7 @@ fn real_old_norse_all_entries_rune_parity() {
                 direction: None,
                 max_alternatives: 0,
                 trace: false,
+                bindrunes: false,
             }) {
                 Ok(w) => w,
                 Err(e) if e.code == wurda::ErrorCode::UnmappedInput => {
@@ -1344,6 +1349,7 @@ fn real_old_norse_all_entries_rune_parity() {
                     direction: None,
                     max_alternatives: 0,
                     trace: false,
+                    bindrunes: false,
                 }) {
                     Ok(w) => w,
                     Err(e) => panic!("write form {id} {slot} {text}: {e:?}"),
@@ -2273,6 +2279,7 @@ fn stage6_medieval_runes_regional_rendering_braces_and_period_filter() {
             direction: None,
             max_alternatives: 0,
             trace: false,
+            bindrunes: false,
         })
         .expect("default non write");
     assert_eq!(def_w.pairing.id, "non.younger-futhark.long-branch");
@@ -2290,6 +2297,7 @@ fn stage6_medieval_runes_regional_rendering_braces_and_period_filter() {
                 direction: None,
                 max_alternatives: 0,
                 trace: false,
+                bindrunes: false,
             })
             .expect("medieval write");
         assert!(!w.text.is_empty());

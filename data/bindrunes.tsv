@@ -1,0 +1,459 @@
+# Bindrune combinations by script: runes<TAB>letters<TAB>finds<TAB>flags (a=drawn+auto, d=drawn, empty=neither)
+# Source: Samnordisk runtextdatabas (Rundata), Uppsala University (ODbL 1.0), own counts.
+# Licensed under ODbL 1.0, excluded from the MPL-2.0 code licence.
+[elder-futhark]
+ᛖᛚ	el	11	d
+ᚺᚨ	ha	9	a
+ᚨᛉ	az	6	a
+ᚨᛚ	al	4	
+ᛖᚲ	ek	4	a
+ᚨᚨ	aa	2	
+ᛖᚨ	ea	2	d
+ᛖᛖ	ee	2	
+ᛖᚱ	er	2	d
+ᚷᚨ	ga	2	
+ᚺᛖ	he	2	d
+ᚲᚨ	ka	2	
+ᚾᚨ	na	2	
+ᚨᚺᚨ	aha	1	
+ᚨᚾ	an	1	
+ᛞᚨ	da	1	
+ᛞᚦ	dþ	1	
+ᛖᚺ	eh	1	
+ᛖᚲᛖᚱ	eker	1	
+ᛖᛗ	em	1	
+ᛖᚾ	en	1	d
+ᚺᛞ	hd	1	
+ᚺᛚ	hl	1	d
+ᚺᚾ	hn	1	d
+ᚺᚱ	hr	1	d
+ᛚᚦ	lþ	1	
+ᛏᚨ	ta	1	
+ᚹᚹ	ww	1	
+ᛉᚨ	za	1	
+[younger-futhark]
+ᛅᚢ	au	10	a
+ᛆᚢ	au	10	a
+ᛅᚱ	ar	8	a
+ᛆᚱ	ar	8	a
+ᛅᚾ	an	7	a
+ᛅᚿ	an	7	a
+ᛆᚾ	an	7	a
+ᛆᚿ	an	7	a
+ᛏᚢ	tu	6	a
+ᛐᚢ	tu	6	a
+ᛅᛚ	al	5	a
+ᛆᛚ	al	5	a
+ᚴᚢ	ku	5	
+ᛏᛅ	ta	5	a
+ᛏᛆ	ta	5	
+ᛐᛅ	ta	5	a
+ᛐᛆ	ta	5	
+ᚢᛅ	ua	5	a
+ᚢᛆ	ua	5	
+ᛅᚦ	aþ	4	a
+ᛆᚦ	aþ	4	a
+ᚢᚴ	uk	4	a
+ᚢᚾ	un	4	a
+ᚢᚿ	un	4	a
+ᚴᛅ	ka	3	
+ᚴᛆ	ka	3	
+ᚾᚢ	nu	3	d
+ᚿᚢ	nu	3	d
+ᚢᚱ	ur	3	d
+ᛦᚢ	Ru	2	
+ᛅᚴ	ak	2	d
+ᛆᚴ	ak	2	d
+ᚴᚱ	kr	2	
+ᚬᚱ	or	2	d
+ᚬᚦ	oþ	2	d
+ᚱᛅ	ra	2	
+ᚱᛆ	ra	2	
+ᛏᚬ	to	2	
+ᛐᚬ	to	2	
+ᛏᚱ	tr	2	d
+ᛐᚱ	tr	2	d
+ᚢᛘ	um	2	
+ᚦᛅ	þa	2	
+ᚦᛆ	þa	2	
+ᚦᚢ	þu	2	
+ᛅᛦ	aR	1	
+ᛆᛦ	aR	1	
+ᛅᛒ	ab	1	d
+ᛆᛒ	ab	1	d
+ᛅᚠ	af	1	d
+ᛆᚠ	af	1	d
+ᛅᛘ	am	1	d
+ᛆᛘ	am	1	d
+ᛅᛏ	at	1	
+ᛅᛐ	at	1	
+ᛆᛏ	at	1	
+ᛆᛐ	at	1	
+ᛅᚢᚴ	auk	1	d
+ᛆᚢᚴ	auk	1	d
+ᛒᛁ	bi	1	
+ᛂᛚ	el	1	d
+ᛂᚱ	er	1	d
+ᚠᛁ	fi	1	
+ᚠᚱ	fr	1	
+ᚠᚢ	fu	1	
+ᛁᛅᛚ	ial	1	
+ᛁᛆᛚ	ial	1	
+ᛁᛅᚾ	ian	1	
+ᛁᛅᚿ	ian	1	
+ᛁᛆᚾ	ian	1	
+ᛁᛆᚿ	ian	1	
+ᚴᛦ	kR	1	
+ᚴᛚ	kl	1	
+ᚴᛏ	kt	1	
+ᚴᛐ	kt	1	
+ᛚᛅ	la	1	
+ᛚᛆ	la	1	
+ᛚᛂ	le	1	
+ᛚᚠ	lf	1	
+ᛚᚾ	ln	1	
+ᛚᚿ	ln	1	
+ᛚᛏ	lt	1	
+ᛚᛐ	lt	1	
+ᛚᚢ	lu	1	
+ᛚᚦ	lþ	1	
+ᛘᛅᛏᚱ	matr	1	
+ᛘᛅᛐᚱ	matr	1	
+ᛘᛆᛏᚱ	matr	1	
+ᛘᛆᛐᚱ	matr	1	
+ᛘᚾ	mn	1	d
+ᛘᚿ	mn	1	d
+ᛘᚢ	mu	1	
+ᚾᛅ	na	1	
+ᚾᛆ	na	1	
+ᚿᛅ	na	1	
+ᚿᛆ	na	1	
+ᚾᚠ	nf	1	d
+ᚿᚠ	nf	1	d
+ᚾᛚ	nl	1	d
+ᚿᛚ	nl	1	d
+ᚾᛏ	nt	1	
+ᚾᛐ	nt	1	
+ᚿᛏ	nt	1	
+ᚿᛐ	nt	1	
+ᚱᚴᚢ	rku	1	
+ᚱᚢᚾᛅᛦ	runaR	1	
+ᚱᚢᚾᛆᛦ	runaR	1	
+ᚱᚢᚿᛅᛦ	runaR	1	
+ᚱᚢᚿᛆᛦ	runaR	1	
+ᛏᛒ	tb	1	d
+ᛐᛒ	tb	1	d
+ᛏᛂ	te	1	d
+ᛐᛂ	te	1	d
+ᛏᚠ	tf	1	d
+ᛐᚠ	tf	1	d
+ᚢᛁᚴᛁ	uiki	1	
+ᚢᛚ	ul	1	d
+ᚢᚦ	uþ	1	d
+ᚦᚾ	þn	1	
+ᚦᚿ	þn	1	
+ᚦᚱᚢᛏᛅᛦᚦᛁᛅᚴᚾ	þrutaRþiakn	1	
+ᚦᚱᚢᛏᛅᛦᚦᛁᛅᚴᚿ	þrutaRþiakn	1	
+ᚦᚱᚢᛏᛆᛦᚦᛁᛆᚴᚾ	þrutaRþiakn	1	
+ᚦᚱᚢᛏᛆᛦᚦᛁᛆᚴᚿ	þrutaRþiakn	1	
+ᚦᚱᚢᛐᛅᛦᚦᛁᛅᚴᚾ	þrutaRþiakn	1	
+ᚦᚱᚢᛐᛅᛦᚦᛁᛅᚴᚿ	þrutaRþiakn	1	
+ᚦᚱᚢᛐᛆᛦᚦᛁᛆᚴᚾ	þrutaRþiakn	1	
+ᚦᚱᚢᛐᛆᛦᚦᛁᛆᚴᚿ	þrutaRþiakn	1	
+ᚦᚢᚱ	þur	1	
+[medieval-runes]
+ᛆᚱ	ar	265	a
+ᛆᛚ	al	122	a
+ᛆᚾ	an	122	a
+ᛆᚿ	an	122	a
+ᚮᚱ	or	111	a
+ᛆᚢ	au	94	a
+ᛏᚱ	tr	70	a
+ᛐᚱ	tr	70	a
+ᚮᚾ	on	63	a
+ᚮᚿ	on	63	a
+ᚮᚴ	ok	62	a
+ᛆᚦ	aþ	48	a
+ᛂᚱ	er	43	a
+ᛏᚢ	tu	43	a
+ᛐᚢ	tu	43	a
+ᛆᚴ	ak	41	a
+ᛆᚠ	af	39	a
+ᚮᛚ	ol	38	a
+ᚾᚾ	nn	32	a
+ᚿᚿ	nn	32	a
+ᚢᚾ	un	31	a
+ᚢᚿ	un	31	a
+ᚮᚦ	oþ	23	a
+ᛆᛒ	ab	20	a
+ᛆᚵ	ag	20	a
+ᛚᛚ	ll	19	d
+ᚮᚢ	ou	14	d
+ᛑᚱ	dr	12	d
+ᚮᛒ	ob	12	d
+ᛂᛚ	el	11	d
+ᛏᛚ	tl	11	
+ᛐᛚ	tl	11	
+ᛏᛂ	te	10	d
+ᛐᛂ	te	10	d
+ᛆᚢᛅ	auæ	9	d
+ᚢᚢ	uu	9	d
+ᛂᚴ	ek	8	d
+ᛏᛆ	ta	8	
+ᛐᛆ	ta	8	
+ᛅᛚ	æl	8	d
+ᛆᛔ	ap	7	d
+ᛏᚾ	tn	7	
+ᛏᚿ	tn	7	d
+ᛐᚾ	tn	7	d
+ᛐᚿ	tn	7	d
+ᛏᛅ	tæ	7	d
+ᛐᛅ	tæ	7	d
+ᚢᛅ	uæ	7	d
+ᛅᚦ	æþ	7	d
+ᛆᛘ	am	6	d
+ᛆᚾᚾ	ann	6	d
+ᛆᚿᚿ	ann	6	d
+ᛆᛏ	at	6	
+ᛆᛐ	at	6	
+ᛆᚢᛂ	aue	6	d
+ᛑᚢ	du	6	d
+ᛘᛆ	ma	6	d
+ᚮᚠ	of	6	d
+ᚮᛔ	op	6	d
+ᛏᚦ	tþ	6	d
+ᛐᚦ	tþ	6	d
+ᛂᚾ	en	5	d
+ᛂᚿ	en	5	d
+ᛘᛆᚱ	mar	5	
+ᛘᚾ	mn	5	d
+ᛘᚿ	mn	5	d
+ᚢᛆ	ua	5	
+ᚢᛂ	ue	5	d
+ᚢᚴ	uk	5	d
+ᛅᚱ	ær	5	d
+ᚦᚱ	þr	5	
+ᚦᚦ	þþ	5	
+ᛆᛚᛚ	all	4	d
+ᛂᚵ	eg	4	d
+ᚴᚱ	kr	4	
+ᛏᚴ	tk	4	d
+ᛐᚴ	tk	4	d
+ᛏᛅᚱ	tær	4	d
+ᛐᛅᚱ	tær	4	d
+ᚢᚱ	ur	4	d
+ᛂᛏ	et	3	
+ᛂᛐ	et	3	
+ᛂᚢ	eu	3	d
+ᚴᚢ	ku	3	
+ᛚᛆ	la	3	
+ᚾᛆ	na	3	
+ᚿᛆ	na	3	
+ᚾᚢ	nu	3	d
+ᚿᚢ	nu	3	d
+ᚮᚵ	og	3	d
+ᚮᛘ	om	3	d
+ᚱᛂ	re	3	
+ᚤᚱ	yr	3	
+ᚦᛆ	þa	3	
+ᛆᚢᚦ	auþ	2	d
+ᛆᚤ	ay	2	d
+ᛆᚦᚢ	aþu	2	
+ᛂᚦ	eþ	2	d
+ᚠᛂ	fe	2	
+ᚠᚾ	fn	2	
+ᚠᚿ	fn	2	
+ᚵᛚ	gl	2	
+ᚵᚾ	gn	2	
+ᚵᚿ	gn	2	
+ᚵᚢ	gu	2	
+ᚴᚾ	kn	2	
+ᚴᚿ	kn	2	
+ᚴᛏ	kt	2	
+ᚴᛐ	kt	2	
+ᛚᛂ	le	2	
+ᛚᚾ	ln	2	
+ᛚᚿ	ln	2	
+ᛘᛂ	me	2	d
+ᛘᛚ	ml	2	
+ᛘᛘ	mm	2	
+ᛘᚢ	mu	2	
+ᚾᚴ	nk	2	
+ᚿᚴ	nk	2	
+ᚾᚱ	nr	2	
+ᚿᚱ	nr	2	
+ᚮᚤ	oy	2	d
+ᚱᛆ	ra	2	
+ᚱᚴ	rk	2	
+ᚱᚱ	rr	2	
+ᚱᚢ	ru	2	
+ᚱᛅ	ræ	2	
+ᛏᚤ	ty	2	d
+ᛐᚤ	ty	2	d
+ᚢᚦ	uþ	2	d
+ᛅᚾ	æn	2	d
+ᛅᚿ	æn	2	d
+ᚯᚤ	øy	2	
+ᚦᚾ	þn	2	
+ᚦᚿ	þn	2	
+ᚦᚢ	þu	2	
+ᛆᛒᚱ	abr	1	
+ᛆᛑ	ad	1	
+ᛆᛚᛂ	ale	1	
+ᛆᛘᛂ	ame	1	d
+ᛆᛘᛂᚾ	amen	1	
+ᛆᛘᛂᚿ	amen	1	
+ᛆᛘᚦ	amþ	1	
+ᛆᚾᛂ	ane	1	
+ᛆᚿᛂ	ane	1	
+ᛆᚾᚵ	ang	1	
+ᛆᚿᚵ	ang	1	
+ᛆᚾᛏ	ant	1	
+ᛆᚾᛐ	ant	1	
+ᛆᚿᛏ	ant	1	
+ᛆᚿᛐ	ant	1	
+ᛆᚱᚾ	arn	1	
+ᛆᚱᚿ	arn	1	
+ᛆᚱᚦ	arþ	1	
+ᛆᛏᛒ	atb	1	
+ᛆᛐᛒ	atb	1	
+ᛆᚢᚴ	auk	1	d
+ᛆᚢᚾ	aun	1	d
+ᛆᚢᚿ	aun	1	d
+ᛆᚡ	av	1	d
+ᛆᚧ	að	1	d
+ᛒᛆ	ba	1	
+ᛒᛂ	be	1	
+ᛑᛂᚱ	der	1	d
+ᛑᚴ	dk	1	d
+ᛑᚮᛔ	dop	1	
+ᛑᚦ	dþ	1	d
+ᛂᚠ	ef	1	d
+ᛂᛘ	em	1	d
+ᛂᚾᛆ	ena	1	
+ᛂᚿᛆ	ena	1	
+ᛂᛅ	eæ	1	
+ᚠᛆ	fa	1	
+ᚠᚱ	fr	1	
+ᚵᛆ	ga	1	
+ᚵᛑ	gd	1	
+ᚵᚱ	gr	1	
+ᚵᚢᚦ	guþ	1	
+ᚵᛅ	gæ	1	
+ᚵᚯ	gø	1	
+ᚴᛆᚱ	kar	1	
+ᚴᛆᛏ	kat	1	
+ᚴᛆᛐ	kat	1	
+ᚴᛂ	ke	1	
+ᚴᚱᛆᚴ	krak	1	
+ᚴᚢᛒᛆᚦ	kubaþ	1	
+ᚴᚤ	ky	1	
+ᚴᚯ	kø	1	
+ᛚᚴ	lk	1	
+ᛚᛏ	lt	1	
+ᛚᛐ	lt	1	
+ᛚᚢ	lu	1	
+ᛚᛅ	læ	1	
+ᛘᛆᚦᚱ	maþr	1	
+ᛘᚱ	mr	1	
+ᛘᚤ	my	1	
+ᛘᚦ	mþ	1	
+ᚾᚠ	nf	1	d
+ᚿᚠ	nf	1	d
+ᚾᛚ	nl	1	d
+ᚿᛚ	nl	1	d
+ᚾᚮ	no	1	
+ᚿᚮ	no	1	
+ᚾᛏ	nt	1	
+ᚾᛐ	nt	1	
+ᚿᛏ	nt	1	
+ᚿᛐ	nt	1	
+ᚾᚢᚴ	nuk	1	
+ᚿᚢᚴ	nuk	1	
+ᚾᚦᚱ	nþr	1	
+ᚿᚦᚱ	nþr	1	
+ᚮᛚᛆᚠ	olaf	1	
+ᚮᛚᛆᚢ	olau	1	
+ᚮᛚᚢᚾ	olun	1	
+ᚮᛚᚢᚿ	olun	1	
+ᚮᚾᚾ	onn	1	d
+ᚮᚿᚿ	onn	1	d
+ᚮᚾᚢᚾ	onun	1	
+ᚮᚿᚢᚿ	onun	1	
+ᚮᚱᚾ	orn	1	
+ᚮᚱᚿ	orn	1	
+ᚮᛏ	ot	1	
+ᚮᛐ	ot	1	
+ᚮᛅ	oæ	1	
+ᚮᚧ	oð	1	d
+ᚮᚦᚢ	oþu	1	
+ᚱᚾ	rn	1	
+ᚱᚿ	rn	1	
+ᚱᚮ	ro	1	
+ᚱᚤ	ry	1	
+ᚱᚯ	rø	1	
+ᚱᚦ	rþ	1	
+ᛏᛂᚱ	ter	1	d
+ᛐᛂᚱ	ter	1	d
+ᛏᚵ	tg	1	d
+ᛐᚵ	tg	1	d
+ᛏᛚᛚ	tll	1	d
+ᛐᛚᛚ	tll	1	d
+ᛏᚾᛆ	tna	1	
+ᛏᚿᛆ	tna	1	
+ᛐᚾᛆ	tna	1	
+ᛐᚿᛆ	tna	1	
+ᛏᚾᚾ	tnn	1	
+ᛏᚿᚿ	tnn	1	d
+ᛐᚾᚾ	tnn	1	d
+ᛐᚿᚿ	tnn	1	d
+ᛏᚮ	to	1	
+ᛐᚮ	to	1	
+ᛏᚮᚱ	tor	1	
+ᛐᚮᚱ	tor	1	
+ᛏᚱᛚ	trl	1	
+ᛐᚱᛚ	trl	1	
+ᛏᚱᚢ	tru	1	
+ᛐᚱᚢ	tru	1	
+ᛏᛏ	tt	1	
+ᛐᛐ	tt	1	
+ᛏᛏᛏ	ttt	1	
+ᛐᛐᛐ	ttt	1	
+ᛏᚢᚴ	tuk	1	d
+ᛐᚢᚴ	tuk	1	d
+ᛏᚢᛚᛏ	tult	1	
+ᛐᚢᛚᛐ	tult	1	
+ᛏᚢᚾ	tun	1	
+ᛏᚢᚿ	tun	1	d
+ᛐᚢᚾ	tun	1	d
+ᛐᚢᚿ	tun	1	d
+ᛏᚢᚱ	tur	1	d
+ᛐᚢᚱ	tur	1	d
+ᛏᛅᚴ	tæk	1	d
+ᛐᛅᚴ	tæk	1	d
+ᚢᚠ	uf	1	d
+ᚢᚴᛆ	uka	1	
+ᚢᛚ	ul	1	d
+ᚢᛘ	um	1	
+ᚢᚾᚾ	unn	1	
+ᚢᚿᚿ	unn	1	
+ᚢᚮ	uo	1	
+ᚢᛏ	ut	1	
+ᚢᛐ	ut	1	
+ᚢᚢᚢ	uuu	1	
+ᚢᚢᚢᛒ	uuub	1	
+ᚤᛚ	yl	1	
+ᚤᚾ	yn	1	
+ᚤᚿ	yn	1	
+ᚤᚦ	yþ	1	
+ᛅᛂ	æe	1	
+ᛅᚠ	æf	1	d
+ᛅᛏ	æt	1	
+ᛅᛐ	æt	1	
+ᚯᚱ	ør	1	
+ᚯᚦ	øþ	1	
+ᚦᚴ	þk	1	
+ᚦᚾᚮ	þno	1	
+ᚦᚿᚮ	þno	1	
+ᚦᚦᚦ	þþþ	1	
+ᚦᚦᚦᚦ	þþþþ	1	

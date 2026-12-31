@@ -997,6 +997,7 @@ fn golden_real_signed_packs_full_inscriptions() {
                     direction: None,
                     max_alternatives: 0,
                     trace: false,
+                    bindrunes: false,
                 })
                 .expect("write by id");
             assert_eq!(
@@ -1046,6 +1047,7 @@ fn golden_real_signed_packs_full_inscriptions() {
             direction: None,
             max_alternatives: 0,
             trace: false,
+            bindrunes: false,
         })
         .expect("write ek");
     assert_eq!(ek_write.label.kind, LabelKind::Attested);
@@ -1172,6 +1174,7 @@ fn spelling_and_form_labels_fixture_matrix() {
             direction: None,
             max_alternatives: 0,
             trace: false,
+            bindrunes: false,
         })
         .expect("write ek");
     assert_eq!(ek_write.label, ek_runes.label);
@@ -1311,6 +1314,7 @@ fn spelling_and_form_labels_fixture_matrix() {
             direction: None,
             max_alternatives: 0,
             trace: false,
+            bindrunes: false,
         })
         .expect("write free text");
     assert_eq!(free_write.label.kind, LabelKind::Reconstructed);

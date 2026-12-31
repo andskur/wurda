@@ -306,6 +306,8 @@ fn render_line(
     let mut word_p = paren_depth;
     let mut word_b = bracket_depth;
     let mut last_ch = out.chars().last();
+    let allow_bindrunes = !matches!(mode, ScriptMode::Viking(VikingRow::Staveless));
+    let mut pending_zwj = false;
     let mut i = 0;
 
     while let Some(ch) = line[i..].chars().next() {
@@ -314,7 +316,9 @@ fn render_line(
 
         if ch == '{' || ch == '}' {
             in_braces = ch == '{';
+            pending_zwj = false;
         } else if !in_braces && ch == '/' {
+            pending_zwj = false;
             flags.set(FLAG_OTHER_READINGS);
             if !out[word_start..].chars().any(is_rune_letter)
                 && alt_has_alpha(&line[next_i..], in_braces)
@@ -324,6 +328,7 @@ fn render_line(
                 paren_depth = word_p;
                 bracket_depth = word_b;
                 last_ch = out.chars().last();
+                pending_zwj = false;
                 if let Some(m) = byte_map.as_mut() {
                     m[i..next_i].fill(out.len());
                 }
@@ -363,6 +368,7 @@ fn render_line(
                 next_i += c.len_utf8();
             }
         } else if ch == '.' {
+            pending_zwj = false;
             while next_i < len && bytes[next_i] == b'.' {
                 next_i += 1;
             }
@@ -388,6 +394,7 @@ fn render_line(
                 && !out.is_empty()
                 && out.as_bytes().last() != Some(&b' ')
             {
+                pending_zwj = false;
                 out.push(' ');
                 last_ch = Some(' ');
                 word_start = out.len();
@@ -395,11 +402,14 @@ fn render_line(
                 word_p = paren_depth;
                 word_b = bracket_depth;
             }
-        } else if matches!(ch, '^' | '|' | '`' | '´' | '°' | '¬')
+        } else if ch == '^' {
+            pending_zwj = !in_braces && allow_bindrunes && last_ch.is_some_and(is_rune_letter);
+        } else if matches!(ch, '|' | '`' | '´' | '°' | '¬')
             || (!in_braces && matches!(ch, '<' | '>'))
         {
             // Stripped Rundata markup / cipher angle brackets.
         } else if ch.is_whitespace() {
+            pending_zwj = false;
             if !out.is_empty() && out.as_bytes().last() != Some(&b' ') {
                 out.push(' ');
                 last_ch = Some(' ');
@@ -409,6 +419,7 @@ fn render_line(
             word_p = paren_depth;
             word_b = bracket_depth;
         } else if in_braces {
+            pending_zwj = false;
             if ch.is_alphanumeric() {
                 flags.set(FLAG_LATIN);
             }
@@ -418,6 +429,7 @@ fn render_line(
             out.push(ch);
             last_ch = Some(ch);
         } else if ch == '(' || ch == '[' {
+            pending_zwj = false;
             if ch == '(' {
                 paren_depth += 1;
             } else {
@@ -427,6 +439,7 @@ fn render_line(
             out.push(ch);
             last_ch = Some(ch);
         } else if ch == ')' || ch == ']' {
+            pending_zwj = false;
             let open = if ch == ')' {
                 paren_depth = paren_depth.saturating_sub(1);
                 b'('
@@ -481,6 +494,14 @@ fn render_line(
                     other
                 }
             };
+            if is_rune_letter(emit) {
+                if pending_zwj {
+                    out.push(crate::bindrunes::ZWJ);
+                    pending_zwj = false;
+                }
+            } else {
+                pending_zwj = false;
+            }
             out.push(emit);
             last_ch = Some(emit);
             if reset_word {
@@ -647,7 +668,11 @@ fn find_section_span(
 #[inline(never)]
 fn find_rune_seq_span(hay: &str, needle: &str) -> Option<(usize, usize)> {
     if let Some(s) = hay.find(needle) {
-        return Some((s, s + needle.len()));
+        return Some(crate::bindrunes::expand_span_to_bindrunes(
+            hay,
+            s,
+            s + needle.len(),
+        ));
     }
     let first_r = needle.chars().find(|&c| is_rune_letter(c))?;
     for (start, ch) in hay.char_indices() {
@@ -674,7 +699,7 @@ fn find_rune_seq_span(hay: &str, needle: &str) -> Option<(usize, usize)> {
                     found = true;
                     break;
                 }
-                if !matches!(c, '(' | ')' | '[' | ']' | ' ') {
+                if !matches!(c, '(' | ')' | '[' | ']' | ' ' | '\u{200D}') {
                     break;
                 }
             }
@@ -684,7 +709,7 @@ fn find_rune_seq_span(hay: &str, needle: &str) -> Option<(usize, usize)> {
             }
         }
         if matched {
-            return Some((start, end));
+            return Some(crate::bindrunes::expand_span_to_bindrunes(hay, start, end));
         }
     }
     None
@@ -766,8 +791,11 @@ fn render_sections(
                                 let lead = out[os..oe].len() - out[os..oe].trim_start().len();
                                 let s = os + lead;
                                 let e = s + slice.len();
-                                per_token[tidx] =
-                                    (Some(slice.to_owned()), Some(ErrorSpan { start: s, end: e }));
+                                let (s, e) = crate::bindrunes::expand_span_to_bindrunes(&out, s, e);
+                                per_token[tidx] = (
+                                    Some(out[s..e].to_owned()),
+                                    Some(ErrorSpan { start: s, end: e }),
+                                );
                             }
                         }
                     }

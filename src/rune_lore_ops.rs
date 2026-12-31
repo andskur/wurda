@@ -56,7 +56,8 @@ impl Core {
     /// Looks up one rune across alphabets, returning the canonical JSON `result` payload.
     pub fn rune_json(&self, req: &RuneRequest) -> Result<String, WurdaError> {
         let inner = self.inner_ref();
-        let query = req.query.trim();
+        let cleaned = crate::bindrunes::strip_zwj(req.query.trim());
+        let query = cleaned.trim();
         let matches = resolve_rune_query(&inner.alphabet, query, req.script.as_deref())?;
 
         let pack = inner.rune_lore.as_ref();
@@ -274,7 +275,8 @@ impl Core {
         let p = self.require_rune_lore_pack()?;
         let body = p.body();
         let inner = self.inner_ref();
-        let query = req.query.trim();
+        let cleaned = crate::bindrunes::strip_zwj(req.query.trim());
+        let query = cleaned.trim();
         let matches = resolve_rune_query(&inner.alphabet, query, req.script.as_deref())?;
 
         let mut target_ids: Vec<String> = Vec::new();

@@ -18,6 +18,8 @@ import type {
   AnalyseRequest,
   AnalyseResult,
   AttestsResult,
+  BindrunesRequest,
+  BindrunesResult,
   CompareRequest,
   CompareResult,
   DescendantsResult,
@@ -344,6 +346,15 @@ impl Wurda {
     #[wasm_bindgen(unchecked_return_type = "Envelope<MetreListResult, \"metres\">")]
     pub fn metres(&self) -> Result<JsValue, JsValue> {
         JSON::parse(&bindings::metres(&self.core))
+    }
+
+    /// Returns attested bindrune combinations for a script (empty for known scripts without data).
+    #[wasm_bindgen(unchecked_return_type = "Envelope<BindrunesResult, \"bindrunes\">")]
+    pub fn bindrunes(
+        &self,
+        #[wasm_bindgen(unchecked_param_type = "BindrunesRequest | string")] req: JsValue,
+    ) -> Result<JsValue, JsValue> {
+        call_js(&self.core, "bindrunes", req, bindings::bindrunes)
     }
 }
 

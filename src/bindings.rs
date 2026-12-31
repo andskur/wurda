@@ -144,6 +144,9 @@ pub struct WriteInput {
     /// Include rule trace steps.
     #[serde(default = "default_true")]
     pub trace: bool,
+    /// Join eligible adjacent rune pairs with U+200D.
+    #[serde(default)]
+    pub bindrunes: bool,
 }
 
 /// JSON request payload for `read`.
@@ -457,6 +460,7 @@ pub fn write(core: &Core, request_json: &str) -> String {
             direction: input.direction,
             max_alternatives: input.max_alternatives,
             trace: input.trace,
+            bindrunes: input.bindrunes,
         })
     })
 }
@@ -590,6 +594,31 @@ pub fn metre(core: &Core, request_json: &str) -> String {
     })
 }
 
+/// Returns the attested bindrune combination list for a script as a JSON envelope.
+/// Accepts either a JSON string (`"medieval-runes"`) or `{"script": "medieval-runes"}`.
+pub fn bindrunes(core: &Core, request_json: &str) -> String {
+    let trimmed = request_json.trim();
+    let script = if trimmed.starts_with('"') {
+        trimmed
+            .strip_prefix('"')
+            .and_then(|s| s.strip_suffix('"'))
+            .filter(|s| !s.contains(['"', '\\']))
+            .map(str::to_owned)
+    } else {
+        crate::rune_lore_ops::parse_req_str(trimmed, "script")
+    };
+    let Some(script) = script else {
+        return envelope_err(
+            "bindrunes",
+            &WurdaError::invalid_input(Some("script"), "missing 'script'"),
+        );
+    };
+    wrap_raw_json(
+        "bindrunes",
+        crate::bindrunes::bindrunes_json(&core.inner_ref().alphabet, &script),
+    )
+}
+
 /// Lists all poetic metres in the loaded prosody rule pack as a JSON envelope.
 pub fn metres(core: &Core) -> String {
     envelope_ok("metres", &core.metres())
@@ -688,6 +717,7 @@ pub fn call(core: &Core, op: &str, request_json: &str) -> String {
         "name_elements" => name_elements(core, request_json),
         "metre" => metre(core, request_json),
         "metres" => metres(core),
+        "bindrunes" => bindrunes(core, request_json),
         "rune" => rune(core, request_json),
         "poem" => poem(core, request_json),
         "kennings" => kennings(core, request_json),

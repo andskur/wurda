@@ -40,6 +40,7 @@ fn exercise(core: &Core) {
         direction: None,
         max_alternatives: 2,
         trace: true,
+        bindrunes: false,
     })));
     let _ = black_box(core.read(black_box(&ReadRequest {
         runes: "ᚺᛁᛚᛞᛁᛉ".into(),

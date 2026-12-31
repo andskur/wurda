@@ -708,7 +708,7 @@ fn review_regressions_line_breaks_variants_fallbacks_and_spans() {
     let core_m = open_corpus("medieval", vec![dr104, gr29, gr57]);
     assert_eq!(
         core_m.inscription("dr-104").unwrap().runes.as_deref(),
-        Some("ᛂᚱᛚᚮᚠᛆᚿᛂᛏ")
+        Some("ᛂ\u{200D}ᚱᛚᚮ\u{200D}ᚠᛆ\u{200D}ᚿ\u{200D}ᛂᛏ")
     );
     let g29 = core_m.inscription("gr-29").unwrap();
     assert_eq!(g29.runes.as_deref(), Some("ᛁᚮP"));
@@ -768,9 +768,10 @@ fn review_regressions_line_breaks_variants_fallbacks_and_spans() {
 
     let rik = core_e.inscription_full("dr-ik241-1").unwrap();
     let sp_ik = rik.tokens[0].runes_span.expect("ik241 span");
+    // Highlight expands to keep the leading ᛖ‍ᛖ bindrune whole.
     assert_eq!(
         &rik.runes.as_deref().unwrap()[sp_ik.start..sp_ik.end],
-        "ᛖᚱᛁᛚᚨᛉ"
+        "ᛖ\u{200D}ᛖᚱᛁᛚᚨᛉ"
     );
 
     let rem = core_e.inscription_full("dr-em85-123").unwrap();

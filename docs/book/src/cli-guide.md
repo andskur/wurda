@@ -493,6 +493,50 @@ younger-futhark.staveless     Younger Futhark, staveless (Hälsinge runes)   16 
 anglo-frisian-futhorc         Anglo-Saxon futhorc                           31 letters (U+16A0..U+16E4)     rule pack 2026.12.13; rows: standard, thames
 ```
 
+### `wurda bindrunes`
+
+List bindrune combinations counted from Samnordisk runtextdatabas (Rundata, Uppsala University, ODbL 1.0) for a historical script. Works packless. Returns an empty list for known scripts without bindrune data (such as `younger-futhark.staveless`, `anglo-frisian-futhorc`, or `gothic`).
+
+```sh
+wurda bindrunes elder-futhark
+```
+
+Example output:
+
+```txt
+Bindrunes (elder-futhark)
+  ᛖ‍ᛚ     el     11 finds   drawn
+  ᚺ‍ᚨ     ha     9 finds    drawn
+  ᚨ‍ᛉ     az     6 finds    drawn
+  ᚨ‍ᛚ     al     4 finds    no shape yet
+  ᛖ‍ᚲ     ek     4 finds    drawn
+  ᚨ‍ᚨ     aa     2 finds    no shape yet
+  ᛖ‍ᚨ     ea     2 finds    drawn
+  ᛖ‍ᛖ     ee     2 finds    no shape yet
+  ᛖ‍ᚱ     er     2 finds    drawn
+  ᚷ‍ᚨ     ga     2 finds    no shape yet
+  ᚺ‍ᛖ     he     2 finds    drawn
+  ᚲ‍ᚨ     ka     2 finds    no shape yet
+  ᚾ‍ᚨ     na     2 finds    no shape yet
+  ᚨ‍ᚺ‍ᚨ    aha    1 finds    no shape yet
+  ᚨ‍ᚾ     an     1 finds    no shape yet
+  ᛞ‍ᚨ     da     1 finds    no shape yet
+  ᛞ‍ᚦ     dþ     1 finds    no shape yet
+  ᛖ‍ᚺ     eh     1 finds    no shape yet
+  ᛖ‍ᚲ‍ᛖ‍ᚱ   eker   1 finds    no shape yet
+  ᛖ‍ᛗ     em     1 finds    no shape yet
+  ᛖ‍ᚾ     en     1 finds    drawn
+  ᚺ‍ᛞ     hd     1 finds    no shape yet
+  ᚺ‍ᛚ     hl     1 finds    drawn
+  ᚺ‍ᚾ     hn     1 finds    drawn
+  ᚺ‍ᚱ     hr     1 finds    drawn
+  ᛚ‍ᚦ     lþ     1 finds    no shape yet
+  ᛏ‍ᚨ     ta     1 finds    no shape yet
+  ᚹ‍ᚹ     ww     1 finds    no shape yet
+  ᛉ‍ᚨ     za     1 finds    no shape yet
+Source: Samnordisk runtextdatabas (Rundata), Uppsala University (ODbL 1.0).
+```
+
 ### `wurda profiles`
 
 List available phonology, orthography, transliteration profiles, and language-to-script pairings. Works packless.
