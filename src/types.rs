@@ -1053,6 +1053,9 @@ pub struct WriteRequest {
     pub max_alternatives: u8,
     /// Whether to populate rewrite trace steps.
     pub trace: bool,
+    /// Whether to join eligible adjacent rune pairs with U+200D.
+    #[serde(default)]
+    pub bindrunes: bool,
 }
 
 /// Rendered glyph tracing back to a script letter and input byte span.

@@ -172,6 +172,7 @@ fn resolve_pack_paths(cli: &Cli) -> Result<(Vec<PathBuf>, bool), CliError> {
 fn allows_packless(cli: &Cli) -> bool {
     match &cli.command {
         Commands::Scripts
+        | Commands::Bindrunes(_)
         | Commands::Profiles
         | Commands::Translit(_)
         | Commands::Pronounce(_)

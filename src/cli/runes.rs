@@ -7,8 +7,8 @@ use wurda::{
 };
 
 use super::output::{
-    Styler, print_info, print_json_ok, print_profiles, print_read, print_scripts, print_translit,
-    print_write,
+    Styler, print_bindrunes, print_info, print_json_ok, print_profiles, print_read, print_scripts,
+    print_translit, print_write,
 };
 use super::{Cli, CliError};
 
@@ -69,6 +69,15 @@ pub struct WriteArgs {
     /// Omit the rewrite step trace.
     #[arg(long)]
     pub no_trace: bool,
+    /// Join eligible neighbouring rune pairs as bindrunes using U+200D.
+    #[arg(long)]
+    pub bindrunes: bool,
+}
+
+#[derive(Debug, Args)]
+pub struct BindrunesArgs {
+    /// Script identifier (e.g. elder-futhark, younger-futhark, medieval-runes).
+    pub script: String,
 }
 
 #[derive(Debug, Args)]
@@ -107,6 +116,7 @@ pub fn run_write(core: &Core, cli: &Cli, args: &WriteArgs) -> Result<(), CliErro
         direction: args.direction.map(Into::into),
         max_alternatives: args.alternatives,
         trace: !args.no_trace,
+        bindrunes: args.bindrunes,
     };
     let res = core.write(&req).map_err(CliError::from_sdk)?;
     if cli.json {
@@ -170,6 +180,15 @@ pub fn run_scripts(core: &Core, cli: &Cli) -> Result<(), CliError> {
         print_json_ok("scripts", &res)
     } else {
         print_scripts(&res, &Styler::new(cli.color))
+    }
+}
+
+pub fn run_bindrunes(core: &Core, cli: &Cli, args: &BindrunesArgs) -> Result<(), CliError> {
+    let res = core.bindrunes(&args.script).map_err(CliError::from_sdk)?;
+    if cli.json {
+        print_json_ok("bindrunes", &res)
+    } else {
+        print_bindrunes(&res, &Styler::new(cli.color))
     }
 }
 

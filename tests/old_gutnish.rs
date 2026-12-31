@@ -511,6 +511,7 @@ fn runes_follow_the_old_norse_rules_or_are_refused() {
         direction: None,
         max_alternatives: 0,
         trace: false,
+        bindrunes: false,
     };
     let lamb = both
         .write(&request("gmq-ogt/lamb-1", None))
@@ -706,6 +707,7 @@ fn a_gutnish_word_has_the_medieval_runes_of_gotland_and_its_stones_attest_it() {
                 direction: None,
                 max_alternatives: 4,
                 trace: true,
+                bindrunes: false,
             })
             .expect("write lamb")
     };

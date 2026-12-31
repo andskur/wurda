@@ -707,6 +707,7 @@ fn core_multi_pack_search_entry_etymology_and_paradigm() {
                 direction: None,
                 max_alternatives: 0,
                 trace: false,
+                bindrunes: false,
             })
             .expect_err("write retired/not_found");
         assert_eq!(w.code, expected);
@@ -804,6 +805,7 @@ fn core_write_read_translit_scripts_profiles_and_adapter_round_trip() {
             direction: None,
             max_alternatives: 4,
             trace: true,
+            bindrunes: false,
         })
         .expect("write hundaz");
     assert_eq!(w_text.text, "ᚺᚢᛞᚨᛉ");
@@ -823,6 +825,7 @@ fn core_write_read_translit_scripts_profiles_and_adapter_round_trip() {
             direction: None,
             max_alternatives: 0,
             trace: false,
+            bindrunes: false,
         })
         .expect_err("and/or treated as text");
     assert_eq!(slash_err.code, ErrorCode::UnmappedInput);
@@ -847,6 +850,7 @@ fn core_write_read_translit_scripts_profiles_and_adapter_round_trip() {
                 direction: None,
                 max_alternatives: 0,
                 trace: false,
+                bindrunes: false,
             })
             .expect("write by entry id");
         assert_eq!(written.entry_id.as_deref(), Some(entry_id));
@@ -1057,6 +1061,7 @@ fn core_limits_error_codes_ms2_ms3_stubs_and_canonical_json() {
             direction: None,
             max_alternatives: 0,
             trace: false,
+            bindrunes: false,
         })
         .expect_err("write > 256 chars")
         .code,
@@ -1071,6 +1076,7 @@ fn core_limits_error_codes_ms2_ms3_stubs_and_canonical_json() {
             direction: None,
             max_alternatives: 0,
             trace: false,
+            bindrunes: false,
         })
         .expect_err("write > 32 words")
         .code,
@@ -1085,6 +1091,7 @@ fn core_limits_error_codes_ms2_ms3_stubs_and_canonical_json() {
             direction: None,
             max_alternatives: 17,
             trace: false,
+            bindrunes: false,
         })
         .expect_err("write > 16 alternatives")
         .code,
@@ -1147,6 +1154,7 @@ fn core_limits_error_codes_ms2_ms3_stubs_and_canonical_json() {
             direction: None,
             max_alternatives: 0,
             trace: false,
+            bindrunes: false,
         })
         .expect_err("unknown pairing")
         .code,
@@ -1171,6 +1179,7 @@ fn core_limits_error_codes_ms2_ms3_stubs_and_canonical_json() {
             direction: None,
             max_alternatives: 0,
             trace: false,
+            bindrunes: false,
         })
         .expect_err("unmapped input");
     assert_eq!(unmapped.code, ErrorCode::UnmappedInput);

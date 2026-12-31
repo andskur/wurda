@@ -68,7 +68,7 @@ pub(crate) fn search(inner: &CoreInner, req: &SearchRequest) -> Result<SearchRes
 
     let pack_indices = target_pack_indices(inner, req.language.as_deref())?;
     let latin = latin_query(inner, req.language.as_deref(), req.query.trim());
-    let trimmed = latin.as_ref();
+    let trimmed = latin.trim();
 
     if req.attested_only {
         if !trimmed.is_empty() {
@@ -127,7 +127,7 @@ pub(crate) fn search(inner: &CoreInner, req: &SearchRequest) -> Result<SearchRes
             return Ok(SearchResponse { hits, truncated });
         }
     } else {
-        require_non_empty("query", &req.query)?;
+        require_non_empty("query", trimmed)?;
         check_max_chars("query", trimmed, MAX_SEARCH_QUERY_CHARS)?;
     }
 
@@ -260,11 +260,10 @@ pub(crate) fn search(inner: &CoreInner, req: &SearchRequest) -> Result<SearchRes
 }
 
 pub(crate) fn entry(inner: &CoreInner, req: &EntryRequest) -> Result<EntryResponse, WurdaError> {
-    let trimmed = require_non_empty("id_or_lemma", &req.id_or_lemma)?;
-    check_max_chars("id_or_lemma", trimmed, MAX_ID_OR_LEMMA_CHARS)?;
     let pack_indices = target_pack_indices(inner, req.language.as_deref())?;
-    let latin = latin_query(inner, req.language.as_deref(), trimmed);
-    let trimmed = latin.as_ref();
+    let latin = latin_query(inner, req.language.as_deref(), req.id_or_lemma.trim());
+    let trimmed = require_non_empty("id_or_lemma", latin.as_ref())?;
+    check_max_chars("id_or_lemma", trimmed, MAX_ID_OR_LEMMA_CHARS)?;
 
     if trimmed.contains('/') {
         let (pack, view) = lookup_by_id(inner, &pack_indices, trimmed)?;
@@ -521,7 +520,8 @@ pub(crate) fn analyse(
     inner: &CoreInner,
     req: &AnalyseRequest,
 ) -> Result<AnalyseResponse, WurdaError> {
-    let trimmed = require_non_empty("form", &req.form)?;
+    let cleaned = crate::bindrunes::strip_zwj(require_non_empty("form", &req.form)?);
+    let trimmed = require_non_empty("form", cleaned.as_ref())?;
     check_max_chars("form", trimmed, MAX_ANALYSE_CHARS)?;
     let clean_form = trimmed.trim_start_matches('*');
     if clean_form.is_empty() {
@@ -741,7 +741,8 @@ pub(crate) fn analyse(
 }
 
 pub(crate) fn write(inner: &CoreInner, req: &WriteRequest) -> Result<WriteResponse, WurdaError> {
-    let trimmed = require_non_empty("text_or_id", &req.text_or_id)?;
+    let cleaned = crate::bindrunes::strip_zwj(require_non_empty("text_or_id", &req.text_or_id)?);
+    let trimmed = require_non_empty("text_or_id", cleaned.as_ref())?;
     check_write_text_limits(trimmed)?;
     if req.max_alternatives > MAX_ALTERNATIVES {
         return Err(WurdaError::input_too_long(
@@ -866,22 +867,104 @@ pub(crate) fn write(inner: &CoreInner, req: &WriteRequest) -> Result<WriteRespon
     {
         regional::use_local_medieval_letters(section, &mut rendered);
     }
-    let mut label = match entry_id.as_deref() {
-        Some(_) if let Some((section, related)) = &local => label_for_local_spelling(
-            inner,
-            section,
-            related,
-            pairing_id == MEDIEVAL_PAIRING,
-            &rendered.transliteration,
-        ),
-        Some(id) if pairing_id == MEDIEVAL_PAIRING => {
-            label_for_medieval_spelling(inner, id, &rendered.transliteration)
+    let pairing_script = pairing_id.split_once('.').map(|(_, s)| s);
+    let mut joined_bindrunes = false;
+    if req.bindrunes {
+        let Some(table_script) = pairing_script.and_then(crate::bindrunes::table_script_for) else {
+            return Err(WurdaError::invalid_input(
+                Some("bindrunes"),
+                format!(
+                    "bindrunes are not supported for script '{}'",
+                    pairing_script.unwrap_or(pairing_id)
+                ),
+            ));
+        };
+        let (joined, did_join) = crate::bindrunes::join_bindrunes_streaming(
+            table_script,
+            &rendered.text,
+            Some((text, &rendered.glyphs)),
+        );
+        rendered.text = joined;
+        joined_bindrunes = did_join;
+        if !rendered.alternatives.is_empty() {
+            let needs_space_sep =
+                matches!(req.separator, None | Some(wurda_alphabet::Separator::None))
+                    && text.chars().any(char::is_whitespace);
+            if needs_space_sep {
+                if let Ok(mut spaced) = inner.alphabet.write(&AlphaWriteRequest {
+                    separator: Some(wurda_alphabet::Separator::Space),
+                    trace: false,
+                    ..alpha_req
+                }) {
+                    if pairing_id == MEDIEVAL_PAIRING
+                        && let Some((section, _)) = &local
+                    {
+                        regional::use_local_medieval_letters(section, &mut spaced);
+                    }
+                    if spaced.alternatives.len() == rendered.alternatives.len() {
+                        for (alt, sp_alt) in rendered
+                            .alternatives
+                            .iter_mut()
+                            .zip(spaced.alternatives.iter())
+                        {
+                            let (alt_joined, _) = crate::bindrunes::join_bindrunes_streaming(
+                                table_script,
+                                &sp_alt.text,
+                                None,
+                            );
+                            alt.text = alt_joined.replace(' ', "");
+                        }
+                    } else {
+                        for alt in &mut rendered.alternatives {
+                            let (alt_joined, _) = crate::bindrunes::join_bindrunes_streaming(
+                                table_script,
+                                &alt.text,
+                                None,
+                            );
+                            alt.text = alt_joined;
+                        }
+                    }
+                } else {
+                    for alt in &mut rendered.alternatives {
+                        let (alt_joined, _) = crate::bindrunes::join_bindrunes_streaming(
+                            table_script,
+                            &alt.text,
+                            None,
+                        );
+                        alt.text = alt_joined;
+                    }
+                }
+            } else {
+                for alt in &mut rendered.alternatives {
+                    let (alt_joined, _) =
+                        crate::bindrunes::join_bindrunes_streaming(table_script, &alt.text, None);
+                    alt.text = alt_joined;
+                }
+            }
         }
-        id => label_for_opt_spelling(inner, id, &rendered.transliteration),
-    };
-    if let Some(id) = entry_id.as_deref() {
-        label = label_in_own_script(inner, id, pairing_id, label);
     }
+    let label = if joined_bindrunes {
+        // Joined runes in written text are our spelling choice and never called attested.
+        label_checked(inner)
+    } else {
+        let mut l = match entry_id.as_deref() {
+            Some(_) if let Some((section, related)) = &local => label_for_local_spelling(
+                inner,
+                section,
+                related,
+                pairing_id == MEDIEVAL_PAIRING,
+                &rendered.transliteration,
+            ),
+            Some(id) if pairing_id == MEDIEVAL_PAIRING => {
+                label_for_medieval_spelling(inner, id, &rendered.transliteration)
+            }
+            id => label_for_opt_spelling(inner, id, &rendered.transliteration),
+        };
+        if let Some(id) = entry_id.as_deref() {
+            l = label_in_own_script(inner, id, pairing_id, l);
+        }
+        l
+    };
     let mut response = map_rendering(rendered, entry_id, label);
     if req.pairing.is_none()
         && let Some(lang) = entry_lang.as_deref()
@@ -891,7 +974,14 @@ pub(crate) fn write(inner: &CoreInner, req: &WriteRequest) -> Result<WriteRespon
             plain: &plain_text,
             local: local.as_ref().map(|(section, _)| *section),
         };
-        response.variants = write_variants(inner, lang, &words, req.separator, req.direction);
+        response.variants = write_variants(
+            inner,
+            lang,
+            &words,
+            req.separator,
+            req.direction,
+            req.bindrunes,
+        );
     }
     Ok(response)
 }
@@ -931,6 +1021,7 @@ fn write_variants(
     words: &VariantTexts,
     separator: Option<wurda_alphabet::Separator>,
     direction: Option<wurda_alphabet::Direction>,
+    bindrunes: bool,
 ) -> Vec<VariantRendering> {
     let scripts = inner.alphabet.scripts();
     language_settings(lang)
@@ -960,6 +1051,20 @@ fn write_variants(
                 .split_once('.')
                 .map_or(pairing_id, |(_, s)| s)
                 .to_owned();
+            if bindrunes && let Some(table_script) = crate::bindrunes::table_script_for(&script_id)
+            {
+                let text_for_script = if is_medieval {
+                    words.plain
+                } else {
+                    words.runic
+                };
+                let (joined, _) = crate::bindrunes::join_bindrunes_streaming(
+                    table_script,
+                    &rendered.text,
+                    Some((text_for_script, &rendered.glyphs)),
+                );
+                rendered.text = joined;
+            }
             let script_name = scripts
                 .iter()
                 .find(|s| s.id == script_id)
@@ -976,7 +1081,9 @@ fn write_variants(
 }
 
 pub(crate) fn read(inner: &CoreInner, req: &ReadRequest) -> Result<ReadResponse, WurdaError> {
-    let trimmed = require_non_empty("runes", &req.runes)?;
+    let cleaned = crate::bindrunes::strip_zwj(require_non_empty("runes", &req.runes)?);
+    let trimmed = cleaned.as_ref();
+    let trimmed = require_non_empty("runes", trimmed)?;
     let extra_seps: Vec<char> = inner
         .alphabet
         .scripts()
@@ -1111,7 +1218,8 @@ pub(crate) fn transliterate(
     inner: &CoreInner,
     req: &TranslitRequest,
 ) -> Result<TranslitResponse, WurdaError> {
-    let trimmed = require_non_empty("text", &req.text)?;
+    let cleaned = crate::bindrunes::strip_zwj(require_non_empty("text", &req.text)?);
+    let trimmed = require_non_empty("text", cleaned.as_ref())?;
     check_max_chars("text", trimmed, MAX_TRANSLIT_CHARS)?;
     let script_id = match req.script.as_deref() {
         Some(s) => s,
@@ -1302,6 +1410,7 @@ fn build_entry_detail(
                     },
                     None,
                     None,
+                    false,
                 );
             }
             Some(rendering)

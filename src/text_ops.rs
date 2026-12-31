@@ -16,6 +16,7 @@ pub(crate) fn latin_query<'a>(
     language: Option<&str>,
     text: &'a str,
 ) -> Cow<'a, str> {
+    let cleaned = crate::bindrunes::strip_zwj(text);
     for (settings, script_id) in languages_with_input_script() {
         if language.is_some_and(|l| l != settings.code) {
             continue;
@@ -30,13 +31,13 @@ pub(crate) fn latin_query<'a>(
                 l.char
                     .as_ref()
                     .and_then(|c| c.chars().next())
-                    .is_some_and(|c| text.contains(c))
+                    .is_some_and(|c| cleaned.contains(c))
             });
-        if has_letter && let Ok(latin) = inner.alphabet.transliterate(script_id, text) {
+        if has_letter && let Ok(latin) = inner.alphabet.transliterate(script_id, &cleaned) {
             return Cow::Owned(latin);
         }
     }
-    Cow::Borrowed(text)
+    cleaned
 }
 
 /// Replaces typed letter pairs such as `th` by the one letter they stand for. The spelling of a

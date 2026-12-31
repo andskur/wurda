@@ -519,6 +519,14 @@ impl Core {
             .collect()
     }
 
+    /// Returns the attested bindrune combination list for `script` (empty when a known script has no data).
+    pub fn bindrunes(
+        &self,
+        script: &str,
+    ) -> Result<crate::bindrunes::BindrunesResponse, WurdaError> {
+        crate::bindrunes::bindrunes_for_script(&self.inner.alphabet, script)
+    }
+
     /// Returns the pairing of `language` whose script `text` is written in. Text in no script of the
     /// language gets the default pairing, and so does any text of a language without letters of its
     /// own as input, such as Old Norse.

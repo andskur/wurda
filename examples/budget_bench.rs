@@ -688,6 +688,7 @@ fn run() -> Result<(), String> {
         direction: None,
         max_alternatives: 0,
         trace: false,
+        bindrunes: false,
     };
     let req_write_traced = WriteRequest {
         text_or_id: "hundaz".into(),
@@ -697,6 +698,7 @@ fn run() -> Result<(), String> {
         direction: None,
         max_alternatives: 4,
         trace: true,
+        bindrunes: false,
     };
     let req_read_8 = ReadRequest {
         runes: "ᚠᛟᚱᛁᛃᚨᚾᚨ".into(),

@@ -6,6 +6,7 @@
 mod adapter;
 #[cfg(feature = "bindings")]
 pub mod bindings;
+mod bindrunes;
 mod compare_ops;
 mod core;
 pub mod descendants;
@@ -32,6 +33,9 @@ mod rune_lore_ops;
 mod text_ops;
 pub mod types;
 
+pub use crate::bindrunes::{
+    BindruneCombination, BindrunesResponse, BindrunesSource, expand_span_to_bindrunes,
+};
 pub use crate::core::Core;
 pub use crate::descendants::{
     DescendantTerm, DescendantsResponse, MergedDescendant, count_merged_languages,

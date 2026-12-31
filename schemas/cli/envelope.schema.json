@@ -71,6 +71,7 @@
         "rune",
         "poem",
         "kennings",
+        "bindrunes",
         "build rune-lore"
       ]
     },
@@ -929,6 +930,25 @@
         "properties": {
           "result": {
             "$ref": "#/$defs/KenningsResult"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "ok": {
+            "const": true
+          },
+          "command": {
+            "const": "bindrunes"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "result": {
+            "$ref": "#/$defs/BindrunesResult"
           }
         }
       }
@@ -8563,6 +8583,52 @@
         "manifest_sha256": { "type": "string" },
         "notice": { "type": "string" },
         "speaker": { "$ref": "#/$defs/VoiceSpeaker" }
+      }
+    },
+    "BindruneCombination": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "runes",
+        "letters",
+        "finds",
+        "drawn"
+      ],
+      "properties": {
+        "runes": { "type": "string" },
+        "letters": { "type": "string" },
+        "finds": { "type": "integer", "minimum": 0 },
+        "drawn": { "type": "boolean" }
+      }
+    },
+    "BindrunesSource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "database",
+        "institution",
+        "licence",
+        "note"
+      ],
+      "properties": {
+        "database": { "type": "string" },
+        "institution": { "type": "string" },
+        "licence": { "type": "string" },
+        "note": { "type": "string" }
+      }
+    },
+    "BindrunesResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "script",
+        "combinations",
+        "source"
+      ],
+      "properties": {
+        "script": { "type": "string" },
+        "combinations": { "type": "array", "items": { "$ref": "#/$defs/BindruneCombination" } },
+        "source": { "$ref": "#/$defs/BindrunesSource" }
       }
     }
   }
