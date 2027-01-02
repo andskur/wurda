@@ -427,7 +427,7 @@ fn speak_missing_pack_or_feature_never_downloads() {
         assert!(stderr.contains("834 MB"), "stderr={stderr}");
         assert!(
             stderr.contains(
-                "wurda data install-voice --manifest https://github.com/andskur/wurda-voice/releases/download/voice-free-man-2-2026.12.3/manifest.json"
+                "wurda data install-voice --manifest https://github.com/wurdanet/wurda-voice/releases/download/voice-free-man-2-2026.12.3/manifest.json"
             ),
             "stderr={stderr}"
         );

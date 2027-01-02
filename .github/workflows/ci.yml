@@ -83,7 +83,7 @@ jobs:
     permissions:
       contents: read
       actions: read
-    uses: andskur/wurda-ci/.github/workflows/rust-ci.yml@e30060b6e307291ce3aa10aa59a82c4230a8a917
+    uses: wurdanet/wurda-ci/.github/workflows/rust-ci.yml@1d10454b40f16f45a47a136124905e48f9c4dc96
     with:
       full: ${{ inputs.full || false }}
 
@@ -101,7 +101,7 @@ jobs:
 
       - name: Check if identical tree already passed
         id: green
-        uses: andskur/wurda-ci/.github/actions/already-green@66631040a5de14f017783450a4643086d57275f0 # already-green
+        uses: wurdanet/wurda-ci/.github/actions/already-green@66631040a5de14f017783450a4643086d57275f0 # already-green
         with:
           mode: check
           job-key: cli-only-ubuntu-latest
@@ -138,7 +138,7 @@ jobs:
 
       - name: Record green marker
         if: success() && steps.green.outputs.hit != 'true'
-        uses: andskur/wurda-ci/.github/actions/already-green@66631040a5de14f017783450a4643086d57275f0 # already-green
+        uses: wurdanet/wurda-ci/.github/actions/already-green@66631040a5de14f017783450a4643086d57275f0 # already-green
         with:
           mode: record
           job-key: cli-only-ubuntu-latest

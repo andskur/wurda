@@ -34,7 +34,7 @@ use super::{Cli, CliError, sdk_error, write_stdout_line};
 pub const DEFAULT_VOICE_PACK_SUBDIR: &str = "voice/free-man-2";
 
 /// Public GitHub Release manifest URL for the approved FP32 reference voice pack (`2026.12.3`).
-pub const DEFAULT_VOICE_MANIFEST_URL: &str = "https://github.com/andskur/wurda-voice/releases/download/voice-free-man-2-2026.12.3/manifest.json";
+pub const DEFAULT_VOICE_MANIFEST_URL: &str = "https://github.com/wurdanet/wurda-voice/releases/download/voice-free-man-2-2026.12.3/manifest.json";
 
 /// Approximate size of the FP32 reference voice pack shown in install guidance.
 #[cfg(feature = "speak")]

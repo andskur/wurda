@@ -69,26 +69,26 @@ Install the CLI from crates.io, download signed data packs with their `.minisig`
 cargo install wurda --features cli --locked
 
 # Proto-Germanic lexicon and Proto-Norse inscriptions
-curl -fLO https://github.com/andskur/wurda-lexicon-data/releases/download/2026.10.01-3/wurda-lexicon-gem-pro-2026.10.01-3.wpk
-curl -fLO https://github.com/andskur/wurda-lexicon-data/releases/download/2026.10.01-3/wurda-lexicon-gem-pro-2026.10.01-3.wpk.minisig
-curl -fLO https://github.com/andskur/wurda-inscriptions/releases/download/2026.12.20-1/wurda-inscriptions-2026.12.20-1.wpk
-curl -fLO https://github.com/andskur/wurda-inscriptions/releases/download/2026.12.20-1/wurda-inscriptions-2026.12.20-1.wpk.minisig
+curl -fLO https://github.com/wurdanet/wurda-lexicon-data/releases/download/2026.10.01-3/wurda-lexicon-gem-pro-2026.10.01-3.wpk
+curl -fLO https://github.com/wurdanet/wurda-lexicon-data/releases/download/2026.10.01-3/wurda-lexicon-gem-pro-2026.10.01-3.wpk.minisig
+curl -fLO https://github.com/wurdanet/wurda-inscriptions/releases/download/2026.12.20-1/wurda-inscriptions-2026.12.20-1.wpk
+curl -fLO https://github.com/wurdanet/wurda-inscriptions/releases/download/2026.12.20-1/wurda-inscriptions-2026.12.20-1.wpk.minisig
 
 # Old Norse lexicon, Old Gutnish word list, and Viking Age / medieval / Gotland inscriptions
-curl -fLO https://github.com/andskur/wurda-lexicon-data/releases/download/non-2026.12.25-4/wurda-lexicon-non-2026.12.25-4.wpk
-curl -fLO https://github.com/andskur/wurda-lexicon-data/releases/download/non-2026.12.25-4/wurda-lexicon-non-2026.12.25-4.wpk.minisig
-curl -fLO https://github.com/andskur/wurda-lexicon-data/releases/download/gmq-ogt-2026.12.25-4/wurda-lexicon-gmq-ogt-2026.12.25-4.wpk
-curl -fLO https://github.com/andskur/wurda-lexicon-data/releases/download/gmq-ogt-2026.12.25-4/wurda-lexicon-gmq-ogt-2026.12.25-4.wpk.minisig
-curl -fLO https://github.com/andskur/wurda-inscriptions/releases/download/viking-age-2026.12.25-4/wurda-inscriptions-viking-age-2026.12.25-4.wpk
-curl -fLO https://github.com/andskur/wurda-inscriptions/releases/download/viking-age-2026.12.25-4/wurda-inscriptions-viking-age-2026.12.25-4.wpk.minisig
-curl -fLO https://github.com/andskur/wurda-inscriptions/releases/download/medieval-2026.12.25-4/wurda-inscriptions-medieval-2026.12.25-4.wpk
-curl -fLO https://github.com/andskur/wurda-inscriptions/releases/download/medieval-2026.12.25-4/wurda-inscriptions-medieval-2026.12.25-4.wpk.minisig
-curl -fLO https://github.com/andskur/wurda-inscriptions/releases/download/gotland-medieval-2026.12.25-4/wurda-inscriptions-gotland-medieval-2026.12.25-4.wpk
-curl -fLO https://github.com/andskur/wurda-inscriptions/releases/download/gotland-medieval-2026.12.25-4/wurda-inscriptions-gotland-medieval-2026.12.25-4.wpk.minisig
+curl -fLO https://github.com/wurdanet/wurda-lexicon-data/releases/download/non-2026.12.25-4/wurda-lexicon-non-2026.12.25-4.wpk
+curl -fLO https://github.com/wurdanet/wurda-lexicon-data/releases/download/non-2026.12.25-4/wurda-lexicon-non-2026.12.25-4.wpk.minisig
+curl -fLO https://github.com/wurdanet/wurda-lexicon-data/releases/download/gmq-ogt-2026.12.25-4/wurda-lexicon-gmq-ogt-2026.12.25-4.wpk
+curl -fLO https://github.com/wurdanet/wurda-lexicon-data/releases/download/gmq-ogt-2026.12.25-4/wurda-lexicon-gmq-ogt-2026.12.25-4.wpk.minisig
+curl -fLO https://github.com/wurdanet/wurda-inscriptions/releases/download/viking-age-2026.12.25-4/wurda-inscriptions-viking-age-2026.12.25-4.wpk
+curl -fLO https://github.com/wurdanet/wurda-inscriptions/releases/download/viking-age-2026.12.25-4/wurda-inscriptions-viking-age-2026.12.25-4.wpk.minisig
+curl -fLO https://github.com/wurdanet/wurda-inscriptions/releases/download/medieval-2026.12.25-4/wurda-inscriptions-medieval-2026.12.25-4.wpk
+curl -fLO https://github.com/wurdanet/wurda-inscriptions/releases/download/medieval-2026.12.25-4/wurda-inscriptions-medieval-2026.12.25-4.wpk.minisig
+curl -fLO https://github.com/wurdanet/wurda-inscriptions/releases/download/gotland-medieval-2026.12.25-4/wurda-inscriptions-gotland-medieval-2026.12.25-4.wpk
+curl -fLO https://github.com/wurdanet/wurda-inscriptions/releases/download/gotland-medieval-2026.12.25-4/wurda-inscriptions-gotland-medieval-2026.12.25-4.wpk.minisig
 
 # Old Frisian lexicon
-curl -fLO https://github.com/andskur/wurda-lexicon-data/releases/download/ofs-2026.12.26-1/wurda-lexicon-ofs-2026.12.26-1.wpk
-curl -fLO https://github.com/andskur/wurda-lexicon-data/releases/download/ofs-2026.12.26-1/wurda-lexicon-ofs-2026.12.26-1.wpk.minisig
+curl -fLO https://github.com/wurdanet/wurda-lexicon-data/releases/download/ofs-2026.12.26-1/wurda-lexicon-ofs-2026.12.26-1.wpk
+curl -fLO https://github.com/wurdanet/wurda-lexicon-data/releases/download/ofs-2026.12.26-1/wurda-lexicon-ofs-2026.12.26-1.wpk.minisig
 
 wurda data install wurda-lexicon-gem-pro-2026.10.01-3.wpk
 wurda data install wurda-inscriptions-2026.12.20-1.wpk
@@ -109,7 +109,7 @@ You can also run packless runic and metadata commands (`write`, `translit`, `scr
 Engine dependencies resolve from `crates.io`:
 
 ```sh
-git clone https://github.com/andskur/wurda.git
+git clone https://github.com/wurdanet/wurda.git
 cd wurda
 cargo build --features cli
 ```

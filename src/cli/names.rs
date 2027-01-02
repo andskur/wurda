@@ -70,7 +70,7 @@ fn map_name_error(cli: &Cli, err: wurda::WurdaError) -> CliError {
             exit: 4,
             err: super::sdk_error(
                 ErrorCode::NotAvailable,
-                "the installed lexicon pack has no name data (requires format 2.1 with NAME_ELEMENTS). Update by downloading wurda-lexicon-gem-pro-2026.10.01-2.wpk and its .minisig from https://github.com/andskur/wurda-lexicon-data/releases/tag/2026.10.01-2 and running `wurda data install wurda-lexicon-gem-pro-2026.10.01-2.wpk`.",
+                "the installed lexicon pack has no name data (requires format 2.1 with NAME_ELEMENTS). Update by downloading wurda-lexicon-gem-pro-2026.10.01-2.wpk and its .minisig from https://github.com/wurdanet/wurda-lexicon-data/releases/tag/2026.10.01-2 and running `wurda data install wurda-lexicon-gem-pro-2026.10.01-2.wpk`.",
             ),
         };
     }
