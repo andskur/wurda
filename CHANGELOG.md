@@ -18,7 +18,7 @@ Updates `wurda-speak` to `0.2.0`. Core crates remain at `wurda-alphabet 0.6.0`, 
 
 ### Changed
 
-- `wurda speak` uses `wurda-speak 0.2.0` (`PackVerification::SkipSha256`) when the sidecar verification record matches, loading the three ONNX models and speaker pool in parallel while keeping the sound bit-identical.
+- `wurda speak` uses `wurda-speak 0.2.0` (`PackVerification::SkipSha256`) when the sidecar verification record matches, loading the three ONNX models and speaker pool in parallel while keeping the sound bit-identical. On Windows, `wurda speak` always runs the full file check on a cache miss.
 - `wurda speak` skips loading `.wpk` lexicon packs (it only needs pronunciation rules and optional pronunciation JSON files).
 - `wurda speak` prints one short line (`text   /ipa/   reconstructed, computer voice`), `Wrote ...` with `--out`, and nothing with `-q`. The full synthetic-voice notice stays in `wurda data install-voice`, `wurda speak --help`, `--json` output, the guide, and the voice pack files.
 - When `speak` is not enabled in a build, the error now says to run `cargo install wurda --features speak` and notes that Intel Macs need their own ONNX Runtime via `ORT_LIB_PATH`.

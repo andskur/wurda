@@ -569,6 +569,10 @@ fn data_verify_voice_and_clear_voice_cache() {
         "stderr={}",
         String::from_utf8_lossy(&v_bad.stderr)
     );
+    assert!(
+        !dest_parent.join("free-man-2.verified.json").exists(),
+        "verify-voice failure must remove stale verification record"
+    );
 
     // Missing pack fails with exit 4.
     let missing = dest_parent.join("does-not-exist");
@@ -583,11 +587,16 @@ fn data_verify_voice_and_clear_voice_cache() {
         .unwrap();
     assert_eq!(v_miss.status.code(), Some(4));
 
-    // clear-voice-cache removes saved .wav and .tmp.* files.
+    // clear-voice-cache removes only cache-named .wav and .tmp.* files, keeping user WAVs.
     let speak_cache = cache_root.join("speak");
     fs::create_dir_all(&speak_cache).unwrap();
-    fs::write(speak_cache.join("abc.wav"), b"fake").unwrap();
-    fs::write(speak_cache.join(".abc.tmp.1.0"), b"tmp").unwrap();
+    let hex_key = "a".repeat(64);
+    let cache_wav = speak_cache.join(format!("{hex_key}.wav"));
+    let cache_tmp = speak_cache.join(format!(".{hex_key}.tmp.1.0"));
+    let user_wav = speak_cache.join("user.wav");
+    fs::write(&cache_wav, b"fake").unwrap();
+    fs::write(&cache_tmp, b"tmp").unwrap();
+    fs::write(&user_wav, b"keep").unwrap();
     let clr = Command::new(wurda_bin())
         .env("WURDA_CACHE", &cache_root)
         .args(["--json", "data", "clear-voice-cache"])
@@ -601,8 +610,9 @@ fn data_verify_voice_and_clear_voice_cache() {
     let cenv = validate_envelope(&String::from_utf8(clr.stdout).unwrap());
     assert_eq!(cenv["command"], "data clear-voice-cache");
     assert_eq!(cenv["result"]["removed_files"], 2);
-    assert!(!speak_cache.join("abc.wav").exists());
-    assert!(!speak_cache.join(".abc.tmp.1.0").exists());
+    assert!(!cache_wav.exists());
+    assert!(!cache_tmp.exists());
+    assert!(user_wav.exists(), "unrelated user.wav must not be deleted");
 
     // Second clear succeeds cleanly when folder is empty.
     let clr2 = Command::new(wurda_bin())
@@ -710,11 +720,113 @@ fn speak_rejects_same_size_damage_and_missing_pack_even_with_cache() {
     let stderr = String::from_utf8_lossy(&bad_out.stderr);
     assert!(stderr.contains("SHA-256 mismatch"), "stderr={stderr}");
 
-    // (b) Missing model file refuses even if a cached WAV exists.
+    // (b) Valid cached WAV under the exact computed key serves a hit without loading dummy ONNX models,
+    // --no-cache bypasses it, and a missing model file still refuses even with that valid cache entry.
+    fs::write(&kok, &dummy).unwrap();
+    let cached_wav = wurda_speak::encode_wav_i16(&[0.05, -0.05, 0.02, -0.02], 16_000).unwrap();
+    let settings = wurda_speak::SpeakSettings::default();
+    let key_payload = serde_json::json!({
+        "cache_format": 1u32,
+        "engine_version": wurda_speak::VERSION,
+        "wurda_version": env!("CARGO_PKG_VERSION"),
+        "ort_lib_path": "",
+        "manifest_sha256": sha256_hex(&manifest_bytes),
+        "spoken_ipa": "a",
+        "is_word": true,
+        "speed_bits": settings.speed.to_bits(),
+        "style_offset": settings.style_offset,
+        "r_symbol": settings.r_symbol.to_string(),
+        "mix_alpha_bits": settings.mix_alpha.to_bits(),
+        "top_k": settings.top_k,
+        "cut_pause_fraction_bits": settings.cut_pause_fraction.to_bits(),
+        "lead_pad_24k": settings.lead_pad_24k,
+        "fade_samples_16k": settings.fade_samples_16k,
+        "peak_target_bits": settings.peak_target.to_bits(),
+        "carrier_prefix": settings.carrier_prefix,
+        "carrier_suffix": settings.carrier_suffix,
+        "intra_threads": settings.intra_threads,
+    });
+    let cache_key = sha256_hex(&serde_json::to_vec(&key_payload).unwrap());
+    fs::write(speak_cache.join(format!("{cache_key}.wav")), &cached_wav).unwrap();
+
+    let hit_wav_path = root.join("hit.wav");
+    let hit_out = Command::new(wurda_bin())
+        .env("WURDA_CACHE", &cache_dir)
+        .env_remove("ORT_LIB_PATH")
+        .args([
+            "speak",
+            "a",
+            "--ipa",
+            "--voice-dir",
+            pack_dir.to_str().unwrap(),
+            "--out",
+            hit_wav_path.to_str().unwrap(),
+        ])
+        .output()
+        .unwrap();
+    assert!(
+        hit_out.status.success(),
+        "cache hit should succeed without loading dummy ONNX models: stderr={}",
+        String::from_utf8_lossy(&hit_out.stderr)
+    );
+    assert!(
+        String::from_utf8_lossy(&hit_out.stdout).contains("Wrote"),
+        "stdout={}",
+        String::from_utf8_lossy(&hit_out.stdout)
+    );
+    assert_eq!(fs::read(&hit_wav_path).unwrap(), cached_wav);
+
+    let hit_json_wav_path = root.join("hit_json.wav");
+    let hit_json = Command::new(wurda_bin())
+        .env("WURDA_CACHE", &cache_dir)
+        .env_remove("ORT_LIB_PATH")
+        .args([
+            "--json",
+            "speak",
+            "a",
+            "--ipa",
+            "--voice-dir",
+            pack_dir.to_str().unwrap(),
+            "--out",
+            hit_json_wav_path.to_str().unwrap(),
+        ])
+        .output()
+        .unwrap();
+    assert!(
+        hit_json.status.success(),
+        "stderr={}",
+        String::from_utf8_lossy(&hit_json.stderr)
+    );
+    let jenv = validate_envelope(&String::from_utf8(hit_json.stdout).unwrap());
+    assert_eq!(jenv["result"]["samples"], 4);
+    assert_eq!(jenv["result"]["sample_rate"], 16_000);
+    assert_eq!(jenv["result"]["spoken_ipa"], "a");
+    assert_eq!(fs::read(&hit_json_wav_path).unwrap(), cached_wav);
+
+    let nocache_out = Command::new(wurda_bin())
+        .env("WURDA_CACHE", &cache_dir)
+        .env_remove("ORT_LIB_PATH")
+        .args([
+            "speak",
+            "a",
+            "--ipa",
+            "--no-cache",
+            "--voice-dir",
+            pack_dir.to_str().unwrap(),
+            "--out",
+            root.join("nocache.wav").to_str().unwrap(),
+        ])
+        .output()
+        .unwrap();
+    assert!(
+        !nocache_out.status.success(),
+        "--no-cache must bypass cache and fail on dummy ONNX model"
+    );
+
     fs::remove_file(&kok).unwrap();
-    fs::write(speak_cache.join("dummy.wav"), b"RIFF0000WAVE").unwrap();
     let miss_out = Command::new(wurda_bin())
         .env("WURDA_CACHE", &cache_dir)
+        .env_remove("ORT_LIB_PATH")
         .args([
             "speak",
             "a",

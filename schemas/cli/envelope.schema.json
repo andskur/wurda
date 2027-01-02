@@ -8659,40 +8659,6 @@
         "speaker": { "$ref": "#/$defs/VoiceSpeaker" }
       }
     },
-    "DataVerifyVoiceResult": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "voice_id",
-        "pack_version",
-        "path",
-        "files",
-        "signed",
-        "manifest_sha256"
-      ],
-      "properties": {
-        "voice_id": { "type": "string" },
-        "pack_version": { "type": "string" },
-        "path": { "type": "string" },
-        "files": { "type": "integer", "minimum": 0 },
-        "signed": { "type": "boolean" },
-        "manifest_sha256": { "type": "string" }
-      }
-    },
-    "DataClearVoiceCacheResult": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "path",
-        "removed_files",
-        "removed_bytes"
-      ],
-      "properties": {
-        "path": { "type": "string" },
-        "removed_files": { "type": "integer", "minimum": 0 },
-        "removed_bytes": { "type": "integer", "minimum": 0 }
-      }
-    },
     "BindruneCombination": {
       "type": "object",
       "additionalProperties": false,

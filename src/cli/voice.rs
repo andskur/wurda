@@ -808,6 +808,37 @@ fn run_speak_impl(_core: Option<&Core>, _cli: &Cli, _args: &SpeakArgs) -> Result
     })
 }
 
+fn is_hex64(s: &str) -> bool {
+    s.len() == 64 && s.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
+}
+
+fn is_speak_cache_wav(name: &str) -> bool {
+    name.strip_suffix(".wav").is_some_and(is_hex64)
+}
+
+fn is_speak_cache_tmp(name: &str) -> bool {
+    let Some(rest) = name.strip_prefix('.') else {
+        return false;
+    };
+    let Some((key, suffix)) = rest.split_once(".tmp.") else {
+        return false;
+    };
+    if !is_hex64(key) {
+        return false;
+    }
+    let Some((pid, seq)) = suffix.split_once('.') else {
+        return false;
+    };
+    !pid.is_empty()
+        && !seq.is_empty()
+        && pid.bytes().all(|b| b.is_ascii_digit())
+        && seq.bytes().all(|b| b.is_ascii_digit())
+}
+
+fn is_speak_cache_file(name: &str) -> bool {
+    is_speak_cache_wav(name) || is_speak_cache_tmp(name)
+}
+
 #[cfg(feature = "speak")]
 fn speak_cache_dir() -> Result<PathBuf, CliError> {
     Ok(resolve_cache_dir()?.join("speak"))
@@ -821,9 +852,12 @@ fn compute_speak_cache_key(
     is_word: bool,
     settings: &wurda_speak::SpeakSettings,
 ) -> String {
+    let ort_lib_path = std::env::var("ORT_LIB_PATH").unwrap_or_default();
     let payload = serde_json::json!({
         "cache_format": 1u32,
         "engine_version": engine_version,
+        "wurda_version": env!("CARGO_PKG_VERSION"),
+        "ort_lib_path": ort_lib_path,
         "manifest_sha256": manifest_sha256,
         "spoken_ipa": spoken_ipa,
         "is_word": is_word,
@@ -950,11 +984,13 @@ impl SpeakCache {
         let Ok(rd) = fs::read_dir(&self.dir) else {
             return;
         };
-        let mut entries: Vec<(SystemTime, String, PathBuf, u64)> = Vec::new();
+        let now = SystemTime::now();
+        let tmp_grace = std::time::Duration::from_secs(60);
+        let mut entries: Vec<(SystemTime, String, PathBuf, u64, bool)> = Vec::new();
         let mut total = 0u64;
         for item in rd.flatten() {
-            let path = item.path();
-            if path.extension().and_then(|e| e.to_str()) != Some("wav") {
+            let name = item.file_name().to_string_lossy().into_owned();
+            if !is_speak_cache_file(&name) {
                 continue;
             }
             let Ok(meta) = item.metadata() else {
@@ -963,21 +999,25 @@ impl SpeakCache {
             if !meta.is_file() {
                 continue;
             }
+            let path = item.path();
             let len = meta.len();
             let modified = meta.modified().unwrap_or(UNIX_EPOCH);
-            let name = item.file_name().to_string_lossy().into_owned();
+            let is_tmp = is_speak_cache_tmp(&name);
             total = total.saturating_add(len);
-            entries.push((modified, name, path, len));
+            entries.push((modified, name, path, len, is_tmp));
         }
         if total <= self.max_bytes {
             return;
         }
         entries.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.cmp(&b.1)));
-        for (_, _, path, len) in entries {
+        for (modified, _, path, len, is_tmp) in entries {
             if total <= self.max_bytes {
                 break;
             }
             if path == keep {
+                continue;
+            }
+            if is_tmp && now.duration_since(modified).unwrap_or_default() < tmp_grace {
                 continue;
             }
             if fs::remove_file(&path).is_ok() {
@@ -1824,14 +1864,29 @@ pub fn run_verify_voice(cli: &Cli, args: &VerifyVoiceArgs) -> Result<(), CliErro
             ),
         });
     }
-    let manifest_meta = fs::metadata(&manifest_path)
+    let result = run_verify_voice_checked(cli, args, &voice_dir, &manifest_path);
+    if result.is_err()
+        && let Ok(rec_path) = verification_record_path_for_dir(&voice_dir)
+    {
+        let _ = fs::remove_file(&rec_path);
+    }
+    result
+}
+
+fn run_verify_voice_checked(
+    cli: &Cli,
+    args: &VerifyVoiceArgs,
+    voice_dir: &Path,
+    manifest_path: &Path,
+) -> Result<(), CliError> {
+    let manifest_meta = fs::metadata(manifest_path)
         .map_err(|e| CliError::data(format!("failed reading manifest.json metadata: {e}")))?;
     if manifest_meta.len() > MAX_MANIFEST_BYTES {
         return Err(CliError::signature(
             "manifest.json exceeds maximum allowed size",
         ));
     }
-    let manifest_bytes = fs::read(&manifest_path)
+    let manifest_bytes = fs::read(manifest_path)
         .map_err(|e| CliError::data(format!("failed reading manifest.json: {e}")))?;
 
     let pubkey = if let Some(pk) = &args.pubkey {
@@ -1889,7 +1944,7 @@ pub fn run_verify_voice(cli: &Cli, args: &VerifyVoiceArgs) -> Result<(), CliErro
         )));
     }
 
-    let pack_root = fs::canonicalize(&voice_dir).map_err(|e| {
+    let pack_root = fs::canonicalize(voice_dir).map_err(|e| {
         CliError::data(format!(
             "cannot resolve voice pack '{}': {e}",
             voice_dir.display()
@@ -1923,7 +1978,7 @@ pub fn run_verify_voice(cli: &Cli, args: &VerifyVoiceArgs) -> Result<(), CliErro
         stamps.push(stamp);
     }
 
-    if let Ok(rec_path) = verification_record_path_for_dir(&voice_dir)
+    if let Ok(rec_path) = verification_record_path_for_dir(voice_dir)
         && let Err(e) =
             write_cli_verification_record_from_stamps(&manifest_bytes, stamps, &rec_path)
         && !cli.quiet
@@ -1942,7 +1997,7 @@ pub fn run_verify_voice(cli: &Cli, args: &VerifyVoiceArgs) -> Result<(), CliErro
             &serde_json::json!({
                 "voice_id": manifest.voice_id,
                 "pack_version": manifest.pack_version,
-                "path": json_path(&voice_dir),
+                "path": json_path(voice_dir),
                 "files": manifest.files.len(),
                 "signed": signed,
                 "manifest_sha256": manifest_sha,
@@ -1955,7 +2010,7 @@ pub fn run_verify_voice(cli: &Cli, args: &VerifyVoiceArgs) -> Result<(), CliErro
             manifest.voice_id,
             manifest.pack_version,
             manifest.files.len(),
-            json_path(&voice_dir)
+            json_path(voice_dir)
         ))?;
     }
     Ok(())
@@ -1974,8 +2029,7 @@ pub fn run_clear_voice_cache(cli: &Cli, _args: &ClearVoiceCacheArgs) -> Result<(
                 .map_err(|e| CliError::data(format!("failed scanning '{}': {e}", dir.display())))?;
             let path = item.path();
             let name = item.file_name().to_string_lossy().into_owned();
-            let is_cache_file = name.ends_with(".wav") || name.contains(".tmp.");
-            if !is_cache_file {
+            if !is_speak_cache_file(&name) {
                 continue;
             }
             let Ok(meta) = item.metadata() else {
@@ -2418,46 +2472,68 @@ mod tests {
         assert_eq!(wav1.len(), 244);
 
         let cache = SpeakCache::new(base.join("speak"), 500);
+        let k1 = "1".repeat(64);
+        let k2 = "2".repeat(64);
+        let k3 = "3".repeat(64);
+        let kbad = "b".repeat(64);
+        let ktmp_hex = "a".repeat(64);
         // Damaged saved sound is removed and treated as a miss.
         fs::create_dir_all(&cache.dir).unwrap();
-        fs::write(cache.entry_path("bad"), b"not-a-wav").unwrap();
-        assert!(cache.get("bad").is_none());
-        assert!(!cache.entry_path("bad").exists());
+        fs::write(cache.entry_path(&kbad), b"not-a-wav").unwrap();
+        assert!(cache.get(&kbad).is_none());
+        assert!(!cache.entry_path(&kbad).exists());
 
-        // Put 3 entries into a 500-byte cache: oldest is evicted so total <= 500 bytes.
-        cache.put("k1", &wav1);
+        // Unrelated user WAV and old orphaned temp file in speak/ dir.
+        let user_wav = cache.dir.join("user.wav");
+        fs::write(&user_wav, b"keep-me").unwrap();
+        let orphan_tmp = cache.dir.join(format!(".{ktmp_hex}.tmp.99999.0"));
+        fs::write(&orphan_tmp, vec![0u8; 300]).unwrap();
+        let ft = OpenOptions::new().write(true).open(&orphan_tmp).unwrap();
+        ft.set_modified(UNIX_EPOCH + Duration::from_secs(5))
+            .unwrap();
+        drop(ft);
+
+        // Put 3 entries into a 500-byte cache: orphan tmp + oldest entry evicted, user.wav preserved.
+        cache.put(&k1, &wav1);
         let f1 = OpenOptions::new()
             .write(true)
-            .open(cache.entry_path("k1"))
+            .open(cache.entry_path(&k1))
             .unwrap();
         f1.set_modified(UNIX_EPOCH + Duration::from_secs(10))
             .unwrap();
         drop(f1);
-        cache.put("k2", &wav2);
+        cache.put(&k2, &wav2);
         let f2 = OpenOptions::new()
             .write(true)
-            .open(cache.entry_path("k2"))
+            .open(cache.entry_path(&k2))
             .unwrap();
         f2.set_modified(UNIX_EPOCH + Duration::from_secs(20))
             .unwrap();
         drop(f2);
-        cache.put("k3", &wav3);
-        assert!(cache.get("k1").is_none(), "oldest entry should be evicted");
-        assert!(cache.get("k2").is_some());
-        assert!(cache.get("k3").is_some());
+        cache.put(&k3, &wav3);
+        assert!(
+            !orphan_tmp.exists(),
+            "old orphaned temp file should be evicted"
+        );
+        assert!(user_wav.exists(), "unrelated user.wav must not be deleted");
+        assert!(cache.get(&k1).is_none(), "oldest entry should be evicted");
+        assert!(cache.get(&k2).is_some());
+        assert!(cache.get(&k3).is_some());
 
         // Unwritable cache path (regular file where dir should be) fails silently.
         let blocked = base.join("blocked");
         fs::write(&blocked, b"file").unwrap();
         let bad_cache = SpeakCache::new(blocked.join("speak"), 500);
-        bad_cache.put("k1", &wav1);
-        assert!(bad_cache.get("k1").is_none());
+        bad_cache.put(&k1, &wav1);
+        assert!(bad_cache.get(&k1).is_none());
 
         // Concurrent puts leave valid intact WAV data.
+        let same_key = "c".repeat(64);
         let shared = std::sync::Arc::new(SpeakCache::new(base.join("race"), 50_000));
         std::thread::scope(|s| {
             for i in 0..4 {
                 let c = std::sync::Arc::clone(&shared);
+                let k = same_key.clone();
                 let data = if i % 2 == 0 {
                     wav1.clone()
                 } else {
@@ -2465,12 +2541,14 @@ mod tests {
                 };
                 s.spawn(move || {
                     for _ in 0..10 {
-                        c.put("same", &data);
+                        c.put(&k, &data);
                     }
                 });
             }
         });
-        let (bytes, sr, count) = shared.get("same").expect("race entry should be readable");
+        let (bytes, sr, count) = shared
+            .get(&same_key)
+            .expect("race entry should be readable");
         assert_eq!(sr, 16_000);
         assert_eq!(count, 100);
         assert!(bytes == wav1 || bytes == wav2);
