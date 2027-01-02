@@ -1070,4 +1070,114 @@ fn build_rune_lore_strict_validation_and_dynamic_licence() {
     )
     .unwrap();
     assert!(!run_build(&unprefixed, "out-unprefixed").status.success());
+
+    // 9. Manuscript source_kind without manuscript_source rejected.
+    let ms_missing = make_corpus("ms-missing");
+    fs::write(
+        ms_missing.join("kennings/ms.yaml"),
+        "items:\n  - id: ms.1\n    source_kind: manuscript\n    letter_id: med.fe\n    expression:\n      normalised: x\n    kind: kenning\n    kind_doubtful: false\n    translations:\n      en:\n        literal: x\n        status: unreviewed_wurda_translation\n    words: []\n    sources:\n      - work_id: w1\n",
+    )
+    .unwrap();
+    assert!(!run_build(&ms_missing, "out-ms-missing").status.success());
+
+    // 10. Manuscript source_kind with manuscript_source, variant_of, and witnesses builds and round-trips.
+    let ms_ok = make_corpus("ms-ok");
+    fs::write(
+        ms_ok.join("sources/works.yaml"),
+        "works:\n  - id: w1\n    title: JS 43 4to\n    author: Unknown\n    year: \"1660-1680\"\n    publication: National and University Library of Iceland\n    url: \"https://handrit.is/manuscript/view/is/JS04-0043\"\n    licence: Public domain\n    opened: true\n",
+    )
+    .unwrap();
+    fs::write(
+        ms_ok.join("kennings/ms.yaml"),
+        r#"items:
+  - id: js43.1
+    source_kind: manuscript
+    letter_id: med.iss
+    manuscript_source:
+      shelfmark: "JS 43 4to"
+      leaf: "196v"
+      date: "1660-1680"
+      url: "https://handrit.is/manuscript/view/is/JS04-0043"
+      reading_status: verified_two_readings
+      latin: "torrentis tabula"
+    expression:
+      edition: "straums piol"
+      normalised: "straums fjöl"
+    kind: kenning
+    kind_doubtful: false
+    witnesses:
+      - shelfmark: "JS 43 4to"
+        leaf: "196v"
+        as_written: "straums piol"
+        work_id: w1
+        locator: "196v"
+    translations:
+      en:
+        literal: "board of the stream"
+        status: unreviewed_wurda_translation
+    words: []
+    sources:
+      - work_id: w1
+        locator: "196v"
+  - id: js43.2
+    source_kind: manuscript
+    letter_id: med.iss
+    variant_of: js43.1
+    manuscript_source:
+      shelfmark: "JS 43 4to"
+      leaf: "196v"
+      date: "1660-1680"
+      url: "https://handrit.is/manuscript/view/is/JS04-0043"
+      reading_status: verified_two_readings
+    expression:
+      edition: "vatna dün"
+      normalised: "vatna dún"
+      manuscript: "JS 43 4to, 196v"
+    kind: description
+    kind_doubtful: false
+    translations:
+      en:
+        literal: "down of the waters"
+        status: unreviewed_wurda_translation
+    words: []
+    sources:
+      - work_id: w1
+        locator: "196v"
+"#,
+    )
+    .unwrap();
+    let ok_ms = run_build(&ms_ok, "out-ms-ok");
+    assert!(
+        ok_ms.status.success(),
+        "{}",
+        String::from_utf8_lossy(&ok_ms.stderr)
+    );
+    let ms_bytes: Arc<[u8]> =
+        Arc::from(fs::read(tmp.0.join("out-ms-ok/wurda-rune-lore-2026.12.27-1.wpk")).unwrap());
+    let core = Core::open(CoreConfig::new(vec![]).with_rune_lore_pack(ms_bytes)).unwrap();
+    let k_all: Value = serde_json::from_str(&bindings::call(
+        &core,
+        "kennings",
+        r#"{"query":"med.iss","all":true}"#,
+    ))
+    .unwrap();
+    let items = k_all["result"]["items"].as_array().unwrap();
+    assert_eq!(items.len(), 2);
+    assert_eq!(items[0]["source_kind"], "manuscript");
+    assert_eq!(items[0]["manuscript"], "JS 43 4to, 196v");
+    assert_eq!(items[1]["kind"], "description");
+    assert_eq!(items[1]["source_kind"], "manuscript");
+    assert_eq!(
+        k_all["result"]["sources"][0]["url"],
+        "https://handrit.is/manuscript/view/is/JS04-0043"
+    );
+
+    // 11. Invalid variant_of target rejected.
+    let bad_var = make_corpus("bad-var");
+    fs::write(
+        bad_var.join("kennings/k.yaml"),
+        "items:\n  - id: k1\n    source_kind: poem_stanza\n    stanza_id: icelandic.1\n    variant_of: does.not.exist\n    letter_id: med.fe\n    expression:\n      normalised: x\n    kind: kenning\n    kind_doubtful: false\n    translations:\n      en:\n        literal: x\n        status: unreviewed_wurda_translation\n    words: []\n    sources:\n      - work_id: w1\n",
+    )
+    .unwrap();
+    assert!(!run_build(&bad_var, "out-bad-var").status.success());
 }
