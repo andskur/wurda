@@ -1119,7 +1119,7 @@ fn build_rune_lore_strict_validation_and_dynamic_licence() {
     sources:
       - work_id: w1
         locator: "196v"
-  - id: js43.2
+  - id: js43.1.var.1
     source_kind: manuscript
     letter_id: med.iss
     variant_of: js43.1
@@ -1176,8 +1176,89 @@ fn build_rune_lore_strict_validation_and_dynamic_licence() {
     let bad_var = make_corpus("bad-var");
     fs::write(
         bad_var.join("kennings/k.yaml"),
-        "items:\n  - id: k1\n    source_kind: poem_stanza\n    stanza_id: icelandic.1\n    variant_of: does.not.exist\n    letter_id: med.fe\n    expression:\n      normalised: x\n    kind: kenning\n    kind_doubtful: false\n    translations:\n      en:\n        literal: x\n        status: unreviewed_wurda_translation\n    words: []\n    sources:\n      - work_id: w1\n",
+        "items:\n  - id: does.not.exist.var.1\n    source_kind: poem_stanza\n    stanza_id: icelandic.1\n    variant_of: does.not.exist\n    letter_id: med.fe\n    expression:\n      normalised: x\n    kind: kenning\n    kind_doubtful: false\n    translations:\n      en:\n        literal: x\n        status: unreviewed_wurda_translation\n    words: []\n    sources:\n      - work_id: w1\n",
     )
     .unwrap();
-    assert!(!run_build(&bad_var, "out-bad-var").status.success());
+    let bad_var_out = run_build(&bad_var, "out-bad-var");
+    assert!(!bad_var_out.status.success());
+    assert!(
+        String::from_utf8_lossy(&bad_var_out.stderr).contains("invalid variant_of target"),
+        "stderr: {}",
+        String::from_utf8_lossy(&bad_var_out.stderr)
+    );
+
+    // 12. Variant id must follow `<target>.var.<digits>`.
+    let bad_var_id = make_corpus("bad-var-id");
+    fs::write(
+        bad_var_id.join("kennings/k.yaml"),
+        "items:\n  - id: js43.1\n    source_kind: poem_stanza\n    stanza_id: icelandic.1\n    letter_id: med.fe\n    expression:\n      normalised: x\n    kind: kenning\n    kind_doubtful: false\n    translations:\n      en:\n        literal: x\n        status: unreviewed_wurda_translation\n    words: []\n    sources:\n      - work_id: w1\n  - id: js43.2\n    source_kind: poem_stanza\n    stanza_id: icelandic.1\n    variant_of: js43.1\n    letter_id: med.fe\n    expression:\n      normalised: y\n    kind: kenning\n    kind_doubtful: false\n    translations:\n      en:\n        literal: y\n        status: unreviewed_wurda_translation\n    words: []\n    sources:\n      - work_id: w1\n",
+    )
+    .unwrap();
+    let out = run_build(&bad_var_id, "out-bad-var-id");
+    assert!(!out.status.success());
+    assert!(
+        String::from_utf8_lossy(&out.stderr).contains("must have the form 'js43.1.var.<n>'"),
+        "stderr: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+
+    // 13. Id containing `.var.` without `variant_of` rejected.
+    let var_without_target = make_corpus("var-no-target");
+    fs::write(
+        var_without_target.join("kennings/k.yaml"),
+        "items:\n  - id: k1.var.1\n    source_kind: poem_stanza\n    stanza_id: icelandic.1\n    letter_id: med.fe\n    expression:\n      normalised: x\n    kind: kenning\n    kind_doubtful: false\n    translations:\n      en:\n        literal: x\n        status: unreviewed_wurda_translation\n    words: []\n    sources:\n      - work_id: w1\n",
+    )
+    .unwrap();
+    let out = run_build(&var_without_target, "out-var-no-target");
+    assert!(!out.status.success());
+    assert!(
+        String::from_utf8_lossy(&out.stderr).contains("containing '.var.' requires variant_of"),
+        "stderr: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+
+    // 14. Variant chain rejected (target is itself a variant).
+    let var_chain = make_corpus("var-chain");
+    fs::write(
+        var_chain.join("kennings/k.yaml"),
+        "items:\n  - id: k1\n    source_kind: poem_stanza\n    stanza_id: icelandic.1\n    letter_id: med.fe\n    expression:\n      normalised: x\n    kind: kenning\n    kind_doubtful: false\n    translations:\n      en:\n        literal: x\n        status: unreviewed_wurda_translation\n    words: []\n    sources:\n      - work_id: w1\n  - id: k1.var.1\n    source_kind: poem_stanza\n    stanza_id: icelandic.1\n    variant_of: k1\n    letter_id: med.fe\n    expression:\n      normalised: y\n    kind: kenning\n    kind_doubtful: false\n    translations:\n      en:\n        literal: y\n        status: unreviewed_wurda_translation\n    words: []\n    sources:\n      - work_id: w1\n  - id: k1.var.1.var.1\n    source_kind: poem_stanza\n    stanza_id: icelandic.1\n    variant_of: k1.var.1\n    letter_id: med.fe\n    expression:\n      normalised: z\n    kind: kenning\n    kind_doubtful: false\n    translations:\n      en:\n        literal: z\n        status: unreviewed_wurda_translation\n    words: []\n    sources:\n      - work_id: w1\n",
+    )
+    .unwrap();
+    let out = run_build(&var_chain, "out-var-chain");
+    assert!(!out.status.success());
+    assert!(
+        String::from_utf8_lossy(&out.stderr).contains("cannot itself be a variant"),
+        "stderr: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+
+    // 15. Cross-stanza variant_of rejected.
+    let var_stanza = make_corpus("var-stanza");
+    fs::write(
+        var_stanza.join("kennings/k.yaml"),
+        "items:\n  - id: k1\n    source_kind: poem_stanza\n    stanza_id: icelandic.1\n    letter_id: med.fe\n    expression:\n      normalised: x\n    kind: kenning\n    kind_doubtful: false\n    translations:\n      en:\n        literal: x\n        status: unreviewed_wurda_translation\n    words: []\n    sources:\n      - work_id: w1\n  - id: k1.var.1\n    source_kind: poem_stanza\n    stanza_id: icelandic.2\n    variant_of: k1\n    letter_id: med.fe\n    expression:\n      normalised: y\n    kind: kenning\n    kind_doubtful: false\n    translations:\n      en:\n        literal: y\n        status: unreviewed_wurda_translation\n    words: []\n    sources:\n      - work_id: w1\n",
+    )
+    .unwrap();
+    let out = run_build(&var_stanza, "out-var-stanza");
+    assert!(!out.status.success());
+    assert!(
+        String::from_utf8_lossy(&out.stderr).contains("has stanza_id"),
+        "stderr: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+
+    // 16. Cross-letter variant_of rejected.
+    let var_letter = make_corpus("var-letter");
+    fs::write(
+        var_letter.join("kennings/k.yaml"),
+        "items:\n  - id: k1\n    source_kind: poem_stanza\n    stanza_id: icelandic.1\n    letter_id: med.fe\n    expression:\n      normalised: x\n    kind: kenning\n    kind_doubtful: false\n    translations:\n      en:\n        literal: x\n        status: unreviewed_wurda_translation\n    words: []\n    sources:\n      - work_id: w1\n  - id: k1.var.1\n    source_kind: poem_stanza\n    stanza_id: icelandic.1\n    variant_of: k1\n    letter_id: med.ur\n    expression:\n      normalised: y\n    kind: kenning\n    kind_doubtful: false\n    translations:\n      en:\n        literal: y\n        status: unreviewed_wurda_translation\n    words: []\n    sources:\n      - work_id: w1\n",
+    )
+    .unwrap();
+    let out = run_build(&var_letter, "out-var-letter");
+    assert!(!out.status.success());
+    assert!(
+        String::from_utf8_lossy(&out.stderr).contains("has letter_id"),
+        "stderr: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
 }

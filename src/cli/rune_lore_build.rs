@@ -1312,6 +1312,7 @@ pub fn run_build_rune_lore(cli: &Cli, args: &BuildRuneLoreArgs) -> Result<(), Cl
     let mut kennings = Vec::new();
     let mut kenning_ids = BTreeSet::new();
     let mut variant_refs: Vec<(String, String)> = Vec::new();
+    let mut kenning_variant_of: BTreeMap<String, String> = BTreeMap::new();
     for path in sorted_yaml_files(&args.corpus.join("kennings"))? {
         let kf: RawKenningsFile = read_yaml(&path)?;
         for item in kf.items {
@@ -1354,7 +1355,27 @@ pub fn run_build_rune_lore(cli: &Cli, args: &BuildRuneLoreArgs) -> Result<(), Cl
                 }
             }
             if let Some(target) = item.variant_of {
+                let prefix = format!("{target}.var.");
+                let valid_id = item
+                    .id
+                    .strip_prefix(&prefix)
+                    .is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()));
+                if !valid_id {
+                    return Err(CliError::build(
+                        "invalid_variant_id",
+                        format!(
+                            "{ctx}: variant id '{}' must have the form '{target}.var.<n>'",
+                            item.id
+                        ),
+                    ));
+                }
+                kenning_variant_of.insert(item.id.clone(), target.clone());
                 variant_refs.push((item.id.clone(), target));
+            } else if item.id.contains(".var.") {
+                return Err(CliError::build(
+                    "invalid_variant_id",
+                    format!("{ctx}: id containing '.var.' requires variant_of"),
+                ));
             }
             for wit in &item.witnesses {
                 check_work_id(&wit.work_id, &work_ids, &format!("{ctx} witness"))?;
@@ -1430,11 +1451,46 @@ pub fn run_build_rune_lore(cli: &Cli, args: &BuildRuneLoreArgs) -> Result<(), Cl
             });
         }
     }
+    let kenning_by_id: BTreeMap<&str, &LoreKenning> =
+        kennings.iter().map(|k| (k.id.as_str(), k)).collect();
     for (kid, target) in variant_refs {
-        if !kenning_ids.contains(&target) || target == kid {
+        if target == kid {
+            return Err(CliError::build(
+                "unknown_variant_target",
+                format!("kenning {kid}: variant_of cannot reference itself"),
+            ));
+        }
+        let Some(t) = kenning_by_id.get(target.as_str()) else {
             return Err(CliError::build(
                 "unknown_variant_target",
                 format!("kenning {kid}: invalid variant_of target '{target}'"),
+            ));
+        };
+        if kenning_variant_of.contains_key(&target) {
+            return Err(CliError::build(
+                "invalid_variant_target",
+                format!(
+                    "kenning {kid}: variant_of target '{target}' cannot itself be a variant (chain or cycle)"
+                ),
+            ));
+        }
+        let k = kenning_by_id[kid.as_str()];
+        if t.stanza_id != k.stanza_id {
+            return Err(CliError::build(
+                "invalid_variant_target",
+                format!(
+                    "kenning {kid}: variant_of target '{target}' has stanza_id {:?} != {:?}",
+                    t.stanza_id, k.stanza_id
+                ),
+            ));
+        }
+        if t.letter_id != k.letter_id {
+            return Err(CliError::build(
+                "invalid_variant_target",
+                format!(
+                    "kenning {kid}: variant_of target '{target}' has letter_id {:?} != {:?}",
+                    t.letter_id, k.letter_id
+                ),
             ));
         }
     }
