@@ -16,7 +16,7 @@ Milestone 0 and Milestone 1 are complete and under pre-release verification acro
   - `wurda-lexicon`: `WURDAPK\0` format 2.0 builder and zero-`unsafe` reader (compact varint records, stride-32 string/etymology node tables, hash-consed shared descendant DAG, 32 KiB zstd block compression via `ruzstd`), FST search/form/gloss indexes, and Ed25519 minisign manifest verification.
   - `wurda-prosody`: Fourth engine ([docs/prosody.md](prosody.md)), providing pure alliteration (stave) and skaldic rhyme (hending) rules as per-language TOML data compiled into `WURDAPP\0` rule packs, combined by the SDK with the Lexicon pack without changing the pack format.
   - `wurda-voice`: Fifth engine (`wurda-pronounce` for cited IPA rules behind `cli`, and `wurda-speak` for offline speech synthesis behind `speak`; neither is compiled into `default`, `bindings`, WebAssembly, or Swift builds).
-  - `wurda-lexicon-data`: Pinned `2026-10-01` Wiktextract build config, `ids/gem-pro.tsv`, and `224` curated YAML files (`303` reviewed operations, signed release [`2026.10.01-1`](https://github.com/andskur/wurda-lexicon-data/releases/tag/2026.10.01-1) in format `2.0` at `4,713,081 B`).
+  - `wurda-lexicon-data`: Pinned `2026-10-01` Wiktextract build config, `ids/gem-pro.tsv`, and `224` curated YAML files (`303` reviewed operations, signed release [`2026.10.01-1`](https://github.com/wurdanet/wurda-lexicon-data/releases/tag/2026.10.01-1) in format `2.0` at `4,713,081 B`).
   - `wurda`: Pure-Rust `Core` SDK (`default = []`, `#![forbid(unsafe_code)]`, `wasm32` probe `433,265 B` gzip `-9` locally with all four engines and format 2.0 `ruzstd`), 21-command `wurda` CLI (`cli` and `authoring` features, including `alliterate` and `rhyme`), Draft 2020-12 JSON envelope schema, 66 conformance vector cases, `mdBook` documentation, and CI size/speed budget gates.
   - `wurda-ci`: Shared GitHub Actions workflows for Rust CI, `wasm32`, `cargo-deny`, lexicon data validation, and `release-plz` PR automation.
 - **Deferred beyond v0.1:**
@@ -522,7 +522,7 @@ sequenceDiagram
 
 ## Repositories
 
-Multi-repo (decided) on the personal GitHub account `andskur`, because every component except the SDK lives on its own. Each Rust repo publishes a crate of the same name; the SDK and the CLI are the `wurda` crate:
+Multi-repo (decided) in the GitHub organization `wurdanet` (on the personal account `andskur` until 2 January 2027), because every component except the SDK lives on its own. Each Rust repo publishes a crate of the same name; the SDK and the CLI are the `wurda` crate:
 
 | Repo | Contains | Licence | Lives on its own |
 | --- | --- | --- | --- |

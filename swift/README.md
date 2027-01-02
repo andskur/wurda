@@ -1,6 +1,6 @@
 # Wurda Swift FFI (`wurda-ffi`)
 
-This crate exposes `wurda::Core`, `verify_release_pack`, and `verify_pack_signature` to Apple platforms through UniFFI `0.33.0` (proc-macros, no UDL). It is private (`publish = false`) and backs the public Swift package `andskur/wurda-swift`.
+This crate exposes `wurda::Core`, `verify_release_pack`, and `verify_pack_signature` to Apple platforms through UniFFI `0.33.0` (proc-macros, no UDL). It is private (`publish = false`) and backs the public Swift package `wurdanet/wurda-swift`.
 
 ## Slices and Minimum OS Versions
 

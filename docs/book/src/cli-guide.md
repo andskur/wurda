@@ -16,7 +16,7 @@ The `wurda` binary provides dictionary lookup, morphology, runic rendering/readi
 
 ## JSON Output Envelope
 
-With `--json`, every command emits one JSON object matching [envelope.schema.json](https://github.com/andskur/wurda/blob/main/schemas/cli/envelope.schema.json).
+With `--json`, every command emits one JSON object matching [envelope.schema.json](https://github.com/wurdanet/wurda/blob/main/schemas/cli/envelope.schema.json).
 
 ```sh
 wurda --json --pack fixture.wpk analyse swerdamaz
@@ -668,7 +668,7 @@ If any word has no answer from `wurda pronounce`, `wurda speak` names it and spe
 Verify and install a voice pack into `<data_dir>/voice/free-man-2` (or `--dest DIR`).
 
 ```sh
-wurda data install-voice --manifest https://github.com/andskur/wurda-voice/releases/download/voice-free-man-2-2026.12.3/manifest.json
+wurda data install-voice --manifest https://github.com/wurdanet/wurda-voice/releases/download/voice-free-man-2-2026.12.3/manifest.json
 wurda data install-voice --from-dir /path/to/pack
 ```
 
@@ -783,7 +783,7 @@ Sign artifacts (`<FILE>.minisig`) using an encrypted Ed25519 minisign secret key
 wurda sign dist/wurda-lexicon-gem-pro-2026.10.01-1.wpk dist/manifest.json --key /path/to/release.key
 ```
 
-Guards: refuses before opening `--key` when `CI` is set, when `--key` lies inside any git repository (including worktrees, bare repos, `../` escapes, and symlinks), or when `--key` matches any target `<FILE>` or `<FILE>.minisig` destination (`exit 6`). Prompts for the key passphrase interactively without echoing. See [Release Signing](https://github.com/andskur/wurda/blob/main/docs/signing.md) for offline release key procedures.
+Guards: refuses before opening `--key` when `CI` is set, when `--key` lies inside any git repository (including worktrees, bare repos, `../` escapes, and symlinks), or when `--key` matches any target `<FILE>` or `<FILE>.minisig` destination (`exit 6`). Prompts for the key passphrase interactively without echoing. See [Release Signing](https://github.com/wurdanet/wurda/blob/main/docs/signing.md) for offline release key procedures.
 
 ### `wurda verify`
 

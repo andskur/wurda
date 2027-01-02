@@ -1,6 +1,6 @@
 # Swift Package
 
-Wurda builds native Apple platform binaries via the unpublished UniFFI crate `wurda-ffi` in `swift/`, attaching `WurdaFFI.xcframework.zip` and its SHA-256 checksum to each `wurda` GitHub Release. The Swift package wrapper is being published separately in [`andskur/wurda-swift`](https://github.com/andskur/wurda-swift) once `v0.4.1` is live.
+Wurda builds native Apple platform binaries via the unpublished UniFFI crate `wurda-ffi` in `swift/`, attaching `WurdaFFI.xcframework.zip` and its SHA-256 checksum to each `wurda` GitHub Release. The Swift package wrapper is being published separately in [`wurdanet/wurda-swift`](https://github.com/wurdanet/wurda-swift) once `v0.4.1` is live.
 
 ## Supported Platforms and Slices
 
@@ -25,7 +25,7 @@ In Xcode 27's `watchOSDevice.xcspec` (`XCBuild.framework` / `SwiftBuild.framewor
 
 ## Planned Swift Package
 
-The companion Swift package (`andskur/wurda-swift`) is released separately after `wurda v0.4.1` attaches `WurdaFFI.xcframework.zip` and `WurdaFFI.xcframework.zip.sha256` to GitHub Releases. Until `andskur/wurda-swift` publishes its `0.4.1` release, build the XCFramework locally from this repository:
+The companion Swift package (`wurdanet/wurda-swift`) is released separately after `wurda v0.4.1` attaches `WurdaFFI.xcframework.zip` and `WurdaFFI.xcframework.zip.sha256` to GitHub Releases. Until `wurdanet/wurda-swift` publishes its `0.4.1` release, build the XCFramework locally from this repository:
 
 ```sh
 ./swift/scripts/build-xcframework.sh

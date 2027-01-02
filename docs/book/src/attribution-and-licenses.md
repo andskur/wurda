@@ -4,14 +4,14 @@ Wurda keeps source code licensing separate from linguistic dataset licensing and
 
 ## Software Code (`MPL-2.0`)
 
-All Rust source code, schemas, and tooling in `wurda`, `wurda-alphabet`, `wurda-morphology`, `wurda-lexicon`, `wurda-prosody`, `wurda-ci`, and `wurda-inscriptions` (scripts and schemas, see `LICENSE-MPL-2.0`) are licensed under the **Mozilla Public License, version 2.0** ([LICENSE](https://github.com/andskur/wurda/blob/main/LICENSE)).
+All Rust source code, schemas, and tooling in `wurda`, `wurda-alphabet`, `wurda-morphology`, `wurda-lexicon`, `wurda-prosody`, `wurda-ci`, and `wurda-inscriptions` (scripts and schemas, see `LICENSE-MPL-2.0`) are licensed under the **Mozilla Public License, version 2.0** ([LICENSE](https://github.com/wurdanet/wurda/blob/main/LICENSE)).
 
 ## Lexicon Data and Fixture Subset (`CC BY-SA 4.0`)
 
 Lexicon packs built from `wurda-lexicon-data` and the verification fixture in `tests/fixture/` are derived from:
 
 - **English Wiktionary** (`https://en.wiktionary.org/`) by Wiktionary contributors, extracted via pinned **[kaikki.org](https://kaikki.org/dictionary/)** JSONL dumps using **`wiktextract`** (Tatu Ylonen, LREC 2022).
-- The committed test fixture (`tests/fixture/gem-pro-subset.jsonl` and `tests/fixture/ids/gem-pro.tsv`) is a small 29-entry verbatim subset from the pinned `2026-10-01` extract, licensed under **CC BY-SA 4.0** (see [tests/fixture/LICENSE](https://github.com/andskur/wurda/blob/main/tests/fixture/LICENSE) and [tests/fixture/ATTRIBUTION.md](https://github.com/andskur/wurda/blob/main/tests/fixture/ATTRIBUTION.md)).
+- The committed test fixture (`tests/fixture/gem-pro-subset.jsonl` and `tests/fixture/ids/gem-pro.tsv`) is a small 29-entry verbatim subset from the pinned `2026-10-01` extract, licensed under **CC BY-SA 4.0** (see [tests/fixture/LICENSE](https://github.com/wurdanet/wurda/blob/main/tests/fixture/LICENSE) and [tests/fixture/ATTRIBUTION.md](https://github.com/wurdanet/wurda/blob/main/tests/fixture/ATTRIBUTION.md)).
 - Full `wurda-lexicon-data` releases combine the pinned Wiktionary extract with a reviewed YAML curated layer under CC BY-SA 4.0.
 
 Because Wiktionary material is licensed under **CC BY-SA 4.0**, modified or redistributed lexicon packs and derived dataset files must retain attribution and ShareAlike terms under CC BY-SA 4.0, while the surrounding `wurda` code remains `MPL-2.0`.

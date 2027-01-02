@@ -31,7 +31,7 @@ jobs:
       - name: Checkout wurda-alphabet main
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: andskur/wurda-alphabet
+          repository: wurdanet/wurda-alphabet
           ref: main
           path: wurda-alphabet
           persist-credentials: false
@@ -39,7 +39,7 @@ jobs:
       - name: Checkout wurda-morphology main
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: andskur/wurda-morphology
+          repository: wurdanet/wurda-morphology
           ref: main
           path: wurda-morphology
           persist-credentials: false
@@ -47,7 +47,7 @@ jobs:
       - name: Checkout wurda-lexicon main
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: andskur/wurda-lexicon
+          repository: wurdanet/wurda-lexicon
           ref: main
           path: wurda-lexicon
           persist-credentials: false
@@ -55,7 +55,7 @@ jobs:
       - name: Checkout wurda-prosody main
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: andskur/wurda-prosody
+          repository: wurdanet/wurda-prosody
           ref: main
           path: wurda-prosody
           persist-credentials: false

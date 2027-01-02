@@ -988,7 +988,7 @@ pub fn run_build_inscriptions(cli: &Cli, args: &BuildInscriptionsArgs) -> Result
         let release_repo = if let Some(repo) = source_cfg.release_repo.as_deref() {
             repo.to_owned()
         } else if corpus_id == DEFAULT_V1_CORPUS_ID {
-            "andskur/wurda-inscriptions".to_owned()
+            "wurdanet/wurda-inscriptions".to_owned()
         } else {
             return Err(CliError::build(
                 "missing_release_repo",

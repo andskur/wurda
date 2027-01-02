@@ -8,14 +8,14 @@ From crates.io:
 cargo install wurda --features cli --locked
 ```
 
-Prebuilt binaries for macOS, Linux, and Windows are also attached to each [GitHub Release](https://github.com/andskur/wurda/releases).
+Prebuilt binaries for macOS, Linux, and Windows are also attached to each [GitHub Release](https://github.com/wurdanet/wurda/releases).
 
 ## Building from Source
 
 Engine dependencies resolve from `crates.io`:
 
 ```sh
-git clone https://github.com/andskur/wurda.git
+git clone https://github.com/wurdanet/wurda.git
 cd wurda
 
 # Build the user CLI (`search`, `entry`, `forms`, `analyse`, `alliterate`, `rhyme`, `attests`, `inscription`, `write`, `read`, `translit`, `scripts`, `profiles`, `info`, `data install`)
@@ -55,7 +55,7 @@ Runic and metadata commands (`write` on text, `translit`, `scripts`, `profiles`,
 
 ### Signature Verification
 
-The v0.1 production Ed25519 release public key (Key ID `92C302CDDA0F3753`, see [docs/wurda-release.pub](https://github.com/andskur/wurda/blob/main/docs/wurda-release.pub)) is embedded in the CLI as `BUILTIN_RELEASE_PUBKEY`:
+The v0.1 production Ed25519 release public key (Key ID `92C302CDDA0F3753`, see [docs/wurda-release.pub](https://github.com/wurdanet/wurda/blob/main/docs/wurda-release.pub)) is embedded in the CLI as `BUILTIN_RELEASE_PUBKEY`:
 
 - Packs and release manifests accompanied by a `.minisig` signature are verified automatically against the embedded release key without passing `--pubkey`.
 - Any pack with a `.minisig` that fails verification against the embedded key is rejected with exit code `6`.
@@ -64,28 +64,28 @@ The v0.1 production Ed25519 release public key (Key ID `92C302CDDA0F3753`, see [
 
 ### Obtaining a Pack or Building a Preview Pack
 
-Download the signed Proto-Germanic lexicon pack and its `.minisig` from [`2026.10.01-3`](https://github.com/andskur/wurda-lexicon-data/releases/tag/2026.10.01-3) in `wurda-lexicon-data` (`Latest`), and optionally the signed Proto-Norse inscriptions pack from [`2026.12.20-1`](https://github.com/andskur/wurda-inscriptions/releases/tag/2026.12.20-1) (`Latest`), continental inscriptions from [`2026.12.25-1`](https://github.com/andskur/wurda-inscriptions-continental/releases/tag/2026.12.25-1) in `wurda-inscriptions-continental`, and the five Old Norse, Old Gutnish, Viking Age, medieval, and Gotland medieval packs (`2026.12.25-4`), all verified automatically against the embedded key `92C302CDDA0F3753`:
+Download the signed Proto-Germanic lexicon pack and its `.minisig` from [`2026.10.01-3`](https://github.com/wurdanet/wurda-lexicon-data/releases/tag/2026.10.01-3) in `wurda-lexicon-data` (`Latest`), and optionally the signed Proto-Norse inscriptions pack from [`2026.12.20-1`](https://github.com/wurdanet/wurda-inscriptions/releases/tag/2026.12.20-1) (`Latest`), continental inscriptions from [`2026.12.25-1`](https://github.com/wurdanet/wurda-inscriptions-continental/releases/tag/2026.12.25-1) in `wurda-inscriptions-continental`, and the five Old Norse, Old Gutnish, Viking Age, medieval, and Gotland medieval packs (`2026.12.25-4`), all verified automatically against the embedded key `92C302CDDA0F3753`:
 
 ```sh
 # Proto-Germanic lexicon, Proto-Norse inscriptions, and continental inscriptions
-curl -fLO https://github.com/andskur/wurda-lexicon-data/releases/download/2026.10.01-3/wurda-lexicon-gem-pro-2026.10.01-3.wpk
-curl -fLO https://github.com/andskur/wurda-lexicon-data/releases/download/2026.10.01-3/wurda-lexicon-gem-pro-2026.10.01-3.wpk.minisig
-curl -fLO https://github.com/andskur/wurda-inscriptions/releases/download/2026.12.20-1/wurda-inscriptions-2026.12.20-1.wpk
-curl -fLO https://github.com/andskur/wurda-inscriptions/releases/download/2026.12.20-1/wurda-inscriptions-2026.12.20-1.wpk.minisig
-curl -fLO https://github.com/andskur/wurda-inscriptions-continental/releases/download/2026.12.25-1/wurda-inscriptions-continental-2026.12.25-1.wpk
-curl -fLO https://github.com/andskur/wurda-inscriptions-continental/releases/download/2026.12.25-1/wurda-inscriptions-continental-2026.12.25-1.wpk.minisig
+curl -fLO https://github.com/wurdanet/wurda-lexicon-data/releases/download/2026.10.01-3/wurda-lexicon-gem-pro-2026.10.01-3.wpk
+curl -fLO https://github.com/wurdanet/wurda-lexicon-data/releases/download/2026.10.01-3/wurda-lexicon-gem-pro-2026.10.01-3.wpk.minisig
+curl -fLO https://github.com/wurdanet/wurda-inscriptions/releases/download/2026.12.20-1/wurda-inscriptions-2026.12.20-1.wpk
+curl -fLO https://github.com/wurdanet/wurda-inscriptions/releases/download/2026.12.20-1/wurda-inscriptions-2026.12.20-1.wpk.minisig
+curl -fLO https://github.com/wurdanet/wurda-inscriptions-continental/releases/download/2026.12.25-1/wurda-inscriptions-continental-2026.12.25-1.wpk
+curl -fLO https://github.com/wurdanet/wurda-inscriptions-continental/releases/download/2026.12.25-1/wurda-inscriptions-continental-2026.12.25-1.wpk.minisig
 
 # Old Norse lexicon, Old Gutnish word list, and Viking Age / medieval / Gotland inscriptions
-curl -fLO https://github.com/andskur/wurda-lexicon-data/releases/download/non-2026.12.25-4/wurda-lexicon-non-2026.12.25-4.wpk
-curl -fLO https://github.com/andskur/wurda-lexicon-data/releases/download/non-2026.12.25-4/wurda-lexicon-non-2026.12.25-4.wpk.minisig
-curl -fLO https://github.com/andskur/wurda-lexicon-data/releases/download/gmq-ogt-2026.12.25-4/wurda-lexicon-gmq-ogt-2026.12.25-4.wpk
-curl -fLO https://github.com/andskur/wurda-lexicon-data/releases/download/gmq-ogt-2026.12.25-4/wurda-lexicon-gmq-ogt-2026.12.25-4.wpk.minisig
-curl -fLO https://github.com/andskur/wurda-inscriptions/releases/download/viking-age-2026.12.25-4/wurda-inscriptions-viking-age-2026.12.25-4.wpk
-curl -fLO https://github.com/andskur/wurda-inscriptions/releases/download/viking-age-2026.12.25-4/wurda-inscriptions-viking-age-2026.12.25-4.wpk.minisig
-curl -fLO https://github.com/andskur/wurda-inscriptions/releases/download/medieval-2026.12.25-4/wurda-inscriptions-medieval-2026.12.25-4.wpk
-curl -fLO https://github.com/andskur/wurda-inscriptions/releases/download/medieval-2026.12.25-4/wurda-inscriptions-medieval-2026.12.25-4.wpk.minisig
-curl -fLO https://github.com/andskur/wurda-inscriptions/releases/download/gotland-medieval-2026.12.25-4/wurda-inscriptions-gotland-medieval-2026.12.25-4.wpk
-curl -fLO https://github.com/andskur/wurda-inscriptions/releases/download/gotland-medieval-2026.12.25-4/wurda-inscriptions-gotland-medieval-2026.12.25-4.wpk.minisig
+curl -fLO https://github.com/wurdanet/wurda-lexicon-data/releases/download/non-2026.12.25-4/wurda-lexicon-non-2026.12.25-4.wpk
+curl -fLO https://github.com/wurdanet/wurda-lexicon-data/releases/download/non-2026.12.25-4/wurda-lexicon-non-2026.12.25-4.wpk.minisig
+curl -fLO https://github.com/wurdanet/wurda-lexicon-data/releases/download/gmq-ogt-2026.12.25-4/wurda-lexicon-gmq-ogt-2026.12.25-4.wpk
+curl -fLO https://github.com/wurdanet/wurda-lexicon-data/releases/download/gmq-ogt-2026.12.25-4/wurda-lexicon-gmq-ogt-2026.12.25-4.wpk.minisig
+curl -fLO https://github.com/wurdanet/wurda-inscriptions/releases/download/viking-age-2026.12.25-4/wurda-inscriptions-viking-age-2026.12.25-4.wpk
+curl -fLO https://github.com/wurdanet/wurda-inscriptions/releases/download/viking-age-2026.12.25-4/wurda-inscriptions-viking-age-2026.12.25-4.wpk.minisig
+curl -fLO https://github.com/wurdanet/wurda-inscriptions/releases/download/medieval-2026.12.25-4/wurda-inscriptions-medieval-2026.12.25-4.wpk
+curl -fLO https://github.com/wurdanet/wurda-inscriptions/releases/download/medieval-2026.12.25-4/wurda-inscriptions-medieval-2026.12.25-4.wpk.minisig
+curl -fLO https://github.com/wurdanet/wurda-inscriptions/releases/download/gotland-medieval-2026.12.25-4/wurda-inscriptions-gotland-medieval-2026.12.25-4.wpk
+curl -fLO https://github.com/wurdanet/wurda-inscriptions/releases/download/gotland-medieval-2026.12.25-4/wurda-inscriptions-gotland-medieval-2026.12.25-4.wpk.minisig
 ```
 
 Then install the packs (each `.minisig` must sit next to its `.wpk`):
@@ -108,7 +108,7 @@ wurda data install wurda-inscriptions-gotland-medieval-2026.12.25-4.wpk
 The normal prebuilt download does not include `wurda speak`. Offline speech synthesis (`wurda speak`) needs `cargo install wurda --features speak` and a one-time voice pack download (about 834 MB for the FP32 reference pack `2026.12.3`). Building with `--features speak` fetches prebuilt ONNX Runtime binaries at build time via `ort-sys` `download-binaries`. It does not work on Intel Macs (`x86_64-apple-darwin`) without supplying your own ONNX Runtime via `ORT_LIB_PATH`. On Linux, linking the prebuilt ONNX Runtime static library needs GCC 13 or newer (`libstdc++` symbols such as `_M_replace_cold` and `__cxa_call_terminate`); Ubuntu 24.04 works, while Debian bookworm (GCC 12) does not. Wurda never downloads the voice pack automatically:
 
 ```sh
-wurda data install-voice --manifest https://github.com/andskur/wurda-voice/releases/download/voice-free-man-2-2026.12.3/manifest.json
+wurda data install-voice --manifest https://github.com/wurdanet/wurda-voice/releases/download/voice-free-man-2-2026.12.3/manifest.json
 # or from a local copy:
 wurda data install-voice --from-dir /path/to/voice-pack
 ```

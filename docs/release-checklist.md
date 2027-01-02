@@ -74,7 +74,7 @@ Use the reusable checklist below for patch and minor releases of `wurda`. The in
 1. Verify `cargo install wurda --version X.Y.Z --features cli --locked` into a clean temp dir (and `--features authoring` for `data install`), install the signed data pack with its `.minisig`, and smoke-test `wurda --version`, `wurda entry`, and `wurda forms`.
 2. Verify the shell installer from the GitHub Release on Linux with the same commands.
 3. Verify docs.rs finishes building `wurda X.Y.Z`.
-4. Update the documentation in `wurda-site` (`docs/tools/examples.py` runs every example again) and check `https://wurda.net/docs/`. The docs deploy in this repository only publishes `docs/moved/`, which forwards the old address `https://andskur.com/wurda/`.
+4. Update the documentation in `wurda-site` (`docs/tools/examples.py` runs every example again) and check `https://wurda.net/docs/`. The docs deploy in this repository only publishes `docs/moved/`, which forwards old links from `https://wurdanet.github.io/wurda/`.
 5. If `wurda-web` pins a `wurda` git SHA in `wurda.config.json`, open a PR there bumping it to the release tag commit and run its CI/E2E suite.
 
 ---
@@ -88,7 +88,7 @@ This section records the verification, signing, publishing, and tagging steps co
 Verified on `main`:
 
 - `release-plz.toml`: `changelog_update = true`, `publish = false`, `git_tag_enable = false`, `git_release_enable = false`.
-- `.github/workflows/release-pr.yml`: `workflow_dispatch` only, invokes `andskur/wurda-ci/.github/workflows/rust-release.yml` (pinned by commit SHA) running `release-plz release-pr` with `GITHUB_TOKEN` only (zero `crates.io` publish secrets).
+- `.github/workflows/release-pr.yml`: `workflow_dispatch` only, invokes `wurdanet/wurda-ci/.github/workflows/rust-release.yml` (pinned by commit SHA) running `release-plz release-pr` with `GITHUB_TOKEN` only (zero `crates.io` publish secrets).
 - `dist-workspace.toml` and `.github/workflows/release.yml`: `cargo-dist-version = "0.34.0"`, `pr-run-mode = "skip"`, `publish-jobs = []`, `features = ["cli", "authoring"]`, and all 5 targets (`aarch64-apple-darwin`, `x86_64-apple-darwin`, `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu`, `x86_64-pc-windows-msvc`) plus `shell` and `powershell` installers. `dist plan --output-format=json` passes cleanly locally.
 
 ### Step 1: Retire Sibling Checkout After Publishing (No Deploy Key Rotation)
@@ -108,7 +108,7 @@ The maintainer decided **not** to rotate the temporary read-only Ed25519 SSH dep
 
 ### Step 3: Finalize and Sign `wurda-lexicon-data` `2026.10.01-1` (Completed)
 
-Completed via `wurda-lexicon-data` release [`2026.10.01-1`](https://github.com/andskur/wurda-lexicon-data/releases/tag/2026.10.01-1) (`5,764` entries, `7,790` senses, `178,431` forms, `0` blocking errors, `4,713,081 B` format `2.0` `.wpk`, SHA-256 `e4ff0775b23ceda51c94b91dab7eab7529e8d8de1663b1b1e57e858ba71f0765`, signed offline with key ID `92C302CDDA0F3753`, unsigned draft deleted, `gem-pro-2026-10-01.jsonl.zst` attached).
+Completed via `wurda-lexicon-data` release [`2026.10.01-1`](https://github.com/wurdanet/wurda-lexicon-data/releases/tag/2026.10.01-1) (`5,764` entries, `7,790` senses, `178,431` forms, `0` blocking errors, `4,713,081 B` format `2.0` `.wpk`, SHA-256 `e4ff0775b23ceda51c94b91dab7eab7529e8d8de1663b1b1e57e858ba71f0765`, signed offline with key ID `92C302CDDA0F3753`, unsigned draft deleted, `gem-pro-2026-10-01.jsonl.zst` attached).
 
 ### Step 4: Publish Engine Crates and Switch `wurda/Cargo.toml` Off Path Deps (Completed)
 

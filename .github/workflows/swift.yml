@@ -191,7 +191,7 @@ jobs:
       - name: Check if identical tree already passed
         id: green
         if: steps.mode.outputs.docs_only != 'true'
-        uses: andskur/wurda-ci/.github/actions/already-green@66631040a5de14f017783450a4643086d57275f0 # already-green
+        uses: wurdanet/wurda-ci/.github/actions/already-green@66631040a5de14f017783450a4643086d57275f0 # already-green
         with:
           mode: check
           job-key: ${{ steps.mode.outputs.job_key }}
@@ -308,7 +308,7 @@ jobs:
 
       - name: Record green marker
         if: success() && steps.mode.outputs.docs_only != 'true' && steps.green.outputs.hit != 'true'
-        uses: andskur/wurda-ci/.github/actions/already-green@66631040a5de14f017783450a4643086d57275f0 # already-green
+        uses: wurdanet/wurda-ci/.github/actions/already-green@66631040a5de14f017783450a4643086d57275f0 # already-green
         with:
           mode: record
           job-key: ${{ steps.mode.outputs.job_key }}
