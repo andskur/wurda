@@ -209,6 +209,8 @@ impl Commands {
                 data::DataCommands::Extract { .. } => "data extract",
                 data::DataCommands::Install(_) => "data install",
                 data::DataCommands::InstallVoice(_) => "data install-voice",
+                data::DataCommands::VerifyVoice(_) => "data verify-voice",
+                data::DataCommands::ClearVoiceCache(_) => "data clear-voice-cache",
             },
             #[cfg(feature = "authoring")]
             Self::Build(b) => match &b.command {
@@ -447,6 +449,12 @@ fn infer_command_from_args() -> Option<&'static str> {
                 if rest.any(|a| a == "extract") {
                     return Some("data extract");
                 }
+                if std::env::args().skip(2).any(|a| a == "verify-voice") {
+                    return Some("data verify-voice");
+                }
+                if std::env::args().skip(2).any(|a| a == "clear-voice-cache") {
+                    return Some("data clear-voice-cache");
+                }
                 if std::env::args().skip(2).any(|a| a == "install-voice") {
                     return Some("data install-voice");
                 }
@@ -513,8 +521,7 @@ fn dispatch(cli: &Cli) -> Result<(), CliError> {
             return voice::run_pronounce(core.as_ref(), cli, args);
         }
         Commands::Speak(args) => {
-            let core = loader::load_core_optional(cli)?;
-            return voice::run_speak(core.as_ref(), cli, args);
+            return voice::run_speak(None, cli, args);
         }
         _ => {}
     }

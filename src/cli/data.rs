@@ -42,6 +42,10 @@ pub enum DataCommands {
     Install(DataInstallArgs),
     /// Verify and install a voice pack (resumable for remote HTTP manifests).
     InstallVoice(super::voice::InstallVoiceArgs),
+    /// Fully verify an installed voice pack (signature, sizes, and SHA-256 hashes).
+    VerifyVoice(super::voice::VerifyVoiceArgs),
+    /// Remove saved spoken audio files from the system cache folder.
+    ClearVoiceCache(super::voice::ClearVoiceCacheArgs),
 }
 
 #[derive(Debug, Args)]
@@ -72,6 +76,8 @@ pub fn run_data(cli: &Cli, args: &DataArgs) -> Result<(), CliError> {
         }),
         DataCommands::Install(a) => run_data_install(cli, a),
         DataCommands::InstallVoice(a) => super::voice::run_install_voice(cli, a),
+        DataCommands::VerifyVoice(a) => super::voice::run_verify_voice(cli, a),
+        DataCommands::ClearVoiceCache(a) => super::voice::run_clear_voice_cache(cli, a),
     }
 }
 

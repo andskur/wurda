@@ -236,6 +236,17 @@ pub(crate) fn resolve_data_dir(cli: &Cli) -> Result<(PathBuf, bool), CliError> {
         })
 }
 
+pub(crate) fn resolve_cache_dir() -> Result<PathBuf, CliError> {
+    if let Some(env_dir) = env::var_os("WURDA_CACHE")
+        && !env_dir.is_empty()
+    {
+        return Ok(PathBuf::from(env_dir));
+    }
+    BaseDirs::new()
+        .map(|base| base.cache_dir().join("wurda"))
+        .ok_or_else(|| CliError::data("cannot determine platform cache directory"))
+}
+
 pub(crate) fn verify_pack_signature(
     pack_path: &Path,
     pack_bytes: &[u8],

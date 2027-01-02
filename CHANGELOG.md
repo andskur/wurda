@@ -4,6 +4,26 @@ All notable changes to `wurda` are documented in this file.
 
 The format follows Keep a Changelog (`https://keepachangelog.com/en/1.1.0/`), and this project adheres to Semantic Versioning (`https://semver.org/spec/v2.0.0.html`).
 
+## [0.17.0] - 2027-01-02
+
+Updates `wurda-speak` to `0.2.0`. Core crates remain at `wurda-alphabet 0.6.0`, `wurda-morphology 0.6.0`, `wurda-lexicon 0.9.0`, `wurda-lexicon-builder 0.9.0`, `wurda-prosody 0.3.0`, and `wurda-pronounce 0.1.0`.
+
+### Added
+
+- Saved spoken audio cache in the system cache folder under `wurda/speak` (override with `WURDA_CACHE`), capped at 50 MB with oldest-unused eviction, strict WAV checks, atomic temp-plus-rename writes, and silent fallback if the folder cannot be written.
+- `--no-cache` option on `wurda speak`.
+- `wurda data verify-voice` command to always run a full signature, size, and SHA-256 check on the installed voice pack and refresh its verification record.
+- `wurda data clear-voice-cache` command to delete saved audio files from the system cache folder.
+- Sidecar `<pack>.verified.json` record written next to the voice pack after full verification during `data install-voice`, `data verify-voice`, and `speak` fallback. Packs installed with 0.15.0 or 0.16.0 work without downloading again.
+
+### Changed
+
+- `wurda speak` uses `wurda-speak 0.2.0` (`PackVerification::SkipSha256`) when the sidecar verification record matches, loading the three ONNX models and speaker pool in parallel while keeping the sound bit-identical. On Windows, `wurda speak` always runs the full file check on a cache miss.
+- `wurda speak` skips loading `.wpk` lexicon packs (it only needs pronunciation rules and optional pronunciation JSON files).
+- `wurda speak` prints one short line (`text   /ipa/   reconstructed, computer voice`), `Wrote ...` with `--out`, and nothing with `-q`. The full synthetic-voice notice stays in `wurda data install-voice`, `wurda speak --help`, `--json` output, the guide, and the voice pack files.
+- When `speak` is not enabled in a build, the error now says to run `cargo install wurda --features speak` and notes that Intel Macs need their own ONNX Runtime via `ORT_LIB_PATH`.
+- The voice pack install lock file is kept in place when dropped instead of being unlinked, avoiding a small concurrent-install race.
+
 ## [0.16.0] - 2026-12-31
 
 Core crates remain at `wurda-alphabet 0.6.0`, `wurda-morphology 0.6.0`, `wurda-lexicon 0.9.0`, `wurda-lexicon-builder 0.9.0`, `wurda-prosody 0.3.0`, `wurda-pronounce 0.1.0`, and `wurda-speak 0.1.0`.

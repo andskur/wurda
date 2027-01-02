@@ -435,9 +435,417 @@ fn speak_missing_pack_or_feature_never_downloads() {
     }
     #[cfg(not(feature = "speak"))]
     {
-        assert!(stderr.contains("speak"), "stderr={stderr}");
+        assert!(
+            stderr.contains("cargo install wurda --features speak"),
+            "stderr={stderr}"
+        );
+        assert!(stderr.contains("ORT_LIB_PATH"), "stderr={stderr}");
+        assert!(!stderr.contains("speaking download"), "stderr={stderr}");
     }
     let _ = fs::remove_dir_all(&data);
+}
+
+#[test]
+fn speak_help_contains_full_notice_and_non_endorsement() {
+    let out = Command::new(wurda_bin())
+        .args(["speak", "--help"])
+        .output()
+        .unwrap();
+    assert!(out.status.success());
+    let stdout = String::from_utf8(out.stdout).unwrap();
+    assert!(stdout.contains("Thorsten Müller"), "stdout={stdout}");
+    assert!(stdout.contains("has not endorsed"), "stdout={stdout}");
+    assert!(stdout.contains("CC0 4a"), "stdout={stdout}");
+    assert!(stdout.contains("--no-cache"), "stdout={stdout}");
+}
+
+#[test]
+fn data_verify_voice_and_clear_voice_cache() {
+    let src = temp_dir("verify-src");
+    let dest_parent = temp_dir("verify-parent");
+    let dest = dest_parent.join("free-man-2");
+    let cache_root = temp_dir("clear-cache");
+    let payload = b"hello verify file".to_vec();
+    fs::write(src.join("sample.bin"), &payload).unwrap();
+    let manifest = serde_json::json!({
+        "format_version": 1,
+        "pack_version": "test-1",
+        "voice_id": "free-man-2",
+        "speaker": {
+            "name": "Test Speaker",
+            "source_dataset": "Test Dataset",
+            "source_licence": "CC0-1.0",
+            "endorsed": false
+        },
+        "notice": "Synthetic test voice. Not endorsed.",
+        "files": [
+            {
+                "path": "sample.bin",
+                "size": payload.len(),
+                "sha256": sha256_hex(&payload),
+            }
+        ]
+    });
+    fs::write(
+        src.join("manifest.json"),
+        serde_json::to_vec(&manifest).unwrap(),
+    )
+    .unwrap();
+
+    let inst = Command::new(wurda_bin())
+        .args([
+            "data",
+            "install-voice",
+            "--from-dir",
+            src.to_str().unwrap(),
+            "--dest",
+            dest.to_str().unwrap(),
+            "--allow-unsigned",
+        ])
+        .output()
+        .unwrap();
+    assert!(
+        inst.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&inst.stderr)
+    );
+    assert!(
+        dest_parent.join("free-man-2.verified.json").is_file(),
+        "install-voice must write verification record next to pack"
+    );
+
+    // Unsigned verify fails without --allow-unsigned.
+    let v_noflag = Command::new(wurda_bin())
+        .args([
+            "data",
+            "verify-voice",
+            "--voice-dir",
+            dest.to_str().unwrap(),
+        ])
+        .output()
+        .unwrap();
+    assert_eq!(v_noflag.status.code(), Some(6));
+
+    // Verify succeeds with --allow-unsigned and emits valid JSON envelope.
+    let v_ok = Command::new(wurda_bin())
+        .args([
+            "--json",
+            "data",
+            "verify-voice",
+            "--voice-dir",
+            dest.to_str().unwrap(),
+            "--allow-unsigned",
+        ])
+        .output()
+        .unwrap();
+    assert!(
+        v_ok.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&v_ok.stderr)
+    );
+    let env = validate_envelope(&String::from_utf8(v_ok.stdout).unwrap());
+    assert_eq!(env["command"], "data verify-voice");
+    assert_eq!(env["result"]["files"], 1);
+    assert_eq!(env["result"]["signed"], false);
+
+    // Same-size corruption fails verify-voice with exit 6.
+    let mut bad = payload.clone();
+    bad[0] ^= 0xFF;
+    assert_eq!(bad.len(), payload.len());
+    fs::write(dest.join("sample.bin"), &bad).unwrap();
+    let v_bad = Command::new(wurda_bin())
+        .args([
+            "data",
+            "verify-voice",
+            "--voice-dir",
+            dest.to_str().unwrap(),
+            "--allow-unsigned",
+        ])
+        .output()
+        .unwrap();
+    assert_eq!(v_bad.status.code(), Some(6));
+    assert!(
+        String::from_utf8_lossy(&v_bad.stderr).contains("SHA-256 mismatch"),
+        "stderr={}",
+        String::from_utf8_lossy(&v_bad.stderr)
+    );
+    assert!(
+        !dest_parent.join("free-man-2.verified.json").exists(),
+        "verify-voice failure must remove stale verification record"
+    );
+
+    // Missing pack fails with exit 4.
+    let missing = dest_parent.join("does-not-exist");
+    let v_miss = Command::new(wurda_bin())
+        .args([
+            "data",
+            "verify-voice",
+            "--voice-dir",
+            missing.to_str().unwrap(),
+        ])
+        .output()
+        .unwrap();
+    assert_eq!(v_miss.status.code(), Some(4));
+
+    // clear-voice-cache removes only cache-named .wav and .tmp.* files, keeping user WAVs.
+    let speak_cache = cache_root.join("speak");
+    fs::create_dir_all(&speak_cache).unwrap();
+    let hex_key = "a".repeat(64);
+    let cache_wav = speak_cache.join(format!("{hex_key}.wav"));
+    let cache_tmp = speak_cache.join(format!(".{hex_key}.tmp.1.0"));
+    let user_wav = speak_cache.join("user.wav");
+    fs::write(&cache_wav, b"fake").unwrap();
+    fs::write(&cache_tmp, b"tmp").unwrap();
+    fs::write(&user_wav, b"keep").unwrap();
+    let clr = Command::new(wurda_bin())
+        .env("WURDA_CACHE", &cache_root)
+        .args(["--json", "data", "clear-voice-cache"])
+        .output()
+        .unwrap();
+    assert!(
+        clr.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&clr.stderr)
+    );
+    let cenv = validate_envelope(&String::from_utf8(clr.stdout).unwrap());
+    assert_eq!(cenv["command"], "data clear-voice-cache");
+    assert_eq!(cenv["result"]["removed_files"], 2);
+    assert!(!cache_wav.exists());
+    assert!(!cache_tmp.exists());
+    assert!(user_wav.exists(), "unrelated user.wav must not be deleted");
+
+    // Second clear succeeds cleanly when folder is empty.
+    let clr2 = Command::new(wurda_bin())
+        .env("WURDA_CACHE", cache_root.join("nonexistent"))
+        .args(["data", "clear-voice-cache"])
+        .output()
+        .unwrap();
+    assert!(clr2.status.success());
+
+    let _ = fs::remove_dir_all(&src);
+    let _ = fs::remove_dir_all(&dest_parent);
+    let _ = fs::remove_dir_all(&cache_root);
+}
+
+#[cfg(feature = "speak")]
+#[test]
+fn speak_rejects_same_size_damage_and_missing_pack_even_with_cache() {
+    let root = temp_dir("speak-integrity");
+    let pack_dir = root.join("free-man-2");
+    let cache_dir = root.join("cache");
+    let speak_cache = cache_dir.join("speak");
+    fs::create_dir_all(&pack_dir).unwrap();
+    fs::create_dir_all(&speak_cache).unwrap();
+
+    let style = vec![0u8; 510 * 256 * 4];
+    let pool = vec![0u8; 1024 * 4];
+    let tokens = b"a 43\n".to_vec();
+    let dummy = b"onnx".to_vec();
+    let mut files = Vec::new();
+    for (name, bytes, lic) in [
+        ("kokoro_d.onnx", &dummy, "Apache-2.0"),
+        ("wavlm_enc6.onnx", &dummy, "CC-BY-SA-3.0"),
+        ("hifigan_vocoder.onnx", &dummy, "MIT"),
+        ("kokoro_tokens.txt", &tokens, "Apache-2.0"),
+        ("em_alex.bin", &style, "Apache-2.0"),
+        ("thorsten_pool.bin", &pool, "CC0-1.0 AND CC-BY-SA-3.0"),
+    ] {
+        fs::write(pack_dir.join(name), bytes).unwrap();
+        files.push(serde_json::json!({
+            "name": name,
+            "path": name,
+            "size": bytes.len(),
+            "sha256": sha256_hex(bytes),
+            "licence": lic,
+        }));
+    }
+    let manifest = serde_json::json!({
+        "format_version": 1,
+        "pack_version": "test-1",
+        "voice_id": "free-man-2",
+        "kokoro_sample_rate": 24000,
+        "output_sample_rate": 16000,
+        "speaker": {
+            "name": "Test Speaker",
+            "source_dataset": "Test Dataset",
+            "source_licence": "CC0-1.0",
+            "endorsed": false
+        },
+        "notice": "Synthetic test voice. Not endorsed.",
+        "pool": { "rows": 1, "cols": 1024, "dtype": "float32" },
+        "files": files,
+    });
+    let manifest_bytes = serde_json::to_vec(&manifest).unwrap();
+    fs::write(pack_dir.join("manifest.json"), &manifest_bytes).unwrap();
+
+    // First verify-voice writes a matching .verified.json sidecar.
+    let v_ok = Command::new(wurda_bin())
+        .args([
+            "data",
+            "verify-voice",
+            "--voice-dir",
+            pack_dir.to_str().unwrap(),
+            "--allow-unsigned",
+        ])
+        .output()
+        .unwrap();
+    assert!(
+        v_ok.status.success(),
+        "stderr={}",
+        String::from_utf8_lossy(&v_ok.stderr)
+    );
+    assert!(root.join("free-man-2.verified.json").is_file());
+
+    // (a) Same-size damage with an updated mtime invalidates the record and fails with SHA-256 mismatch.
+    let kok = pack_dir.join("kokoro_d.onnx");
+    fs::write(&kok, b"xxxx").unwrap();
+    let f = fs::File::open(&kok).unwrap();
+    f.set_modified(std::time::SystemTime::now() + std::time::Duration::from_secs(2))
+        .unwrap();
+    drop(f);
+    let bad_out = Command::new(wurda_bin())
+        .env("WURDA_CACHE", &cache_dir)
+        .args([
+            "speak",
+            "a",
+            "--ipa",
+            "--voice-dir",
+            pack_dir.to_str().unwrap(),
+            "--out",
+            root.join("out.wav").to_str().unwrap(),
+        ])
+        .output()
+        .unwrap();
+    assert!(!bad_out.status.success());
+    let stderr = String::from_utf8_lossy(&bad_out.stderr);
+    assert!(stderr.contains("SHA-256 mismatch"), "stderr={stderr}");
+
+    // (b) Valid cached WAV under the exact computed key serves a hit without loading dummy ONNX models,
+    // --no-cache bypasses it, and a missing model file still refuses even with that valid cache entry.
+    fs::write(&kok, &dummy).unwrap();
+    let cached_wav = wurda_speak::encode_wav_i16(&[0.05, -0.05, 0.02, -0.02], 16_000).unwrap();
+    let settings = wurda_speak::SpeakSettings::default();
+    let key_payload = serde_json::json!({
+        "cache_format": 1u32,
+        "engine_version": wurda_speak::VERSION,
+        "wurda_version": env!("CARGO_PKG_VERSION"),
+        "ort_lib_path": "",
+        "manifest_sha256": sha256_hex(&manifest_bytes),
+        "spoken_ipa": "a",
+        "is_word": true,
+        "speed_bits": settings.speed.to_bits(),
+        "style_offset": settings.style_offset,
+        "r_symbol": settings.r_symbol.to_string(),
+        "mix_alpha_bits": settings.mix_alpha.to_bits(),
+        "top_k": settings.top_k,
+        "cut_pause_fraction_bits": settings.cut_pause_fraction.to_bits(),
+        "lead_pad_24k": settings.lead_pad_24k,
+        "fade_samples_16k": settings.fade_samples_16k,
+        "peak_target_bits": settings.peak_target.to_bits(),
+        "carrier_prefix": settings.carrier_prefix,
+        "carrier_suffix": settings.carrier_suffix,
+        "intra_threads": settings.intra_threads,
+    });
+    let cache_key = sha256_hex(&serde_json::to_vec(&key_payload).unwrap());
+    fs::write(speak_cache.join(format!("{cache_key}.wav")), &cached_wav).unwrap();
+
+    let hit_wav_path = root.join("hit.wav");
+    let hit_out = Command::new(wurda_bin())
+        .env("WURDA_CACHE", &cache_dir)
+        .env_remove("ORT_LIB_PATH")
+        .args([
+            "speak",
+            "a",
+            "--ipa",
+            "--voice-dir",
+            pack_dir.to_str().unwrap(),
+            "--out",
+            hit_wav_path.to_str().unwrap(),
+        ])
+        .output()
+        .unwrap();
+    assert!(
+        hit_out.status.success(),
+        "cache hit should succeed without loading dummy ONNX models: stderr={}",
+        String::from_utf8_lossy(&hit_out.stderr)
+    );
+    assert!(
+        String::from_utf8_lossy(&hit_out.stdout).contains("Wrote"),
+        "stdout={}",
+        String::from_utf8_lossy(&hit_out.stdout)
+    );
+    assert_eq!(fs::read(&hit_wav_path).unwrap(), cached_wav);
+
+    let hit_json_wav_path = root.join("hit_json.wav");
+    let hit_json = Command::new(wurda_bin())
+        .env("WURDA_CACHE", &cache_dir)
+        .env_remove("ORT_LIB_PATH")
+        .args([
+            "--json",
+            "speak",
+            "a",
+            "--ipa",
+            "--voice-dir",
+            pack_dir.to_str().unwrap(),
+            "--out",
+            hit_json_wav_path.to_str().unwrap(),
+        ])
+        .output()
+        .unwrap();
+    assert!(
+        hit_json.status.success(),
+        "stderr={}",
+        String::from_utf8_lossy(&hit_json.stderr)
+    );
+    let jenv = validate_envelope(&String::from_utf8(hit_json.stdout).unwrap());
+    assert_eq!(jenv["result"]["samples"], 4);
+    assert_eq!(jenv["result"]["sample_rate"], 16_000);
+    assert_eq!(jenv["result"]["spoken_ipa"], "a");
+    assert_eq!(fs::read(&hit_json_wav_path).unwrap(), cached_wav);
+
+    let nocache_out = Command::new(wurda_bin())
+        .env("WURDA_CACHE", &cache_dir)
+        .env_remove("ORT_LIB_PATH")
+        .args([
+            "speak",
+            "a",
+            "--ipa",
+            "--no-cache",
+            "--voice-dir",
+            pack_dir.to_str().unwrap(),
+            "--out",
+            root.join("nocache.wav").to_str().unwrap(),
+        ])
+        .output()
+        .unwrap();
+    assert!(
+        !nocache_out.status.success(),
+        "--no-cache must bypass cache and fail on dummy ONNX model"
+    );
+
+    fs::remove_file(&kok).unwrap();
+    let miss_out = Command::new(wurda_bin())
+        .env("WURDA_CACHE", &cache_dir)
+        .env_remove("ORT_LIB_PATH")
+        .args([
+            "speak",
+            "a",
+            "--ipa",
+            "--voice-dir",
+            pack_dir.to_str().unwrap(),
+            "--out",
+            root.join("out2.wav").to_str().unwrap(),
+        ])
+        .output()
+        .unwrap();
+    assert!(!miss_out.status.success());
+    let miss_stderr = String::from_utf8_lossy(&miss_out.stderr);
+    assert!(
+        miss_stderr.contains("missing"),
+        "expected missing-file error, got stderr={miss_stderr}"
+    );
+
+    let _ = fs::remove_dir_all(&root);
 }
 
 #[cfg(all(feature = "speak", feature = "authoring"))]
