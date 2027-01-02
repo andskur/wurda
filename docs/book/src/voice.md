@@ -24,12 +24,14 @@ wurda pronounce "Deyr fé, deyja frændr" --lang non --json
 
 When `pronunciation-<lang>.json` (and optional `pronunciation-hints-<lang>.json`) is installed in the Wurda data directory, Wiktionary is checked first and shown as the origin (`from Wiktionary (CC BY-SA 4.0)` with attribution and dump date). Otherwise `wurda-pronounce` applies its cited rules (`by rule`). Old Norse spoken forms always follow the c. 1200 rule set. If any word cannot be decided, both human and `--json` output return an error and exit `3`.
 
-### `wurda speak TEXT [--lang CODE] [--out FILE] [--ipa]`
+### `wurda speak TEXT [--lang CODE] [--out FILE] [--ipa] [--no-cache]`
 
 Generates offline 16 kHz mono 16-bit PCM speech:
 
 ```sh
 wurda speak ulfr --lang non
+# ulfr   /ˈulvr̩/   reconstructed, computer voice
+
 wurda speak "Deyr fé, deyja frændr" --lang non --out line.wav
 wurda speak "wˈulɸɑz" --ipa --out wolf.wav
 ```
@@ -37,7 +39,9 @@ wurda speak "wˈulɸɑz" --ipa --out wolf.wav
 - Requires the `speak` Cargo feature (`cargo install wurda --features speak`). The normal prebuilt download does not include `wurda speak`.
 - Building with `--features speak` fetches prebuilt ONNX Runtime binaries at build time through `ort-sys`'s `download-binaries` feature. It does not work on Intel Macs (`x86_64-apple-darwin`) without supplying your own ONNX Runtime library directory via `ORT_LIB_PATH`. For offline or reproducible builds, point `ORT_LIB_PATH` at a local ONNX Runtime library directory.
 - Never downloads the voice pack automatically. If the pack is missing, `wurda speak` prints the pack size (about 834 MB for the FP32 reference pack), the destination path, and the install command.
-- Every `speak` run prints the voice pack's synthetic-voice notice to stderr (and includes `notice` and `speaker` in `--json` output).
+- `wurda speak` prints one short line (`text   /ipa/   reconstructed, computer voice`), or `Wrote ...` with `--out`, and nothing with `-q`. The full synthetic-voice notice prints during `wurda data install-voice`, in `wurda speak --help`, in `--json` output (`notice` and `speaker`), in this guide, and in the voice pack files.
+- Saved audio: finished WAV files are cached (up to 50 MB, oldest unused removed first) in the system cache folder under `wurda/speak` (macOS: `~/Library/Caches/wurda/speak`, Linux: `~/.cache/wurda/speak`, Windows: `%LOCALAPPDATA%\wurda\speak`, or `$WURDA_CACHE/speak`). The cache key covers the spoken IPA after language rules, word or line mode, all synthesis settings, the manifest SHA-256, and the `wurda-speak` version. Use `--no-cache` to bypass the cache, or `wurda data clear-voice-cache` to empty it.
+- Verification record: after a full check, a small `<pack>.verified.json` record sits next to the voice pack with the manifest SHA-256 and each file's size and timestamps. `wurda speak` skips re-hashing unchanged files when this record matches, and runs a full check once if it is missing or anything differs. Packs installed with 0.15.0 or 0.16.0 work without downloading again. Run `wurda data verify-voice` to force a full check at any time.
 - If any word has no answer from `wurda pronounce`, `wurda speak` names that word and speaks nothing.
 
 ### Installing the voice pack
@@ -47,7 +51,16 @@ wurda data install-voice --manifest https://github.com/andskur/wurda-voice/relea
 wurda data install-voice --from-dir /path/to/pack
 ```
 
-Remote installs require `https://` URLs (including across redirects), enforce connect and read timeouts and strict size caps, verify the minisign signature on `manifest.json` against the embedded Wurda release key (or `--pubkey FILE` for offline test keys), verify `Content-Range` when resuming `.part` files, check every file's size and SHA-256 digest, lock against concurrent installs, and perform a staged directory swap (two renames: old pack moved aside, staged pack moved into place, rolling back on failure) so dropped files are removed.
+Remote installs require `https://` URLs (including across redirects), enforce connect and read timeouts and strict size caps, verify the minisign signature on `manifest.json` against the embedded Wurda release key (or `--pubkey FILE` for offline test keys), verify `Content-Range` when resuming `.part` files, check every file's size and SHA-256 digest, write a `<pack>.verified.json` record next to the pack, print the full synthetic-voice notice, lock against concurrent installs, and perform a staged directory swap (two renames: old pack moved aside, staged pack moved into place, rolling back on failure) so dropped files are removed.
+
+### Checking or clearing voice files
+
+```sh
+wurda data verify-voice
+wurda data clear-voice-cache
+```
+
+`wurda data verify-voice` always runs the full signature, size, and SHA-256 check on the installed voice pack (and updates `<pack>.verified.json`). `wurda data clear-voice-cache` deletes saved WAV files from the `wurda/speak` cache folder.
 
 Local `--from-dir` or manifest-path installs also require a `.minisig` signature unless `--allow-unsigned` is passed. Remote installs never allow unsigned manifests.
 

@@ -576,7 +576,12 @@ fn cli_guide_covers_all_commands_and_matches_live_outputs() {
     let empty_home = root_tmp.join("empty_home");
     fs::create_dir_all(&empty_home).expect("mkdir empty_home");
     let empty_home_str = empty_home.to_str().expect("utf8 empty_home");
-    let isolated_env = [("HOME", empty_home_str), ("XDG_DATA_HOME", empty_home_str)];
+    let isolated_env = [
+        ("HOME", empty_home_str),
+        ("XDG_DATA_HOME", empty_home_str),
+        ("XDG_CACHE_HOME", empty_home_str),
+        ("WURDA_CACHE", empty_home_str),
+    ];
 
     // Stage preview fixture extract + repo + initial fixture.wpk
     let raw_jsonl = fs::read(fix.join("gem-pro-subset.jsonl")).expect("read fixture jsonl");
@@ -984,6 +989,22 @@ fn cli_guide_covers_all_commands_and_matches_live_outputs() {
                         && (stderr.contains("manifest") || stderr.contains("not found")),
                     "unexpected result for `{raw_cmd}` ({:?}): {stderr}",
                     output.status.code()
+                );
+                executed_commands.insert(cmd_key);
+                continue;
+            }
+            if cmd_key == "data verify-voice" {
+                let stderr = String::from_utf8_lossy(&output.stderr);
+                assert_eq!(
+                    output.status.code(),
+                    Some(4),
+                    "expected exit 4 for unprovisioned `{raw_cmd}`, got {:?}: {stderr}",
+                    output.status.code()
+                );
+                assert!(
+                    stderr.contains("voice pack not installed")
+                        || stderr.contains("not enabled in this build"),
+                    "unexpected stderr for `{raw_cmd}`: {stderr}"
                 );
                 executed_commands.insert(cmd_key);
                 continue;

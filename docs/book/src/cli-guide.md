@@ -27,7 +27,7 @@ Example output:
 ```json
 {
   "format": 1,
-  "wurda": "0.16.0",
+  "wurda": "0.17.0",
   "command": "analyse",
   "ok": true,
   "result": {
@@ -600,7 +600,7 @@ wurda --pack fixture.wpk info
 Example output:
 
 ```txt
-wurda 0.16.0 (alphabet 0.6.0, morphology 0.6.0, lexicon 0.9.0)
+wurda 0.17.0 (alphabet 0.6.0, morphology 0.6.0, lexicon 0.9.0)
 Rule/table packs: alphabet rules 2026.12.13, morphology tables 2026.12.13
 Packs
   2026.10.01-1   gem-pro   29 entries, 40 senses, 644 forms   CC BY-SA 4.0
@@ -613,7 +613,7 @@ Attribution: English Wiktionary contributors via kaikki.org (wiktextract; Tatu Y
 Output of `wurda info` with both signed packs loaded:
 
 ```txt
-wurda 0.16.0 (alphabet 0.6.0, morphology 0.6.0, lexicon 0.9.0)
+wurda 0.17.0 (alphabet 0.6.0, morphology 0.6.0, lexicon 0.9.0)
 Rule/table packs: alphabet rules 2026.12.13, morphology tables 2026.12.13
 Packs
   2026.10.01-2   gem-pro   5764 entries, 7790 senses, 178431 forms   CC BY-SA 4.0
@@ -652,9 +652,14 @@ Speak text or phonetic spelling offline in 16 kHz mono 16-bit PCM (requires `--f
 
 ```sh
 wurda speak ulfr --lang non
+# ulfr   /ˈulvr̩/   reconstructed, computer voice
+
 wurda speak "Deyr fé, deyja frændr" --lang non --out line.wav
 wurda speak "wˈulɸɑz" --ipa --out wolf.wav
+wurda speak ulfr --lang non --no-cache
 ```
+
+Prints one short line (`text   /ipa/   reconstructed, computer voice`), or `Wrote ...` with `--out`, and nothing with `-q`. The full synthetic-voice notice prints at install time and stays in `wurda speak --help`, `--json` output, and the voice pack files. Finished sounds are cached in the system cache folder (`wurda/speak`, capped at 50 MB, override with `WURDA_CACHE`). Use `wurda data clear-voice-cache` to empty it.
 
 If any word has no answer from `wurda pronounce`, `wurda speak` names it and speaks nothing (exit `3`). If the voice pack is missing, it never downloads automatically: it prints the pack size (about 834 MB FP32), expected path, and the install command. Speech is computer-generated using Kokoro 82M (`em_alex`), WavLM (6 layers), and Thorsten-Voice 2022.10 kNN-VC; Thorsten Müller has not endorsed it.
 
@@ -667,7 +672,23 @@ wurda data install-voice --manifest https://github.com/andskur/wurda-voice/relea
 wurda data install-voice --from-dir /path/to/pack
 ```
 
-Verifies the minisign signature on `manifest.json` (embedded release key, or `--pubkey FILE` for test keys; local unsigned installs require `--allow-unsigned`), requires `https://` for remote URLs, checks `Content-Range` when resuming `.part` files, checks file sizes and SHA-256 hashes of every file, locks against concurrent installs, and performs a staged directory swap (two renames with rollback on failure). See [Pronunciation and Speech](voice.md) for limits and licences.
+Verifies the minisign signature on `manifest.json` (embedded release key, or `--pubkey FILE` for test keys; local unsigned installs require `--allow-unsigned`), requires `https://` for remote URLs, checks `Content-Range` when resuming `.part` files, checks file sizes and SHA-256 hashes of every file, prints the full synthetic-voice notice, writes a `<pack>.verified.json` record next to the pack, locks against concurrent installs, and performs a staged directory swap (two renames with rollback on failure). See [Pronunciation and Speech](voice.md) for limits and licences.
+
+### `wurda data verify-voice`
+
+Always runs a full signature, size, and SHA-256 check on the installed voice pack (or `--voice-dir DIR`) and refreshes its `<pack>.verified.json` record.
+
+```sh
+wurda data verify-voice
+```
+
+### `wurda data clear-voice-cache`
+
+Removes saved spoken audio files from the system cache folder (`wurda/speak`).
+
+```sh
+wurda data clear-voice-cache
+```
 
 ---
 

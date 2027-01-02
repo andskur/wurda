@@ -5,13 +5,15 @@ use std::ffi::OsString;
 use std::fs;
 use std::fs::OpenOptions;
 use std::io::Read;
-#[cfg(feature = "speak")]
 use std::io::Write;
 use std::path::{Component, Path, PathBuf};
 #[cfg(feature = "speak")]
 use std::process::Command;
 #[cfg(feature = "speak")]
+use std::sync::atomic::{AtomicU64, Ordering};
+#[cfg(feature = "speak")]
 use std::time::Duration;
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use clap::Args;
 use serde::{Deserialize, Serialize};
@@ -22,7 +24,9 @@ use wurda_pronounce::{
     PronounceOptions, PronounceStage, Pronouncer, SpokenOrigin, WordClass, WordPronunciation,
 };
 
-use super::loader::{BUILTIN_RELEASE_PUBKEY, resolve_data_dir, verify_pack_signature_action};
+use super::loader::{
+    BUILTIN_RELEASE_PUBKEY, resolve_cache_dir, resolve_data_dir, verify_pack_signature_action,
+};
 use super::output::{json_path, print_json_ok};
 use super::{Cli, CliError, sdk_error, write_stdout_line};
 
@@ -46,8 +50,20 @@ pub struct PronounceArgs {
     pub no_trace: bool,
 }
 
+/// Maximum total size of saved spoken audio files in the system cache folder (50 MB).
+#[cfg(feature = "speak")]
+const MAX_SPEAK_CACHE_BYTES: u64 = 50_000_000;
+
+/// Full synthetic-voice notice shown in `wurda speak --help` and on install.
+const VOICE_NOTICE_HELP: &str = "Voice notice:\n  This voice is made by a computer. It is not a recording of a real person speaking historical languages. It converts speech features from Thorsten-Voice Dataset 2022.10 (Thorsten Müller). Thorsten Müller has not endorsed this project or this voice, and this voice must not be used to impersonate him (CC0 4a).";
+
+/// Monotonic counter for unique temporary file names.
+#[cfg(feature = "speak")]
+static SPEAK_TMP_SEQ: AtomicU64 = AtomicU64::new(0);
+
 /// Arguments for `wurda speak TEXT`.
 #[derive(Debug, Args)]
+#[command(after_help = VOICE_NOTICE_HELP)]
 pub struct SpeakArgs {
     /// Word, line, or (with --ipa) phonetic spelling to speak.
     pub text: String,
@@ -60,7 +76,28 @@ pub struct SpeakArgs {
     /// Explicit voice pack directory (defaults to `<data_dir>/voice/free-man-2`).
     #[arg(long, value_name = "DIR")]
     pub voice_dir: Option<PathBuf>,
+    /// Do not read or save cached audio for this run.
+    #[arg(long)]
+    pub no_cache: bool,
 }
+
+/// Arguments for `wurda data verify-voice`.
+#[derive(Debug, Args)]
+pub struct VerifyVoiceArgs {
+    /// Explicit voice pack directory (defaults to `<data_dir>/voice/free-man-2`).
+    #[arg(long, value_name = "DIR")]
+    pub voice_dir: Option<PathBuf>,
+    /// Optional minisign public key file (defaults to embedded release public key).
+    #[arg(long, value_name = "FILE")]
+    pub pubkey: Option<PathBuf>,
+    /// Allow verifying a local pack without `manifest.json.minisig`.
+    #[arg(long)]
+    pub allow_unsigned: bool,
+}
+
+/// Arguments for `wurda data clear-voice-cache`.
+#[derive(Debug, Args)]
+pub struct ClearVoiceCacheArgs {}
 
 /// Arguments for `wurda data install-voice`.
 #[derive(Debug, Args)]
@@ -207,8 +244,29 @@ fn sha256_hex_bytes(bytes: &[u8]) -> String {
 }
 
 fn sha256_hex_file(path: &Path) -> Result<(u64, String), CliError> {
+    let (total, hex, _) = sha256_hex_file_stamped(path, "")?;
+    Ok((total, hex))
+}
+
+fn sha256_hex_file_stamped(
+    path: &Path,
+    rel_path: &str,
+) -> Result<(u64, String, CliFileStamp), CliError> {
     let mut file = fs::File::open(path)
         .map_err(|e| CliError::data(format!("failed opening '{}': {e}", path.display())))?;
+    let meta = file.metadata().map_err(|e| {
+        CliError::data(format!(
+            "failed reading metadata for '{}': {e}",
+            path.display()
+        ))
+    })?;
+    if !meta.is_file() {
+        return Err(CliError::data(format!(
+            "voice file '{}' is not a regular file",
+            path.display()
+        )));
+    }
+    let stamp = cli_stamp_from_meta(rel_path, &meta);
     let mut hasher = Sha256::new();
     let mut buf = [0u8; 64 * 1024];
     let mut total = 0u64;
@@ -227,7 +285,7 @@ fn sha256_hex_file(path: &Path) -> Result<(u64, String), CliError> {
     for b in digest {
         hex.push_str(&format!("{b:02x}"));
     }
-    Ok((total, hex))
+    Ok((total, hex, stamp))
 }
 
 fn normalize_lookup_key(word: &str) -> String {
@@ -745,16 +803,224 @@ fn run_speak_impl(_core: Option<&Core>, _cli: &Cli, _args: &SpeakArgs) -> Result
         exit: 4,
         err: sdk_error(
             ErrorCode::NotAvailable,
-            "`wurda speak` is not enabled in this build; rebuild with `--features speak` or install the speaking download",
+            "`wurda speak` is not enabled in this build; install it with `cargo install wurda --features speak` (Intel Macs need their own ONNX Runtime via `ORT_LIB_PATH`)",
         ),
     })
 }
 
 #[cfg(feature = "speak")]
-fn run_speak_impl(core: Option<&Core>, cli: &Cli, args: &SpeakArgs) -> Result<(), CliError> {
-    use wurda_speak::{SpeakSettings, SpeechEngine, write_wav_i16};
+fn speak_cache_dir() -> Result<PathBuf, CliError> {
+    Ok(resolve_cache_dir()?.join("speak"))
+}
 
-    let (spoken_ipa, is_word) = if args.ipa {
+#[cfg(feature = "speak")]
+fn compute_speak_cache_key(
+    engine_version: &str,
+    manifest_sha256: &str,
+    spoken_ipa: &str,
+    is_word: bool,
+    settings: &wurda_speak::SpeakSettings,
+) -> String {
+    let payload = serde_json::json!({
+        "cache_format": 1u32,
+        "engine_version": engine_version,
+        "manifest_sha256": manifest_sha256,
+        "spoken_ipa": spoken_ipa,
+        "is_word": is_word,
+        "speed_bits": settings.speed.to_bits(),
+        "style_offset": settings.style_offset,
+        "r_symbol": settings.r_symbol.to_string(),
+        "mix_alpha_bits": settings.mix_alpha.to_bits(),
+        "top_k": settings.top_k,
+        "cut_pause_fraction_bits": settings.cut_pause_fraction.to_bits(),
+        "lead_pad_24k": settings.lead_pad_24k,
+        "fade_samples_16k": settings.fade_samples_16k,
+        "peak_target_bits": settings.peak_target.to_bits(),
+        "carrier_prefix": settings.carrier_prefix,
+        "carrier_suffix": settings.carrier_suffix,
+        "intra_threads": settings.intra_threads,
+    });
+    let bytes = serde_json::to_vec(&payload).unwrap_or_default();
+    sha256_hex_bytes(&bytes)
+}
+
+#[cfg(feature = "speak")]
+fn validate_cached_wav(bytes: &[u8]) -> Option<(u32, usize)> {
+    if bytes.len() < 46 {
+        return None;
+    }
+    if &bytes[0..4] != b"RIFF" || &bytes[8..12] != b"WAVE" || &bytes[12..16] != b"fmt " {
+        return None;
+    }
+    let fmt_size = u32::from_le_bytes(bytes[16..20].try_into().ok()?);
+    let audio_format = u16::from_le_bytes(bytes[20..22].try_into().ok()?);
+    let channels = u16::from_le_bytes(bytes[22..24].try_into().ok()?);
+    let sample_rate = u32::from_le_bytes(bytes[24..28].try_into().ok()?);
+    let byte_rate = u32::from_le_bytes(bytes[28..32].try_into().ok()?);
+    let block_align = u16::from_le_bytes(bytes[32..34].try_into().ok()?);
+    let bits_per_sample = u16::from_le_bytes(bytes[34..36].try_into().ok()?);
+    if fmt_size != 16
+        || audio_format != 1
+        || channels != 1
+        || sample_rate != 16_000
+        || byte_rate != 32_000
+        || block_align != 2
+        || bits_per_sample != 16
+    {
+        return None;
+    }
+    if &bytes[36..40] != b"data" {
+        return None;
+    }
+    let data_len = u32::from_le_bytes(bytes[40..44].try_into().ok()?) as usize;
+    let riff_size = u32::from_le_bytes(bytes[4..8].try_into().ok()?) as usize;
+    if data_len == 0 || !data_len.is_multiple_of(2) || 44 + data_len != bytes.len() {
+        return None;
+    }
+    if riff_size != 36 + data_len {
+        return None;
+    }
+    Some((sample_rate, data_len / 2))
+}
+
+#[cfg(feature = "speak")]
+struct SpeakCache {
+    dir: PathBuf,
+    max_bytes: u64,
+}
+
+#[cfg(feature = "speak")]
+impl SpeakCache {
+    fn new(dir: PathBuf, max_bytes: u64) -> Self {
+        Self { dir, max_bytes }
+    }
+
+    fn entry_path(&self, key: &str) -> PathBuf {
+        self.dir.join(format!("{key}.wav"))
+    }
+
+    fn get(&self, key: &str) -> Option<(Vec<u8>, u32, usize)> {
+        let path = self.entry_path(key);
+        let meta = fs::metadata(&path).ok()?;
+        if !meta.is_file() || meta.len() > self.max_bytes {
+            let _ = fs::remove_file(&path);
+            return None;
+        }
+        let bytes = fs::read(&path).ok()?;
+        let Some((sr, samples)) = validate_cached_wav(&bytes) else {
+            let _ = fs::remove_file(&path);
+            return None;
+        };
+        // Best-effort LRU touch.
+        if let Ok(file) = OpenOptions::new().write(true).open(&path) {
+            let _ = file.set_modified(SystemTime::now());
+        }
+        Some((bytes, sr, samples))
+    }
+
+    fn put(&self, key: &str, wav_bytes: &[u8]) {
+        if wav_bytes.len() as u64 > self.max_bytes {
+            return;
+        }
+        if fs::create_dir_all(&self.dir).is_err() {
+            return;
+        }
+        let seq = SPEAK_TMP_SEQ.fetch_add(1, Ordering::Relaxed);
+        let tmp = self
+            .dir
+            .join(format!(".{key}.tmp.{}.{seq}", std::process::id()));
+        let dest = self.entry_path(key);
+        let write_ok = OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&tmp)
+            .and_then(|mut f| {
+                f.write_all(wav_bytes)?;
+                f.flush()
+            })
+            .and_then(|()| fs::rename(&tmp, &dest));
+        if write_ok.is_err() {
+            let _ = fs::remove_file(&tmp);
+            return;
+        }
+        self.prune(&dest);
+    }
+
+    fn prune(&self, keep: &Path) {
+        let Ok(rd) = fs::read_dir(&self.dir) else {
+            return;
+        };
+        let mut entries: Vec<(SystemTime, String, PathBuf, u64)> = Vec::new();
+        let mut total = 0u64;
+        for item in rd.flatten() {
+            let path = item.path();
+            if path.extension().and_then(|e| e.to_str()) != Some("wav") {
+                continue;
+            }
+            let Ok(meta) = item.metadata() else {
+                continue;
+            };
+            if !meta.is_file() {
+                continue;
+            }
+            let len = meta.len();
+            let modified = meta.modified().unwrap_or(UNIX_EPOCH);
+            let name = item.file_name().to_string_lossy().into_owned();
+            total = total.saturating_add(len);
+            entries.push((modified, name, path, len));
+        }
+        if total <= self.max_bytes {
+            return;
+        }
+        entries.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.cmp(&b.1)));
+        for (_, _, path, len) in entries {
+            if total <= self.max_bytes {
+                break;
+            }
+            if path == keep {
+                continue;
+            }
+            if fs::remove_file(&path).is_ok() {
+                total = total.saturating_sub(len);
+            }
+        }
+    }
+}
+
+#[cfg(feature = "speak")]
+fn verify_pack_present_fast(
+    voice_dir: &Path,
+    manifest: &wurda_speak::VoicePackManifest,
+) -> Result<(), CliError> {
+    let root = fs::canonicalize(voice_dir).map_err(|e| {
+        CliError::data(format!(
+            "cannot resolve voice pack '{}': {e}",
+            voice_dir.display()
+        ))
+    })?;
+    for entry in &manifest.files {
+        let rel = validate_safe_rel_path(&entry.path)?;
+        let canon = fs::canonicalize(root.join(&rel)).map_err(|e| {
+            CliError::data(format!("voice pack file '{}' is missing: {e}", entry.path))
+        })?;
+        if !canon.starts_with(&root) || !canon.is_file() {
+            return Err(CliError::data(format!(
+                "voice pack file '{}' is missing or invalid",
+                entry.path
+            )));
+        }
+    }
+    Ok(())
+}
+
+#[cfg(feature = "speak")]
+fn run_speak_impl(core: Option<&Core>, cli: &Cli, args: &SpeakArgs) -> Result<(), CliError> {
+    use wurda_speak::{
+        PackOverrides, PackVerification, PackVerificationRecord, SpeakSettings, SpeechEngine,
+        encode_wav_i16, manifest_sha256,
+    };
+
+    let (display_ipa, spoken_ipa, is_word) = if args.ipa {
         let trimmed = args.text.trim();
         if trimmed.is_empty() {
             return Err(CliError::Sdk {
@@ -762,7 +1028,13 @@ fn run_speak_impl(core: Option<&Core>, cli: &Cli, args: &SpeakArgs) -> Result<()
                 err: sdk_error(ErrorCode::InvalidInput, "nothing to speak"),
             });
         }
+        let disp = trimmed
+            .strip_prefix('/')
+            .and_then(|s| s.strip_suffix('/'))
+            .unwrap_or(trimmed)
+            .to_owned();
         (
+            disp,
             trimmed.to_owned(),
             !trimmed.contains(char::is_whitespace) && !trimmed.contains(['.', ',', '!', '?']),
         )
@@ -795,7 +1067,8 @@ fn run_speak_impl(core: Option<&Core>, cli: &Cli, args: &SpeakArgs) -> Result<()
             exit: 3,
             err: sdk_error(ErrorCode::InvalidInput, "nothing to speak"),
         })?;
-        (s, pron.words.len() == 1)
+        let disp = pron.ipa.unwrap_or_else(|| s.clone());
+        (disp, s, pron.words.len() == 1)
     };
 
     let voice_dir = resolve_voice_dir(cli, args.voice_dir.as_deref())?;
@@ -812,33 +1085,90 @@ fn run_speak_impl(core: Option<&Core>, cli: &Cli, args: &SpeakArgs) -> Result<()
         });
     }
 
-    let settings = SpeakSettings::default();
-    let mut engine = SpeechEngine::load(&voice_dir, settings.intra_threads)
+    let (m_sha, manifest) = manifest_sha256(&voice_dir)
         .map_err(|e| CliError::data(format!("failed loading voice pack: {e}")))?;
-    let notice = engine.meta().manifest.notice.clone();
-    let speaker = engine.meta().manifest.speaker.clone();
+    verify_pack_present_fast(&voice_dir, &manifest)?;
+
+    let notice = manifest.notice.clone();
+    let speaker = manifest.speaker.clone();
     let speaker_json = serde_json::json!({
         "name": speaker.name,
         "source_dataset": speaker.source_dataset,
         "source_licence": speaker.source_licence,
         "endorsed": speaker.endorsed,
     });
-    let audio = if is_word {
-        engine.speak_word(&spoken_ipa, &settings)
-    } else {
-        engine.speak_line(&spoken_ipa, &settings)
-    }
-    .map_err(|e| CliError::Sdk {
-        exit: 3,
-        err: sdk_error(ErrorCode::InvalidInput, format!("speak failed: {e}")),
-    })?;
 
-    if !cli.quiet {
-        eprintln!("note: {notice}");
-    }
+    let settings = SpeakSettings::default();
+    let cache = if args.no_cache {
+        None
+    } else {
+        speak_cache_dir()
+            .ok()
+            .map(|dir| SpeakCache::new(dir, MAX_SPEAK_CACHE_BYTES))
+    };
+    let cache_key = compute_speak_cache_key(
+        wurda_speak::VERSION,
+        &m_sha,
+        &spoken_ipa,
+        is_word,
+        &settings,
+    );
+
+    let (wav_bytes, sample_rate, sample_count) =
+        if let Some((bytes, sr, count)) = cache.as_ref().and_then(|c| c.get(&cache_key)) {
+            (bytes, sr, count)
+        } else {
+            let rec_path = PackVerificationRecord::record_path(&voice_dir).ok();
+            let loaded_rec = rec_path
+                .as_deref()
+                .and_then(|p| PackVerificationRecord::read_from(p).ok())
+                .filter(|r| r.matches_pack(&voice_dir).ok() == Some(true));
+            let used_full = loaded_rec.is_none();
+            let mode = match loaded_rec.as_ref() {
+                Some(rec) => PackVerification::SkipSha256(rec),
+                None => PackVerification::Full,
+            };
+            let mut engine = SpeechEngine::load_with_verification(
+                &voice_dir,
+                &PackOverrides::default(),
+                settings.intra_threads,
+                mode,
+            )
+            .map_err(|e| CliError::data(format!("failed loading voice pack: {e}")))?;
+            if used_full
+                && let Some(p) = rec_path.as_deref()
+                && let Some(rec) = engine.verification_record()
+            {
+                let _ = rec.write_atomic(p);
+            }
+            let audio = if is_word {
+                engine.speak_word(&spoken_ipa, &settings)
+            } else {
+                engine.speak_line(&spoken_ipa, &settings)
+            }
+            .map_err(|e| CliError::Sdk {
+                exit: 3,
+                err: sdk_error(ErrorCode::InvalidInput, format!("speak failed: {e}")),
+            })?;
+            let bytes = encode_wav_i16(&audio.samples, audio.sample_rate)
+                .map_err(|e| CliError::data(format!("failed encoding WAV: {e}")))?;
+            if let Some(c) = &cache {
+                c.put(&cache_key, &bytes);
+            }
+            (bytes, audio.sample_rate, audio.samples.len())
+        };
+
+    let duration_sec = (sample_count as f64) / (sample_rate as f64);
 
     if let Some(out_path) = &args.out {
-        write_wav_i16(out_path, &audio.samples, audio.sample_rate)
+        if let Some(parent) = out_path.parent()
+            && !parent.as_os_str().is_empty()
+        {
+            fs::create_dir_all(parent).map_err(|e| {
+                CliError::data(format!("failed creating '{}': {e}", parent.display()))
+            })?;
+        }
+        fs::write(out_path, &wav_bytes)
             .map_err(|e| CliError::data(format!("failed writing '{}': {e}", out_path.display())))?;
         if cli.json {
             return print_json_ok(
@@ -848,9 +1178,9 @@ fn run_speak_impl(core: Option<&Core>, cli: &Cli, args: &SpeakArgs) -> Result<()
                     "spoken_ipa": spoken_ipa,
                     "label": "reconstructed",
                     "out": json_path(out_path),
-                    "sample_rate": audio.sample_rate,
-                    "samples": audio.samples.len(),
-                    "duration_sec": (audio.samples.len() as f64) / (audio.sample_rate as f64),
+                    "sample_rate": sample_rate,
+                    "samples": sample_count,
+                    "duration_sec": duration_sec,
                     "notice": notice,
                     "speaker": speaker_json,
                 }),
@@ -858,17 +1188,29 @@ fn run_speak_impl(core: Option<&Core>, cli: &Cli, args: &SpeakArgs) -> Result<()
         }
         if !cli.quiet {
             write_stdout_line(&format!(
-                "Wrote {} ({:.2}s, reconstructed, computer-generated)",
-                json_path(out_path),
-                (audio.samples.len() as f64) / (audio.sample_rate as f64)
+                "Wrote {} ({duration_sec:.2}s, reconstructed, computer-generated)",
+                json_path(out_path)
             ))?;
         }
         return Ok(());
     }
 
-    let tmp_guard =
-        TempWav::new(&std::env::temp_dir().join(format!("wurda-speak-{}.wav", std::process::id())));
-    write_wav_i16(&tmp_guard.0, &audio.samples, audio.sample_rate)
+    if !cli.json && !cli.quiet {
+        if args.ipa {
+            write_stdout_line(&format!("/{display_ipa}/   reconstructed, computer voice"))?;
+        } else {
+            write_stdout_line(&format!(
+                "{}   /{display_ipa}/   reconstructed, computer voice",
+                args.text
+            ))?;
+        }
+    }
+
+    let seq = SPEAK_TMP_SEQ.fetch_add(1, Ordering::Relaxed);
+    let tmp_guard = TempWav::new(
+        &std::env::temp_dir().join(format!("wurda-speak-{}-{seq}.wav", std::process::id())),
+    );
+    fs::write(&tmp_guard.0, &wav_bytes)
         .map_err(|e| CliError::data(format!("failed writing temporary WAV: {e}")))?;
     play_wav_file(&tmp_guard.0)?;
     if cli.json {
@@ -879,9 +1221,9 @@ fn run_speak_impl(core: Option<&Core>, cli: &Cli, args: &SpeakArgs) -> Result<()
                 "spoken_ipa": spoken_ipa,
                 "label": "reconstructed",
                 "out": null,
-                "sample_rate": audio.sample_rate,
-                "samples": audio.samples.len(),
-                "duration_sec": (audio.samples.len() as f64) / (audio.sample_rate as f64),
+                "sample_rate": sample_rate,
+                "samples": sample_count,
+                "duration_sec": duration_sec,
                 "notice": notice,
                 "speaker": speaker_json,
             }),
@@ -1289,6 +1631,39 @@ pub fn run_install_voice(cli: &Cli, args: &InstallVoiceArgs) -> Result<(), CliEr
     }
     let _ = fs::remove_dir_all(&parts_dir);
 
+    let record_path = parent_dir.join(format!("{dest_name}.verified.json"));
+    if let Ok(dest_root) = fs::canonicalize(&dest_dir) {
+        let mut stamps = Vec::with_capacity(manifest.files.len());
+        let mut all_ok = true;
+        for entry in &manifest.files {
+            let Ok(rel) = validate_safe_rel_path(&entry.path) else {
+                all_ok = false;
+                break;
+            };
+            let Ok(canon) = fs::canonicalize(dest_root.join(&rel)) else {
+                all_ok = false;
+                break;
+            };
+            if !canon.starts_with(&dest_root) {
+                all_ok = false;
+                break;
+            }
+            match sha256_hex_file_stamped(&canon, &entry.path) {
+                Ok((sz, hex, stamp)) if sz == entry.size && hex == entry.sha256.to_lowercase() => {
+                    stamps.push(stamp);
+                }
+                _ => {
+                    all_ok = false;
+                    break;
+                }
+            }
+        }
+        if all_ok {
+            let _ =
+                write_cli_verification_record_from_stamps(&manifest_bytes, stamps, &record_path);
+        }
+    }
+
     if !cli.quiet {
         eprintln!("note: {}", manifest.notice);
     }
@@ -1317,6 +1692,320 @@ pub fn run_install_voice(cli: &Cli, args: &InstallVoiceArgs) -> Result<(), CliEr
     Ok(())
 }
 
+#[derive(Debug, Clone, Serialize)]
+struct CliFileStamp {
+    path: String,
+    size: u64,
+    mtime_secs: i64,
+    mtime_nanos: u32,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    ctime_secs: Option<i64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    ctime_nanos: Option<u32>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+struct CliVerificationRecord {
+    format_version: u32,
+    manifest_sha256: String,
+    files: Vec<CliFileStamp>,
+}
+
+fn system_time_to_pair(t: Option<SystemTime>) -> (i64, u32) {
+    let Some(t) = t else {
+        return (0, 0);
+    };
+    match t.duration_since(UNIX_EPOCH) {
+        Ok(d) => (d.as_secs() as i64, d.subsec_nanos()),
+        Err(e) => {
+            let d = e.duration();
+            if d.subsec_nanos() == 0 {
+                (-(d.as_secs() as i64), 0)
+            } else {
+                (-(d.as_secs() as i64) - 1, 1_000_000_000 - d.subsec_nanos())
+            }
+        }
+    }
+}
+
+fn cli_stamp_from_meta(path: &str, meta: &fs::Metadata) -> CliFileStamp {
+    let (mtime_secs, mtime_nanos) = system_time_to_pair(meta.modified().ok());
+    #[cfg(unix)]
+    let (ctime_secs, ctime_nanos) = {
+        use std::os::unix::fs::MetadataExt;
+        (Some(meta.ctime()), Some(meta.ctime_nsec() as u32))
+    };
+    #[cfg(not(unix))]
+    let (ctime_secs, ctime_nanos) = (None, None);
+    CliFileStamp {
+        path: path.to_owned(),
+        size: meta.len(),
+        mtime_secs,
+        mtime_nanos,
+        ctime_secs,
+        ctime_nanos,
+    }
+}
+
+fn verification_record_path_for_dir(voice_dir: &Path) -> Result<PathBuf, CliError> {
+    let canon = fs::canonicalize(voice_dir).map_err(|e| {
+        CliError::data(format!(
+            "cannot resolve voice pack '{}': {e}",
+            voice_dir.display()
+        ))
+    })?;
+    let parent = canon.parent().ok_or_else(|| {
+        CliError::data(format!(
+            "voice pack '{}' has no parent directory",
+            voice_dir.display()
+        ))
+    })?;
+    let name = canon
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .ok_or_else(|| {
+            CliError::data(format!(
+                "voice pack '{}' has no directory name",
+                voice_dir.display()
+            ))
+        })?;
+    Ok(parent.join(format!("{name}.verified.json")))
+}
+
+fn write_cli_verification_record_from_stamps(
+    manifest_bytes: &[u8],
+    mut files: Vec<CliFileStamp>,
+    record_path: &Path,
+) -> Result<(), CliError> {
+    files.sort_by(|a, b| a.path.cmp(&b.path));
+    let record = CliVerificationRecord {
+        format_version: 1,
+        manifest_sha256: sha256_hex_bytes(manifest_bytes),
+        files,
+    };
+    let mut bytes = serde_json::to_vec_pretty(&record)
+        .map_err(|e| CliError::data(format!("failed serializing verification record: {e}")))?;
+    bytes.push(b'\n');
+    let parent = record_path.parent().unwrap_or_else(|| Path::new("."));
+    let name = record_path
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or("verified.json");
+    let tmp = parent.join(format!(".{name}.tmp.{}", std::process::id()));
+    let write_res = OpenOptions::new()
+        .write(true)
+        .create(true)
+        .truncate(true)
+        .open(&tmp)
+        .and_then(|mut f| {
+            f.write_all(&bytes)?;
+            f.sync_all()
+        })
+        .and_then(|()| fs::rename(&tmp, record_path));
+    write_res.map_err(|e| {
+        let _ = fs::remove_file(&tmp);
+        CliError::data(format!(
+            "failed writing verification record '{}': {e}",
+            record_path.display()
+        ))
+    })
+}
+
+/// Always run a full signature, size, and SHA-256 check on an installed voice pack.
+pub fn run_verify_voice(cli: &Cli, args: &VerifyVoiceArgs) -> Result<(), CliError> {
+    let voice_dir = resolve_voice_dir(cli, args.voice_dir.as_deref())?;
+    let manifest_path = voice_dir.join("manifest.json");
+    if !manifest_path.is_file() {
+        return Err(CliError::Sdk {
+            exit: 4,
+            err: sdk_error(
+                ErrorCode::NotAvailable,
+                format!("voice pack not installed at '{}'", json_path(&voice_dir)),
+            ),
+        });
+    }
+    let manifest_meta = fs::metadata(&manifest_path)
+        .map_err(|e| CliError::data(format!("failed reading manifest.json metadata: {e}")))?;
+    if manifest_meta.len() > MAX_MANIFEST_BYTES {
+        return Err(CliError::signature(
+            "manifest.json exceeds maximum allowed size",
+        ));
+    }
+    let manifest_bytes = fs::read(&manifest_path)
+        .map_err(|e| CliError::data(format!("failed reading manifest.json: {e}")))?;
+
+    let pubkey = if let Some(pk) = &args.pubkey {
+        let raw = fs::read_to_string(pk).map_err(|e| {
+            CliError::signature(format!("failed reading pubkey '{}': {e}", pk.display()))
+        })?;
+        let line = raw
+            .lines()
+            .find(|l| !l.trim().is_empty() && !l.starts_with("untrusted comment:"))
+            .map(|l| l.trim().to_owned())
+            .ok_or_else(|| CliError::signature("empty minisign public key file"))?;
+        Some(line)
+    } else {
+        BUILTIN_RELEASE_PUBKEY.map(str::to_owned)
+    };
+
+    let sig_path = voice_dir.join("manifest.json.minisig");
+    let signed = if sig_path.is_file() {
+        let sig_meta = fs::metadata(&sig_path)
+            .map_err(|e| CliError::signature(format!("failed reading signature metadata: {e}")))?;
+        if sig_meta.len() > MAX_MINISIG_BYTES {
+            return Err(CliError::signature(
+                "manifest.json.minisig exceeds maximum allowed size",
+            ));
+        }
+        let sig = fs::read_to_string(&sig_path).map_err(|e| {
+            CliError::signature(format!("failed reading '{}': {e}", sig_path.display()))
+        })?;
+        let Some(ref key) = pubkey else {
+            return Err(CliError::signature(
+                "signature present but no public key available",
+            ));
+        };
+        wurda::verify_pack_signature_with_key(&manifest_bytes, &sig, key).map_err(|e| {
+            CliError::signature(format!("manifest signature check failed: {}", e.message))
+        })?;
+        true
+    } else if args.allow_unsigned {
+        if !cli.quiet {
+            eprintln!("warning: verifying unsigned local voice manifest (--allow-unsigned)");
+        }
+        false
+    } else {
+        return Err(CliError::signature(
+            "voice manifest is missing its .minisig signature; pass --allow-unsigned to override",
+        ));
+    };
+
+    let manifest: VoiceManifest = serde_json::from_slice(&manifest_bytes)
+        .map_err(|e| CliError::data(format!("invalid voice manifest JSON: {e}")))?;
+    if manifest.format_version != 1 {
+        return Err(CliError::data(format!(
+            "unsupported voice manifest format_version {}",
+            manifest.format_version
+        )));
+    }
+
+    let pack_root = fs::canonicalize(&voice_dir).map_err(|e| {
+        CliError::data(format!(
+            "cannot resolve voice pack '{}': {e}",
+            voice_dir.display()
+        ))
+    })?;
+    let mut stamps = Vec::with_capacity(manifest.files.len());
+    for entry in &manifest.files {
+        let rel = validate_safe_rel_path(&entry.path)?;
+        let canon = fs::canonicalize(pack_root.join(&rel)).map_err(|e| {
+            CliError::data(format!("missing voice pack file '{}': {e}", entry.path))
+        })?;
+        if !canon.starts_with(&pack_root) {
+            return Err(CliError::signature(format!(
+                "manifest entry path '{}' escapes pack directory",
+                entry.path
+            )));
+        }
+        let (actual_size, actual_sha, stamp) = sha256_hex_file_stamped(&canon, &entry.path)?;
+        if actual_size != entry.size {
+            return Err(CliError::hash(format!(
+                "size mismatch for '{}': expected {} bytes, got {actual_size} bytes",
+                entry.path, entry.size
+            )));
+        }
+        if actual_sha != entry.sha256.to_lowercase() {
+            return Err(CliError::hash(format!(
+                "SHA-256 mismatch for '{}': expected {}, got {actual_sha}",
+                entry.path, entry.sha256
+            )));
+        }
+        stamps.push(stamp);
+    }
+
+    if let Ok(rec_path) = verification_record_path_for_dir(&voice_dir)
+        && let Err(e) =
+            write_cli_verification_record_from_stamps(&manifest_bytes, stamps, &rec_path)
+        && !cli.quiet
+    {
+        let msg = match e {
+            CliError::Sdk { err, .. } => err.message,
+            CliError::BrokenPipe => "broken pipe".to_owned(),
+        };
+        eprintln!("warning: could not update verification record: {msg}");
+    }
+
+    let manifest_sha = sha256_hex_bytes(&manifest_bytes);
+    if cli.json {
+        return print_json_ok(
+            "data verify-voice",
+            &serde_json::json!({
+                "voice_id": manifest.voice_id,
+                "pack_version": manifest.pack_version,
+                "path": json_path(&voice_dir),
+                "files": manifest.files.len(),
+                "signed": signed,
+                "manifest_sha256": manifest_sha,
+            }),
+        );
+    }
+    if !cli.quiet {
+        write_stdout_line(&format!(
+            "Verified voice pack '{}' ({}, {} files) at {}",
+            manifest.voice_id,
+            manifest.pack_version,
+            manifest.files.len(),
+            json_path(&voice_dir)
+        ))?;
+    }
+    Ok(())
+}
+
+/// Remove saved spoken audio files from the system cache folder.
+pub fn run_clear_voice_cache(cli: &Cli, _args: &ClearVoiceCacheArgs) -> Result<(), CliError> {
+    let dir = resolve_cache_dir()?.join("speak");
+    let mut removed_files = 0u64;
+    let mut removed_bytes = 0u64;
+    if dir.is_dir() {
+        let rd = fs::read_dir(&dir)
+            .map_err(|e| CliError::data(format!("failed reading '{}': {e}", dir.display())))?;
+        for item in rd {
+            let item = item
+                .map_err(|e| CliError::data(format!("failed scanning '{}': {e}", dir.display())))?;
+            let path = item.path();
+            let name = item.file_name().to_string_lossy().into_owned();
+            let is_cache_file = name.ends_with(".wav") || name.contains(".tmp.");
+            if !is_cache_file {
+                continue;
+            }
+            let Ok(meta) = item.metadata() else {
+                continue;
+            };
+            if meta.is_file() && fs::remove_file(&path).is_ok() {
+                removed_files += 1;
+                removed_bytes += meta.len();
+            }
+        }
+    }
+    if cli.json {
+        return print_json_ok(
+            "data clear-voice-cache",
+            &serde_json::json!({
+                "path": json_path(&dir),
+                "removed_files": removed_files,
+                "removed_bytes": removed_bytes,
+            }),
+        );
+    }
+    if !cli.quiet {
+        write_stdout_line(&format!(
+            "Cleared {removed_files} saved audio file(s) ({removed_bytes} bytes) from {}",
+            json_path(&dir)
+        ))?;
+    }
+    Ok(())
+}
+
 struct DirCleanupGuard(Option<PathBuf>);
 impl Drop for DirCleanupGuard {
     fn drop(&mut self) {
@@ -1327,16 +2016,8 @@ impl Drop for DirCleanupGuard {
 }
 
 struct InstallLockGuard {
-    file: Option<fs::File>,
-    path: PathBuf,
-}
-
-impl Drop for InstallLockGuard {
-    fn drop(&mut self) {
-        // Release the OS lock before unlinking (required on Windows).
-        drop(self.file.take());
-        let _ = fs::remove_file(&self.path);
-    }
+    // Keep the lock file in place on drop so concurrent openers never lock an unlinked inode.
+    _file: fs::File,
 }
 
 fn acquire_install_lock(path: &Path) -> Result<InstallLockGuard, CliError> {
@@ -1362,10 +2043,7 @@ fn acquire_install_lock(path: &Path) -> Result<InstallLockGuard, CliError> {
             path.display()
         )),
     })?;
-    Ok(InstallLockGuard {
-        file: Some(file),
-        path: path.to_owned(),
-    })
+    Ok(InstallLockGuard { _file: file })
 }
 
 #[cfg(not(feature = "speak"))]
@@ -1676,13 +2354,197 @@ mod tests {
 
         drop(guard);
         assert!(
-            !lock_path.exists(),
-            "lock file should be removed after guard drops"
+            lock_path.exists(),
+            "lock file should stay in place after guard drops"
         );
 
         let third = acquire_install_lock(&lock_path);
         assert!(third.is_ok(), "lock should succeed after previous drop");
         drop(third);
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[cfg(feature = "speak")]
+    #[test]
+    fn speak_cache_key_changes_with_pack_engine_mode_ipa_and_settings() {
+        let s = wurda_speak::SpeakSettings::default();
+        let base = compute_speak_cache_key("0.2.0", "aaa", "ˈulvr̩", true, &s);
+        assert_ne!(
+            base,
+            compute_speak_cache_key("0.3.0", "aaa", "ˈulvr̩", true, &s)
+        );
+        assert_ne!(
+            base,
+            compute_speak_cache_key("0.2.0", "bbb", "ˈulvr̩", true, &s)
+        );
+        assert_ne!(
+            base,
+            compute_speak_cache_key("0.2.0", "aaa", "ˈulvr̩", false, &s)
+        );
+        assert_ne!(
+            base,
+            compute_speak_cache_key("0.2.0", "aaa", "ˈxrɑvn", true, &s)
+        );
+        let mut s2 = s.clone();
+        s2.speed = 0.90;
+        assert_ne!(
+            base,
+            compute_speak_cache_key("0.2.0", "aaa", "ˈulvr̩", true, &s2)
+        );
+        let mut s3 = s.clone();
+        s3.mix_alpha = 0.6;
+        assert_ne!(
+            base,
+            compute_speak_cache_key("0.2.0", "aaa", "ˈulvr̩", true, &s3)
+        );
+    }
+
+    #[cfg(feature = "speak")]
+    #[test]
+    fn speak_cache_handles_corrupt_lru_unwritable_and_concurrent_puts() {
+        use std::time::Duration;
+        let base = std::env::temp_dir().join(format!(
+            "wurda-speak-cache-test-{}-{}",
+            std::process::id(),
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        let _ = fs::remove_dir_all(&base);
+        let wav1 = wurda_speak::encode_wav_i16(&[0.0; 100], 16_000).unwrap();
+        let wav2 = wurda_speak::encode_wav_i16(&[0.1; 100], 16_000).unwrap();
+        let wav3 = wurda_speak::encode_wav_i16(&[0.2; 100], 16_000).unwrap();
+        assert_eq!(wav1.len(), 244);
+
+        let cache = SpeakCache::new(base.join("speak"), 500);
+        // Damaged saved sound is removed and treated as a miss.
+        fs::create_dir_all(&cache.dir).unwrap();
+        fs::write(cache.entry_path("bad"), b"not-a-wav").unwrap();
+        assert!(cache.get("bad").is_none());
+        assert!(!cache.entry_path("bad").exists());
+
+        // Put 3 entries into a 500-byte cache: oldest is evicted so total <= 500 bytes.
+        cache.put("k1", &wav1);
+        let f1 = OpenOptions::new()
+            .write(true)
+            .open(cache.entry_path("k1"))
+            .unwrap();
+        f1.set_modified(UNIX_EPOCH + Duration::from_secs(10))
+            .unwrap();
+        drop(f1);
+        cache.put("k2", &wav2);
+        let f2 = OpenOptions::new()
+            .write(true)
+            .open(cache.entry_path("k2"))
+            .unwrap();
+        f2.set_modified(UNIX_EPOCH + Duration::from_secs(20))
+            .unwrap();
+        drop(f2);
+        cache.put("k3", &wav3);
+        assert!(cache.get("k1").is_none(), "oldest entry should be evicted");
+        assert!(cache.get("k2").is_some());
+        assert!(cache.get("k3").is_some());
+
+        // Unwritable cache path (regular file where dir should be) fails silently.
+        let blocked = base.join("blocked");
+        fs::write(&blocked, b"file").unwrap();
+        let bad_cache = SpeakCache::new(blocked.join("speak"), 500);
+        bad_cache.put("k1", &wav1);
+        assert!(bad_cache.get("k1").is_none());
+
+        // Concurrent puts leave valid intact WAV data.
+        let shared = std::sync::Arc::new(SpeakCache::new(base.join("race"), 50_000));
+        std::thread::scope(|s| {
+            for i in 0..4 {
+                let c = std::sync::Arc::clone(&shared);
+                let data = if i % 2 == 0 {
+                    wav1.clone()
+                } else {
+                    wav2.clone()
+                };
+                s.spawn(move || {
+                    for _ in 0..10 {
+                        c.put("same", &data);
+                    }
+                });
+            }
+        });
+        let (bytes, sr, count) = shared.get("same").expect("race entry should be readable");
+        assert_eq!(sr, 16_000);
+        assert_eq!(count, 100);
+        assert!(bytes == wav1 || bytes == wav2);
+
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    #[cfg(feature = "speak")]
+    #[test]
+    fn cli_verification_record_matches_wurda_speak_record() {
+        let base = std::env::temp_dir().join(format!(
+            "wurda-rec-interop-{}-{}",
+            std::process::id(),
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        let pack_dir = base.join("free-man-2");
+        fs::create_dir_all(&pack_dir).unwrap();
+        let style = vec![0u8; wurda_speak::STYLE_ROWS * wurda_speak::STYLE_DIM * 4];
+        let pool = vec![0u8; wurda_speak::FEATURE_DIM * 4];
+        let dummy = b"onnx".to_vec();
+        let tokens = b"a 43\n".to_vec();
+        let mut files = Vec::new();
+        for (name, bytes, lic) in [
+            ("kokoro_d.onnx", &dummy, "Apache-2.0"),
+            ("wavlm_enc6.onnx", &dummy, "CC-BY-SA-3.0"),
+            ("hifigan_vocoder.onnx", &dummy, "MIT"),
+            ("kokoro_tokens.txt", &tokens, "Apache-2.0"),
+            ("em_alex.bin", &style, "Apache-2.0"),
+            ("thorsten_pool.bin", &pool, "CC0-1.0 AND CC-BY-SA-3.0"),
+        ] {
+            fs::write(pack_dir.join(name), bytes).unwrap();
+            files.push(serde_json::json!({
+                "name": name,
+                "path": name,
+                "size": bytes.len(),
+                "sha256": sha256_hex_bytes(bytes),
+                "licence": lic,
+            }));
+        }
+        let manifest_json = serde_json::json!({
+            "format_version": 1,
+            "pack_version": "test-1",
+            "voice_id": "free-man-2",
+            "kokoro_sample_rate": 24000,
+            "output_sample_rate": 16000,
+            "speaker": {
+                "name": "Thorsten M\u{00fc}ller",
+                "source_dataset": "Thorsten-Voice Dataset 2022.10 (DOI:10.5281/zenodo.7265581)",
+                "source_licence": "CC0-1.0",
+                "endorsed": false,
+            },
+            "notice": "This voice is made by a computer.",
+            "pool": { "rows": 1, "cols": 1024, "dtype": "float32" },
+            "files": files,
+        });
+        let manifest_bytes = serde_json::to_vec(&manifest_json).unwrap();
+        fs::write(pack_dir.join("manifest.json"), &manifest_bytes).unwrap();
+        let parsed: VoiceManifest = serde_json::from_slice(&manifest_bytes).unwrap();
+        let rec_path = verification_record_path_for_dir(&pack_dir).unwrap();
+        let mut stamps = Vec::new();
+        for entry in &parsed.files {
+            let (_, _, stamp) =
+                sha256_hex_file_stamped(&pack_dir.join(&entry.path), &entry.path).unwrap();
+            stamps.push(stamp);
+        }
+        write_cli_verification_record_from_stamps(&manifest_bytes, stamps, &rec_path).unwrap();
+
+        let sp_rec_path = wurda_speak::PackVerificationRecord::record_path(&pack_dir).unwrap();
+        assert_eq!(rec_path, sp_rec_path);
+        let sp_rec = wurda_speak::PackVerificationRecord::read_from(&sp_rec_path).unwrap();
+        assert!(sp_rec.matches_pack(&pack_dir).unwrap());
+        let _ = fs::remove_dir_all(&base);
     }
 }

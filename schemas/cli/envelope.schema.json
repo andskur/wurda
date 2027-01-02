@@ -57,6 +57,8 @@
         "data extract",
         "data install",
         "data install-voice",
+        "data verify-voice",
+        "data clear-voice-cache",
         "build",
         "build lexicon",
         "build inscriptions",
@@ -721,6 +723,44 @@
         "properties": {
           "result": {
             "$ref": "#/$defs/DataInstallVoiceResult"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "ok": {
+            "const": true
+          },
+          "command": {
+            "const": "data verify-voice"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "result": {
+            "$ref": "#/$defs/DataVerifyVoiceResult"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "ok": {
+            "const": true
+          },
+          "command": {
+            "const": "data clear-voice-cache"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "result": {
+            "$ref": "#/$defs/DataClearVoiceCacheResult"
           }
         }
       }
@@ -8563,6 +8603,40 @@
         "speaker": { "$ref": "#/$defs/VoiceSpeaker" }
       }
     },
+    "DataVerifyVoiceResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "voice_id",
+        "pack_version",
+        "path",
+        "files",
+        "signed",
+        "manifest_sha256"
+      ],
+      "properties": {
+        "voice_id": { "type": "string" },
+        "pack_version": { "type": "string" },
+        "path": { "type": "string" },
+        "files": { "type": "integer", "minimum": 0 },
+        "signed": { "type": "boolean" },
+        "manifest_sha256": { "type": "string" }
+      }
+    },
+    "DataClearVoiceCacheResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "removed_files",
+        "removed_bytes"
+      ],
+      "properties": {
+        "path": { "type": "string" },
+        "removed_files": { "type": "integer", "minimum": 0 },
+        "removed_bytes": { "type": "integer", "minimum": 0 }
+      }
+    },
     "DataInstallVoiceResult": {
       "type": "object",
       "additionalProperties": false,
@@ -8583,6 +8657,40 @@
         "manifest_sha256": { "type": "string" },
         "notice": { "type": "string" },
         "speaker": { "$ref": "#/$defs/VoiceSpeaker" }
+      }
+    },
+    "DataVerifyVoiceResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "voice_id",
+        "pack_version",
+        "path",
+        "files",
+        "signed",
+        "manifest_sha256"
+      ],
+      "properties": {
+        "voice_id": { "type": "string" },
+        "pack_version": { "type": "string" },
+        "path": { "type": "string" },
+        "files": { "type": "integer", "minimum": 0 },
+        "signed": { "type": "boolean" },
+        "manifest_sha256": { "type": "string" }
+      }
+    },
+    "DataClearVoiceCacheResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "removed_files",
+        "removed_bytes"
+      ],
+      "properties": {
+        "path": { "type": "string" },
+        "removed_files": { "type": "integer", "minimum": 0 },
+        "removed_bytes": { "type": "integer", "minimum": 0 }
       }
     },
     "BindruneCombination": {
