@@ -1,7 +1,7 @@
 // GENERATED FILE - DO NOT EDIT.
 // Run `node wasm/scripts/generate-types.mjs` after editing schemas/cli/*.schema.json.
 
-export type WurdaCommand = "search" | "entry" | "forms" | "analyse" | "attests" | "inscription" | "inscriptions" | "name" | "name_elements" | "compare" | "alliterate" | "rhyme" | "metre" | "metres" | "write" | "read" | "translit" | "pronounce" | "speak" | "scripts" | "pairings" | "profiles" | "info" | "etymology" | "descendants" | "language_names" | "verify_release" | "verify_pack" | "data" | "data extract" | "data install" | "data install-voice" | "build" | "build lexicon" | "build inscriptions" | "validate" | "diff" | "sign" | "verify" | "vectors" | "vectors generate" | "vectors check" | "wurda" | "rune" | "poem" | "kennings" | "bindrunes" | "build rune-lore";
+export type WurdaCommand = "search" | "entry" | "forms" | "analyse" | "attests" | "inscription" | "inscriptions" | "name" | "name_elements" | "compare" | "alliterate" | "rhyme" | "metre" | "metres" | "write" | "read" | "translit" | "pronounce" | "speak" | "scripts" | "pairings" | "profiles" | "info" | "etymology" | "descendants" | "language_names" | "verify_release" | "verify_pack" | "data" | "data extract" | "data install" | "data install-voice" | "data verify-voice" | "data clear-voice-cache" | "build" | "build lexicon" | "build inscriptions" | "validate" | "diff" | "sign" | "verify" | "vectors" | "vectors generate" | "vectors check" | "wurda" | "rune" | "poem" | "kennings" | "bindrunes" | "build rune-lore";
 
 export interface EnvelopeOk<T, C extends WurdaCommand = WurdaCommand> {
   format: 1;
@@ -1724,6 +1724,21 @@ export interface SpeakResult {
   duration_sec: number;
   notice: string;
   speaker: VoiceSpeaker;
+}
+
+export interface DataVerifyVoiceResult {
+  voice_id: string;
+  pack_version: string;
+  path: string;
+  files: number;
+  signed: boolean;
+  manifest_sha256: string;
+}
+
+export interface DataClearVoiceCacheResult {
+  path: string;
+  removed_files: number;
+  removed_bytes: number;
 }
 
 export interface DataInstallVoiceResult {
