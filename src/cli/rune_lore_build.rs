@@ -29,7 +29,7 @@ const VALID_TRANSLATION_STATUSES: &[&str] = &[
     "untranslated_uncertain",
 ];
 const VALID_MEANING_STATUSES: &[&str] = &["attested", "reconstructed", "disputed", "unknown"];
-const VALID_KENNING_SOURCE_KINDS: &[&str] = &["poem_stanza", "inscription"];
+const VALID_KENNING_SOURCE_KINDS: &[&str] = &["poem_stanza", "inscription", "manuscript"];
 const VALID_KENNING_KINDS: &[&str] = &["kenning", "description"];
 const VALID_KENNING_TRANS_STATUSES: &[&str] = &[
     "unreviewed_wurda_translation",
@@ -394,6 +394,42 @@ struct RawKenningWord {
 
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
+struct RawKenningManuscriptSource {
+    shelfmark: String,
+    leaf: String,
+    date: String,
+    url: String,
+    reading_status: String,
+    #[serde(default)]
+    #[allow(dead_code)]
+    second_manuscript: Option<String>,
+    #[serde(default)]
+    #[allow(dead_code)]
+    latin: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RawKenningWitness {
+    #[allow(dead_code)]
+    shelfmark: String,
+    #[allow(dead_code)]
+    leaf: String,
+    #[allow(dead_code)]
+    as_written: String,
+    #[serde(default)]
+    #[allow(dead_code)]
+    latin: Option<String>,
+    work_id: String,
+    #[allow(dead_code)]
+    locator: String,
+    #[serde(default)]
+    #[allow(dead_code)]
+    url: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 struct RawKenningItem {
     id: String,
     source_kind: String,
@@ -403,6 +439,12 @@ struct RawKenningItem {
     inscription_id: Option<String>,
     #[serde(default)]
     inscription_signum: Option<String>,
+    #[serde(default)]
+    variant_of: Option<String>,
+    #[serde(default)]
+    manuscript_source: Option<RawKenningManuscriptSource>,
+    #[serde(default)]
+    witnesses: Vec<RawKenningWitness>,
     #[serde(default)]
     letter_id: Option<String>,
     #[serde(default)]
@@ -1269,6 +1311,8 @@ pub fn run_build_rune_lore(cli: &Cli, args: &BuildRuneLoreArgs) -> Result<(), Cl
     // 5. Kennings (ONLY `accepted` word links emitted; candidates dropped!)
     let mut kennings = Vec::new();
     let mut kenning_ids = BTreeSet::new();
+    let mut variant_refs: Vec<(String, String)> = Vec::new();
+    let mut kenning_variant_of: BTreeMap<String, String> = BTreeMap::new();
     for path in sorted_yaml_files(&args.corpus.join("kennings"))? {
         let kf: RawKenningsFile = read_yaml(&path)?;
         for item in kf.items {
@@ -1285,6 +1329,57 @@ pub fn run_build_rune_lore(cli: &Cli, args: &BuildRuneLoreArgs) -> Result<(), Cl
                 "source_kind",
                 &ctx,
             )?;
+            let mut manuscript = item.expression.manuscript;
+            if item.source_kind == "manuscript" {
+                let ms = item.manuscript_source.as_ref().ok_or_else(|| {
+                    CliError::build(
+                        "missing_manuscript_source",
+                        format!("{ctx}: source_kind 'manuscript' requires manuscript_source"),
+                    )
+                })?;
+                if ms.shelfmark.trim().is_empty()
+                    || ms.leaf.trim().is_empty()
+                    || ms.date.trim().is_empty()
+                    || ms.url.trim().is_empty()
+                    || ms.reading_status.trim().is_empty()
+                {
+                    return Err(CliError::build(
+                        "invalid_manuscript_source",
+                        format!(
+                            "{ctx}: manuscript_source requires non-empty shelfmark, leaf, date, url, and reading_status"
+                        ),
+                    ));
+                }
+                if manuscript.as_deref().is_none_or(|s| s.trim().is_empty()) {
+                    manuscript = Some(format!("{}, {}", ms.shelfmark.trim(), ms.leaf.trim()));
+                }
+            }
+            if let Some(target) = item.variant_of {
+                let prefix = format!("{target}.var.");
+                let valid_id = item
+                    .id
+                    .strip_prefix(&prefix)
+                    .is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()));
+                if !valid_id {
+                    return Err(CliError::build(
+                        "invalid_variant_id",
+                        format!(
+                            "{ctx}: variant id '{}' must have the form '{target}.var.<n>'",
+                            item.id
+                        ),
+                    ));
+                }
+                kenning_variant_of.insert(item.id.clone(), target.clone());
+                variant_refs.push((item.id.clone(), target));
+            } else if item.id.contains(".var.") {
+                return Err(CliError::build(
+                    "invalid_variant_id",
+                    format!("{ctx}: id containing '.var.' requires variant_of"),
+                ));
+            }
+            for wit in &item.witnesses {
+                check_work_id(&wit.work_id, &work_ids, &format!("{ctx} witness"))?;
+            }
             check_enum(&item.kind, VALID_KENNING_KINDS, "kind", &ctx)?;
             for tr in item.translations.values() {
                 check_enum(
@@ -1329,7 +1424,7 @@ pub fn run_build_rune_lore(cli: &Cli, args: &BuildRuneLoreArgs) -> Result<(), Cl
                 rune_value_note: item.rune_value_note,
                 edition: item.expression.edition,
                 normalised: item.expression.normalised,
-                manuscript: item.expression.manuscript,
+                manuscript,
                 kind: item.kind,
                 kind_doubtful: item.kind_doubtful,
                 kind_note: item.kind_note,
@@ -1354,6 +1449,49 @@ pub fn run_build_rune_lore(cli: &Cli, args: &BuildRuneLoreArgs) -> Result<(), Cl
                 words,
                 sources: k_sources,
             });
+        }
+    }
+    let kenning_by_id: BTreeMap<&str, &LoreKenning> =
+        kennings.iter().map(|k| (k.id.as_str(), k)).collect();
+    for (kid, target) in variant_refs {
+        if target == kid {
+            return Err(CliError::build(
+                "unknown_variant_target",
+                format!("kenning {kid}: variant_of cannot reference itself"),
+            ));
+        }
+        let Some(t) = kenning_by_id.get(target.as_str()) else {
+            return Err(CliError::build(
+                "unknown_variant_target",
+                format!("kenning {kid}: invalid variant_of target '{target}'"),
+            ));
+        };
+        if kenning_variant_of.contains_key(&target) {
+            return Err(CliError::build(
+                "invalid_variant_target",
+                format!(
+                    "kenning {kid}: variant_of target '{target}' cannot itself be a variant (chain or cycle)"
+                ),
+            ));
+        }
+        let k = kenning_by_id[kid.as_str()];
+        if t.stanza_id != k.stanza_id {
+            return Err(CliError::build(
+                "invalid_variant_target",
+                format!(
+                    "kenning {kid}: variant_of target '{target}' has stanza_id {:?} != {:?}",
+                    t.stanza_id, k.stanza_id
+                ),
+            ));
+        }
+        if t.letter_id != k.letter_id {
+            return Err(CliError::build(
+                "invalid_variant_target",
+                format!(
+                    "kenning {kid}: variant_of target '{target}' has letter_id {:?} != {:?}",
+                    t.letter_id, k.letter_id
+                ),
+            ));
         }
     }
     kennings.sort_by(|a, b| a.id.cmp(&b.id));
